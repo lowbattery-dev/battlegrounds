@@ -84,6 +84,8 @@ var score: int = 0
 ## Kills since the last death.
 var streak: int = 0
 
+## What they carry. Perks are asked for by name: has_perk(&"soft_soles").
+var kit := Kit.new()
 var weapon: Weapon
 var slot: int = 0
 var grenades: int = GRENADES
@@ -272,6 +274,17 @@ func _fit_boxes(_height: float) -> void:
 
 # ---------------------------------------------------------------- weapons in hand
 
+## Take up everything in this kit, the main gun in hand.
+func equip(with: Kit) -> void:
+	kit = with
+	give(1, kit.second())
+	give(0, kit.first())
+
+
+func has_perk(perk: StringName) -> bool:
+	return kit.has_perk(perk)
+
+
 ## Put a gun in a slot: 0 is the main weapon, 1 the second. If that slot is out, it comes up at once.
 func give(to_slot: int, gun: WeaponData) -> void:
 	weapons[to_slot].equip(gun)
@@ -360,7 +373,7 @@ func _note_state() -> void:
 	state.mantling = mantling
 	state.diving = diving
 	state.down = down
-	state.gun = weapon.data.id if weapon.data else &""
+	state.gun = weapon.data.key if weapon.data else &""
 	state.gun_state = weapon.state
 	state.reload = weapon.reload_elapsed / maxf(weapon.reload_length, 0.01) if weapon.state == Weapon.State.RELOADING else 0.0
 	state.cooking = cook_time >= 0.0

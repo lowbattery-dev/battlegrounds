@@ -21,6 +21,7 @@ func _run() -> void:
 	await _handling()
 	await _hands()
 	await _using()
+	_kits()
 	_recoil_rate()
 	await _healing()
 	print("\n%d passed, %d failed" % [_passed, _failed])
@@ -344,6 +345,21 @@ func _using() -> void:
 	crate.queue_free()
 	await ticks(40)
 	check("hands are free afterwards", float(player.hands_busy()), 0, 0)
+
+
+## A set of gear survives being stored, and a fitted gun is a gun of its own.
+func _kits() -> void:
+	var kit := Kit.new()
+	kit.primary = &"ak47"
+	kit.primary_parts = [&"red_dot"]
+	kit.perks = [&"light_kit", &"", &"soft_soles"]
+	var back := Kit.from(str_to_var(var_to_str(kit.store())))
+	check("a stored kit comes back whole", float(back.primary == &"ak47" and back.primary_parts == [&"red_dot"] and back.has_perk(&"soft_soles")), 1, 1)
+	player.equip(back)
+	check("the fitted gun is in hand", float(player.weapon.data.key == &"ak47+red_dot" and player.weapon.data.id == &"ak47"), 1, 1)
+	check("one fitted gun is made only once", float(Arsenal.data(&"ak47+red_dot") == player.weapon.data), 1, 1)
+	check("the plain gun stays plain", float(Arsenal.data(&"ak47").fitted.is_empty()), 1, 1)
+	player.equip(Kit.new())
 
 
 ## The same shots must move the view the same way at any frame rate.

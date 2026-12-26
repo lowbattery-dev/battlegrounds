@@ -20,6 +20,11 @@ const GROUP_NAMES: Array[String] = ["Assault rifles", "Submachine guns", "Machin
 ## One plain line for the armoury.
 @export var blurb: String = ""
 @export var group: Group = Group.RIFLE
+## What is mounted on it, by name. Set by Attachments, never in the data files.
+@export var fitted: Array[StringName] = []
+## One name for the gun and what is on it, such as m4a1+red_dot. Arsenal.data() understands it.
+var key: StringName:
+	get: return id if fitted.is_empty() else StringName("%s+%s" % [id, "+".join(PackedStringArray(fitted))])
 
 @export_group("Damage")
 ## Full damage up to range_near metres, falling evenly to damage_far at range_far.

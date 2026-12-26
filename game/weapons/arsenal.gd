@@ -15,8 +15,27 @@ const IDS: Array[StringName] = [
 ]
 
 
-static func data(id: StringName) -> WeaponData:
-	return load(FOLDER + id + ".tres") as WeaponData
+## Guns with something mounted on them, made once each.
+static var _fitted: Dictionary[StringName, WeaponData] = {}
+
+
+## A gun by its name, or by its key when something is mounted on it: m4a1+red_dot+silencer.
+static func data(key: StringName) -> WeaponData:
+	if not "+" in key:
+		return load(FOLDER + key + ".tres") as WeaponData
+	if not _fitted.has(key):
+		var names := key.split("+")
+		var parts: Array[StringName] = []
+		for i in range(1, names.size()):
+			parts.append(StringName(names[i]))
+		_fitted[key] = Attachments.fit(data(StringName(names[0])), parts)
+	return _fitted[key]
+
+
+static func fitted(id: StringName, parts: Array[StringName]) -> WeaponData:
+	if parts.is_empty():
+		return data(id)
+	return data(StringName("%s+%s" % [id, "+".join(PackedStringArray(parts))]))
 
 
 static func in_group(group: WeaponData.Group) -> Array[WeaponData]:
