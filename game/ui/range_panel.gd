@@ -3,7 +3,7 @@ extends HudWidget
 ## Reads the node in the "range_stats" group. The minimap takes this corner in real matches.
 
 const WIDTH := 258.0
-const KEYS_HEIGHT := 30.0
+const KEYS_HEIGHT := 52.0
 const ROW := 20.0
 const LOOK_AGAIN := 0.5
 const TICK := 0.1
@@ -57,9 +57,13 @@ func _draw() -> void:
 		HudStyle.text(self, Vector2(at.x + 14.0, line), rows[i][0], 12, HudStyle.DIM)
 		HudStyle.text(self, Vector2(at.x + WIDTH - 12.0, line), rows[i][1], 15,
 			HudStyle.YELLOW if running else HudStyle.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
-	var x := at.x + 14.0
-	var keys_line := at.y + height - 11.0
-	for pair: Array in [["T", "reset"], ["F1", "tuning"], ["Esc", "menu"]]:
-		x += HudStyle.key_cap(self, Vector2(x, keys_line), pair[0], 11) + 6.0
-		HudStyle.text(self, Vector2(x, keys_line), pair[1], 12, HudStyle.WHITE)
+	_draw_keys(Vector2(at.x + 14.0, at.y + height - 33.0), [["B", "armoury"], ["T", "reset"]])
+	_draw_keys(Vector2(at.x + 14.0, at.y + height - 11.0), [["F1", "tuning"], ["Esc", "menu"]])
+
+
+func _draw_keys(from: Vector2, pairs: Array) -> void:
+	var x := from.x
+	for pair: Array in pairs:
+		x += HudStyle.key_cap(self, Vector2(x, from.y), pair[0], 11) + 6.0
+		HudStyle.text(self, Vector2(x, from.y), pair[1], 12, HudStyle.WHITE)
 		x += HudStyle.width(pair[1], 12) + 14.0

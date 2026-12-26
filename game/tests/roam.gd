@@ -4,6 +4,8 @@ extends TestDriver
 
 const RUNS := 24
 const TICKS := 1500
+## Places with something to climb or get caught in: the wire, the armoury, the pit, the bay.
+const EXTRA: Array[Vector3] = [Vector3(-22.3, 0.05, 14.5), Vector3(3.9, 0.05, 2.4), Vector3(10.0, 0.05, -31.8), Vector3(-11.8, 0.05, -11.0)]
 
 var _escapes := 0
 var _stuck := 0
@@ -15,6 +17,7 @@ func _run() -> void:
 	var starts: Array[Vector3] = [spawn]
 	for spot: Node3D in get_tree().get_nodes_in_group(&"perf_view"):
 		starts.append(spot.global_position)
+	starts.append_array(EXTRA)
 	for run in RUNS:
 		rng.seed = run + 1
 		await place_at(starts[run % starts.size()], rng.randf_range(-180.0, 180.0))

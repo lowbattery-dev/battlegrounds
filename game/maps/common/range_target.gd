@@ -55,6 +55,7 @@ var _quiet: float = 0.0
 var _block: CollisionShape3D
 var _bounced: bool = false
 var _rail_from := Vector3.ZERO
+var _view: MeshInstance3D
 var _travel: float = 0.0
 
 static var _figure: ArrayMesh
@@ -86,6 +87,11 @@ func reset() -> void:
 		state = State.UP
 		_angle = 0.0
 	_pose()
+
+
+## For targets where a shadow is not worth drawing.
+func without_shadow() -> void:
+	_view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Bring a pop-up into view.
@@ -200,6 +206,9 @@ func _on_damaged(hit: HitInfo) -> void:
 	_wobble_speed += minf(hit.damage, 150.0) * 0.065
 	var side := (global_transform.affine_inverse() * hit.position).x
 	_twist_speed += clampf(side * hit.damage * 0.22, -3.0, 3.0) * -_away
+	if _is_blast(hit):
+		# A blast from the side spins it on its post, away from where it went off.
+		_twist_speed += local.x * 5.0
 	if hit.zone == &"head":
 		Sfx.play_at(&"ping_steel", hit.position)
 
@@ -207,7 +216,12 @@ func _on_damaged(hit: HitInfo) -> void:
 func _on_died(hit: HitInfo) -> void:
 	_drop(1.2 + minf(hit.damage, 150.0) * 0.02)
 	killed.emit(self, hit, maxf(_hit_age, 0.0))
-	Events.score_popup.emit(100, "Headshot" if hit.zone == &"head" else "")
+	Events.score_popup.emit(100, "Headshot" if hit.zone == &"head" and not _is_blast(hit) else "")
+
+
+## A blast reaches the nearest part of a figure, so its zone says nothing about aim.
+static func _is_blast(hit: HitInfo) -> bool:
+	return hit.weapon != null and hit.weapon.is_explosive()
 
 
 func _build() -> void:
@@ -222,10 +236,10 @@ func _build() -> void:
 		_make_solid()
 	_pivot.position.y = HINGE
 	add_child(_pivot)
-	var view := MeshInstance3D.new()
-	view.mesh = _figure
-	view.position.y = -HINGE
-	_pivot.add_child(view)
+	_view = MeshInstance3D.new()
+	_view.mesh = _figure
+	_view.position.y = -HINGE
+	_pivot.add_child(_view)
 	for part: Array in PARTS:
 		var hitbox := Hitbox.new()
 		hitbox.zone = part[0]

@@ -1,27 +1,34 @@
 extends CanvasLayer
-## Everything the player sees over the game: the read-outs, the tuning panel and the pause menu.
+## Everything the player sees over the game: the read-outs, the tuning panel, the armoury and the
+## pause menu.
 ##
 ## Screen layout, in 1280x720 units, always HudStyle.MARGIN in from the edges:
 ##   top left      range figures now; the minimap later (keep 200x200)
 ##   top right     FPS counter
 ##   bottom left   empty, kept for the clock and score (keep 280x96)
 ##   above that    empty, kept for the kill feed (keep 360x130)
-##   bottom right  ammo and weapon name; grenades later, just above
-##   centre        crosshair, hit marker, points, damage arcs, reload words
+##   bottom right  ammo and weapon name; grenades just above
+##   beside the clock's space   stance figure
+##   centre        crosshair, hit marker, points, damage arcs, reload words, lock-on brackets
+## A telescopic sight is drawn first, under everything else. The armoury is part of the menu.
 
 const Menu := preload("res://ui/menu.gd")
 const Crosshair := preload("res://ui/crosshair.gd")
 const RangePanel := preload("res://ui/range_panel.gd")
 const ControlsHint := preload("res://ui/controls_hint.gd")
+const Scope := preload("res://ui/scope.gd")
 ## Drawn in this order, so later parts sit on top.
 const PARTS: Array[GDScript] = [
+	Scope,
 	preload("res://ui/health_edges.gd"),
 	preload("res://ui/damage_direction.gd"),
 	Crosshair,
+	preload("res://ui/lock_marker.gd"),
 	preload("res://ui/hit_marker.gd"),
 	preload("res://ui/score_popup.gd"),
 	preload("res://ui/ammo_prompt.gd"),
 	preload("res://ui/ammo_counter.gd"),
+	preload("res://ui/equipment.gd"),
 	RangePanel,
 	preload("res://ui/fps_counter.gd"),
 	ControlsHint,
@@ -60,15 +67,19 @@ func _on_player_spawned(new_player: Player) -> void:
 func rehearse(step: int) -> void:
 	for part in _parts:
 		part.rehearse(step)
+	menu.rehearse(step)
 
 
 func end_rehearsal() -> void:
 	for part in _parts:
 		part.end_rehearsal()
+	menu.end_rehearsal()
 
 
 ## The range figures and key card would sit under the panel, so they step aside.
 func _on_menu_changed(view: Menu.View) -> void:
+	# The armoury fills the screen, so nothing of the game's display shows through it.
+	_play.visible = view != Menu.View.ARMOURY and view != Menu.View.PAUSE_ARMOURY
 	for part in _parts:
 		if part is RangePanel or part is ControlsHint:
 			part.modulate.a = 1.0 if view == Menu.View.CLOSED else 0.0
@@ -87,6 +98,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		menu.press_escape()
 	elif event.is_action_pressed(&"tuning"):
 		menu.press_tuning()
+	elif event.is_action_pressed(&"armoury"):
+		menu.press_armoury()
 	elif event.is_action_pressed(&"toggle_fps"):
 		Settings.put(&"show_fps", not Settings.on(&"show_fps"))
 	else:

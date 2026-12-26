@@ -108,15 +108,15 @@ static func _signs(kit: MapKit) -> void:
 
 static func _berms(kit: MapKit) -> void:
 	# Behind the targets, along the east side, and behind the moving targets.
-	_bank(kit, Vector3(-21, 0, -110.5), Vector3(15, 0, -110.5), 5.2, 4.6, 1.4)
-	_bank(kit, Vector3(17.0, 0, -22), Vector3(15.5, 0, -108), 2.6, 3.0, 0.8)
-	_bank(kit, Vector3(-20, 0, -38), Vector3(-7.5, 0, -38), 2.8, 2.6, 0.7)
+	bank(kit, Vector3(-21, 0, -110.5), Vector3(15, 0, -110.5), 5.2, 4.6, 1.4)
+	bank(kit, Vector3(17.0, 0, -22), Vector3(15.5, 0, -108), 2.6, 3.0, 0.8)
+	bank(kit, Vector3(-20, 0, -38), Vector3(-7.5, 0, -38), 2.8, 2.6, 0.7)
 	for x: float in [-7.2, 7.2]:
 		Props.sandbags(kit, Vector3(x - 0.9, 0, -106.0), Vector3(x + 0.9, 0, -106.0), 5)
 
 
 ## A lumpy earth bank: from one end to the other, so high, sloping down both sides.
-static func _bank(kit: MapKit, from: Vector3, to: Vector3, height: float, slope: float, crest: float) -> void:
+static func bank(kit: MapKit, from: Vector3, to: Vector3, height: float, slope: float, crest: float) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = int(absf(from.x * 13.0 + from.z * 7.0))
 	var run := to - from

@@ -16,3 +16,9 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 12, 0.05, 7.7)
 
 [node name="Course" type="Marker3D" parent="." groups=["perf_view"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 0.05, 18)
+
+[node name="Bay" type="Marker3D" parent="." groups=["perf_view"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.8, 0.05, -1.5)
+
+[node name="Pit" type="Marker3D" parent="." groups=["perf_view"]]
+transform = Transform3D(0.974, 0, -0.225, 0, 1, 0, 0.225, 0, 0.974, 3, 0.05, -1.5)

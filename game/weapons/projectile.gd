@@ -7,6 +7,8 @@ const GRAVITY := 20.0
 const LIFE := 12.0
 ## How sharply a locked rocket can turn, in radians a second.
 const TURN := 3.0
+## A locked rocket goes off this close to its aircraft. Hitting it square on is luck.
+const NEAR_ENOUGH := 2.5
 const BOUNCE := 0.42
 const REST_SPEED := 0.6
 ## Stuck blades and spent rounds lie about this long.
@@ -93,6 +95,9 @@ func _steer(delta: float) -> void:
 
 
 func _fly(delta: float) -> void:
+	if is_instance_valid(target) and _flown >= data.arm_distance and global_position.distance_to(target.global_position) < NEAR_ENOUGH:
+		_explode(global_position, null)
+		return
 	var step := velocity * delta
 	var query := PhysicsRayQueryParameters3D.create(global_position, global_position + step, MASK)
 	query.collide_with_areas = true

@@ -1,6 +1,6 @@
 extends Node3D
 ## The test range on the island: builds the place, puts the targets up, runs the yard
-## course and resets everything on the reset key.
+## course and the drone, and resets everything on the reset key.
 
 const BOUNDS_LAYER := 5
 ## Nobody should ever get this low. If they do, put them back.
@@ -10,6 +10,8 @@ var targets: Array[RangeTarget] = []
 var stats := RangeStats.new()
 var yard := YardRun.new()
 var _player: Player
+var _plates: RangePlates
+var _drone := RangeDrone.new()
 
 
 func _ready() -> void:
@@ -21,6 +23,9 @@ func _ready() -> void:
 	RangeLine.build(kit)
 	RangeCourse.build(kit)
 	RangeYard.build(kit)
+	_plates = RangeArsenal.build(self, kit)
+	_drone.name = "Drone"
+	add_child(_drone)
 	stats.name = "Stats"
 	add_child(stats)
 	_place_targets()
@@ -48,6 +53,8 @@ func reset_range() -> void:
 	yard.cancel()
 	for target in targets:
 		target.reset()
+	_plates.reset()
+	_drone.reset()
 	stats.clear()
 	Fx.clear()
 	get_tree().call_group(&"projectiles", &"queue_free")
@@ -70,6 +77,9 @@ func _place_targets() -> void:
 	near.name = "MoverNear"
 	var far := _target(Vector3(-9.0, RangeLine.RAIL_TOP, -32.0), 0.0, false, Vector3(-18.0, RangeLine.RAIL_TOP, -32.0), 3.4)
 	far.name = "MoverFar"
+	for spot in RangeArsenal.PIT_SPOTS:
+		# Without shadows of their own: four more would cost more than they show in a pit.
+		_target(Vector3(spot.x, 0.0, spot.y)).without_shadow()
 
 
 func _target(at: Vector3, turn: float = 0.0, popup: bool = false, rail_to: Vector3 = Vector3.ZERO, rail_speed: float = 0.0) -> RangeTarget:

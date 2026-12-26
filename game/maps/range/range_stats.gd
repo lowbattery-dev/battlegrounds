@@ -50,5 +50,5 @@ func _on_fired(_shot: int, _end_point: Vector3) -> void:
 
 func _on_player_hit(_result: int, hit: HitInfo) -> void:
 	hits += 1
-	headshots += int(hit.zone == &"head")
+	headshots += int(hit.zone == &"head" and not (hit.weapon and hit.weapon.is_explosive()))
 	changed.emit()

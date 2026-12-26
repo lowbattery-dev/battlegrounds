@@ -1,11 +1,16 @@
 class_name RangeCourse
 extends Object
-## The movement course: crates to climb, a gap to crouch under, stairs up to a
-## metal walkway and a ramp back down.
+## The movement course: crates to climb, a gap to crouch under, a mat to dive on and
+## wire to crawl under, stairs up to a metal walkway and a ramp back down.
 
 const Props := preload("res://maps/common/map_props.gd")
 const DECK := 1.75
 const GAP_HEIGHT := 1.35
+## Clear height under the wire: enough lying down, not enough crouched.
+const CRAWL_HEIGHT := 0.75
+const CRAWL := Vector3(-22.3, 0.0, 11.7)
+const CRAWL_SIZE := Vector2(2.2, 3.0)
+const DIVE_MAT := Vector3(-21.7, 0.0, 18.8)
 const TEXT := Color("e9e4d2")
 
 
@@ -43,6 +48,35 @@ static func _crouch_gap(kit: MapKit) -> void:
 			kit.box(Vector3(x - 1.0 + i * 0.4, GAP_HEIGHT + 0.08, z + face), Vector3(0.4, 0.14, 0.02), stripe, &"", 0.0, 0.0)
 	kit.text(Transform3D(Basis.IDENTITY, Vector3(x, GAP_HEIGHT + 0.52, z + 1.215)), "CROUCH", 0.3, TEXT)
 	kit.text(Transform3D(Basis(Vector3.UP, PI), Vector3(x, GAP_HEIGHT + 0.52, z - 1.215)), "CROUCH", 0.3, TEXT)
+
+
+## A low net of wire on posts. It stops people, and lets bullets through as wire does.
+static func crawl_wire(kit: MapKit) -> void:
+	var half := CRAWL_SIZE * 0.5
+	for side: float in [-half.x, half.x]:
+		for end: float in [-half.y, 0.0, half.y]:
+			kit.box(CRAWL + Vector3(side, 0.45, end), Vector3(0.12, 0.9, 0.12), Props.DARK_WOOD, &"wood", 0.0, 0.0)
+		kit.box(CRAWL + Vector3(side, CRAWL_HEIGHT + 0.05, 0), Vector3(0.05, 0.05, CRAWL_SIZE.y), Props.STEEL, &"", 0.0, 0.0, MapMaterials.Kind.METAL)
+	for i in 7:
+		var z := -half.y + i * CRAWL_SIZE.y / 6.0
+		kit.box(CRAWL + Vector3(0, CRAWL_HEIGHT + 0.03, z), Vector3(CRAWL_SIZE.x, 0.022, 0.022), Props.STEEL, &"", 0.0, 0.0, MapMaterials.Kind.METAL)
+		# Rags tied to the wire, so it is seen before it is walked into.
+		for k in 2:
+			kit.box(CRAWL + Vector3(-0.55 + k * 0.9 + (i % 2) * 0.2, CRAWL_HEIGHT + 0.01, z), Vector3(0.16, 0.07, 0.035), Props.ORANGE, &"", 0.0, 0.0)
+	# Up to above a jump, so nobody walks over the top.
+	var tall := 2.0 - CRAWL_HEIGHT
+	kit.collide_people(Transform3D(Basis.IDENTITY, CRAWL + Vector3.UP * (CRAWL_HEIGHT + tall * 0.5)), Vector3(CRAWL_SIZE.x, tall, CRAWL_SIZE.y))
+	_floor_word(kit, CRAWL + Vector3(0, 0, half.y + 0.75), "CRAWL")
+
+
+## Loose sand held in by boards, just before the wire: run at it and dive.
+static func dive_mat(kit: MapKit) -> void:
+	kit.paint(Transform3D(Basis.IDENTITY, DIVE_MAT + Vector3.UP * 0.018), Vector2(2.0, 3.0), Color("94855f"))
+	for side: float in [-1.06, 1.06]:
+		kit.box(DIVE_MAT + Vector3(side, 0.035, 0), Vector3(0.12, 0.07, 3.1), Props.WOOD, &"", 0.0, 0.0)
+	for end: float in [-1.56, 1.56]:
+		kit.box(DIVE_MAT + Vector3(0, 0.035, end), Vector3(2.24, 0.07, 0.12), Props.WOOD, &"", 0.0, 0.0)
+	kit.text(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), DIVE_MAT + Vector3.UP * 0.026), "DIVE", 0.55, Color("2b3238"), 0.2)
 
 
 ## Stairs climbing south, a deck along the fence, and a ramp down at the far end.

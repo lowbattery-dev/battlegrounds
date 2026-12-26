@@ -24,6 +24,7 @@ static func build() -> Theme:
 	_button(theme, &"Button", 13, HORIZONTAL_ALIGNMENT_CENTER, 8.0, 5.0)
 	_button(theme, &"MenuButtonLarge", 20, HORIZONTAL_ALIGNMENT_LEFT, 18.0, 11.0)
 	theme.set_type_variation(&"MenuButtonLarge", &"Button")
+	_armoury(theme)
 	_button(theme, &"Quiet", 13, HORIZONTAL_ALIGNMENT_CENTER, 3.0, 3.0)
 	theme.set_type_variation(&"Quiet", &"Button")
 
@@ -59,6 +60,36 @@ static func build() -> Theme:
 	line.color = Color(HudStyle.WHITE, 0.18)
 	theme.set_stylebox(&"separator", &"HSeparator", line)
 	return theme
+
+
+## The armoury's lists, frames and its one big orange button.
+static func _armoury(theme: Theme) -> void:
+	_button(theme, &"ArmouryRow", 13, HORIZONTAL_ALIGNMENT_CENTER, 0.0, 0.0)
+	theme.set_type_variation(&"ArmouryRow", &"Button")
+	var clear := _box(Color(RAISED, 0.35), 6)
+	theme.set_stylebox(&"normal", &"ArmouryRow", clear)
+	theme.set_stylebox(&"hover", &"ArmouryRow", _box(HOVER, 6))
+	theme.set_stylebox(&"pressed", &"ArmouryRow", _box(HOVER, 6))
+	theme.set_stylebox(&"hover_pressed", &"ArmouryRow", _box(HOVER, 6))
+	theme.set_type_variation(&"Carried", &"ArmouryRow")
+	var edged := _box(RAISED, 6)
+	edged.border_width_bottom = 2
+	edged.border_color = HudStyle.ORANGE
+	theme.set_stylebox(&"normal", &"Carried", edged)
+
+	_button(theme, &"Take", 18, HORIZONTAL_ALIGNMENT_CENTER, 16.0, 8.0)
+	theme.set_type_variation(&"Take", &"Button")
+	theme.set_stylebox(&"normal", &"Take", _box(HudStyle.ORANGE, 6))
+	theme.set_stylebox(&"hover", &"Take", _box(HudStyle.ORANGE.lightened(0.15), 6))
+	theme.set_stylebox(&"pressed", &"Take", _box(HudStyle.ORANGE.darkened(0.2), 6))
+	theme.set_stylebox(&"disabled", &"Take", _box(RAISED, 6))
+	theme.set_color(&"font_disabled_color", &"Take", HudStyle.DIM)
+
+	for entry: Array in [[&"Column", Color(0.1, 0.12, 0.14, 1.0), 8.0], [&"Stage", Color(0.24, 0.28, 0.31, 1.0), 4.0]]:
+		theme.set_type_variation(entry[0], &"PanelContainer")
+		var box := _box(entry[1], 10)
+		box.set_content_margin_all(entry[2])
+		theme.set_stylebox(&"panel", entry[0], box)
 
 
 static func _label(theme: Theme, name: StringName, size: int, colour: Color) -> void:
