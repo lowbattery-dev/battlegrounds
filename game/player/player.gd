@@ -443,6 +443,7 @@ func _on_landed() -> void:
 
 func _on_fired(shot: int, end_point: Vector3) -> void:
 	recoil.kick(weapon.data, shot, aim, crouch > 0.5)
+	Sfx.shot(weapon.data.id, camera.global_position, true)
 	viewmodel.on_fired(shot, end_point)
 
 

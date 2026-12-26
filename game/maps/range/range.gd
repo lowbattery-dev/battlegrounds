@@ -1,31 +1,89 @@
 extends Node3D
-## The test range. Placeholder: a floor and a few blocks, to be replaced.
+## The test range on the island: builds the place, puts the targets up, runs the yard
+## course and resets everything on the reset key.
+
+## The invisible edge of the range is on its own layer: it stops people, not bullets.
+const BOUNDS_LAYER := 5
+
+var targets: Array[RangeTarget] = []
+var stats := RangeStats.new()
+var yard := YardRun.new()
+var _player: Player
 
 
 func _ready() -> void:
-	_block(Vector3(0, -0.5, 0), Vector3(120, 1, 120))
-	_block(Vector3(0, 2, -30), Vector3(20, 4, 1))
-	for i in 6:
-		_block(Vector3(6, 0.15 + i * 0.3, -4.0 - i * 0.35), Vector3(2, 0.3, 0.35))
-	_block(Vector3(6, 0.9, -7.5), Vector3(2, 1.8, 3))
-	_block(Vector3(-5, 0.6, -5), Vector3(2, 1.2, 2))
-	_block(Vector3(-8, 0.8, -5), Vector3(2, 1.6, 2))
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, 40, 0)
-	add_child(sun)
+	var atmosphere := MapAtmosphere.new()
+	add_child(atmosphere)
+	var kit := MapKit.new()
+	add_child(kit)
+	RangeScenery.build(self, kit)
+	RangeLine.build(kit)
+	RangeCourse.build(kit)
+	RangeYard.build(kit)
+	stats.name = "Stats"
+	add_child(stats)
+	_place_targets()
+	_build_yard_run()
+	for target in targets:
+		if target.rail_speed <= 0.0:
+			RangeTarget.add_stand(kit, target.transform)
+			kit.contact(target.position, Vector2(0.8, 0.25), target.rotation.y, 0.45, 0.25)
+	kit.finish()
+	Events.player_spawned.connect(_on_player_spawned)
 
 
-func _block(at: Vector3, size: Vector3) -> void:
-	var body := StaticBody3D.new()
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = size
-	shape.shape = box
-	body.add_child(shape)
-	var view := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	view.mesh = mesh
-	body.add_child(view)
-	add_child(body)
-	body.global_position = at
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"reset_range"):
+		reset_range()
+
+
+## Every target up, marks cleared, the player back at the start.
+func reset_range() -> void:
+	yard.cancel()
+	for target in targets:
+		target.reset()
+	stats.clear()
+	Fx.clear()
+	if _player:
+		_player.teleport(($PlayerSpawn as Node3D).global_transform)
+
+
+func _on_player_spawned(player: Player) -> void:
+	_player = player
+	player.set_collision_mask_value(BOUNDS_LAYER, true)
+	stats.follow(player)
+	yard.player = player
+
+
+func _place_targets() -> void:
+	for i in RangeLine.LANE_X.size():
+		_target(Vector3(RangeLine.LANE_X[i], 0.0, -float(RangeLine.DISTANCES[i])))
+	# Two movers on rails, going different ways at different speeds.
+	var near := _target(Vector3(-18.0, RangeLine.RAIL_TOP, -28.0), 0.0, false, Vector3(-9.0, RangeLine.RAIL_TOP, -28.0), 2.0)
+	near.name = "MoverNear"
+	var far := _target(Vector3(-9.0, RangeLine.RAIL_TOP, -32.0), 0.0, false, Vector3(-18.0, RangeLine.RAIL_TOP, -32.0), 3.4)
+	far.name = "MoverFar"
+
+
+func _target(at: Vector3, turn: float = 0.0, popup: bool = false, rail_to: Vector3 = Vector3.ZERO, rail_speed: float = 0.0) -> RangeTarget:
+	var target := RangeTarget.new()
+	target.popup = popup
+	target.rail_to = rail_to
+	target.rail_speed = rail_speed
+	target.position = at
+	target.rotation.y = turn
+	add_child(target)
+	targets.append(target)
+	target.killed.connect(stats.on_killed)
+	return target
+
+
+func _build_yard_run() -> void:
+	for spot: Array in RangeYard.TARGETS:
+		var at := Vector3(spot[0], RangeYard.FLOOR, spot[1])
+		# Each one looks towards where the player will first see it from.
+		var turn := atan2(spot[2] - spot[0], spot[3] - spot[1])
+		yard.targets.append(_target(at, turn, true))
+	yard.pad = RangeYard.PAD
+	yard.stats = stats
+	add_child(yard)
