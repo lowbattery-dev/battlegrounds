@@ -2,7 +2,7 @@
 
 How far the game has come, and where to pick it up. Newest entry first.
 
-**Now:** milestones 2, 3 and 4 are being joined. All 48 guns are in. The first Team Deathmatch with bots on Drydock runs from start to finish. Attachments and gear are being built, the story is written, and more modes, menus and two maps come next.
+**Now:** Team Deathmatch on Drydock is playable from start to finish, with soldiers, bots, attachments, gear, perks, voices and announcers. The sky, the weather, Drydock and the hills behind the range were repaired tonight. A few parts were still in work at 4:00 on 27 December; they are listed under "Stopped half-way".
 **To resume, tell Claude:** "Read LOG.md and carry on from where you left off."
 
 ## Milestones
@@ -10,13 +10,13 @@ How far the game has come, and where to pick it up. Newest entry first.
 | # | Milestone | Status |
 |---|---|---|
 | 1 | Research and design | Done |
-| 2 | Movement and all the guns on a test range | Built. Full-size textures are being made, last checks to do |
-| 3 | Bots | Being finished |
-| 4 | Team Deathmatch on Drydock | Runs from start to finish. Soldiers and map are being finished |
-| 5 | Bomb, Zone and kill replays | Kill replays done, the two modes come next |
-| 6 | Menu, settings and ranks | First menu done, the full one comes next |
-| 7 | Two more maps, loadouts with attachments, killstreaks and perks | Attachments, gear and perks are being built |
-| 8 | Story with voices | Written. The voices need your OK for a download |
+| 2 | Movement and all the guns on a test range | Built. Full-size textures are done for 24 of 48 guns |
+| 3 | Bots | Done by their builder: four levels of skill, cover, grenades, teamwork. Not yet reviewed by fresh eyes; matches end too fast, and they cost too much processor time |
+| 4 | Team Deathmatch on Drydock | Playable from start to finish with soldiers, bots, kill cams and announcers. The map was repaired after a first review; the soldiers are still being repaired |
+| 5 | Bomb, Zone and kill replays | Kill replays done. The two modes are next |
+| 6 | Menu, settings and ranks | First menu done. The full one with ranks is next |
+| 7 | Two more maps, loadouts with attachments, killstreaks and perks | Attachments, gear and perks are in the game; the page to choose them, the two maps and the killstreaks are next |
+| 8 | Story with voices | Written and spoken (314 lines). The engine for missions works; a test robot plays the opening of level 1. Not in the menu yet |
 | 9 | Polish and the Windows .exe | Not started |
 
 ## Where everything is
@@ -26,40 +26,63 @@ How far the game has come, and where to pick it up. Newest entry first.
 | Movement: walk, sprint, crouch, lie down, dive, jump, climb, stairs; holding F to use things | Done, checked | `game/core/fighter.gd`, `game/player/` |
 | 48 guns with their numbers: the 42 of Black Ops, the M4A1 and five more | Done, checked | `game/weapons/data/` |
 | Models of all 48 guns, knife and grenade | Done, every one looked at in the hands | `art/guns/`, guide in `docs/GUNS.md` |
-| Their full-size textures | Being made in the background, about 5 minutes a gun | `art/guns/bake_all.sh`, log in `build/bake_all.log` |
+| Their full-size textures | Done for 24 guns, the knife and the grenade. 24 guns to go, about 5 minutes each | `art/guns/bake_all.sh` (skips what is done) |
 | 32 further guns | Numbers done, the rest comes later (your decision) | `game/weapons/data/` |
 | Gloved arms with fitted fingers, reloads | Done | `art/hands/`, `game/weapons/viewmodel/` |
 | Firing range | Done: painted signs, low sun, truck, real guns on the rack | `game/maps/range/`, `art/world/` |
 | Smoke, fire, muzzle flashes, bullet marks | Done | `game/fx/`, `art/fx/` |
-| Sounds | Done, judged by measurements only | `game/audio/` |
+| Sounds of guns, steps, impacts; quiet shots for silencers | Done, judged by measurements only | `game/audio/` |
+| Sounds of places: wind, water, gulls, room tones | In the game on Drydock and the range, never listened to | `game/audio/ambience/` |
+| Voices: 314 story lines, 138 announcer lines | Recorded with the cast you chose | `art/voices/`, `game/audio/voices/` |
 | Screen display, armoury, first menus | Done | `game/ui/` |
 | Match: countdown, scores, spawns, medals, kill cams, end screens | Done, checked | `game/match/`, `game/ui/match/` |
-| Bots that see, hear, take cover and work as a team | Being finished | `game/bots/` |
-| Soldiers of both sides | Being finished | `game/characters/`, `art/soldier/` |
-| Drydock | Being finished | `game/maps/drydock/` |
-| Clouds, sun beams, lens; reflections, rain and snow | Being built, see [docs/GRAPHICS.md](docs/GRAPHICS.md) | `game/sky/`, `game/fx/weather/` |
-| Attachments; gear and perks | Being built | `game/weapons/attachments/`, `game/gear/` |
-| Story "Dead Reckoning": five levels, 314 spoken lines | Written | `docs/story/`, `art/voices/lines/` |
+| Bots that see, hear, take cover and work as a team | Done by their builder: four levels of skill, cover, grenades, teamwork. Not yet reviewed by fresh eyes; matches end too fast, and they cost too much processor time | `game/bots/` |
+| Soldiers of both sides | In the game in their first form. New faces, vests, movement and deaths are made but not joined yet; they still cost too much processor time | `game/characters/`, `art/soldier/` |
+| Drydock | In the game, repaired after a first review: dawn sky, better starts, real containers and ground, a town and cranes behind it. About 9% over its drawing budget in the worst view | `game/maps/drydock/` |
+| Clouds, sun beams, lens | In the game and repaired. No map uses the light shafts through windows yet | `game/sky/`, see [docs/GRAPHICS.md](docs/GRAPHICS.md) |
+| Reflections, rain, snow, sparks | In the game and repaired: puddles, moving sea, sparks, leaves. Rain and snow exist but no match uses them yet | `game/fx/weather/` |
+| Mountains and dry grass | In the game behind the firing range. Grass far away reads as dots, one hill looks like a dune | `game/land/`, `art/land/` |
+| Attachments | In the game, 49 of 49 checks. Repairs for 20 points of a review are made but not joined yet | `game/weapons/attachments/` |
+| Grenades of all kinds, gadgets, 15 perks | In the game with a standard set (frag, flash, tripwire mine). Reviewed at the very end of the night; 16 repairs wait, smoke first | `game/gear/` |
+| Announcers: Marrow for Lantern, Vesk for Corvane | In the game | `game/match/announcer.gd` |
+| Story "Dead Reckoning" | Five levels written; all lines spoken; the engine for missions works and a robot plays the opening of level 1 (its landing place is still plain boxes) | `docs/story/`, `game/story/`, `docs/STORY_ENGINE.md` |
 | Remote control, so an agent can really play | Done | `playtest/play.js` |
+
+### Stopped half-way
+
+- **Soldiers**: new faces, vests, movement and deaths. In the crew's own copy of the game all 102 checks pass, but twelve soldiers still cost 2.6 to 6.9 ms a frame there (planned: 1.5), measured on a busy PC. The last look at walking and turning was not finished. Copy in `build/wip-27-dec/soldier/`, run `wf_ab16c915-b58`. To do: copy in, run `build/wip-27-dec/notes/hooks.js` from the project folder, import, all checks, look closely.
+- **Attachments**: repairs of 20 points (red dot, heat sight, black scopes, launcher). 55 of 55 checks pass in the crew's copy; a thinner frame for the red dot was just being made. Copy in `build/wip-27-dec/attachments/`, run `wf_01a1f188-9ff`. To do: as above; then make the red dot again with its new `art/make.py`, and check by hand that `weapon.gd` still gives silenced guns their quiet shots.
+- **Gear**: the review is done, its 16 repairs had only just been started. The list is in `build/wip-27-dec/notes/reports_wf_01a1f188-9ff.jsonl`, pictures in `notes/gear_review/`.
+- **Bots and match**: finished and in the game. The review by fresh eyes had not begun (run `wf_ff704497-f25`).
+
+What these crews had made so far is kept on this PC in `build/wip-27-dec/` (not on GitHub), with their reports, the critics' lists and the plans in `notes/`.
 
 ### Known problems
 
-1. The sounds were judged only by measurements. They need your ears.
-2. Frame rate, first launch and loading have only been measured while the PC was busy with other work. To be measured on a quiet PC.
-3. The sun in the range's sky picture stands about 37 degrees away from where the light comes from. To be settled when the new clouds are joined.
+1. Nobody has listened to any sound. Shots, steps, voices in the game and the sounds of places need your ears.
+2. Frame rate, loading and first launch have only been measured while the PC was busy with other work. Then the range ran at 26 to 29 frames a second and a match at 15 to 36. This must be measured again with nothing else running before anyone can say if 60 is reached.
+3. Twelve soldiers cost 3 to 8 ms of processor time a frame, planned were 1.5, so big matches may stutter.
+4. Matches end too soon: the bots make about 28 kills a minute, so one side has its 50 after about three minutes instead of eight.
+5. On Drydock one starting place looks at a brick wall with a door in it, a lamp in the shed looks like a ball on a stick, and the hills behind the town are flat shapes.
+6. Smoke does not hide anyone from you yet: the crosshair still turns red on enemies behind it, and smoke and gas reach through walls. A thrown grenade is seen twice for a moment, and nothing warns you of a live grenade at your feet.
+7. The red dot disappears when it lies over a painted target; the heat sight flashes soldiers pink for a moment.
+8. In the story, a guard sees the test robot where it should be able to slip past; two of ten checks of the quiet way fail.
+9. The open sea with everything in it mirrored costs too much for this laptop, so it only mirrors the sky.
+10. Attachments, tactical grenades, gadgets and perks cannot be chosen yet; you carry a standard set.
 
 ### Next steps, in order
 
-1. Join soldiers, bots, Drydock, clouds and weather as they arrive. Play Team Deathmatch from A to Z, let a new agent play it, and fix what is found.
-2. Start the rest of this stage: Bomb and Zone, the full menus with ranks, the maps Switchyard and Relay.
-3. Killstreaks, then the story: the engine for missions and the five levels.
-4. Voices: only after your OK for the download. Samples first, for you to hear.
-5. When `build/bake_all.log` says "all done": look at a few guns and commit the textures once.
-6. Take out what the old look needed: `mesh_kit.gd`, `stand_in.gd`, `build_props.gd`, `gun.gdshader` and the old knife, grenade and pin meshes.
-7. Measure frame rate, first launch and loading with nothing else running.
-8. Once you are happy with the sounds and looks, the `downloads/` folder can go.
+1. Join the soldiers and the attachments, repair the gear, let fresh eyes review the bots and the match (see above), run all checks.
+2. Measure frame rate, loading and first launch with nothing else running; make the soldiers cheaper.
+3. Play Team Deathmatch from A to Z, let a brand-new agent play it, and fix what is found, by the five rules in `CLAUDE.md`.
+4. Bomb and Zone, the full menus with kits and ranks, the maps Switchyard and Relay (plans are ready).
+5. Killstreaks, then the five story levels, starting with the rest of level 1.
+6. Bake the remaining gun textures: `sh art/guns/bake_all.sh`.
+7. More plants and the harbour town behind the maps.
+8. Take out what the old look needed: `mesh_kit.gd`, `stand_in.gd`, `build_props.gd` and the old knife, grenade and pin meshes.
+9. Once you are happy with the sounds, voices and looks, the `downloads/` folder can go.
 
-You can playtest at any time: double-click `Play Battlegrounds.bat`.
+You can playtest at any time: double-click `Play Battlegrounds.bat`. What you asked for next to what you get is in [docs/ASKED_AND_GOT.md](docs/ASKED_AND_GOT.md), decisions for you to review are in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ### Commands
 
@@ -79,13 +102,20 @@ In order: movement and shooting (72 checks), every gun against its numbers (abou
 
 ## Entries
 
-### 27 December 2026
+### 27 December 2026, until 4:00 in the morning
 
-- The range's second pass is in: painted signs, a low sun through the clouds, an army truck, real guns on the rack. It draws half as much as before and loads faster.
-- SCAR-H, MP40, Kar98k, Intervention and Barrett joined the armoury. The check that sometimes failed at 55 m was itself wrong: it counted a shot that never left the barrel, because the bolt was still moving. Fixed, all pass.
-- Looked at all 48 guns in the hands: from the hip, aimed, firing, running and reloading. Fixed: thumbs in front of the sights on three guns, a sleeve that ended in mid-air, navy blue steel (now grey), pistols whose reload was hidden by a hand (the thumb now lets the slide go), and shells side by side in an over-and-under gun.
-- The story is written, by three rival writers, a head writer and two critics: five levels, ten voices.
-- The first whole match with bots was played on Drydock: 3000 to 2400.
+- Worked from midnight until 4:00 with several helpers at a time, 19 commits.
+- The range's second pass: painted signs, low sun, army truck, real guns on the rack; half the drawing work of before.
+- SCAR-H, MP40, Kar98k, Intervention and Barrett joined. All 48 guns looked at in the hands and corrected: sights, thumbs, sleeves, grey steel, quicker pistol reloads.
+- Bots, soldiers, Drydock and the match around them were joined, and the first whole matches were played. Fresh critics then judged each part. Sky, weather and Drydock are repaired; soldiers, bots, attachments and gear are not finished with this yet.
+- Seven of your nine graphics features are in the game: photographed materials, particle simulation, reflections, volumetric clouds, sun beams, the cinema lens, and now ridged mountains behind the range. Plants are begun, the town is not.
+- Attachments (14 kinds), eight thrown things, four gadgets and fifteen perks were built and joined.
+- The story was written (five levels, ten voices). You chose the voices; all 314 lines were proofread in sounds and recorded, 11 minutes of speech.
+- Match announcers: your sergeant if you fight for Lantern, the villain if you fight for Corvane.
+- You gave five strict rules. They are in `CLAUDE.md`, and the background of the range was the first thing repaired by them: real mountains and dry grass instead of cones and pom-poms.
+- The engine for story missions: checkpoints, subtitles, companions, guards who notice you, a radio dial and a compass. A robot plays the opening of level 1 with it.
+- Corrected: there are 48 guns, not 49 as this log said for a while (42 of Black Ops, the M4A1 and five more).
+- Checks at the end, on what is on GitHub: movement 72 of 72, shooting 30 of 30, match rules 23 of 23, a whole match 15 of 15. Drydock's own test ran out of time on the busy PC; the crew's run of it had passed. Attachments (49 of 49) and gear were last checked at 3 in the morning. Not run: all guns in one go, first launch, speed on a quiet PC.
 
 ### 26 December 2026
 
