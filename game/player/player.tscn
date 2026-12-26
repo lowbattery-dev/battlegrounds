@@ -1,0 +1,57 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://player/player.gd" id="1"]
+[ext_resource type="Resource" path="res://weapons/kestrel.tres" id="2"]
+[ext_resource type="Script" path="res://weapons/weapon.gd" id="3"]
+[ext_resource type="Script" path="res://core/health.gd" id="4"]
+[ext_resource type="Script" path="res://core/hitbox.gd" id="5"]
+[ext_resource type="PackedScene" path="res://weapons/viewmodel/viewmodel.tscn" id="6"]
+
+[sub_resource type="CapsuleShape3D" id="body"]
+radius = 0.3
+height = 1.3
+
+[sub_resource type="SphereShape3D" id="head"]
+radius = 0.15
+
+[node name="Player" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1")
+weapon_data = ExtResource("2")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+
+[node name="Weapon" type="Node" parent="."]
+script = ExtResource("3")
+data = ExtResource("2")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("4")
+regenerates = true
+
+[node name="BodyHitbox" type="Area3D" parent="." node_paths=PackedStringArray("health")]
+script = ExtResource("5")
+health = NodePath("../Health")
+
+[node name="Shape" type="CollisionShape3D" parent="BodyHitbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("body")
+
+[node name="HeadHitbox" type="Area3D" parent="." node_paths=PackedStringArray("health")]
+script = ExtResource("5")
+zone = &"head"
+health = NodePath("../Health")
+
+[node name="Shape" type="CollisionShape3D" parent="HeadHitbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+shape = SubResource("head")
+
+[node name="Rig" type="Node3D" parent="."]
+
+[node name="Camera" type="Camera3D" parent="Rig"]
+current = true
+near = 0.03
+far = 400.0
+
+[node name="Viewmodel" parent="Rig/Camera" instance=ExtResource("6")]

@@ -1,6 +1,6 @@
 # Battlegrounds: research and design
 
-Status: draft, waiting for approval. Nothing in the game is built yet.
+Status: approved on 26 December 2026. Milestone 2 (movement and the rifle on a test range) is in progress.
 
 Battlegrounds is an offline first-person shooter for Windows. One player fights with and against bots in three team modes, or plays a five-level story. It is inspired by how *Call of Duty: Black Ops* (2010) plays. It uses none of that game's maps, characters, story, names, logos, sounds or art.
 
@@ -156,6 +156,37 @@ Also included: a crosshair that widens when you move, gun sway and bob, reloads 
 
 **Zone.** One marked area moves every 60 s between fixed places, and the next place is shown 10 s early. Your team earns 1 point per second while only your side is inside. Respawns are always on. Match length: first to 100, 150 or 250.
 
+### Killstreaks
+
+Kills in one life, without dying, earn a reward. Bots earn them too.
+
+| Kills | Reward | What it does |
+|---|---|---|
+| 3 | Sweep | Shows enemies on your team's minimap for 25 s |
+| 5 | Supply Drop | A crate lands where you mark it: full ammo, grenades and armour |
+| 7 | Mortar Run | Pick a spot on the map, and shells land there after a short warning |
+| 9 | Overwatch | A drone circles for 30 s and fires at enemies in the open |
+
+You pick three of the four before a match. Bomb mode keeps its count between rounds, but only while you stay alive.
+
+### Perks
+
+One from each group.
+
+| Group | Choices |
+|---|---|
+| Body | **Pack Mule** (start with full reserve ammo and an extra grenade), **Light Kit** (move 5% faster), **Padding** (35% less blast damage) |
+| Hands | **Quick Hands** (reload 30% faster), **Steady Grip** (tighter hip fire), **Fast Sights** (aim 25% faster) |
+| Senses | **Soft Soles** (quiet footsteps), **Low Profile** (hidden from Sweep and Overwatch), **Second Wind** (healing starts 1.5 s sooner) |
+
+### Ranks
+
+30 ranks, saved on this PC. Kills, assists, objectives and wins give points, and harder bots give more. Ranks unlock perks, killstreaks, sights and weapon colours. Every weapon type is open from the start, so nothing important is locked away.
+
+### Kill replays
+
+The game keeps the last few seconds of where everyone stood, aimed and fired. After you die it plays them back from the killer's view, and you can skip it. The last kill of each match or Bomb round is replayed for everyone.
+
 ### Spawning
 
 Each map has 16 or more spawn spots. The game scores every one: closer to teammates is better, closer to enemies is worse, and a spot an enemy can see is ruled out unless nothing else is left. A recent death nearby also counts against it.
@@ -228,9 +259,21 @@ Target: 60 fps at 720p on Intel UHD 620, never below 30.
 - **Bots.** Good enough for a proper fight, but not like real people.
 - **Shooting feel.** This can get close, because it depends on timing, sound and tuning more than on graphics. It gets the most time.
 
-**Not planned:** online play, ranks and unlocks, perks, vehicles, killstreak rewards, and kill replays. Any of these could come after milestone 9.
+**Not planned:** online play and vehicles.
 
-## Part 5. How it is organised
+## Part 5. Build order
+
+1. Research and design. *Done.*
+2. Movement and the rifle on a test range. *In progress.*
+3. Bots that move, take cover, shoot and work as teams.
+4. Team Deathmatch on Drydock, with HUD, score and match end. Movement is recorded from here on, so kill replays can use it.
+5. Bomb and Zone, plus kill replays.
+6. Main menu, settings, and saved ranks.
+7. All weapons, two more maps, killstreaks and perks.
+8. Story with voices and subtitles.
+9. Polish, performance pass and the Windows .exe.
+
+## Part 6. How it is organised
 
 ```
 battlegrounds/

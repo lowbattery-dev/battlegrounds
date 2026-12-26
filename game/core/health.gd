@@ -1,0 +1,50 @@
+class_name Health
+extends Node
+## Health for anything that can be hurt. Heals itself after a rest if regen is on.
+
+enum Result { NONE, HIT, KILL }
+
+signal damaged(hit: HitInfo)
+signal died(hit: HitInfo)
+signal changed(current: float)
+
+@export var maximum: float = 100.0
+@export var regenerates: bool = false
+@export var regen_delay: float = 5.0
+@export var regen_time: float = 1.5
+
+var current: float = 100.0
+var dead: bool = false
+var _since_hurt: float = 999.0
+
+
+func _ready() -> void:
+	current = maximum
+
+
+func _physics_process(delta: float) -> void:
+	_since_hurt += delta
+	if regenerates and not dead and current < maximum and _since_hurt >= regen_delay:
+		current = minf(maximum, current + maximum / regen_time * delta)
+		changed.emit(current)
+
+
+func apply(hit: HitInfo) -> Result:
+	if dead or hit.damage <= 0.0:
+		return Result.NONE
+	_since_hurt = 0.0
+	current = maxf(0.0, current - hit.damage)
+	changed.emit(current)
+	damaged.emit(hit)
+	if current <= 0.0:
+		dead = true
+		died.emit(hit)
+		return Result.KILL
+	return Result.HIT
+
+
+func reset() -> void:
+	dead = false
+	current = maximum
+	_since_hurt = 999.0
+	changed.emit(current)
