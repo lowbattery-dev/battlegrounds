@@ -10,11 +10,11 @@ Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really d
 | An offline shooter for Windows in the style of Black Ops multiplayer, plus a short campaign | **Partly.** Team Deathmatch runs from start to finish on the first map | Two modes, two maps, the campaign |
 | A normal .exe | **Not yet.** You start it with `Play Battlegrounds.bat` | The .exe comes last, with the polish |
 | Needs no internet | **Yes** | |
-| Bots with you and against you | **Yes, in a first form.** They see, hear, take cover, throw grenades and work in teams | Being tuned and reviewed |
+| Bots with you and against you | **Yes.** They see, hear, take cover, throw grenades and work in teams, at four levels of skill | They kill too fast: a match is over in about three minutes. They cost too much processor time. Not reviewed by fresh eyes yet |
 | Modes: Team Deathmatch, Bomb, Zone, Story | **Partly.** Team Deathmatch | Bomb and Zone are planned in detail, Story is written |
 | At least 3 maps | **Partly.** Drydock, and a firing range | Switchyard and Relay |
 | Choose mode, map, difficulty, team size, match length | **Yes** | More modes and maps to choose from |
-| 4 or 5 story levels with objectives, voices and subtitles | **Partly.** Five levels written, all 314 lines spoken by the voices you chose, the engine for missions begun | The levels themselves |
+| 4 or 5 story levels with objectives, voices and subtitles | **Partly.** Five levels written, all 314 lines spoken by the voices you chose, the engine for missions works, and a robot plays the opening of level 1 | The rest of level 1, the other four levels, and a way in from the menu |
 | Shooting that feels right: recoil, flash, hit markers, reloading, aiming, a sound for every shot, impact and step | **Yes, as far as I can judge** | Only you can judge the feel and the sounds. Please try the range |
 | Killstreaks, perks, ranks, kill replays | **Partly.** Kill replays work, and all 15 perks do | A page to choose perks; killstreaks and ranks |
 
@@ -31,18 +31,18 @@ Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really d
 
 | You asked for | You get today | What is missing |
 |---|---|---|
-| Not "vibe coded", as good as Call of Duty or better | **Partly.** Guns, hands, range, menus, sky and effects hold up well next to the original | Drydock's walls, ground, ship and far background do not yet. Soldiers' faces and vests are too plain |
-| No fake tree, no fake water in the background | **On the range: much better.** Real weathered mountains, dry grass, no smeared banks. **On Drydock: no, not yet.** Flat hills, box houses, birds of two triangles, a sea that mirrored things that are not there | Drydock and the sea were being repaired when work stopped |
+| Not "vibe coded", as good as Call of Duty or better | **Partly.** Guns, hands, range, menus, sky and effects hold up well next to the original. Drydock got a dawn sky, real containers, ground, ship and cranes tonight | Drydock has not been laid next to the references again since. One starting place there looks at a brick wall. Soldiers' faces and vests are too plain |
+| No fake tree, no fake water in the background | **On the range: much better.** Real weathered mountains, dry grass, no smeared banks. **On Drydock: better.** Dawn clouds, a sea that mirrors the real sky, cranes, sheds and a town | The hills behind Drydock are still flat shapes. On the range, grass far away reads as dots and one hill looks like a dune |
 | Physically based materials | **Yes** | |
 | Ridged fractal terrain | **Yes, behind the range** | Drydock and the other maps |
 | Procedural foliage | **Partly.** New dry grass and low scrub | Reeds, bushes, wind-bent trees |
-| Particle simulation | **Yes, being refined** | |
+| Particle simulation | **Yes** | Rain and snow are not used in a match yet |
 | Procedural city | **Not yet** | Next session |
-| Screen-space reflections | **Yes, being refined** | Too costly at the sea |
+| Screen-space reflections | **Yes** | The open sea mirrors only the sky, because more is too much for this laptop |
 | Volumetric clouds | **Yes** | |
 | God rays | **Yes**, subtle | |
 | Anamorphic lens | **Yes** | |
-| All of it light enough for your laptop | **Not proven.** Measured only while the PC was busy | A proper measurement on a quiet PC. The soldiers cost too much processor time; that is being fixed |
+| All of it light enough for your laptop | **Not proven.** Measured only while the PC was busy: the range ran at 26 to 29 frames a second, a match at 15 to 36 | A proper measurement on a quiet PC. The soldiers cost too much processor time; that is being fixed |
 
 ## How we work
 
