@@ -2,7 +2,7 @@
 
 How far the game has come, and where to pick it up. Newest entry first.
 
-**Now:** milestone 2 of 9: movement and all the guns on a test range. Everything is being raised to a professional look: real gun names and models, gloved arms, a photo-textured range, film-like effects, a new screen display.
+**Now:** milestones 2, 3 and 4 are being joined. All 49 guns are in. The first Team Deathmatch with bots on Drydock runs from start to finish. Attachments and gear are being built, the story is written, and more modes, menus and two maps come next.
 **To resume, tell Claude:** "Read LOG.md and carry on from where you left off."
 
 ## Milestones
@@ -10,55 +10,56 @@ How far the game has come, and where to pick it up. Newest entry first.
 | # | Milestone | Status |
 |---|---|---|
 | 1 | Research and design | Done |
-| 2 | Movement and all the guns on a test range | In progress |
-| 3 | Bots | Not started |
-| 4 | Team Deathmatch on Drydock | Not started |
-| 5 | Bomb, Zone and kill replays | Not started |
-| 6 | Menu, settings and ranks | Not started |
-| 7 | Two more maps, loadouts with attachments, killstreaks and perks | Not started |
-| 8 | Story with voices | Not started |
+| 2 | Movement and all the guns on a test range | Built. Full-size textures are being made, last checks to do |
+| 3 | Bots | Being finished |
+| 4 | Team Deathmatch on Drydock | Runs from start to finish. Soldiers and map are being finished |
+| 5 | Bomb, Zone and kill replays | Kill replays done, the two modes come next |
+| 6 | Menu, settings and ranks | First menu done, the full one comes next |
+| 7 | Two more maps, loadouts with attachments, killstreaks and perks | Attachments, gear and perks are being built |
+| 8 | Story with voices | Written. The voices need your OK for a download |
 | 9 | Polish and the Windows .exe | Not started |
 
-## Milestone 2 in detail
+## Where everything is
 
 | Part | Status | Where |
 |---|---|---|
-| Movement: walk, sprint, crouch, lie down, dive, jump, climb, stairs | Done, checked | `game/player/` |
-| Rules for the 43 Black Ops guns and the M4A1 | Done, checked | `game/weapons/data/` |
-| Five more guns: SCAR-H, Kar98k, Barrett .50cal, Intervention, MP40 | Numbers done, models and sounds being built | `game/weapons/data/` |
+| Movement: walk, sprint, crouch, lie down, dive, jump, climb, stairs; holding F to use things | Done, checked | `game/core/fighter.gd`, `game/player/` |
+| 49 guns with their numbers: the 43 of Black Ops, the M4A1 and five more | Done, checked | `game/weapons/data/` |
+| Models of all 49 guns, knife and grenade | Done, every one looked at in the hands | `art/guns/`, guide in `docs/GUNS.md` |
+| Their full-size textures | Being made in the background, about 5 minutes a gun | `art/guns/bake_all.sh`, log in `build/bake_all.log` |
 | 32 further guns | Numbers done, the rest comes later (your decision) | `game/weapons/data/` |
-| Knife, grenade, rockets, crossbow, explosions | Done, checked | `game/weapons/` |
-| System that shows and animates any gun | Done | `game/weapons/viewmodel/` |
-| Gloved arms with fitted fingers | Done | `art/hands/`, `game/weapons/viewmodel/hands/` |
-| Gun models, made by scripts in Blender | Being built, AK-47 is the standard | `art/guns/`, guide in `docs/GUNS.md` |
-| Range with photographed surfaces, real sky, colour grade | First pass done, second being built | `game/maps/`, `art/world/` |
+| Gloved arms with fitted fingers, reloads | Done | `art/hands/`, `game/weapons/viewmodel/` |
+| Firing range | Done: painted signs, low sun, truck, real guns on the rack | `game/maps/range/`, `art/world/` |
 | Smoke, fire, muzzle flashes, bullet marks | Done | `game/fx/`, `art/fx/` |
-| Sounds for the 43 guns, handling, moves | Done, judged by measurements only | `game/audio/` |
-| Sounds for the five extra guns | Being built | `game/audio/` |
-| Screen display, armoury with turning 3D guns, menus | Being rebuilt | `game/ui/` |
+| Sounds | Done, judged by measurements only | `game/audio/` |
+| Screen display, armoury, first menus | Done | `game/ui/` |
+| Match: countdown, scores, spawns, medals, kill cams, end screens | Done, checked | `game/match/`, `game/ui/match/` |
+| Bots that see, hear, take cover and work as a team | Being finished | `game/bots/` |
+| Soldiers of both sides | Being finished | `game/characters/`, `art/soldier/` |
+| Drydock | Being finished | `game/maps/drydock/` |
+| Clouds, sun beams, lens; reflections, rain and snow | Being built, see [docs/GRAPHICS.md](docs/GRAPHICS.md) | `game/sky/`, `game/fx/weather/` |
+| Attachments; gear and perks | Being built | `game/weapons/attachments/`, `game/gear/` |
+| Story "Dead Reckoning": five levels, 314 spoken lines | Written | `docs/story/`, `art/voices/lines/` |
 | Remote control, so an agent can really play | Done | `playtest/play.js` |
-| Play it from A to Z, then a fresh agent plays it, then fixes | After the parts above are joined | |
-| Your playtest | Whenever you like; work goes on without waiting (your decision) | |
-
-Also under way, for milestones 3 and 4: the bots' brain and the Team Deathmatch around it (`game/bots/`, `game/match/`), the soldiers (`game/characters/`, `art/soldier/`) and the Drydock map (`game/maps/drydock/`). And your list of nine graphics features, from volumetric clouds to the anamorphic lens: what each means here, its place and its state are in [docs/GRAPHICS.md](docs/GRAPHICS.md).
 
 ### Known problems
 
 1. The sounds were judged only by measurements. They need your ears.
-2. The arsenal check sometimes fails on hits needed at 55 m with the sniper rifles and the M14. Probably the test robot aims a little off. To be looked at.
-3. The range draws more than its budget (up to 390 draw calls, 280,000 triangles with shadows). The second pass brings that down.
-4. The first ever launch took up to 30 s on a busy PC. To be measured again when nothing else is running.
+2. Frame rate, first launch and loading have only been measured while the PC was busy with other work. To be measured on a quiet PC.
+3. The sun in the range's sky picture stands about 37 degrees away from where the light comes from. To be settled when the new clouds are joined.
 
 ### Next steps, in order
 
-1. Join the guns, the second art pass and the new sounds as they arrive.
-2. Bake every gun at full size: `sh art/guns/bake_all.sh`. It takes about two hours in the background.
-3. Join the five extra guns. The 32 others come after the last milestone; follow `docs/GUNS.md`.
-4. Remove what the old look needed: `models/build/`, `bake.gd`, `mesh_kit.gd`, `build_*.gd`, the old hand meshes.
-5. Run all checks, measure the frame rate and the first launch with nothing else running.
-6. Play it from A to Z with `playtest/play.js`, give it to a new agent to play, fix what is found.
-7. Go straight on to milestone 3, the bots. You can playtest at any time: double-click `Play Battlegrounds.bat`, press B for the armoury.
-8. Once you are happy with the sounds and looks, delete the `downloads/` folder.
+1. Join soldiers, bots, Drydock, clouds and weather as they arrive. Play Team Deathmatch from A to Z, let a new agent play it, and fix what is found.
+2. Start the rest of this stage: Bomb and Zone, the full menus with ranks, the maps Switchyard and Relay.
+3. Killstreaks, then the story: the engine for missions and the five levels.
+4. Voices: only after your OK for the download. Samples first, for you to hear.
+5. When `build/bake_all.log` says "all done": look at a few guns and commit the textures once.
+6. Take out what the old look needed: `mesh_kit.gd`, `stand_in.gd`, `build_props.gd`, `gun.gdshader` and the old knife, grenade and pin meshes.
+7. Measure frame rate, first launch and loading with nothing else running.
+8. Once you are happy with the sounds and looks, the `downloads/` folder can go.
+
+You can playtest at any time: double-click `Play Battlegrounds.bat`.
 
 ### Commands
 
@@ -69,13 +70,22 @@ tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path
 tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path game -- --test=roam
 tools\godot\Godot_v4.8-stable_win64_console.exe --path game -- --test=perf
 tools\godot\Godot_v4.8-stable_win64_console.exe --fixed-fps 60 --path game -- --test=tour --out=C:/some/folder
+tools\godot\Godot_v4.8-stable_win64_console.exe --fixed-fps 60 --position 4000,4000 --path game -- --test=gun_preview --gun=ak47,m16 --only=row --out=C:/some/folder
 node playtest/play.js start
 sh art/guns/make.sh ak47 512
 ```
 
-In order: movement and shooting (56 checks), every gun against its numbers (about 420 checks), walls, blasts, rockets and bolts (30 checks), a robot running wild to find holes in the map, the frame rate, pictures of the main views, playing by remote control, and making one gun.
+In order: movement and shooting (72 checks), every gun against its numbers (about 470 checks; add `--guns=ak47,m16` for only those), walls, blasts, rockets and bolts (30 checks), a robot running wild to find holes in the map, the frame rate, pictures of the main views, pictures of guns in the hands, playing by remote control, and making one gun.
 
 ## Entries
+
+### 27 December 2026
+
+- The range's second pass is in: painted signs, a low sun through the clouds, an army truck, real guns on the rack. It draws half as much as before and loads faster.
+- SCAR-H, MP40, Kar98k, Intervention and Barrett joined the armoury. The check that sometimes failed at 55 m was itself wrong: it counted a shot that never left the barrel, because the bolt was still moving. Fixed, all pass.
+- Looked at all 49 guns in the hands: from the hip, aimed, firing, running and reloading. Fixed: thumbs in front of the sights on three guns, a sleeve that ended in mid-air, navy blue steel (now grey), pistols whose reload was hidden by a hand (the thumb now lets the slide go), and shells side by side in an over-and-under gun.
+- The story is written, by three rival writers, a head writer and two critics: five levels, ten voices.
+- The first whole match with bots was played on Drydock: 3000 to 2400.
 
 ### 26 December 2026
 
