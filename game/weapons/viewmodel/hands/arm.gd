@@ -6,7 +6,7 @@ extends Node3D
 ## Poses and where each holds its object come from poses.json, made by art/hands/poses.py.
 
 const DIR := "res://weapons/viewmodel/hands/"
-const SHADER := preload("res://weapons/viewmodel/hands/arm.gdshader")
+const SHADER := preload("res://weapons/viewmodel/skin.gdshader")
 ## Seconds each digit waits before it follows a new pose: index first, little finger last.
 const DELAYS := {"index": 0.0, "thumb": 0.012, "middle": 0.024, "ring": 0.048, "pinky": 0.072}
 ## No change of pose is quicker than this, so fingers never jump.
@@ -55,8 +55,8 @@ static func materials() -> Array[ShaderMaterial]:
 		if not _materials.has(part):
 			var material := ShaderMaterial.new()
 			material.shader = SHADER
-			for map: String in ["albedo", "normal", "orm"]:
-				material.set_shader_parameter(map + "_map", load(DIR + "textures/%s_%s.png" % [part, map]))
+			for map: Array in [["colour_map", "albedo"], ["normal_map", "normal"], ["orm_map", "orm"]]:
+				material.set_shader_parameter(map[0], load(DIR + "textures/%s_%s.png" % [part, map[1]]))
 			_materials[part] = material
 	return [_materials.glove, _materials.sleeve]
 

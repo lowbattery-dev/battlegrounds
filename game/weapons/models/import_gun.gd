@@ -46,6 +46,7 @@ func _import(id: String, folder: String) -> bool:
 	model.skin = _skin(id)
 	if not _describe(id, model, about):
 		return false
+	_fit_hands(model, folder.path_join("hands.json"))
 	var error := ResourceSaver.save(model, FOLDER + id + ".res", ResourceSaver.FLAG_COMPRESS)
 	if error != OK:
 		push_error("%s: could not save: %s" % [id, error_string(error)])
@@ -72,6 +73,16 @@ func _skin(id: String) -> ShaderMaterial:
 	for map: String in ["colour", "normal", "orm"]:
 		skin.set_shader_parameter(map + "_map", load(FOLDER + "%s/%s.webp" % [id, map]))
 	return skin
+
+
+func _fit_hands(model: GunModel, file: String) -> void:
+	if not FileAccess.file_exists(file):
+		return
+	var fits: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
+	for hold: String in fits:
+		var w: Array = fits[hold].wrist
+		var basis := Basis(Vector3(w[0], w[3], w[6]), Vector3(w[1], w[4], w[7]), Vector3(w[2], w[5], w[8])).orthonormalized()
+		model.fits[StringName(hold)] = {"wrist": Transform3D(basis, Vector3(w[9], w[10], w[11])), "angles": fits[hold].angles}
 
 
 func _describe(id: String, model: GunModel, about: Dictionary) -> bool:

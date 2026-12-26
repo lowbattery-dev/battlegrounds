@@ -133,33 +133,76 @@ static func bank(kit: MapKit, from: Vector3, to: Vector3, height: float, slope: 
 			at - side * (crest * 0.5 - lean) + Vector3.UP * tall,
 			at + side * (crest * 0.5 + lean) + Vector3.UP * tall * 0.95,
 			at + side * (slope + crest * 0.5)]))
-	var tones: Array[Color] = [Props.DIRT.darkened(0.14), Props.DIRT.darkened(0.04), Props.GRASS.darkened(0.08), Props.DIRT.darkened(0.1)]
 	for i in count:
-		var inside := from + run * ((i + 0.5) / count) + Vector3.DOWN * 4.0
-		for k in 4:
-			var a := rows[i][k]
-			var b := rows[i][k + 1]
-			var c := rows[i + 1][k + 1]
-			var d := rows[i + 1][k]
-			var tone := tones[k] * random.randf_range(0.9, 1.08)
-			tone.a = 1.0
-			kit.polygon(PackedVector3Array([a, b, c]), inside, tone, MapMaterials.Kind.MATTE)
-			kit.polygon(PackedVector3Array([a, c, d]), inside, tone * 1.04, MapMaterials.Kind.MATTE)
 		var hull := rows[i].duplicate()
 		hull.append_array(rows[i + 1])
 		kit.collide_convex(hull, &"dirt")
-	for row: PackedVector3Array in [rows[0], rows[count]]:
-		kit.polygon(row.duplicate(), from + run * 0.5, Props.DIRT, MapMaterials.Kind.MATTE)
+	_heap(kit, rows)
 	for i in count:
-		for k in 5:
+		for k in 8:
 			var spot := rows[i][2].lerp(rows[i + 1][3], random.randf())
 			Props.grass(kit, spot + Vector3.DOWN * 0.05, random.randf_range(0.3, 0.6))
+		for edge: int in [0, 4]:
+			Props.grass(kit, rows[i][edge].lerp(rows[i + 1][edge], random.randf()), random.randf_range(0.25, 0.5))
+
+
+## The look of a bank: the same shape as its colliders, cut finer, roughened a little and
+## smooth-shaded, with bare earth low down and turf on top.
+static func _heap(kit: MapKit, rows: Array[PackedVector3Array]) -> void:
+	const CUT := 3
+	var noise := FastNoiseLite.new()
+	noise.seed = 77
+	noise.frequency = 0.5
+	var along := (rows.size() - 1) * CUT
+	var across := 4 * CUT
+	var grid: Array[PackedVector3Array] = []
+	for i in along + 1:
+		var r := mini(i / CUT, rows.size() - 2)
+		var t := float(i - r * CUT) / CUT
+		var line := PackedVector3Array()
+		for j in across + 1:
+			var k := mini(j / CUT, 3)
+			var u := float(j - k * CUT) / CUT
+			var p := rows[r][k].lerp(rows[r][k + 1], u).lerp(rows[r + 1][k].lerp(rows[r + 1][k + 1], u), t)
+			if j > 0 and j < across:
+				p.y += noise.get_noise_2d(p.x, p.z) * 0.14
+			line.append(p)
+		grid.append(line)
+	var normal := func(i: int, j: int) -> Vector3:
+		var a := grid[mini(i + 1, along)][j] - grid[maxi(i - 1, 0)][j]
+		var b := grid[i][mini(j + 1, across)] - grid[i][maxi(j - 1, 0)]
+		var n := a.cross(b).normalized()
+		return -n if n.y < 0.0 else n
+	var weight := func(p: Vector3) -> Color:
+		var turf := clampf(noise.get_noise_2d(p.x * 0.6, p.z * 0.6 + p.y) * 2.5 + p.y * 0.22 - 0.25, 0.0, 1.0)
+		return Color(turf, 1.0 - turf, clampf(noise.get_noise_2d(p.z, p.x) * 1.5, 0.0, 0.5))
+	for i in along:
+		for j in across:
+			var corners := [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]
+			for tri: Array in [[0, 1, 2], [0, 2, 3]]:
+				var points := PackedVector3Array()
+				var normals := PackedVector3Array()
+				var weights := PackedColorArray()
+				for c: int in tri:
+					var p := grid[corners[c][0]][corners[c][1]]
+					points.append(p)
+					normals.append(normal.call(corners[c][0], corners[c][1]))
+					weights.append(weight.call(p))
+				kit.ground(points, normals, weights)
+	# Close the two ends.
+	for end: int in [0, along]:
+		var out := (grid[end][across / 2] - grid[absi(end - 1)][across / 2]) * Vector3(1, 0, 1)
+		var flat := out.normalized()
+		for j in range(1, across):
+			var earth := Color(0, 1, 0)
+			kit.ground(PackedVector3Array([grid[end][0], grid[end][j], grid[end][j + 1]]),
+					PackedVector3Array([flat, flat, flat]), PackedColorArray([earth, earth, earth]))
 
 
 ## A pale wall with a cross at eye height, to read the recoil pattern from the marks.
 static func _pattern_wall(kit: MapKit) -> void:
 	var at := Vector3(10.6, 0, -15.0)
-	kit.box(at + Vector3.UP * 2.0, Vector3(5.0, 4.0, 0.4), Color("cfccc0"), &"concrete", 0.0, 0.03)
+	kit.box(at + Vector3.UP * 2.0, Vector3(5.0, 4.0, 0.4), Color("cfccc0").darkened(0.14), &"concrete", 0.0, 0.03)
 	kit.box(at + Vector3.UP * 4.08, Vector3(5.3, 0.16, 0.56), Props.DARK_CONCRETE, &"", 0.0, 0.03)
 	for side: float in [-2.65, 2.65]:
 		kit.box(at + Vector3(side, 1.9, -0.1), Vector3(0.34, 3.8, 0.7), Props.DARK_CONCRETE, &"concrete", 0.0, 0.05)

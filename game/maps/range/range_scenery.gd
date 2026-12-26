@@ -14,11 +14,21 @@ const ROCK := Color("52565a")
 const FAR_GREEN := Color("414f3c")
 const FENCE_WEST := -33.4
 const Props := preload("res://maps/common/map_props.gd")
+## Ways people have trodden into the gravel: from, to.
+const PATHS := [
+	[Vector2(0, 4.6), Vector2(8.5, 8.0)], [Vector2(8.5, 8.0), Vector2(11.0, 7.7)], [Vector2(-5.5, 3.5), Vector2(-14.0, 17.0)],
+	[Vector2(-14.0, 17.0), Vector2(-27.0, 5.0)], [Vector2(8.5, 8.0), Vector2(9.0, 19.5)], [Vector2(-6.5, 2.0), Vector2(-11.8, -1.5)],
+]
 
 
 static func build(map: Node3D, kit: MapKit) -> void:
 	_ground(kit)
-	_coast(kit)
+	# Below the lip nothing needs to cast a shadow, so the coast has a kit of its own.
+	var low := MapKit.new()
+	low.casts_shadows = false
+	map.add_child(low)
+	_coast(low)
+	low.finish()
 	_sea(map)
 	_far(map)
 	_boundaries(map)
@@ -28,49 +38,73 @@ static func build(map: Node3D, kit: MapKit) -> void:
 
 
 static func _ground(kit: MapKit) -> void:
-	var noise := FastNoiseLite.new()
-	noise.seed = 3
-	noise.frequency = 0.06
+	var noise := _ground_noise()
 	var step := 2.0
-	var x := WEST
-	while x < EAST:
-		var z := NORTH
-		while z < SOUTH:
-			var corners := PackedVector3Array([Vector3(x, 0, z), Vector3(x + step, 0, z), Vector3(x + step, 0, z + step), Vector3(x, 0, z + step)])
-			var colors := PackedColorArray()
-			for corner in corners:
-				colors.append(_ground_color(corner.x, corner.z, noise))
-			kit.quad(corners, colors)
-			z += step
-		x += step
+	var up := PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP])
+	# Each grid point is worked out once and shared by the squares around it.
+	var wide := int((EAST - WEST) / step)
+	var deep := int((SOUTH - NORTH) / step)
+	var points := PackedVector3Array()
+	var weights := PackedColorArray()
+	for i in wide + 1:
+		for k in deep + 1:
+			var at := Vector3(WEST + i * step, 0.0, NORTH + k * step)
+			points.append(at)
+			weights.append(_ground_weights(at.x, at.z, noise))
+	for i in wide:
+		for k in deep:
+			var n := i * (deep + 1) + k
+			var corners := [n, n + deep + 1, n + deep + 2, n + 1]
+			for tri: Array in [[0, 1, 2], [0, 2, 3]]:
+				var p: int = corners[tri[0]]
+				var q: int = corners[tri[1]]
+				var r: int = corners[tri[2]]
+				kit.ground(PackedVector3Array([points[p], points[q], points[r]]), up, PackedColorArray([weights[p], weights[q], weights[r]]))
 	kit.collide_box(Transform3D(Basis.IDENTITY, Vector3((WEST + EAST) * 0.5, -0.5, (NORTH + SOUTH) * 0.5)), Vector3(EAST - WEST, 1.0, SOUTH - NORTH), &"dirt")
 
 
-## Grass, with gravel where people walk and bare earth down the lanes.
-static func _ground_color(x: float, z: float, noise: FastNoiseLite) -> Color:
+static func _ground_noise() -> FastNoiseLite:
+	var noise := FastNoiseLite.new()
+	noise.seed = 3
+	noise.frequency = 0.06
+	return noise
+
+
+## How much grass (red), bare earth (green) and gravel (blue) lie at a spot: grass where
+## nobody goes, gravel where trucks stand, earth down the lanes and along trodden paths.
+static func _ground_weights(x: float, z: float, noise: FastNoiseLite) -> Color:
 	var patch := noise.get_noise_2d(x, z)
-	var color := Props.GRASS.darkened(0.08).lerp(Color("7c754c"), clampf(noise.get_noise_2d(x * 0.4 + 40.0, z * 0.4) * 1.6 + 0.3, 0.0, 1.0))
 	var ragged := patch * 2.5
+	var grass := clampf(0.8 + noise.get_noise_2d(x * 2.3 + 40.0, z * 2.3) * 1.5, 0.0, 1.0)
+	var weights := Color(grass, 1.0 - grass, clampf(noise.get_noise_2d(x * 1.7, z * 1.7 + 9.0) * 2.0 - 0.5, 0.0, 1.0))
 	var lanes := absf(x) < 7.0 + ragged and z > -108.0 and z < 0.0
 	var apron := x > -31.0 + ragged and x < 30.0 and z > -3.0 + ragged and z < 26.0 + ragged
 	var road := absf(x - 3.0 - sin(z * 0.11) * 2.0) < 3.0 + ragged * 0.5 and z >= 24.0
 	var bay := x > -20.0 + ragged and x < -6.0 and z > -37.0 and z < -24.0 + ragged
 	var wall_path := x > 5.0 and x < 14.0 + ragged and z > -17.0 and z <= 0.0
 	if lanes or bay or wall_path:
-		color = Props.DIRT.darkened(0.1).lerp(color, clampf(patch * 0.8, 0.0, 0.5))
+		weights = Color(clampf(patch * 0.7 - 0.05, 0.0, 0.5), 1.0, clampf(0.25 - patch, 0.0, 0.6))
 	if apron or road:
-		color = GRAVEL.lerp(Props.DIRT.darkened(0.1), clampf(patch + 0.3, 0.0, 1.0))
-	return color * (1.0 + noise.get_noise_2d(x * 3.0, z * 3.0) * 0.22)
+		var stones := clampf(0.62 + patch * 1.4, 0.15, 1.0)
+		weights = Color(clampf(-patch * 1.2 - 0.3, 0.0, 0.3), 1.0 - stones, stones)
+	var here := Vector2(x, z)
+	for path: Array in PATHS:
+		var near := Geometry2D.get_closest_point_to_segment(here, path[0], path[1])
+		if here.distance_to(near) < 1.1 + ragged * 0.35:
+			weights = Color(0.0, 1.0, clampf(patch, 0.0, 0.3))
+	return weights
 
 
 ## The broken rock edge where the land drops into the water.
 static func _coast(kit: MapKit) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 8
+	kit.surf = MapSurf.ROCK
 	_cliff(kit, random, Vector3(WEST, 0, SOUTH), Vector3(WEST, 0, NORTH), Vector3.LEFT)
 	_cliff(kit, random, Vector3(WEST, 0, NORTH), Vector3(EAST, 0, NORTH), Vector3.FORWARD)
 	_cliff(kit, random, Vector3(EAST, 0, NORTH), Vector3(EAST, 0, SOUTH), Vector3.RIGHT)
 	_cliff(kit, random, Vector3(EAST, 0, SOUTH), Vector3(WEST, 0, SOUTH), Vector3.BACK)
+	kit.surf = -1
 
 
 static func _cliff(kit: MapKit, random: RandomNumberGenerator, from: Vector3, to: Vector3, out: Vector3) -> void:
@@ -85,26 +119,54 @@ static func _cliff(kit: MapKit, random: RandomNumberGenerator, from: Vector3, to
 		var inside := (lip[i] + lip[i + 1]) * 0.5 - out * 6.0 + Vector3.DOWN * 3.0
 		var tone := ROCK.lerp(Color("6e6a5e"), random.randf())
 		var middle := lip[i].lerp(foot[i + 1], 0.5) + out * random.randf_range(0.2, 1.6)
-		kit.polygon(PackedVector3Array([lip[i], lip[i + 1], middle]), inside, tone.lightened(0.08), MapMaterials.Kind.MATTE)
-		kit.polygon(PackedVector3Array([lip[i + 1], foot[i + 1], middle]), inside, tone.darkened(0.1), MapMaterials.Kind.MATTE)
-		kit.polygon(PackedVector3Array([foot[i + 1], foot[i], middle]), inside, tone.darkened(0.25), MapMaterials.Kind.MATTE)
-		kit.polygon(PackedVector3Array([foot[i], lip[i], middle]), inside, tone, MapMaterials.Kind.MATTE)
-		# Grass that hangs over the lip fills the gap the jitter leaves.
-		kit.polygon(PackedVector3Array([lip[i] + Vector3.UP * 0.02, lip[i + 1] + Vector3.UP * 0.02,
-			from.lerp(to, float(i + 1) / count) - out * 0.5 + Vector3.UP * 0.02, from.lerp(to, float(i) / count) - out * 0.5 + Vector3.UP * 0.02]),
-			inside, Props.GRASS.darkened(0.1), MapMaterials.Kind.MATTE)
-		if random.randf() < 0.55:
+		_craggy(kit, lip[i], lip[i + 1], middle, inside, tone.lightened(0.08), 2)
+		_craggy(kit, lip[i + 1], foot[i + 1], middle, inside, tone, 2)
+		_craggy(kit, foot[i + 1], foot[i], middle, inside, tone.darkened(0.2), 2)
+		_craggy(kit, foot[i], lip[i], middle, inside, tone, 2)
+		# Turf that hangs over the lip fills the gap the jitter leaves.
+		var a := lip[i] + Vector3.UP * 0.02
+		var b := lip[i + 1] + Vector3.UP * 0.02
+		var c := from.lerp(to, float(i + 1) / count) - out * 0.5 + Vector3.UP * 0.02
+		var d := from.lerp(to, float(i) / count) - out * 0.5 + Vector3.UP * 0.02
+		var up := PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP])
+		var turf := Color(1, 0.3, 0)
+		kit.ground(PackedVector3Array([a, b, c]), up, PackedColorArray([turf, turf, turf]))
+		kit.ground(PackedVector3Array([a, c, d]), up, PackedColorArray([turf, turf, turf]))
+		for n in 2:
+			kit.tuft(a.lerp(b, random.randf()) - out * random.randf_range(0.0, 0.5), random.randf_range(0.25, 0.5))
+		if random.randf() < 0.36:
 			var size := random.randf_range(1.0, 3.4)
 			kit.rock(foot[i] + out * random.randf_range(0.3, 3.0) + Vector3.UP * 0.6, Vector3(size, size * 0.8, size), ROCK.darkened(0.15))
+
+
+## A rock face broken into smaller ones. The same point always moves the same way, so
+## neighbouring faces stay joined.
+static func _craggy(kit: MapKit, a: Vector3, b: Vector3, c: Vector3, inside: Vector3, tone: Color, levels: int) -> void:
+	if levels == 0:
+		kit.polygon(PackedVector3Array([a, b, c]), inside, tone, MapMaterials.Kind.MATTE)
+		return
+	var ab := _knock((a + b) * 0.5, a.distance_to(b))
+	var bc := _knock((b + c) * 0.5, b.distance_to(c))
+	var ca := _knock((c + a) * 0.5, c.distance_to(a))
+	for tri: Array in [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]]:
+		_craggy(kit, tri[0], tri[1], tri[2], inside, tone, levels - 1)
+
+
+static func _knock(p: Vector3, edge: float) -> Vector3:
+	# The lip of the cliff stays put so the turf meets it.
+	if p.y > -0.3:
+		return p
+	var k := p * 37.0
+	return p + Vector3(sin(k.y + k.z * 1.7), sin(k.x * 1.3 + k.z) * 0.6, sin(k.x + k.y * 1.9)) * edge * 0.11
 
 
 static func _sea(map: Node3D) -> void:
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://maps/common/sea.gdshader")
 	material.set_shader_parameter(&"ripples", MapAtmosphere.noise())
-	material.set_shader_parameter(&"deep", Color("274552"))
-	material.set_shader_parameter(&"far_water", Color("7f9aa6"))
-	material.set_shader_parameter(&"glint", Color("c9d8dc"))
+	material.set_shader_parameter(&"deep", Color("1d3a47"))
+	material.set_shader_parameter(&"far_water", Color("3b5360"))
+	material.set_shader_parameter(&"shore", Vector4(WEST - 2.0, NORTH - 2.0, EAST + 2.0, SOUTH + 2.0))
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(900, 900)
 	plane.material = material
@@ -125,63 +187,111 @@ static func _far(map: Node3D) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 21
 	# A near headland to the north east, a taller one behind it and hills inland.
-	_ridge(kit, random, [Vector3(30, 7, -165), Vector3(55, 17, -185), Vector3(80, 21, -200), Vector3(130, 24, -185), Vector3(190, 18, -140)], 34.0, FAR_GREEN)
-	_ridge(kit, random, [Vector3(-10, 3, -305), Vector3(30, 26, -325), Vector3(80, 40, -320), Vector3(150, 34, -290), Vector3(230, 45, -220)], 60.0, FAR_GREEN.darkened(0.12))
-	_ridge(kit, random, [Vector3(58, 3, -110), Vector3(64, 8, -60), Vector3(70, 11, 0), Vector3(62, 9, 55), Vector3(20, 12, 82), Vector3(-30, 8, 75), Vector3(-44, -3, 60)], 26.0, FAR_GREEN.lightened(0.05))
+	_ridge(map, random, [Vector3(30, 7, -165), Vector3(55, 17, -185), Vector3(80, 21, -200), Vector3(130, 24, -185), Vector3(190, 18, -140)], 34.0)
+	_ridge(map, random, [Vector3(-10, 3, -305), Vector3(30, 26, -325), Vector3(80, 40, -320), Vector3(150, 34, -290), Vector3(230, 45, -220)], 60.0)
+	_ridge(map, random, [Vector3(58, 3, -110), Vector3(64, 8, -60), Vector3(72, 11, 0), Vector3(66, 9, 58), Vector3(20, 12, 88), Vector3(-30, 8, 82), Vector3(-48, -3, 66)], 20.0)
 	# A low island far out to the west.
-	_ridge(kit, random, [Vector3(-330, -3, -40), Vector3(-310, 14, -90), Vector3(-300, 9, -130), Vector3(-295, -3, -170)], 30.0, FAR_GREEN.darkened(0.1))
+	_ridge(map, random, [Vector3(-330, -3, -40), Vector3(-310, 14, -90), Vector3(-300, 9, -130), Vector3(-295, -3, -170)], 30.0)
 	for stack: Array in [[-62.0, -70.0, 7.0], [-70.0, -78.0, 4.0], [-90.0, 10.0, 5.0], [-48.0, -150.0, 6.0]]:
-		_stack(kit, random, Vector3(stack[0], SEA_LEVEL - 1.0, stack[1]), stack[2] * 0.6, stack[2] * 1.7)
+		_stack(map, random, Vector3(stack[0], SEA_LEVEL - 1.0, stack[1]), stack[2] * 0.6, stack[2] * 1.7)
 	_lighthouse(kit, Vector3(-105, SEA_LEVEL, -235))
 	_mast(kit, Vector3(84, 19, -204))
 	kit.finish()
 
 
 ## A pillar of rock standing in the sea.
-static func _stack(kit: MapKit, random: RandomNumberGenerator, at: Vector3, radius: float, height: float) -> void:
-	var rings: Array[PackedVector3Array] = []
-	for level: Array in [[0.0, 1.3], [0.35, 0.8], [0.7, 0.75], [1.0, 0.35]]:
-		var ring := PackedVector3Array()
-		for i in 7:
-			var reach: float = radius * level[1] * random.randf_range(0.75, 1.25)
-			ring.append(at + Vector3(cos(TAU * i / 7.0) * reach, height * level[0] * random.randf_range(0.9, 1.1), sin(TAU * i / 7.0) * reach))
-		rings.append(ring)
-	for r in 3:
-		for i in 7:
-			var j := (i + 1) % 7
-			var inside := at + Vector3.UP * height * (r + 0.5) / 3.0
-			kit.polygon(PackedVector3Array([rings[r][i], rings[r][j], rings[r + 1][j]]), inside, ROCK.darkened(random.randf() * 0.2), MapMaterials.Kind.MATTE)
-			kit.polygon(PackedVector3Array([rings[r][i], rings[r + 1][j], rings[r + 1][i]]), inside, ROCK.lightened(random.randf() * 0.08), MapMaterials.Kind.MATTE)
-	kit.polygon(rings[3].duplicate(), at, FAR_GREEN, MapMaterials.Kind.MATTE)
+static func _stack(map: Node3D, random: RandomNumberGenerator, at: Vector3, radius: float, height: float) -> void:
+	const ROUND := 24
+	const RISE := 12
+	var noise := FastNoiseLite.new()
+	noise.seed = int(at.x)
+	noise.frequency = 0.22
+	noise.fractal_octaves = 4
+	var rows: Array[PackedVector3Array] = []
+	for r in RISE + 1:
+		var t := float(r) / RISE
+		var wide := radius * lerpf(1.35, 0.4, pow(t, 1.6)) * (0.3 if r == RISE else 1.0)
+		var row := PackedVector3Array()
+		for i in ROUND + 1:
+			var a := TAU * (i % ROUND) / ROUND
+			var out := Vector3(cos(a), 0, sin(a))
+			var p := at + out * wide + Vector3.UP * height * t
+			p += out * noise.get_noise_3dv(p * 1.4) * radius * 0.7 + Vector3.UP * noise.get_noise_3dv(p * 2.0 + Vector3.ONE * 30.0) * height * 0.12
+			row.append(p)
+		rows.append(row)
+	_terrain(map, rows, at + Vector3.UP * height * 0.4, random)
 
 
 ## A long hill: the points give the crest, the skirt falls to sea level either side.
-static func _ridge(kit: MapKit, random: RandomNumberGenerator, crest: Array, half_width: float, color: Color) -> void:
+static func _ridge(map: Node3D, random: RandomNumberGenerator, crest: Array, half_width: float) -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = int(half_width)
+	noise.frequency = 0.025
+	noise.fractal_octaves = 5
 	var rows: Array[PackedVector3Array] = []
+	const STEPS := 9
+	const ACROSS := 10
 	for i in crest.size() - 1:
-		var steps := 4
-		for s in steps + (1 if i == crest.size() - 2 else 0):
-			var point: Vector3 = (crest[i] as Vector3).lerp(crest[i + 1], float(s) / steps)
+		for s in STEPS + (1 if i == crest.size() - 2 else 0):
+			var point: Vector3 = (crest[i] as Vector3).lerp(crest[i + 1], float(s) / STEPS)
 			var along: Vector3 = ((crest[i + 1] as Vector3) - (crest[i] as Vector3)) * Vector3(1, 0, 1)
 			var across := along.normalized().cross(Vector3.UP)
-			point.y = maxf(SEA_LEVEL, point.y * random.randf_range(0.78, 1.18))
 			var row := PackedVector3Array()
-			for k: float in [-1.0, -0.7, -0.35, 0.0, 0.35, 0.7, 1.0]:
-				var rise := pow(cos(k * PI * 0.5), 0.8)
-				var p := point + across * half_width * k * random.randf_range(0.85, 1.15)
-				p.y = lerpf(SEA_LEVEL - 1.0, point.y, rise) + (random.randf_range(-1.6, 1.6) if absf(k) < 0.9 else 0.0)
+			for k in range(-ACROSS, ACROSS + 1, 2):
+				var side := float(k) / ACROSS
+				var p := point + across * half_width * side
+				var rise := pow(maxf(cos(side * PI * 0.5), 0.0), 0.9)
+				p.y = lerpf(SEA_LEVEL - 1.0, maxf(SEA_LEVEL, point.y), rise)
+				p.y += noise.get_noise_2d(p.x, p.z) * 11.0 * rise + noise.get_noise_2d(p.x * 4.0, p.z * 4.0) * 2.5 * rise
+				p.x += noise.get_noise_2d(p.z * 2.0, p.x) * 9.0
 				row.append(p)
 			rows.append(row)
+	_terrain(map, rows, Vector3.ZERO, random)
+
+
+## A smooth-shaded grid of rock and rough grass, seen only from far off.
+static func _terrain(map: Node3D, rows: Array[PackedVector3Array], inside: Vector3, _random: RandomNumberGenerator) -> void:
+	var wide := rows[0].size()
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for r in rows.size():
+		for k in wide:
+			var p := rows[r][k]
+			var a := rows[mini(r + 1, rows.size() - 1)][k] - rows[maxi(r - 1, 0)][k]
+			var b := rows[r][mini(k + 1, wide - 1)] - rows[r][maxi(k - 1, 0)]
+			var n := a.cross(b).normalized()
+			var outward := p - inside if inside != Vector3.ZERO else Vector3.UP
+			points.append(p)
+			normals.append(-n if n.dot(outward) < 0.0 else n)
 	for r in rows.size() - 1:
-		for k in rows[r].size() - 1:
-			var a := rows[r][k]
-			var b := rows[r][k + 1]
-			var c := rows[r + 1][k + 1]
-			var d := rows[r + 1][k]
-			for tri: PackedVector3Array in [PackedVector3Array([a, b, c]), PackedVector3Array([a, c, d])]:
-				var centre := (tri[0] + tri[1] + tri[2]) / 3.0
-				var tone := ROCK if centre.y < 1.0 else color.lerp(Color("77744f"), random.randf() * 0.5)
-				kit.polygon(tri, centre + Vector3.DOWN * 50.0, tone, MapMaterials.Kind.MATTE)
+		for k in wide - 1:
+			var a := r * wide + k
+			var quad := [a, a + 1, a + wide + 1, a + wide]
+			for tri: Array in [[0, 1, 2], [0, 2, 3]]:
+				var i: int = quad[tri[0]]
+				var j: int = quad[tri[1]]
+				var l: int = quad[tri[2]]
+				if (points[l] - points[i]).cross(points[j] - points[i]).dot(normals[i] + normals[j] + normals[l]) < 0.0:
+					indices.append_array(PackedInt32Array([i, l, j]))
+				else:
+					indices.append_array(PackedInt32Array([i, j, l]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var material := ShaderMaterial.new()
+	material.shader = load("res://art/world/hills.gdshader")
+	material.set_shader_parameter(&"albedo_maps", MapSurf.albedo())
+	material.set_shader_parameter(&"noise_map", MapSurf.noise())
+	mesh.surface_set_material(0, material)
+	var view := MeshInstance3D.new()
+	view.mesh = mesh
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	map.add_child(view)
 
 
 static func _lighthouse(kit: MapKit, at: Vector3) -> void:
@@ -309,19 +419,17 @@ static func _behind(kit: MapKit) -> void:
 static func _growth(kit: MapKit) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 55
-	var noise := FastNoiseLite.new()
-	noise.seed = 3
-	noise.frequency = 0.06
+	var noise := _ground_noise()
 	var placed := 0
-	while placed < 330:
+	while placed < 420:
 		var at := Vector3(random.randf_range(WEST + 1.0, 30.0), 0.0, random.randf_range(-106.0, 40.0))
-		var here := _ground_color(at.x, at.z, noise)
+		var here := _ground_weights(at.x, at.z, noise)
 		# Only where it is green, and not inside the built areas.
-		if here.g <= here.r * 1.02 or (at.x > 9.0 and at.x < 29.0 and at.z > 1.0 and at.z < 24.0):
+		if here.r < 0.75 or here.b > 0.2 or (at.x > 9.0 and at.x < 29.0 and at.z > 1.0 and at.z < 24.0):
 			continue
 		placed += 1
-		for i in 3:
-			Props.grass(kit, at + Vector3(random.randf_range(-0.5, 0.5), 0, random.randf_range(-0.5, 0.5)), random.randf_range(0.18, 0.42))
+		for i in 4:
+			Props.grass(kit, at + Vector3(random.randf_range(-0.7, 0.7), 0, random.randf_range(-0.7, 0.7)), random.randf_range(0.16, 0.45))
 	for spot: Array in [[-31.0, -14.0, 1.8], [-30.2, -15.3, 1.0], [-28.0, -44.0, 2.4], [-24.0, -70.0, 1.5], [-31.0, -82.0, 2.8],
 			[-22.0, -96.0, 1.7], [11.0, -44.0, 1.4], [11.8, -45.4, 0.8], [-13.0, -55.0, 1.1], [-12.0, -88.0, 2.0], [25.0, -24.0, 1.6],
 			[-30.0, 26.0, 2.2], [-27.0, 27.5, 1.2], [24.0, 28.0, 1.8], [-16.0, -18.0, 1.0]]:

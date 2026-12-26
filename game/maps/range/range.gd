@@ -17,6 +17,8 @@ var _drone := RangeDrone.new()
 func _ready() -> void:
 	var atmosphere := MapAtmosphere.new()
 	add_child(atmosphere)
+	# The grade: cold shade against pale gold light.
+	add_child(Grade.new({&"contrast": 1.03, &"saturation": 0.9}))
 	var kit := MapKit.new()
 	add_child(kit)
 	RangeScenery.build(self, kit)

@@ -155,7 +155,7 @@ def mix(a, b, t):
     return a + (b - a) * t[:, None]
 
 
-hand = np.load(os.path.join(WORK, "hand.npz"))
+hand = np.load(os.path.join(HERE, "data", "hand.npz"))
 JOINTS = {n: hand["j_" + n] for n in C.FINGERS + ["thumb"]}
 DIGITS = C.FINGERS + ["thumb"]
 

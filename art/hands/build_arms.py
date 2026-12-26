@@ -13,6 +13,9 @@ import common as C
 
 GAME, WORK = sys.argv[-2], sys.argv[-1]
 os.makedirs(WORK, exist_ok=True)
+# The joints and skin that solver.py needs are kept in the project.
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+os.makedirs(DATA, exist_ok=True)
 SOURCE = "C:/projects/BattleGrounds/downloads/human-meshes/human_base_meshes_bundle.blend"
 OUT = os.path.join(GAME, "weapons/viewmodel/hands/model")
 os.makedirs(OUT, exist_ok=True)
@@ -558,7 +561,7 @@ hand_verts, hand_faces = source_hand()
 hand_verts = thicken(hand_verts, hand_faces)
 joints = C.joints_from(hand_verts)
 skin = Surface(hand_verts, hand_faces)
-np.savez(os.path.join(WORK, "hand.npz"), verts=hand_verts, **{"j_" + k: v for k, v in joints.items()})
+np.savez(os.path.join(DATA, "hand.npz"), verts=hand_verts, **{"j_" + k: v for k, v in joints.items()})
 
 gloves, sleeves = {}, {}
 for side in ("right", "left"):
@@ -618,7 +621,7 @@ for side in ("right", "left"):
                               use_selection=True, export_materials='NONE', export_tangents=True,
                               export_animations=False, export_skins=True, export_yup=True,
                               export_def_bones=False, export_attributes=False, export_extras=False)
-    np.savez(os.path.join(WORK, "skin_%s.npz" % side), verts=verts, W=W, names=np.array(names))
+    np.savez(os.path.join(DATA if side == "right" else WORK, "skin_%s.npz" % side), verts=verts, W=W, names=np.array(names))
     tris = lambda o: sum(len(p.vertices) - 2 for p in o.data.polygons)
     print("TRIANGLES", side, "glove", tris(glove), "sleeve", tris(slv))
     bpy.data.objects.remove(glove)

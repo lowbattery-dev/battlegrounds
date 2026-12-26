@@ -67,3 +67,11 @@ surroundings_level={
 "type": "float",
 "value": 1.0
 }
+surroundings_strength={
+"type": "float",
+"value": 2.4
+}
+surroundings_turn={
+"type": "float",
+"value": 0.0
+}

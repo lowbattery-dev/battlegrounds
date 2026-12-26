@@ -89,6 +89,10 @@ enum Chamber { NONE, HANDLE_LEFT, HANDLE_RIGHT, HANDLE_TOP, CATCH, SLIDE, BOLT, 
 @export var support := Vector3(0.0, 0.016, -0.275)
 @export var guard_half: float = 0.026
 
+## Hands fitted to this very gun: hold name to {wrist: Transform3D in gun space, angles: finger joints}.
+## Names: trigger, trigger_pulled, hold, magazine. Made by art/hands/fit.py.
+@export var fits: Dictionary = {}
+
 @export_group("Loading")
 @export var feed: Feed = Feed.BOX
 @export var chamber: Chamber = Chamber.HANDLE_LEFT

@@ -30,9 +30,9 @@ const STOCK_ANGLE := -0.62
 
 ## What each hold's hand shape touches when the model gives no offset.
 const GUARD_POINT := Vector3(0.0, 0.016, -0.28)
-const FOREGRIP_POINT := Vector3(0.0, -0.045, -0.2)
-const PISTOL_POINT := Vector3(0.0, -0.065, 0.005)
-const MAGAZINE_POINT := Vector3(0.0, -0.1, -0.09)
+## The middle of the pistol grip that RIGHT_WRIST was measured on, and the front of a grip seen from its middle.
+const GRIP_MIDDLE := Vector3(0.0, -0.05, 0.045)
+const PISTOL_FRONT := Vector3(0.0, -0.008, -0.03)
 ## Where a hand with nothing to do waits, out of sight.
 const AWAY := Vector3(-0.2, -0.32, -0.05)
 
@@ -62,20 +62,15 @@ static func hold_shape(hold: GunModel.Hold) -> Shape:
 
 ## Where the left wrist rests for this gun.
 static func left_rest(model: GunModel) -> Vector3:
-	if model.left_wrist.is_finite():
-		return model.left_wrist
 	var shape := hold_shape(model.hold)
-	var point := GUARD_POINT
 	match shape:
-		Shape.FOREGRIP: point = FOREGRIP_POINT
-		Shape.PISTOL: point = PISTOL_POINT
-		Shape.MAG: point = MAGAZINE_POINT
 		Shape.NONE: return AWAY
-	return wrist(shape, point) + model.hold_offset
+		Shape.PISTOL: return wrist(shape, model.grip + PISTOL_FRONT)
+	return wrist(shape, model.support)
 
 
 static func right_rest(model: GunModel) -> Vector3:
-	return (stock_turned(RIGHT_WRIST) if model.stock_wrist else RIGHT_WRIST) + model.grip_offset
+	return RIGHT_WRIST + model.grip - GRIP_MIDDLE
 
 
 static func mesh_path(shape: Shape, right: bool) -> String:

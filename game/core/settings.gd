@@ -28,6 +28,7 @@ const SWITCHES := {
 	&"fullscreen": true,
 	&"shadows": true,
 	&"smooth_edges": true,
+	&"grade": true,
 	&"vsync": true,
 	&"show_fps": false,
 }

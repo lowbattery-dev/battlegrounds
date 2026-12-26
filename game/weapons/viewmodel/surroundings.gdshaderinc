@@ -2,9 +2,13 @@
 global uniform sampler2D surroundings : filter_linear_mipmap, repeat_enable;
 // How much of it reaches the player here: 1 out in the open, less under a roof.
 global uniform float surroundings_level;
+// How bright this map's picture is meant to be, to sit right among the map's own light.
+global uniform float surroundings_strength;
+// How far the map's sky is turned, in radians.
+global uniform float surroundings_turn;
 
 vec3 _around(vec3 way, float level) {
-	vec2 at = vec2(atan(way.x, -way.z) / TAU, acos(clamp(way.y, -1.0, 1.0)) / PI);
+	vec2 at = vec2((atan(way.x, -way.z) + surroundings_turn) / TAU, acos(clamp(way.y, -1.0, 1.0)) / PI);
 	float edge = exp2(level) / 512.0;
 	at.y = clamp(at.y, edge, 1.0 - edge);
 	return textureLod(surroundings, at, level).rgb;
@@ -23,5 +27,5 @@ vec3 surroundings_light(vec3 normal, vec3 view, mat4 to_world, vec3 colour, vec3
 	float open = clamp(pow(facing + orm.r, exp2(-16.0 * orm.g - 1.0)) - 1.0 + orm.r, 0.0, 1.0);
 	vec3 soft = colour * (1.0 - orm.b) * _around(up, 5.0) * orm.r;
 	vec3 shine = _around(mirrored, orm.g * 5.0) * (base * fit.x + fit.y) * open;
-	return (soft + shine) * surroundings_level;
+	return (soft + shine) * surroundings_level * surroundings_strength;
 }

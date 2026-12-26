@@ -4,6 +4,9 @@ extends RefCounted
 const Hands := preload("res://weapons/viewmodel/hands.gd")
 const Action := preload("res://weapons/viewmodel/action.gd")
 
+## A grip that leans back further than this is a rifle stock's wrist.
+const STOCK_LEAN := 42.0
+
 var model: GunModel
 ## Left, then right.
 var wrist: Array[Vector3] = []
@@ -14,8 +17,8 @@ var shape: Array[int] = []
 func _init(gun_model: GunModel) -> void:
 	model = gun_model
 	wrist = [Hands.left_rest(model), Hands.right_rest(model)]
-	turn = [model.hold_turn, model.grip_turn]
-	shape = [Hands.hold_shape(model.hold), Hands.Shape.STOCK if model.stock_wrist else Hands.Shape.TRIGGER]
+	turn = [Vector3.ZERO, Vector3.ZERO]
+	shape = [Hands.hold_shape(model.hold), Hands.Shape.STOCK if model.grip_lean > STOCK_LEAN else Hands.Shape.TRIGGER]
 
 
 ## Key a hand back where it rests, "off" metres away from it.

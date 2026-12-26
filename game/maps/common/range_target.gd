@@ -280,7 +280,10 @@ static func _outline(pairs: Array) -> PackedVector2Array:
 static func _make_meshes() -> void:
 	var kit := MapKit.new()
 	for part: Array in PARTS:
+		var steel: bool = part[1] == &"metal"
+		kit.surf = MapSurf.PAINT_CHIPPED if steel else MapSurf.PLYWOOD
 		kit.extrude(Transform3D.IDENTITY, _outline(part[3]), THICKNESS, part[2], &"", MapMaterials.Kind.MATTE, 0.012)
+	kit.surf = MapSurf.SMOOTH
 	# Scoring marks on the front, and the straps and pins that hold it together.
 	var front := Transform3D(Basis.IDENTITY, Vector3(0, 0, THICKNESS * 0.5 + 0.002))
 	for ring: Array in [[1.3, 0.13, MapProps.ORANGE], [1.3, 0.085, PLATE], [1.3, 0.042, MapProps.ORANGE], [1.66, 0.05, MapProps.ORANGE]]:
@@ -292,6 +295,14 @@ static func _make_meshes() -> void:
 		for p in circle:
 			flat.append(front * Vector3(p.x, p.y, 0))
 		kit.polygon(flat, front.origin - Vector3.BACK, ring[2], MapMaterials.Kind.MATTE)
+	_scars(kit)
+	# Welded brackets behind the joints, with a bead of weld and two bolts each.
+	kit.surf = MapSurf.RUST
+	for at: Vector3 in [Vector3(0, 1.46, -0.045), Vector3(0, 1.13, -0.064), Vector3(-0.27, 1.37, -0.047), Vector3(0.27, 1.37, -0.047)]:
+		kit.box(at, Vector3(0.11, 0.1, 0.016), MapProps.RUST, &"", 0.0, 0.0)
+		for x: float in [-0.03, 0.03]:
+			kit.box(at + Vector3(x, 0, -0.012), Vector3(0.022, 0.022, 0.012), MapProps.STEEL, &"", 0.0, 0.0)
+	kit.surf = -1
 	kit.box(Vector3(0, 1.13, -0.045), Vector3(0.07, 0.8, 0.03), MapProps.STEEL, &"", 0.0, 0.008)
 	kit.box(Vector3(0, 0.87, 0), Vector3(0.38, 0.05, 0.08), MapProps.STEEL, &"", 0.0, 0.012)
 	for x: float in [-0.23, 0.23]:
@@ -301,6 +312,27 @@ static func _make_meshes() -> void:
 	add_stand(kit, Transform3D.IDENTITY)
 	_carriage = kit.take_mesh()
 	kit.free()
+
+
+## Where rounds have struck: a dark dent in a ring of bare bright steel, on both faces.
+static func _scars(kit: MapKit) -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 12
+	for i in 34:
+		var at := Vector2(random.randfn(0.0, 0.09), random.randfn(1.34, 0.12))
+		if i % 6 == 0:
+			at = Vector2(random.randfn(0.0, 0.04), random.randfn(1.65, 0.05))
+		if absf(at.x) > (0.11 if at.y > 1.49 else 0.17) or at.y < 0.9 or at.y > 1.76:
+			continue
+		var size := random.randf_range(0.009, 0.018)
+		var face := 1.0 if i % 5 != 0 else -1.0
+		for ring: Array in [[1.0, Color("8d8a82"), 0.0062], [0.5, Color("2c2a28"), 0.0068]]:
+			var circle := PackedVector3Array()
+			for k in 7:
+				var a := TAU * k / 7.0 + i
+				var reach: float = size * ring[0] * (1.0 + 0.3 * sin(k * 5.0 + i))
+				circle.append(Vector3(at.x + cos(a) * reach, at.y + sin(a) * reach, face * (THICKNESS * 0.5 + ring[2])))
+			kit.polygon(circle, Vector3(at.x, at.y, 0), ring[1], MapMaterials.Kind.MATTE)
 
 
 ## The part that stays put: a skid and the hinge cheeks.

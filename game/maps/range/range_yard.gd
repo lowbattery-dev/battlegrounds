@@ -22,7 +22,7 @@ const TARGETS := [
 	[25.2, 18.6, 25.1, 13.0], [21.6, 15.6, 25.5, 16.8],
 	[14.0, 20.2, 19.0, 19.6], [15.6, 15.6, 16.8, 19.8],
 ]
-const PLY := Color("a98c62")
+const PLY := Color("a39072")
 const BLOCK := Color("93968e")
 
 
@@ -76,10 +76,12 @@ static func _wall(kit: MapKit, from: Vector2, to: Vector2, color: Color) -> void
 	kit.collide_people(Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), Vector3(middle.x, WALL + 0.8, middle.y)), Vector3(length + 0.3, 1.6, THICK + 0.3))
 	# A painted lower band, the colour of the room's trim.
 	var band := Color("7a6444") if color == PLY else Color("646c64")
+	kit.surf = MapSurf.SMOOTH
 	kit.box(Vector3(middle.x, 0.5, middle.y), Vector3(length + 0.01, 1.0, THICK + 0.02), band, &"", yaw, 0.0)
+	kit.surf = -1
 	kit.box(Vector3(middle.x, 1.04, middle.y), Vector3(length + 0.012, 0.07, THICK + 0.035), Props.ORANGE.darkened(0.15), &"", yaw, 0.0)
 	# Seams between boards or blocks, on both faces.
-	var seams := int(length / 1.2)
+	var seams := int(length / 1.2) if color == PLY else 0
 	for i in range(1, seams + 1):
 		var spot := from + run * (float(i) / (seams + 1))
 		kit.box(Vector3(spot.x, WALL * 0.5, spot.y), Vector3(0.025, WALL - 0.02, THICK + 0.012), color.darkened(0.2), &"", yaw, 0.0)
@@ -111,9 +113,11 @@ static func _furniture(kit: MapKit) -> void:
 	for z: float in [7.55, 11.45]:
 		kit.box(Vector3(27.55, 1.05, z), Vector3(0.62, 2.1, 0.07), Props.STEEL, &"", 0.0, 0.012)
 	kit.collide_box(Transform3D(Basis.IDENTITY, Vector3(27.55, 1.1, 9.5)), Vector3(0.65, 2.2, 4.0), &"metal")
-	kit.box(Vector3(20.4, 0.8, 11.9), Vector3(1.8, 0.08, 0.9), Props.WOOD, &"wood", 0.0, 0.015)
+	var real := MapModels.size("table")
+	kit.model("table", Transform3D(Basis.from_scale(Vector3(1.8 / real.x, 0.84 / real.y, 0.9 / real.z)), Vector3(20.4, 0.0, 11.9)))
+	kit.collide_box(Transform3D(Basis.IDENTITY, Vector3(20.4, 0.8, 11.9)), Vector3(1.8, 0.08, 0.9), &"wood")
 	for x: float in [19.6, 21.2]:
-		kit.box(Vector3(x, 0.4, 11.9), Vector3(0.08, 0.76, 0.8), Props.DARK_WOOD, &"wood", 0.0, 0.012)
+		kit.collide_box(Transform3D(Basis.IDENTITY, Vector3(x, 0.4, 11.9)), Vector3(0.08, 0.76, 0.8), &"wood")
 	# South east alley: stacked crates make a corner to clear.
 	Props.crate(kit, Vector3(27.1, FLOOR, 14.0), Vector3(1.4, 1.3, 1.4), 0.0)
 	Props.crate(kit, Vector3(27.2, 1.32, 14.0), Vector3(1.0, 0.9, 1.0), 12.0, Props.TAN)

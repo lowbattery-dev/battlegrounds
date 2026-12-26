@@ -13,10 +13,11 @@ const Poses := preload("res://weapons/viewmodel/poses.gd")
 const GunView := preload("res://weapons/viewmodel/gun_view.gd")
 const StandIn := preload("res://weapons/viewmodel/stand_in.gd")
 const Motion := preload("res://weapons/viewmodel/motion.gd")
-const Muzzle := preload("res://weapons/viewmodel/muzzle.gd")
+const Muzzle := preload("res://fx/muzzle_flash.gd")
+const Arms := preload("res://weapons/viewmodel/arms.gd")
+const Daylight := preload("res://weapons/viewmodel/daylight.gd")
 const GUN_SHADER := preload("res://weapons/viewmodel/gun.gdshader")
 const SOFT_SHADER := preload("res://weapons/viewmodel/soft.gdshader")
-const FOREARM := preload("res://weapons/viewmodel/meshes/forearm.res")
 const KNIFE := preload("res://weapons/viewmodel/meshes/knife.res")
 const GRENADE := preload("res://weapons/viewmodel/meshes/grenade.res")
 const PIN := preload("res://weapons/viewmodel/meshes/pin.res")
@@ -36,10 +37,6 @@ const DIVE_AT := Vector3(0.09, -0.17, -0.33)
 const DIVE_TURN := Vector3(-10.0, 30.0, -34.0)
 const CRAWL_AT := Vector3(0.08, -0.17, -0.34)
 const CRAWL_TURN := Vector3(-6.0, 34.0, -28.0)
-const RIGHT_ELBOW := Vector3(0.27, -0.5, -0.02)
-const RIGHT_ELBOW_AIMED := Vector3(0.22, -0.42, 0.06)
-const LEFT_ELBOW := Vector3(-0.25, -0.46, -0.12)
-const LEFT_ELBOW_AIMED := Vector3(-0.26, -0.4, -0.22)
 ## Where the open hand reaches to during a mantle, in view space.
 const REACH_AT := Vector3(-0.13, -0.125, -0.43)
 const REACH_TURN := Vector3(-8.0, -14.0, 12.0)
@@ -80,7 +77,7 @@ var _gun := Node3D.new()
 var _views := {}
 var _view: GunView
 var _data: WeaponData
-var _arms: Array[MeshInstance3D] = []
+var _arms := Arms.new()
 var _knife: MeshInstance3D
 var _grenade: MeshInstance3D
 var _pin: MeshInstance3D
@@ -120,13 +117,16 @@ func _ready() -> void:
 	for material: ShaderMaterial in [_material, _soft]:
 		material.set_shader_parameter(&"view_fov", VIEW_FOV)
 	add_child(_gun)
-	for side in 2:
-		_arms.append(_mesh(FOREARM))
+	add_child(_arms)
+	var daylight := Daylight.new()
+	daylight.player = player
+	add_child(daylight)
 	_knife = _mesh(KNIFE)
 	_grenade = _mesh(GRENADE)
 	_pin = _mesh(PIN)
 	_muzzle.smoke_parent = self
 	_gun.add_child(_muzzle)
+	_muzzle.set_view_fov(VIEW_FOV)
 	# Nothing shows until there is a weapon to pose it by.
 	visible = false
 	# The player's own children are ready after this node, so connect once everything is.
@@ -194,6 +194,7 @@ func _show_gun(data: WeaponData) -> void:
 	_view = _view_for(data)
 	_view.visible = true
 	_muzzle.position = _view.model.muzzle
+	_arms.take(_view.model, _view.rest)
 	_layers.clear()
 	_motion.clear()
 	_down = 1.0
@@ -218,15 +219,15 @@ func on_fired(shot: int, end_point: Vector3) -> void:
 	_since_shot = 0.0
 	_cylinder_to += 60.0
 	_motion.kick(player.aim, data.group, data.gun_kick)
-	_muzzle.fire(player.aim, model.flash)
+	if model.flash > 0.0:
+		_muzzle.fire(Muzzle.size_for(data.group) * model.flash, player.aim)
 	var camera := player.camera
 	if data.action == WeaponData.Action.SELF and data.shot == WeaponData.Shot.BULLET:
 		_throw_case(model.port, Vector3(randf_range(2.6, 3.6), randf_range(1.0, 1.8), randf_range(0.2, 0.7)), model.brass)
 		if shot % 3 == 0:
 			Fx.tracer(camera.global_transform * to_world_view(_gun.transform * model.muzzle), end_point)
 	if model.breech.is_finite() and data.shot == WeaponData.Shot.ROCKET:
-		var at := camera.global_transform * to_world_view(_gun.transform * model.breech)
-		Fx.puff(at, camera.global_basis.z, 2.2, Color(0.75, 0.72, 0.68, 0.7))
+		Fx.backblast(camera.global_transform * to_world_view(_gun.transform * model.breech), camera.global_basis.z)
 
 
 ## at is a place on the gun, throw a speed to the right, up and back.
@@ -240,7 +241,7 @@ func _throw_case(at: Vector3, throw: Vector3, kind: int) -> void:
 
 ## Show the flash without a shot, for the loading cover.
 func rehearse() -> void:
-	_muzzle.fire(0.0)
+	_muzzle.fire(1.0, 0.0)
 
 
 ## The point in camera space that the world's field of view draws where the weapon's draws "at".
@@ -647,38 +648,21 @@ func _pose(delta: float) -> void:
 
 	for part: StringName in view.parts:
 		view.set_part(part, pose.at[part], pose.shown[part])
-	for side in 2:
-		view.set_hand(side, pose.wrist[side], pose.turn[side], pose.shape[side], _trigger_pull)
 	view.set_string(pose.drawn)
 
 	var scoped := weapon.data.scoped and player.aim > SCOPE_HIDES
 	_gun.visible = not scoped
-	_pose_arms(pose, scoped)
+	if scoped:
+		_arms.hide_all()
+	else:
+		var aim := smoothstep(0.0, 1.0, player.aim)
+		var home := Poses.hip(_data.group)[0].lerp(Vector3(0.0, -view.model.sight_height, -0.22), aim)
+		for side in 2:
+			_arms.pose(side, _gun.transform, pose.wrist[side], pose.turn[side], pose.shape[side], _trigger_pull, aim, home + view.rest.wrist[side])
 	_pose_props(pose)
 	if view.blur:
 		view.blur.visible = player.aim > 0.55
 		_soft.set_shader_parameter(&"strength", smoothstep(0.55, 1.0, smoothstep(0.0, 1.0, player.aim)))
-
-
-## The sleeves run from each wrist towards an elbow kept off the bottom of the screen.
-func _pose_arms(pose: Pose, hidden: bool) -> void:
-	var aim := smoothstep(0.0, 1.0, player.aim)
-	var elbows: Array[Vector3] = [LEFT_ELBOW.lerp(LEFT_ELBOW_AIMED, aim), RIGHT_ELBOW.lerp(RIGHT_ELBOW_AIMED, aim)]
-	var home := Poses.hip(weapon.data.group)[0].lerp(Vector3(0.0, -_view.model.sight_height, -0.22), aim)
-	for side in 2:
-		var arm := _arms[side]
-		arm.visible = not hidden and pose.shape[side] != Hands.Shape.NONE
-		if not arm.visible:
-			continue
-		var wrist := _gun.transform * pose.wrist[side]
-		# The elbow follows a hand that travels, so the arm never stretches out of shape.
-		var drift := (wrist - (home + _view.rest.wrist[side])) * 0.45
-		# But it never rises, or the sleeve would fill the view.
-		drift.y = minf(drift.y, 0.0)
-		# A hand up on top of the gun comes in from the side, not from under the chin.
-		var high := maxf(wrist.y - (home + _view.rest.wrist[side]).y - 0.05, 0.0)
-		drift += Vector3(high * (-1.8 if side == 0 else 1.8), -high, -high * 1.4)
-		arm.transform = Transform3D(Basis.looking_at(wrist - (elbows[side] + drift), Vector3.UP), wrist)
 
 
 ## The knife and the grenade ride in the left hand.

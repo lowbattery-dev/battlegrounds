@@ -4,6 +4,7 @@ extends TestDriver
 ## godot --fixed-fps 60 --position 4000,4000 --path game -- --test=gun_preview --gun=m4a1 --out=C:/some/folder
 
 const GunView := preload("res://weapons/viewmodel/gun_view.gd")
+const Arms := preload("res://weapons/viewmodel/arms.gd")
 const GUN_SHADER := preload("res://weapons/viewmodel/gun.gdshader")
 const SOFT_SHADER := preload("res://weapons/viewmodel/soft.gdshader")
 const CELL := Vector2i(426, 240)
@@ -124,6 +125,12 @@ func _outside(data: WeaponData) -> void:
 		(model.skin as ShaderMaterial).set_shader_parameter(&"depth_scale", 1.0)
 	var view := GunView.new()
 	view.setup(model, material, soft)
+	var arms := Arms.new()
+	stage.add_child(arms)
+	arms.take(model, view.rest)
+	for skin in ViewArm.materials():
+		skin.set_shader_parameter(&"view_fov", camera.fov)
+		skin.set_shader_parameter(&"depth_scale", 1.0)
 	stage.add_child(view)
 	for part: StringName in view.parts:
 		view.set_part(part, Transform3D.IDENTITY, not (part in [&"round", &"round2"]))
@@ -137,18 +144,21 @@ func _outside(data: WeaponData) -> void:
 	var far := maxf(box.size.z / 1.78, box.size.y) * 0.62 / tan(deg_to_rad(camera.fov * 0.5))
 	for shot: Array in [["side", Vector3(-1, 0, 0), false], ["right", Vector3(1, 0.08, -0.12), false],
 		["behind left", Vector3(-0.62, 0.42, 0.75), false], ["front right", Vector3(0.7, 0.35, -0.7), false],
-		["hands left", Vector3(-1, 0.05, 0), true], ["hands above right", Vector3(0.55, 0.6, 0.55), true]]:
-		for side in 2:
-			if shot[2]:
-				view.set_hand(side, view.rest.wrist[side], Quaternion(Basis.from_euler(view.rest.turn[side] * (PI / 180.0))), view.rest.shape[side])
-			else:
-				view.hands[side].visible = false
+		["hands left", Vector3(-1, 0.05, 0), true], ["hands above right", Vector3(0.55, 0.6, 0.55), true],
+		["hands under", Vector3(-0.4, -0.75, 0.2), true], ["hands front", Vector3(-0.35, 0.1, -1.0), true]]:
+		if shot[2]:
+			for side in 2:
+				arms.pose(side, Transform3D.IDENTITY, view.rest.wrist[side], Quaternion.IDENTITY, view.rest.shape[side], 0.0, 0.0,
+						view.rest.wrist[side])
 		camera.position = middle + (shot[1] as Vector3).normalized() * far
 		camera.look_at(middle)
-		for i in 3:
+		for i in 24 if shot[2] else 3:
 			await RenderingServer.frame_post_draw
 		await _cell(shot[0], stage.get_texture().get_image())
 	stage.queue_free()
+	for skin in ViewArm.materials():
+		skin.set_shader_parameter(&"view_fov", Viewmodel.VIEW_FOV)
+		skin.set_shader_parameter(&"depth_scale", 0.2)
 
 
 func _held(data: WeaponData) -> void:

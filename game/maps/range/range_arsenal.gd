@@ -26,6 +26,7 @@ static func build(map: Node3D, kit: MapKit) -> RangePlates:
 	map.add_child(plates)
 	# Signs and small things cast no shadow and go into one mesh, to stay cheap.
 	var detail := MapKit.new()
+	detail.casts_shadows = false
 	map.add_child(detail)
 	_bay(kit, detail, plates)
 	_pit(kit, detail)
@@ -34,6 +35,7 @@ static func build(map: Node3D, kit: MapKit) -> RangePlates:
 	# The course's wire and mat: too thin and flat for their shadows to be seen.
 	RangeCourse.crawl_wire(detail)
 	RangeCourse.dive_mat(detail)
+	RangeDressing.build(map, kit, detail)
 	plates.finish()
 	var view := MeshInstance3D.new()
 	view.mesh = detail.take_mesh()
@@ -158,11 +160,12 @@ static func _long_shots(kit: MapKit, plates: RangePlates) -> void:
 static func _armoury(kit: MapKit) -> void:
 	const X := 3.9
 	const Z := 3.5
-	kit.box(Vector3(X, 0.86, Z), Vector3(2.0, 0.07, 0.72), Props.WOOD, &"wood", 0.0, 0.015)
-	for x: float in [-0.9, 0.9]:
-		kit.box(Vector3(X + x, 0.42, Z), Vector3(0.08, 0.82, 0.64), Props.STEEL, &"metal", 0.0, 0.0, MapMaterials.Kind.METAL)
-	Props.crate(kit, Vector3(X - 0.45, 0.02, Z), Vector3(0.7, 0.5, 0.55), 6.0, Props.OLIVE)
-	Props.crate(kit, Vector3(X + 0.4, 0.02, Z + 0.02), Vector3(0.6, 0.42, 0.5), -9.0, Props.TAN)
+	# A heavy scanned table. Its cupboards fill the space under the top.
+	var real := MapModels.size("table")
+	kit.model("table", Transform3D(Basis.from_scale(Vector3(2.0 / real.x, 0.895 / real.y, 0.72 / real.z)), Vector3(X, 0.0, Z)))
+	kit.collide_box(Transform3D(Basis.IDENTITY, Vector3(X, 0.86, Z)), Vector3(2.0, 0.07, 0.72), &"wood")
+	kit.collide_box(Transform3D(Basis.IDENTITY, Vector3(X, 0.42, Z)), Vector3(1.96, 0.82, 0.66), &"wood")
+	kit.contact(Vector3(X, 0, Z), Vector2(2.0, 0.7), 0.0, 0.45, 0.3)
 	# Two pistols, a box of rounds and a launcher tube lying on top.
 	for spot: Array in [[-0.65, 18.0], [-0.3, -24.0]]:
 		var turn := Basis(Vector3.UP, deg_to_rad(spot[1]))
@@ -187,14 +190,26 @@ static func _armoury(kit: MapKit) -> void:
 	kit.text(Transform3D(Basis.IDENTITY, Vector3(5.95, 2.68, -0.71)), "ARMOURY B", 0.12, YELLOW)
 
 
-## One simple gun lying level: stock, body, barrel and a magazine, each a little different.
+## One gun lying level on the rack: a shaped stock, receiver, barrel, fore-end, grip,
+## magazine and sights, each a little different.
 static func _long_gun(kit: MapKit, at: Vector3, kind: int) -> void:
 	var tone: Color = [Props.GUN_BLACK, Props.TAN, Props.STEEL, Props.OLIVE, Props.GUN_BLACK, Props.STEEL.darkened(0.3)][kind]
+	var wood := Props.WOOD.darkened(0.15) if kind % 2 == 0 else tone
+	var metal := MapMaterials.Kind.METAL
 	var barrel := 0.2 + 0.05 * ((kind * 3) % 5)
-	kit.box(at + Vector3(-0.33, -0.015, 0), Vector3(0.22, 0.1, 0.045), Props.WOOD if kind % 2 == 0 else tone, &"", 0.0, 0.0)
-	kit.box(at + Vector3(-0.07, 0, 0), Vector3(0.32, 0.085, 0.055), tone, &"", 0.0, 0.0)
-	kit.box(at + Vector3(0.09 + barrel * 0.5, 0.012, 0), Vector3(barrel, 0.03, 0.028), Props.GUN_BLACK, &"", 0.0, 0.0)
-	kit.box(at + Vector3(0.0 + 0.03 * (kind % 3), -0.085, 0), Vector3(0.055, 0.09 + 0.03 * (kind % 2), 0.035), Props.GUN_BLACK, &"", 0.0, 0.0)
-	kit.box(at + Vector3(-0.16, -0.07, 0), Vector3(0.045, 0.08, 0.035), Props.GUN_BLACK, &"", 0.0, 0.0)
+	var here := Transform3D(Basis.IDENTITY, at)
+	kit.extrude(here, PackedVector2Array([Vector2(-0.47, -0.085), Vector2(-0.45, 0.038), Vector2(-0.23, 0.035), Vector2(-0.23, -0.02)]), 0.04, wood)
+	kit.box(at + Vector3(-0.08, 0.005, 0), Vector3(0.3, 0.075, 0.05), tone, &"", 0.0, 0.015, metal)
+	kit.box(at + Vector3(0.14, 0.0, 0), Vector3(0.15, 0.055, 0.048), wood, &"", 0.0, 0.015)
+	Props.tube(kit, at + Vector3(0.2, 0.015, 0), at + Vector3(0.22 + barrel, 0.015, 0), 0.011, Props.GUN_BLACK, 10)
+	Props.tube(kit, at + Vector3(0.2 + barrel, 0.015, 0), at + Vector3(0.25 + barrel, 0.015, 0), 0.017, Props.GUN_BLACK, 10)
+	kit.box(at + Vector3(0.19 + barrel, 0.045, 0), Vector3(0.012, 0.035, 0.01), Props.GUN_BLACK, &"", 0.0, 0.0, metal)
+	var lean := 0.022 * (kind % 3)
+	kit.extrude(here, PackedVector2Array([Vector2(-0.01, -0.03), Vector2(0.055, -0.03), Vector2(0.055 + lean, -0.15 - lean), Vector2(-0.01 + lean, -0.145 - lean)]), 0.028, Props.GUN_BLACK)
+	kit.extrude(here, PackedVector2Array([Vector2(-0.19, -0.03), Vector2(-0.14, -0.03), Vector2(-0.175, -0.115), Vector2(-0.22, -0.11)]), 0.032, Props.GUN_BLACK)
 	if kind == 3:
-		kit.box(at + Vector3(-0.05, 0.08, 0), Vector3(0.24, 0.045, 0.045), Props.GUN_BLACK, &"", 0.0, 0.0)
+		Props.tube(kit, at + Vector3(-0.17, 0.085, 0), at + Vector3(0.08, 0.085, 0), 0.025, Props.GUN_BLACK, 12)
+		for x: float in [-0.1, 0.02]:
+			kit.box(at + Vector3(x, 0.05, 0), Vector3(0.025, 0.035, 0.02), Props.GUN_BLACK, &"", 0.0, 0.0, metal)
+	else:
+		kit.box(at + Vector3(-0.19, 0.055, 0), Vector3(0.03, 0.025, 0.035), Props.GUN_BLACK, &"", 0.0, 0.0, metal)

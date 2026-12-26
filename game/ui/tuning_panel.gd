@@ -31,6 +31,7 @@ const SECTIONS := [
 		[&"fullscreen", "Full screen", "Off: play in a window."],
 		[&"shadows", "Shadows", "Off is faster."],
 		[&"smooth_edges", "Smooth edges", "Softens jagged lines. Off is faster."],
+		[&"grade", "Film look", "Contrast, tint, grain and blur when aiming. Off is faster."],
 		[&"vsync", "Steady picture", "Off: quicker response, but the picture can tear."],
 		[&"show_fps", "Show frames per second", "The speed counter, top right. Also F3."],
 	]],

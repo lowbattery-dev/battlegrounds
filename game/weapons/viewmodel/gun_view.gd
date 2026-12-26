@@ -1,12 +1,7 @@
 extends Node3D
-## One gun on screen: its parts and the two hands, all placed in gun space.
+## One gun on screen: its parts, all placed in gun space.
 
-const Hands := preload("res://weapons/viewmodel/hands.gd")
 const Rest := preload("res://weapons/viewmodel/rest.gd")
-const INDEXES := {
-	Hands.Shape.TRIGGER: preload("res://weapons/viewmodel/meshes/index_trigger.res"),
-	Hands.Shape.STOCK: preload("res://weapons/viewmodel/meshes/index_stock.res"),
-}
 const SIGHT_BLUR := preload("res://weapons/viewmodel/meshes/sight_blur.res")
 ## The ring size the blur mesh was made for.
 const BLUR_RADIUS := 0.0079
@@ -16,8 +11,6 @@ const SPECIAL_PARTS: Array[StringName] = [&"left_hand", &"round"]
 var model: GunModel
 var rest: Rest
 var parts := {}
-var hands: Array[MeshInstance3D] = []
-var index: MeshInstance3D
 var blur: MeshInstance3D
 var _strings: Array[MeshInstance3D] = []
 var _material: Material
@@ -34,9 +27,6 @@ func setup(gun_model: GunModel, material: Material, soft: Material) -> void:
 	if model.parts.has(&"round"):
 		parts[&"round"] = _mesh(model.parts[&"round"], self, skin)
 		parts[&"round2"] = _mesh(model.parts[&"round"], self, skin)
-	for side in 2:
-		hands.append(_mesh(null, self))
-	index = _mesh(INDEXES[rest.shape[1]], hands[1])
 	if model.peep > 0.0:
 		blur = _mesh(SIGHT_BLUR, self)
 		blur.material_override = soft
@@ -62,28 +52,6 @@ func set_part(part: StringName, at: Transform3D, shown: bool) -> void:
 	if node:
 		node.transform = at
 		node.visible = shown
-
-
-## pull is how far the trigger finger has squeezed, 0 to 1.
-func set_hand(side: int, wrist: Vector3, turn: Quaternion, shape: int, pull: float = 0.0) -> void:
-	var node := hands[side]
-	node.visible = shape != Hands.Shape.NONE
-	if not node.visible:
-		return
-	# A hand fitted to this gun stands in for the usual shape of its hold.
-	var fitted: bool = side == 0 and shape == rest.shape[0] and model.parts.has(&"left_hand")
-	node.mesh = model.parts[&"left_hand"] if fitted else Hands.mesh(shape, side == 1)
-	node.transform = Transform3D(Basis(turn), wrist)
-	if side == 1:
-		index.visible = INDEXES.has(shape)
-		if index.visible:
-			var knuckle := Hands.INDEX_KNUCKLE
-			var from := Hands.RIGHT_WRIST
-			if shape == Hands.Shape.STOCK:
-				knuckle = Hands.stock_turned(knuckle)
-				from = Hands.stock_turned(from)
-			index.mesh = INDEXES[shape]
-			index.position = knuckle - from + Vector3(0.0, 0.0, 0.0042 * pull)
 
 
 ## The crossbow's string: two thin cords from the limb tips to where the bolt sits.
