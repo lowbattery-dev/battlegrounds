@@ -1,6 +1,8 @@
 # Graphics features
 
-The owner's list, kept here so that every map and effect uses it. All nine go into the game. The laptop it must run on has a small
+The owner's list, kept here so that every map and effect uses it. The owner added: they are not absolutely necessary, have as many as
+possible, but **optimised for this laptop**. So smooth play comes first. A feature that cannot be made cheap enough is made simpler, kept
+for the High setting only, or left out, and the table says so. The laptop it must run on has a small
 graphics chip (Intel UHD 620) and the game uses Godot's Compatibility renderer, which has none of the last four built in. So
 each is made by hand in a light form, has its own switch in the settings, and has a budget. The whole picture must stay at 60 frames a
 second at 1280x720, and never fall below 30.
@@ -19,7 +21,8 @@ second at 1280x720, and never fall below 30.
 
 ## Rules
 
-- **Looks first, then cheap.** If the light version of an effect looks worse than leaving it out, it is not ready.
+- **Smooth first.** On this laptop nothing on the list may push a normal fight below 60 frames a second at 1280x720. If the sum is too much, the least visible features go first.
+- **Worth it or out.** If the light version of an effect looks worse than leaving it out, it is not ready.
 - **Restraint.** These serve the picture. Streaks, beams and reflections are strongest in rare moments, never a constant glare, and never in the way of seeing an enemy.
 - **Baked where possible.** Terrain, town and plants are grown ahead of time by scripts in `art/`, and only drawn in the game.
 - **A switch for each** in the settings, and three quality levels that set them together: Low, Medium (this laptop), High (a stronger PC).

@@ -26,7 +26,7 @@ def printed(words, angle, height, size):
     """Stencilled letters wrapped round the ball."""
     flat = text(words, (0, 0, 0), size, (0, 0, 1), (1, 0, 0), 0.0)
     for v in flat.data.vertices:
-        v.co = on_ball(angle + v.co.x / (R * math.cos(height / R)), height + v.co.y, 0.00022)
+        v.co = on_ball(angle - v.co.x / (R * math.cos(height / R)), height + v.co.y, 0.00022)
     return flat
 
 
@@ -73,7 +73,6 @@ g.add("pin", "steel_grey", bevel(hoop((-0.0094, 0.0, 0.0478), 0.0022, 0.0009, "y
 # The ring hangs from the pin's eye down the left side, clear of the ball.
 g.add("pin", "bright", hoop((-0.0222, 0.0000, 0.0380), 0.0125, 0.0013, "y", 40, 8))
 
-for name, at in {"sight_rear": (0, -0.01, 0.07), "sight_front": (0, 0.03, 0.07), "muzzle": (0, R, 0.0), "grip": (0, 0, 0),
-                 "hinge_lever": (0, -0.0092, 0.0510)}.items():
+for name, at in {"sight_rear": (0, -0.01, 0.07), "sight_front": (0, 0.03, 0.07), "muzzle": (0, R, 0.0), "grip": (0, 0, 0)}.items():
     g.point(name, at)
 g.finish(1024, hold="NONE", chamber="NONE", flash=0.0, grip_lean=0)

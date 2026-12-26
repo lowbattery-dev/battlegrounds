@@ -125,4 +125,4 @@ for name, at in {"sight_rear": (0, 0.006, SIGHT), "sight_front": (0, 0.158, SIGH
                  "grip": (0, -0.066, -0.040), "guard": (0, 0.232, -0.0090), "load_point": (-0.024, -0.112, 0.012), "trigger_pivot": (0, 0.002, 0.010)}.items():
     g.point(name, at)
 finish(g, 2048, hold="GUARD", feed="SHELLS", chamber="CATCH", bolt_travel=0.050, locks_open=True, brass=2, flash=1.4,
-    load_way=(-0.8, 0, -0.6), eye_relief=0.30, grip_lean=16, guard_half=0.0270)
+    load_way=(-0.8, 0, -0.6), hip_offset=(0.006, 0, -0.016), eye_relief=0.30, grip_lean=16, guard_half=0.0270)

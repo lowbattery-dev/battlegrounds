@@ -91,3 +91,23 @@ def finish(g, size=2048, **about):
 
     g._export = back
     g.finish(size, **about)
+
+
+# Stencil paint in yellow, which the kit has no surface for.
+SURFACES["yellow_paint"] = dict(SURFACES["white_paint"], base=(0.72, 0.47, 0.035))
+
+
+def stencil(words, y, angle, radius, height, z=0.0, x=0.0):
+    """Painted letters lying on a tube whose axis runs along y at (x, z). angle in degrees: 90 is the top,
+    180 the left side, which is the one the player sees."""
+    a = math.radians(angle)
+    face = (math.cos(a), 0.0, math.sin(a))
+    reads = (0, -1, 0) if math.cos(a) < 0 else (0, 1, 0)
+    # Flat letters on a curve: stood off far enough that their tops and bottoms do not sink in.
+    out = radius + height * height / (7.0 * radius)
+    return text(words, (x + face[0] * out, y, z + face[2] * out), height, face, reads, 0.00012)
+
+
+def strap(path, wide=0.022, thick=0.0026, up=(0, 0, 1)):
+    """A webbing sling through (x, y, z) points."""
+    return bevel(sweep(smooth_path(path, 6), flat_section(wide, thick), up=up), 0.0008, 1)
