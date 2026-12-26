@@ -26,8 +26,8 @@ wood = Stock([(BUTT + 0.002, 0.0188, 0.0090, -0.1125), (-0.300, 0.0212, 0.0150, 
 body = wood.solid()
 grooves = []
 for s in (-1, 1):
-    path = [(s * (wood.side(y, 0.027) + 0.0004), y, 0.027) for y in (0.182, 0.194, 0.225, 0.265, 0.300, 0.314)]
-    grooves.append(sweep(path, [(0.0032, -0.0048), (-0.0024, -0.0026), (-0.0032, 0), (-0.0024, 0.0026), (0.0032, 0.0048)]))
+    path = [(s * (wood.side(y, 0.027) + d), y, 0.027) for y, d in ((0.180, 0.0030), (0.196, -0.0004), (0.235, -0.0004), (0.280, -0.0004), (0.315, -0.0004), (0.332, 0.0030))]
+    grooves.append(sweep(path, [(0.0040, -0.0068), (-0.0026, -0.0042), (-0.0040, 0), (-0.0026, 0.0042), (0.0040, 0.0068)]))
 # The dish under the turned-down knob, the sling slot through the butt and the barrel channel.
 dish = ball((0.0315, KNOB[1], KNOB[2] - 0.001), (1, 0, 0), 0.0155, 0.8)
 slot = bevel(box((0, -0.212, -0.036), (0.08, 0.0100, 0.036)), 0.0048, 3, 60)
@@ -189,8 +189,8 @@ cartridge(g, "round", (0, 0, 0), "7.92x57")
 
 lift(g, UP)
 for name, at in {"sight_rear": (0, 0.2015, SIGHT), "sight_front": (0, FY, SIGHT), "muzzle": (0, MUZZLE, BORE), "port": (0.018, 0.070, BORE + 0.012),
-                 "handle": KNOB, "grip": (0, -0.072, 0.000), "guard": (0, 0.270, 0.0075), "load_point": (0, 0.078, BORE + 0.016),
+                 "handle": KNOB, "grip": (0, -0.095, -0.016), "guard": (0, 0.335, 0.0120), "load_point": (0, 0.078, BORE + 0.016),
                  "trigger_pivot": (0, 0.002, 0.004), "hinge_bolt": (0, HANDLE_Y, BORE)}.items():
     g.point(name, (at[0], at[1], at[2] + UP))
 g.finish(2048, hold="GUARD", feed="SHELLS", chamber="BOLT", handle_pull=(0, -0.092, 0), load_way=(0, 0, 1), bolt_travel=0.092,
-         bolt_lift=82, locks_open=False, eye_relief=0.215, grip_lean=62, guard_half=0.0216)
+         bolt_lift=82, locks_open=False, eye_relief=0.29, grip_lean=62, guard_half=0.0216)

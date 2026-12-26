@@ -1,13 +1,10 @@
 extends Control
-## The plain facts about the picked gun and its five bars, each showing how it differs
-## from the gun carried now in the same slot.
+## The picked gun's name, a line about it, five fine bars compared with the gun carried now in
+## the same slot, and the plain facts.
 
-const NAME_ROW := 56.0
-const FACT_ROW := 20.0
-const BAR_ROW := 22.0
-const LABEL_WIDTH := 150.0
-const GAIN := Color("#7fd06a")
-const HEIGHT := NAME_ROW + FACT_ROW * 3.0 + 12.0 + BAR_ROW * 5.0
+const BAR_ROW := 27.0
+const FACT_ROW := 23.0
+const NAME_SIZE := 46
 
 var _gun: WeaponData
 var _carried: WeaponData
@@ -15,7 +12,6 @@ var _carried: WeaponData
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size.y = HEIGHT
 
 
 func show_gun(gun: WeaponData, carried: WeaponData) -> void:
@@ -27,43 +23,56 @@ func show_gun(gun: WeaponData, carried: WeaponData) -> void:
 func _draw() -> void:
 	if _gun == null:
 		return
-	HudStyle.text(self, Vector2(0.0, 30.0), _gun.display_name.to_upper(), 32, HudStyle.WHITE)
-	HudStyle.text(self, Vector2(1.0, 49.0), _gun.blurb, 13, HudStyle.DIM)
-	_draw_facts(NAME_ROW + 14.0)
-	_draw_bars(NAME_ROW + FACT_ROW * 3.0 + 12.0)
+	var named := _gun.display_name.to_upper()
+	var letters := NAME_SIZE
+	while letters > 24 and HudStyle.width(named, letters, Type.sign()) > size.x:
+		letters -= 2
+	HudStyle.text(self, Vector2(0.0, 40.0), named, letters, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_LEFT, Type.sign())
+	HudStyle.text(self, Vector2(1.0, 62.0), WeaponData.GROUP_NAMES[_gun.group].to_upper(), 12, HudStyle.AMBER,
+		HORIZONTAL_ALIGNMENT_LEFT, Type.caps())
+	draw_multiline_string(Type.label(), Vector2(1.0, 86.0), _gun.blurb, HORIZONTAL_ALIGNMENT_LEFT, size.x, 15, 2,
+		Color(HudStyle.DIM, 0.95))
+	var y := _draw_bars(130.0)
+	_draw_facts(y + 12.0)
 
 
-## Two columns of three.
-func _draw_facts(top: float) -> void:
-	var facts := [
-		["FIRES", GunStats.how_it_fires(_gun)], ["ROUNDS", GunStats.rounds(_gun)], ["A MINUTE", GunStats.rate(_gun)],
-		["RELOAD", GunStats.reload_words(_gun)], ["AIMING", GunStats.aiming(_gun)],
-	]
-	var half := size.x * 0.5
-	for i in facts.size():
-		var at := Vector2(0.0 if i < 3 else half + 16.0, top + (i % 3) * FACT_ROW)
-		HudStyle.text(self, at, facts[i][0], 11, HudStyle.DIM)
-		HudStyle.text(self, at + Vector2(74.0, 0.0), facts[i][1], 14, HudStyle.WHITE)
-
-
-func _draw_bars(top: float) -> void:
+func _draw_bars(top: float) -> float:
 	var now := GunStats.bars(_gun)
 	var held := GunStats.bars(_carried) if _carried else now
-	var wide := size.x - LABEL_WIDTH - 44.0
+	var left := 92.0
+	var wide := size.x - left - 34.0
 	for i in now.size():
 		var y := top + i * BAR_ROW
-		HudStyle.text(self, Vector2(0.0, y + 11.0), GunStats.BAR_NAMES[i].to_upper(), 11, HudStyle.DIM)
-		var rect := Rect2(LABEL_WIDTH, y + 3.0, wide, 8.0)
-		draw_rect(rect, Color(HudStyle.WHITE, 0.12))
+		HudStyle.text(self, Vector2(0.0, y + 9.0), GunStats.BAR_NAMES[i].to_upper(), 12, Color(HudStyle.DIM, 0.9),
+			HORIZONTAL_ALIGNMENT_LEFT, Type.caps())
+		var rect := Rect2(left, y + 3.0, wide, 4.0)
+		draw_rect(rect, Color(HudStyle.WHITE, 0.11))
 		var value := roundi(now[i] * 100.0)
 		var change := value - roundi(held[i] * 100.0)
-		# The part shared with the carried gun is white; a gain is green, what is lost is red.
-		draw_rect(Rect2(rect.position, Vector2(wide * minf(now[i], held[i]), rect.size.y)), HudStyle.WHITE)
+		var shared := wide * minf(now[i], held[i])
+		# What both have is white; what this one adds is green, what it loses is red.
+		draw_rect(Rect2(rect.position, Vector2(shared, rect.size.y)), Color(HudStyle.WHITE, 0.92))
 		if change != 0:
-			var from := wide * minf(now[i], held[i])
-			var to := wide * maxf(now[i], held[i])
-			draw_rect(Rect2(rect.position + Vector2(from, 0.0), Vector2(to - from, rect.size.y)), GAIN if change > 0 else HudStyle.RED)
-		for tick in range(1, 10):
-			draw_rect(Rect2(rect.position + Vector2(roundf(wide * tick / 10.0), 0.0), Vector2(1.0, rect.size.y)), Color(HudStyle.INK, 0.55))
-		if change != 0:
-			HudStyle.text(self, Vector2(size.x, y + 11.0), "%+d" % change, 13, GAIN if change > 0 else HudStyle.RED, HORIZONTAL_ALIGNMENT_RIGHT)
+			var more := wide * absf(now[i] - held[i])
+			draw_rect(Rect2(rect.position + Vector2(shared, 0.0), Vector2(more, rect.size.y)),
+				HudStyle.GAIN if change > 0 else HudStyle.RED)
+			# A tick stands where the carried gun reaches.
+			draw_rect(Rect2(left + wide * held[i] - 0.75, y, 1.5, 10.0), Color(HudStyle.WHITE, 0.85))
+			HudStyle.text(self, Vector2(size.x, y + 10.0), "%+d" % change, 14,
+				HudStyle.GAIN if change > 0 else HudStyle.RED, HORIZONTAL_ALIGNMENT_RIGHT, Type.number())
+		for tick in range(1, 4):
+			draw_rect(Rect2(left + roundf(wide * tick / 4.0), rect.position.y, 1.0, rect.size.y), Color(HudStyle.INK, 0.6))
+	return top + now.size() * BAR_ROW
+
+
+func _draw_facts(top: float) -> void:
+	var facts := [["Fires", GunStats.how_it_fires(_gun)], ["Magazine and spare", GunStats.rounds(_gun)],
+		["Rounds a minute", GunStats.rate(_gun)], ["Reload", GunStats.reload_words(_gun)], ["Time to aim", GunStats.aiming(_gun)]]
+	for i in facts.size():
+		var y := top + i * FACT_ROW
+		draw_rect(Rect2(0.0, y, size.x, 1.0), Color(HudStyle.WHITE, 0.09))
+		HudStyle.text(self, Vector2(0.0, y + 16.0), facts[i][0], 13, Color(HudStyle.DIM, 0.8))
+		HudStyle.text(self, Vector2(size.x, y + 16.0), facts[i][1], 15, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, Type.number())
+	if _carried and _carried.id != _gun.id:
+		HudStyle.text(self, Vector2(0.0, top + facts.size() * FACT_ROW + 22.0), "Bars compare with your %s" % _carried.display_name,
+			12, Color(HudStyle.DIM, 0.6))

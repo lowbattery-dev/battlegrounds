@@ -1,8 +1,9 @@
 extends TestDriver
 ## Opens every screen and state of the display in turn and takes a picture of each.
 ## Run with --test=screens --out=<folder>; add --resolution WxH before the -- for other shapes.
-## --only=hud, scopes or menus takes just that part.
+## --only=hud, combat, scopes or menus takes just that part.
 
+const Menu := preload("res://ui/menu.gd")
 const GROUP_PICKS: Array[StringName] = [&"m4a1", &"mp5k", &"m60", &"l96a1", &"spas12", &"cz75", &"strela3", &"crossbow"]
 
 var _hud: Node
@@ -24,10 +25,13 @@ func _run() -> void:
 			only = argument.trim_prefix("--only=")
 	if only in ["", "hud"]:
 		await _hud_states()
+	if only in ["", "combat"]:
+		await _combat()
 	if only in ["", "scopes"]:
 		await _scopes()
 		await _lock_on()
 	if only in ["", "menus"]:
+		await _title()
 		await _menus()
 		await _armoury()
 
@@ -63,6 +67,48 @@ func _hud_states() -> void:
 	player.weapon.infinite_reserve = true
 	await _loading()
 	await _hands()
+
+
+## Hits, points, being hurt and from where.
+func _combat() -> void:
+	await _ready_with(&"ak47", 0.0)
+	await snap("hud_name_shown")
+	await ticks(150)
+	await snap("hud_quiet")
+	var hit := HitInfo.new()
+	hit.zone = &"chest"
+	Events.player_hit.emit(Health.Result.HIT, hit)
+	await ticks(2)
+	await snap("hit_body")
+	await ticks(30)
+	Events.player_hit.emit(Health.Result.KILL, hit)
+	Events.score_popup.emit(100, "Headshot")
+	await ticks(3)
+	await snap("hit_kill")
+	await ticks(90)
+	var side := player.global_position + player.camera.global_basis.x * 6.0
+	Events.player_hurt.emit(10.0, side)
+	Events.player_hurt.emit(10.0, player.global_position + player.camera.global_basis.z * 6.0)
+	var full := player.health.current
+	player.health.current = player.health.maximum * 0.55
+	await ticks(8)
+	await snap("hurt_some")
+	player.health.current = player.health.maximum * 0.12
+	await ticks(20)
+	await snap("hurt_badly")
+	player.health.current = full
+	await ticks(90)
+
+
+## The title screen that covers the start.
+func _title() -> void:
+	var cover := LoadingCover.new()
+	main.add_child(cover)
+	cover.set(&"_progress", 0.62)
+	await ticks(5)
+	await snap("title")
+	cover.lift()
+	await ticks(40)
 
 
 func _loading() -> void:
@@ -148,8 +194,13 @@ func _scopes() -> void:
 func _menus() -> void:
 	await _ready_with(&"m4a1", 0.0)
 	_hud.menu.pause()
-	await ticks(5)
+	await ticks(20)
 	await snap("menu_pause")
+	for entry: Array in [["menu_controls", Menu.View.PAUSE_CONTROLS], ["menu_settings", Menu.View.PAUSE_SETTINGS]]:
+		_hud.menu._show(entry[1])
+		await ticks(5)
+		await snap(entry[0])
+		_hud.menu.press_escape()
 	_hud.menu.close()
 	_hud.menu.press_tuning()
 	await ticks(5)
@@ -163,6 +214,11 @@ func _armoury() -> void:
 	await ticks(40)
 	_hud.menu.press_armoury()
 	var screen: Control = _hud.menu._armoury
+	# Let the small pictures be made before the first look.
+	for i in 3000:
+		await ticks(1)
+		if i > 3 and screen._thumbs.is_idle():
+			break
 	for i in GROUP_PICKS.size():
 		screen._look_up(Arsenal.data(GROUP_PICKS[i]))
 		await _model_shown(screen)

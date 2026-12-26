@@ -64,5 +64,5 @@ def front_sight(g, y, base, sight, surface="steel"):
 def socket(at, way, r=0.0062):
     """A quick-release sling socket: a raised ring with a dark hole. Returns (ring, hole)."""
     a, f = Vector(at), Vector(way)
-    ring = lathe(a - f * 0.001, a + f, [(0, r), (0.0022, r), (0.0028, r * 0.86), (0.0028, r * 0.58), (0.0012, r * 0.58)], 18)
+    ring = lathe(a - f * 0.001, a + f, [(0, r), (0.0022, r), (0.0028, r * 0.86), (0.0028, r * 0.58), (0.0012, r * 0.58)], 14)
     return ring, rod(a + f * 0.0001, a + f * 0.0004, r * 0.58, n=14)

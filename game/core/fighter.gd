@@ -1,0 +1,858 @@
+class_name Fighter
+extends CharacterBody3D
+## Someone who fights: the player or a bot. Everything a body can do is here, once, so both obey the same
+## rules: moving, climbing, diving, guns, knife and grenades. Whoever steers it says which way to go
+## (_stick), which controls are down (pressed) and where to look (yaw and pitch).
+## The body moves 60 times a second.
+
+signal footstep(surface: StringName, loudness: float)
+signal landed(speed: float)
+signal jumped
+## A different gun is coming up.
+signal weapon_changed(weapon: Weapon)
+## Whichever gun is out has fired.
+signal fired(shot: int, end_point: Vector3)
+signal melee_started
+signal grenade_started
+signal grenade_thrown
+signal dived
+## Hit the ground for good, until revive().
+signal fell(hit: HitInfo)
+signal revived
+
+const WALK_SPEED := 4.83
+const SPRINT_SHARE := 1.5
+const CROUCH_SHARE := 0.65
+const PRONE_SHARE := 0.15
+const STRAFE_SHARE := 0.8
+const BACK_SHARE := 0.7
+## Ground feel: how hard the feet push, how well they grip, and the speed below which grip stays constant.
+const PUSH := 10.0
+const GRIP := 5.5
+const GRIP_FLOOR := 2.54
+const AIR_PUSH := 1.0
+const JUMP_SPEED := 6.3
+const GRAVITY := 20.0
+const SPRINT_SECONDS := 4.0
+const SPRINT_RECOVERY := 1.0
+const SPRINT_AGAIN := 0.8
+## A click while running lowers the pace for this long, so the gun can come up and fire.
+const SPRINT_PAUSE := 0.4
+
+const HEIGHTS := [1.8, 1.2, 0.6]
+const EYES := [1.62, 1.02, 0.36]
+const CROUCH_SECONDS := 0.2
+const PRONE_SECONDS := 0.38
+const RADIUS := 0.34
+const STEP_HEIGHT := 0.42
+const MANTLE_MIN := 0.5
+const MANTLE_MAX := 1.75
+const MANTLE_REACH := 0.75
+
+const DIVE_SPEED := 7.4
+const DIVE_LIFT := 2.9
+const DIVE_GRIP := 9.0
+const DIVE_RECOVER := 0.55
+
+const STRIDE_WALK := 1.75
+const STRIDE_SPRINT := 2.35
+
+const MELEE_SECONDS := 0.7
+const MELEE_LANDS := 0.14
+const MELEE_REACH := 1.9
+const MELEE_LUNGE := 3.0
+const MELEE_DAMAGE := 150.0
+const FRAG := preload("res://weapons/data/frag.tres")
+## The most a blast moves the view, in metres.
+const SHAKE := 0.04
+const GRENADE_PULL := 0.3
+const GRENADE_RECOVER := 0.5
+const GRENADES := 2
+const HITBOX_MASK := 0b101
+
+@onready var shape: CollisionShape3D = $Shape
+@onready var health: Health = $Health
+@onready var weapons: Array[Weapon] = [$Weapon, $Weapon2]
+
+## See core/teams.gd. Nobody's side is 0, and everyone may hurt them.
+var team: int = 0
+var display_name: String = ""
+var kills: int = 0
+var deaths: int = 0
+var assists: int = 0
+var score: int = 0
+## Kills since the last death.
+var streak: int = 0
+
+var weapon: Weapon
+var slot: int = 0
+var grenades: int = GRENADES
+var infinite_grenades: bool = false
+
+var recoil := Recoil.new()
+## Where they look, in degrees, before recoil and sway are added.
+var yaw: float = 0.0
+var pitch: float = 0.0
+## 0 is from the hip, 1 is fully aimed.
+var aim: float = 0.0
+## 0 standing, 1 crouched, 2 lying down, and everything between while moving.
+var level: float = 0.0
+var crouch: float = 0.0
+var prone: float = 0.0
+var sprinting: bool = false
+var diving: bool = false
+## 0 while sprinting, 1 when the gun is up and can fire.
+var gun_ready: float = 1.0
+var on_ground: bool = true
+var mantling: bool = false
+## Dead, and lying there until revive().
+var down: bool = false
+## Grows by one for each step. The gun and head bob follow it, so they match the sound.
+var stride: float = 0.0
+## Seconds since the knife came out, or since the grenade pin was pulled. Negative when not doing it.
+var melee_time: float = -1.0
+var cook_time: float = -1.0
+## True while a menu is open or a match has not begun. Letting go also clears click-to-aim, click-to-crouch
+## and lying down.
+var frozen: bool = false:
+	set(value):
+		frozen = value
+		_aim_toggled = false
+		_crouch_toggled = false
+		_just_thawed = not value
+## True until the first tick after a menu closes, so a tap on its button is not a shot.
+var _just_thawed: bool = false
+
+## Bots and test runs steer through these instead of the keyboard.
+var scripted: bool = false
+var script_move := Vector2.ZERO
+var script_buttons := {}
+var _script_last := {}
+
+## Steps and shots sound close and full to the one whose ears these are.
+var own_ears: bool = false
+
+var _shape: CylinderShape3D
+var _sprint_left: float = SPRINT_SECONDS
+var _sprint_pause: float = 0.0
+## Ran until out of breath: the key has to be let go before running again.
+var _run_out: bool = false
+var _aim_toggled: bool = false
+var _crouch_toggled: bool = false
+var _lie_down: bool = false
+var _dive_recover: float = 0.0
+## Where the body was a tick ago, to draw it smoothly between ticks.
+var _prev_position := Vector3.ZERO
+var _fall_speed: float = 0.0
+var _air_time: float = 0.0
+## Height of the last ground stood on.
+var _ground_y: float = 0.0
+var _jump_buffer: float = 0.0
+var _last_step: int = 0
+var _mantle_from := Vector3.ZERO
+var _mantle_to := Vector3.ZERO
+var _mantle_time: float = 0.0
+var _mantle_length: float = 0.0
+var _next_slot: int = 0
+var _bolt_left: float = 0.0
+var _melee_done: bool = true
+var _throw_left: float = 0.0
+
+
+func _ready() -> void:
+	add_to_group(&"fighters")
+	collision_layer = 2
+	collision_mask = 1
+	floor_max_angle = deg_to_rad(47.0)
+	floor_snap_length = STEP_HEIGHT
+	_shape = CylinderShape3D.new()
+	_shape.radius = RADIUS
+	shape.shape = _shape
+	_fit_body()
+	health.fighter = self
+	health.damaged.connect(_on_damaged)
+	health.died.connect(_on_died)
+	for gun in weapons:
+		gun.shooter = self
+		gun.get_muzzle_ray = view
+		gun.fired.connect(_on_fired)
+		gun.lowered.connect(_on_lowered)
+		gun.action_worked.connect(_on_action_worked)
+	spare_own_boxes()
+	weapon = weapons[0]
+	teleport(global_transform)
+
+
+## Bullets start inside the shooter's own head, so they must ignore the shooter's body. Call it again
+## when the body gets new hitboxes.
+func spare_own_boxes() -> void:
+	var skip: Array[RID] = []
+	for box in find_children("*", "Hitbox", true, false):
+		skip.append((box as Hitbox).get_rid())
+	for gun in weapons:
+		gun.ignore = skip
+
+
+func teleport(to: Transform3D) -> void:
+	global_position = to.origin
+	velocity = Vector3.ZERO
+	_prev_position = global_position
+	_ground_y = global_position.y
+	yaw = rad_to_deg(to.basis.get_euler().y)
+	pitch = 0.0
+	recoil.clear()
+	mantling = false
+	diving = false
+	_dive_recover = 0.0
+	_lie_down = false
+
+
+## Where the eyes are. Bullets leave from here.
+func eyes() -> Vector3:
+	return global_position + Vector3.UP * _between(EYES)
+
+
+## The eyes and which way they point. Forward is -Z. Bullets and grenades follow this.
+func view() -> Transform3D:
+	var turn := Vector3(deg_to_rad(pitch + recoil.angle.y), deg_to_rad(yaw - recoil.angle.x), 0.0)
+	return Transform3D(Basis.from_euler(turn), eyes())
+
+
+# ---------------------------------------------------------------- what the one in charge fills in
+
+## Once a tick, before anything moves. A bot decides here what to do.
+func _think(_delta: float) -> void:
+	pass
+
+
+## Which way to go: x right, y forward, at most 1 long.
+func _stick() -> Vector2:
+	return Vector2.ZERO if frozen else script_move
+
+
+## Is this control down? Names are the actions in core/input_setup.gd.
+func pressed(action: StringName) -> bool:
+	return not frozen and script_buttons.get(action, false)
+
+
+## Did it go down this very tick?
+func just_pressed(action: StringName) -> bool:
+	return not frozen and not _just_thawed and script_buttons.get(action, false) and not _script_last.get(action, false)
+
+
+## A telescopic sight drifts and breath runs out: only for people.
+func _tick_breath(_delta: float) -> void:
+	pass
+
+
+func _tick_recoil(delta: float) -> void:
+	recoil.update(delta)
+
+
+## The body moved up or down a step in one go.
+func _smooth_step(height: float) -> void:
+	_prev_position.y += height
+
+
+## The body took a knock, such as landing.
+func _jolt(_strength: float) -> void:
+	pass
+
+
+## The body is now this tall: move the hitboxes with it.
+func _fit_boxes(_height: float) -> void:
+	pass
+
+
+# ---------------------------------------------------------------- weapons in hand
+
+## Put a gun in a slot: 0 is the main weapon, 1 the second. If that slot is out, it comes up at once.
+func give(to_slot: int, gun: WeaponData) -> void:
+	weapons[to_slot].equip(gun)
+	if to_slot == slot:
+		_draw(to_slot)
+
+
+func switch_to(to_slot: int) -> void:
+	if to_slot == _next_slot or weapons[to_slot].data == null:
+		return
+	_next_slot = to_slot
+	if weapon.is_out():
+		weapon.lower()
+	elif weapon.state == Weapon.State.LOWERING and to_slot == slot:
+		# Changed their mind before it was gone.
+		weapon.raise()
+
+
+func _on_lowered() -> void:
+	_draw(_next_slot)
+
+
+func _draw(to_slot: int) -> void:
+	slot = to_slot
+	_next_slot = to_slot
+	weapon = weapons[to_slot]
+	aim = 0.0
+	_bolt_left = 0.0
+	weapon.raise()
+	weapon_changed.emit(weapon)
+
+
+## Hands are doing something else, so the gun has to wait.
+func hands_busy() -> bool:
+	return melee_time >= 0.0 or cook_time >= 0.0 or _throw_left > 0.0 or diving or _dive_recover > 0.0 or mantling
+
+
+func _on_fired(shot: int, end_point: Vector3) -> void:
+	recoil.kick(weapon.data)
+	Sfx.shot(weapon.data.id, eyes(), own_ears)
+	fired.emit(shot, end_point)
+
+
+## A bolt has to be worked by hand, so the eye leaves a telescopic sight.
+func _on_action_worked(duration: float) -> void:
+	if weapon.data.scoped:
+		_bolt_left = duration * 0.85
+
+
+# ---------------------------------------------------------------- 60 times a second
+
+func _physics_process(delta: float) -> void:
+	_prev_position = global_position
+	if down:
+		_tick_down(delta)
+		return
+	_think(delta)
+	var stick := _stick()
+	_tick_recoil(delta)
+	_tick_hands(delta)
+	_tick_stance(delta, stick)
+	_tick_aim(delta)
+	if mantling:
+		_tick_mantle(delta)
+	else:
+		_tick_movement(delta, stick)
+	_tick_weapon()
+	_just_thawed = false
+	if scripted:
+		_script_last = script_buttons.duplicate()
+
+
+func _tick_stance(delta: float, stick: Vector2) -> void:
+	var want_crouch := pressed(&"crouch")
+	var crouch_tapped := just_pressed(&"crouch")
+	if not Settings.on(&"hold_to_crouch") and not scripted:
+		if crouch_tapped and not sprinting:
+			_crouch_toggled = not _crouch_toggled or _lie_down
+		want_crouch = _crouch_toggled
+	var prone_tapped := just_pressed(&"prone")
+	if sprinting and on_ground and (crouch_tapped or prone_tapped):
+		_dive()
+	elif _dive_recover <= 0.0 and not diving:
+		if prone_tapped:
+			_lie_down = not _lie_down
+		elif crouch_tapped:
+			_lie_down = false
+
+	_tick_sprint(delta, stick, want_crouch)
+
+	var target := 2.0 if _lie_down else (1.0 if want_crouch else 0.0)
+	var rate := 1.0 / (PRONE_SECONDS if level > 1.0 or target > 1.0 and level >= 1.0 else CROUCH_SECONDS)
+	if diving:
+		rate = 1.0 / 0.16
+	if target < level and not _room_for(target):
+		target = 1.0 if _room_for(1.0) else 2.0
+	level = move_toward(level, target, rate * delta)
+	_fit_body()
+
+
+func _tick_sprint(delta: float, stick: Vector2, want_crouch: bool) -> void:
+	if just_pressed(&"fire"):
+		_sprint_pause = SPRINT_PAUSE
+	_sprint_pause -= delta
+	var wanted := pressed(&"sprint") and stick.y > 0.5 and absf(stick.x) < 0.8 and _sprint_pause <= 0.0 \
+			and not pressed(&"fire") and not _wants_aim() and not hands_busy()
+	if wanted and weapon.state == Weapon.State.RELOADING:
+		if weapon.reload_can_be_cut():
+			weapon.cancel_reload()
+		else:
+			wanted = false
+	var sprint_tapped := just_pressed(&"sprint")
+	if wanted and _lie_down and not sprint_tapped:
+		# Still holding the key from before a dive is not a wish to get up.
+		wanted = false
+	if wanted and level > 0.0:
+		# Sprinting stands you up, unless a crouch key is being held.
+		_lie_down = false
+		_crouch_toggled = false
+		wanted = not (want_crouch and pressed(&"crouch"))
+	if not pressed(&"sprint"):
+		_run_out = false
+	if sprinting:
+		_sprint_left -= delta
+		_run_out = _sprint_left <= 0.0
+		sprinting = wanted and not _run_out
+	else:
+		_sprint_left = minf(_sprint_left + delta * SPRINT_RECOVERY, SPRINT_SECONDS)
+		sprinting = wanted and not _run_out and _sprint_left > SPRINT_AGAIN and on_ground and level < 0.5
+
+
+func _wants_aim() -> bool:
+	return _aim_toggled if not Settings.on(&"hold_to_aim") and not scripted else pressed(&"aim")
+
+
+func _tick_aim(delta: float) -> void:
+	if not Settings.on(&"hold_to_aim") and not scripted and just_pressed(&"aim"):
+		_aim_toggled = not _aim_toggled
+	_bolt_left -= delta
+	gun_ready = move_toward(gun_ready, 0.0 if sprinting or hands_busy() else 1.0, delta / weapon.data.sprint_out_time)
+	var can_aim := _wants_aim() and gun_ready > 0.6 and weapon.state == Weapon.State.READY and _bolt_left <= 0.0
+	if can_aim:
+		aim = move_toward(aim, 1.0, delta / weapon.data.aim_time)
+	else:
+		aim = move_toward(aim, 0.0, delta / (weapon.data.aim_time * 0.75))
+	_tick_breath(delta)
+
+
+func _tick_movement(delta: float, stick: Vector2) -> void:
+	if just_pressed(&"jump"):
+		_jump_buffer = 0.12
+	_jump_buffer -= delta
+	if diving or _dive_recover > 0.0:
+		stick = Vector2.ZERO
+
+	var facing := Basis(Vector3.UP, deg_to_rad(yaw))
+	var push := stick.limit_length(1.0)
+	var wish := (facing * Vector3(push.x, 0.0, -push.y)).normalized()
+	var top := _top_speed(push)
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	if on_ground:
+		_ground_y = global_position.y
+		flat = _grip(flat, delta)
+		flat = _push(flat, wish, top, PUSH, delta)
+		velocity.y = 0.0
+	else:
+		var before := flat.length()
+		flat = _push(flat, wish, top, AIR_PUSH, delta).limit_length(maxf(before, top))
+		velocity.y -= GRAVITY * delta
+	velocity.x = flat.x
+	velocity.z = flat.z
+
+	if _jump_buffer > 0.0:
+		if stick.y > 0.3 and level < 1.5 and _try_mantle(facing):
+			_jump_buffer = 0.0
+			return
+		if on_ground and level > 0.5:
+			# The first press gets you up. The next one jumps.
+			_jump_buffer = 0.0
+			_crouch_toggled = false
+			if _dive_recover <= 0.0:
+				_lie_down = false
+		elif on_ground:
+			velocity.y = JUMP_SPEED
+			_jump_buffer = 0.0
+			on_ground = false
+			jumped.emit()
+			Sfx.footstep(_floor_surface(), global_position, 0.8, own_ears)
+	elif not on_ground and not diving and pressed(&"jump") and stick.y > 0.3 and _try_mantle(facing):
+		return
+
+	_fall_speed = -velocity.y
+	var was_on_ground := on_ground
+	if on_ground:
+		_climb_step(delta)
+	var height := global_position.y
+	move_and_slide()
+	on_ground = is_on_floor()
+	if was_on_ground and not on_ground and velocity.y <= 0.0:
+		on_ground = _step_down()
+	if was_on_ground and on_ground and velocity.y <= 0.0:
+		var drop := global_position.y - height
+		if absf(drop) > 0.06 and (not is_on_floor() or get_floor_normal().y > 0.99):
+			_smooth_step(drop)
+	if on_ground and not was_on_ground:
+		_on_landed()
+	_air_time = 0.0 if on_ground else _air_time + delta
+	_tick_steps(delta)
+
+
+func _top_speed(push: Vector2) -> float:
+	if push == Vector2.ZERO:
+		return 0.0
+	var ahead := push.y * (1.0 if push.y > 0.0 else BACK_SHARE)
+	var top := WALK_SPEED * Vector2(push.x * STRAFE_SHARE, ahead).length()
+	if sprinting:
+		top *= SPRINT_SHARE
+	top *= lerpf(lerpf(1.0, CROUCH_SHARE, crouch), PRONE_SHARE, prone)
+	return top * weapon.data.move_multiplier * lerpf(1.0, weapon.data.aim_move_multiplier, aim)
+
+
+func _grip(flat: Vector3, delta: float) -> Vector3:
+	var speed := flat.length()
+	if speed < 0.01:
+		return Vector3.ZERO
+	var strength := DIVE_GRIP if diving or _dive_recover > 0.0 else GRIP
+	return flat * maxf(speed - maxf(speed, GRIP_FLOOR) * strength * delta, 0.0) / speed
+
+
+func _push(flat: Vector3, wish: Vector3, top: float, strength: float, delta: float) -> Vector3:
+	var missing := top - flat.dot(wish)
+	if missing <= 0.0:
+		return flat
+	# At a crawl the feet still have to beat the grip, or they would never get going.
+	return flat + wish * minf(strength * maxf(top, GRIP_FLOOR) * delta, missing)
+
+
+func _tick_steps(delta: float) -> void:
+	var speed := Vector2(velocity.x, velocity.z).length()
+	if not on_ground or speed < 0.4 or diving or _dive_recover > 0.0:
+		return
+	var fast := clampf((speed - WALK_SPEED) / (WALK_SPEED * (SPRINT_SHARE - 1.0)), 0.0, 1.0)
+	stride += speed * delta / lerpf(lerpf(STRIDE_WALK, STRIDE_SPRINT, fast), 0.7, prone)
+	if int(stride) == _last_step:
+		return
+	_last_step = int(stride)
+	var loudness := clampf(speed / (WALK_SPEED * SPRINT_SHARE), 0.2, 1.0) * lerpf(1.0, 0.45, crouch)
+	var surface := _floor_surface()
+	footstep.emit(surface, loudness)
+	Sfx.footstep(surface, global_position, loudness, own_ears)
+
+
+func _tick_weapon() -> void:
+	if just_pressed(&"weapon_1"):
+		switch_to(0)
+	elif just_pressed(&"weapon_2"):
+		switch_to(1)
+	weapon.trigger = pressed(&"fire")
+	if just_pressed(&"fire"):
+		# Coming out of a sprint, the click waits for the gun to come up.
+		weapon.pull_trigger(weapon.data.sprint_out_time + 0.1 if gun_ready < 1.0 and not hands_busy() else Weapon.TAP_MEMORY)
+	weapon.blocked = gun_ready < 1.0 or hands_busy()
+	weapon.aim = aim
+	weapon.airborne = not on_ground
+	weapon.crouched = level > 0.5
+	weapon.prone = level > 1.5
+	weapon.moving = clampf(Vector2(velocity.x, velocity.z).length() / WALK_SPEED, 0.0, 1.3)
+	if just_pressed(&"reload") and not hands_busy():
+		weapon.start_reload()
+
+
+# ---------------------------------------------------------------- knife and grenades
+
+func _tick_hands(delta: float) -> void:
+	_throw_left -= delta
+	_dive_recover -= delta
+	if melee_time >= 0.0:
+		melee_time += delta
+		if not _melee_done and melee_time >= MELEE_LANDS:
+			_melee_done = true
+			_stab()
+		if melee_time >= MELEE_SECONDS:
+			melee_time = -1.0
+	elif just_pressed(&"melee") and not hands_busy():
+		melee_time = 0.0
+		_melee_done = false
+		weapon.cancel_reload()
+		_lunge()
+		melee_started.emit()
+		Sfx.play(&"knife_swing")
+	if cook_time >= 0.0:
+		cook_time += delta
+		if cook_time >= FRAG.shot_fuse:
+			_let_go(true)
+		elif cook_time >= GRENADE_PULL and not pressed(&"grenade"):
+			_let_go(false)
+	elif just_pressed(&"grenade") and not hands_busy() and (grenades > 0 or infinite_grenades):
+		cook_time = 0.0
+		weapon.cancel_reload()
+		grenade_started.emit()
+		Sfx.play(&"grenade_pin")
+
+
+## Rush the last couple of metres to someone right in front.
+func _lunge() -> void:
+	var found := _ahead(MELEE_LUNGE)
+	if found.is_empty() or not on_ground:
+		return
+	var gap: Vector3 = found.collider.global_position - global_position
+	gap.y = 0.0
+	if gap.length() > 1.2:
+		velocity += gap.normalized() * minf(gap.length() * 4.0, 7.0)
+
+
+func _stab() -> void:
+	var found := _ahead(MELEE_REACH)
+	var eye := view()
+	if found.is_empty():
+		var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye.origin, eye.origin - eye.basis.z * 1.3, 1))
+		if not wall.is_empty():
+			var surface := Surface.of(wall.collider)
+			Sfx.impact(surface, wall.position)
+			Fx.impact(wall.position, wall.normal, surface, -eye.basis.z, wall.collider)
+		return
+	var box: Hitbox = found.collider
+	var hit := HitInfo.new()
+	hit.damage = MELEE_DAMAGE
+	hit.position = found.position
+	hit.direction = -eye.basis.z
+	hit.normal = -hit.direction
+	hit.surface = box.surface
+	hit.shooter = self
+	var report := ShotReport.new()
+	report.add(box.take_hit(hit), hit)
+	report.tell(self)
+	Fx.impact(hit.position, hit.normal, hit.surface, hit.direction, box)
+	Sfx.play(&"knife_hit")
+
+
+## The nearest body part in front, a little either side of the middle of the screen.
+func _ahead(reach: float) -> Dictionary:
+	var space := get_world_3d().direct_space_state
+	var eye := view()
+	var from := eye.origin
+	var best := {}
+	var nearest := reach
+	for spot: Vector2 in [Vector2.ZERO, Vector2(-0.16, 0.0), Vector2(0.16, 0.0), Vector2(0.0, -0.2), Vector2(-0.3, -0.1), Vector2(0.3, -0.1)]:
+		var way := (eye.basis * Vector3(spot.x, spot.y, -1.0)).normalized()
+		var query := PhysicsRayQueryParameters3D.create(from, from + way * reach, HITBOX_MASK)
+		query.collide_with_areas = true
+		query.exclude = weapon.ignore
+		var found := space.intersect_ray(query)
+		if found.is_empty() or not found.collider is Hitbox or (found.collider as Hitbox).health.dead:
+			continue
+		var distance := from.distance_to(found.position)
+		if distance < nearest:
+			nearest = distance
+			best = found
+	return best
+
+
+func _let_go(too_late: bool) -> void:
+	if not infinite_grenades:
+		grenades -= 1
+	var thing := Projectile.new()
+	var eye := view()
+	var way := (-eye.basis.z + Vector3.UP * 0.12).normalized()
+	thing.setup(FRAG, self, eye.origin + way * 0.4, way, weapon.ignore)
+	thing.fuse = 0.0 if too_late else FRAG.shot_fuse - cook_time
+	thing.velocity += velocity * 0.5
+	get_parent().add_child(thing)
+	cook_time = -1.0
+	_throw_left = GRENADE_RECOVER
+	grenade_thrown.emit()
+	Sfx.play(&"grenade_throw")
+
+
+# ---------------------------------------------------------------- the body
+
+func _fit_body() -> void:
+	crouch = clampf(level, 0.0, 1.0)
+	prone = clampf(level - 1.0, 0.0, 1.0)
+	var height := _between(HEIGHTS)
+	if not is_equal_approx(height, _shape.height):
+		_shape.height = height
+		shape.position.y = height * 0.5
+		_fit_boxes(height)
+
+
+func _between(values: Array) -> float:
+	return lerpf(lerpf(values[0], values[1], crouch), values[2], prone)
+
+
+func _room_for(new_level: float) -> bool:
+	var tall := lerpf(lerpf(HEIGHTS[0], HEIGHTS[1], clampf(new_level, 0.0, 1.0)), HEIGHTS[2], clampf(new_level - 1.0, 0.0, 1.0))
+	return not test_move(global_transform, Vector3.UP * (tall - _shape.height + 0.01))
+
+
+## From a sprint, throw yourself forward and land flat.
+func _dive() -> void:
+	diving = true
+	sprinting = false
+	_lie_down = true
+	_crouch_toggled = false
+	on_ground = false
+	weapon.cancel_reload()
+	velocity = -Basis(Vector3.UP, deg_to_rad(yaw)).z * DIVE_SPEED + Vector3.UP * DIVE_LIFT
+	dived.emit()
+	Sfx.play(&"dive")
+
+
+## Stairs and kerbs: if something low blocks the way, lift the body onto it.
+func _climb_step(delta: float) -> void:
+	var motion := Vector3(velocity.x, 0.0, velocity.z) * delta
+	if motion.length_squared() < 0.000001 or not test_move(global_transform, motion):
+		return
+	var lift := Vector3.UP * STEP_HEIGHT
+	if test_move(global_transform, lift):
+		return
+	var ahead := motion.normalized() * maxf(motion.length(), 0.08)
+	var raised := global_transform.translated(lift)
+	if test_move(raised, ahead):
+		return
+	var landing := KinematicCollision3D.new()
+	if not test_move(raised.translated(ahead), -lift, landing):
+		return
+	var gain := STEP_HEIGHT - landing.get_travel().length()
+	if gain < 0.02 or landing.get_normal().y < 0.7:
+		return
+	global_position.y += gain
+	_smooth_step(gain)
+
+
+## Godot lets go of the floor at sharp stair edges, so follow the steps down ourselves.
+func _step_down() -> bool:
+	var landing := KinematicCollision3D.new()
+	if not test_move(global_transform, Vector3.DOWN * STEP_HEIGHT, landing):
+		return false
+	if landing.get_normal().y < 0.7:
+		# Touching an edge gives a slanted answer, so look at the top just past that edge.
+		var touch := landing.get_position()
+		var outward := Vector3(touch.x - global_position.x, 0.0, touch.z - global_position.z).normalized() * 0.03
+		var from := touch + outward + Vector3.UP * 0.1
+		var under := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 0.2, 1))
+		if under.is_empty() or under.normal.y < 0.7:
+			return false
+	global_position += landing.get_travel()
+	velocity.y = 0.0
+	return true
+
+
+func _try_mantle(facing: Basis) -> bool:
+	var space := get_world_3d().direct_space_state
+	var ahead := -facing.z
+	var feet := global_position
+	# Something solid in front, somewhere between knee and chest.
+	var wall := {}
+	for height: float in [0.45, 0.9, 1.35]:
+		var from := feet + Vector3.UP * height
+		wall = space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + ahead * (RADIUS + MANTLE_REACH), 1))
+		if not wall.is_empty() and absf(wall.normal.y) < 0.4:
+			break
+		wall = {}
+	if wall.is_empty() or ahead.dot(-wall.normal) < 0.6:
+		return false
+	# Find the top of it.
+	var over: Vector3 = Vector3(wall.position.x, feet.y + MANTLE_MAX + 0.1, wall.position.z) - wall.normal * 0.2
+	var top := space.intersect_ray(PhysicsRayQueryParameters3D.create(over, over + Vector3.DOWN * (MANTLE_MAX + 0.1 - MANTLE_MIN), 1))
+	if top.is_empty() or top.normal.y < 0.8:
+		return false
+	var rise: float = top.position.y - feet.y
+	# Measured from the ground too, or a jump would add a metre to the reach.
+	if rise < MANTLE_MIN or rise > MANTLE_MAX or top.position.y - _ground_y > MANTLE_MAX + 0.05:
+		return false
+	# Is there room to be there, at least crouched?
+	var spot: Vector3 = Vector3(top.position.x, top.position.y + 0.03, top.position.z) - wall.normal * 0.12
+	var room := CylinderShape3D.new()
+	room.radius = RADIUS * 0.9
+	room.height = HEIGHTS[1] - 0.05
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = room
+	query.transform = Transform3D(Basis.IDENTITY, spot + Vector3.UP * (HEIGHTS[1] * 0.5))
+	# Everything that stops this body counts, including the edge of the map.
+	query.collision_mask = collision_mask
+	if not space.intersect_shape(query, 1).is_empty():
+		return false
+	mantling = true
+	_mantle_from = feet
+	_mantle_to = spot
+	_mantle_time = 0.0
+	_mantle_length = lerpf(0.28, 0.52, (rise - MANTLE_MIN) / (MANTLE_MAX - MANTLE_MIN))
+	velocity = Vector3.ZERO
+	weapon.cancel_reload()
+	query.transform.origin = spot + Vector3.UP * (HEIGHTS[0] * 0.5)
+	room.height = HEIGHTS[0] - 0.05
+	if not space.intersect_shape(query, 1).is_empty():
+		level = maxf(level, 1.0)
+		_fit_body()
+	Sfx.play_at(&"mantle", global_position)
+	return true
+
+
+func _tick_mantle(delta: float) -> void:
+	_mantle_time += delta
+	var t := clampf(_mantle_time / _mantle_length, 0.0, 1.0)
+	# Up first, then forward.
+	var up := ease(clampf(t / 0.7, 0.0, 1.0), 0.45)
+	var along := smoothstep(0.35, 1.0, t)
+	global_position = Vector3(
+		lerpf(_mantle_from.x, _mantle_to.x, along),
+		lerpf(_mantle_from.y, _mantle_to.y, up),
+		lerpf(_mantle_from.z, _mantle_to.z, along))
+	if t >= 1.0:
+		mantling = false
+		on_ground = true
+		velocity = -Basis(Vector3.UP, deg_to_rad(yaw)).z * 2.0
+		_jolt(0.9)
+		Sfx.footstep(_floor_surface(), global_position, 0.7, own_ears)
+
+
+func _floor_surface() -> StringName:
+	var from := global_position + Vector3.UP * 0.3
+	var found := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 0.9, 1))
+	return Surface.of(found.get("collider"))
+
+
+func _on_landed() -> void:
+	if diving:
+		diving = false
+		_dive_recover = DIVE_RECOVER
+		_jolt(1.6)
+		landed.emit(_fall_speed)
+		Sfx.land(_floor_surface(), global_position, 0.9)
+		return
+	if _air_time < 0.12:
+		return
+	_jolt(clampf(_fall_speed * 0.28, 0.4, 3.2))
+	landed.emit(_fall_speed)
+	Sfx.land(_floor_surface(), global_position, clampf(_fall_speed / 11.0, 0.2, 1.0))
+
+
+# ---------------------------------------------------------------- hurt, dead and back
+
+func _on_damaged(_hit: HitInfo) -> void:
+	pass
+
+
+func _on_died(hit: HitInfo) -> void:
+	down = true
+	deaths += 1
+	streak = 0
+	collision_layer = 0
+	sprinting = false
+	diving = false
+	mantling = false
+	aim = 0.0
+	melee_time = -1.0
+	weapon.trigger = false
+	weapon.blocked = true
+	weapon.cancel_reload()
+	if cook_time >= 0.0:
+		# The hand lets go of a live grenade.
+		_let_go(false)
+	fell.emit(hit)
+	Events.fighter_died.emit(self, hit)
+
+
+## Dead bodies still fall and slide to a stop.
+func _tick_down(delta: float) -> void:
+	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
+	var flat := _grip(Vector3(velocity.x, 0.0, velocity.z), delta)
+	velocity = Vector3(flat.x, velocity.y, flat.z)
+	move_and_slide()
+
+
+## Back on their feet somewhere, healed, with full guns.
+func revive(at: Transform3D) -> void:
+	down = false
+	collision_layer = 2
+	health.reset()
+	grenades = GRENADES
+	level = 0.0
+	_fit_body()
+	teleport(at)
+	for gun in weapons:
+		if gun.data:
+			gun.equip(gun.data)
+	_draw(0)
+	revived.emit()
+	Events.fighter_spawned.emit(self)

@@ -1,12 +1,14 @@
 extends HudWidget
-## A red arc around the centre that points at whoever hurt you, and follows as you turn.
+## A soft red crescent round the centre that points at whoever hurt you, and follows as you turn.
 
-const LIFE := 1.2
-const RADIUS := 128.0
-const THICK := 17.0
-const HALF_ANGLE := 0.42
-const STEPS := 18
+const LIFE := 1.3
+const RADIUS := 146.0
+const HALF_ANGLE := 0.55
+const STEPS := 24
 const SAME_SOURCE := 2.0
+## Across the crescent: distance from the middle of the arc, and how solid it is there.
+const BANDS: Array[Vector2] = [Vector2(-11.0, 0.0), Vector2(-1.0, 0.92), Vector2(8.0, 0.66), Vector2(32.0, 0.0)]
+const COLOUR := Color(0.82, 0.09, 0.04)
 
 ## Each entry is the attacker's position and the time since the hit.
 var _marks: Array[Dictionary] = []
@@ -58,34 +60,27 @@ func _bearing(from: Vector3) -> float:
 func _draw() -> void:
 	if not has_player():
 		return
-	var centre := size * 0.5
 	for mark in _marks:
-		var alpha := 1.0 - smoothstep(0.45, 1.0, mark.age / LIFE)
-		var kick := 14.0 * clampf(1.0 - mark.age / 0.12, 0.0, 1.0)
-		_draw_arc(centre, _bearing(mark.from) - PI * 0.5, RADIUS + kick, alpha)
+		var alpha := 1.0 - smoothstep(0.4, 1.0, mark.age / LIFE)
+		var kick := 16.0 * clampf(1.0 - mark.age / 0.12, 0.0, 1.0)
+		_draw_crescent(size * 0.5, _bearing(mark.from) - PI * 0.5, RADIUS + kick, alpha)
 
 
-## A crescent, thick and solid in the middle and fading to points, sent as one mesh.
-func _draw_arc(centre: Vector2, angle: float, radius: float, alpha: float) -> void:
+## Solid in the middle, fading to nothing at both ends and across, sent as one mesh.
+func _draw_crescent(centre: Vector2, angle: float, radius: float, alpha: float) -> void:
 	var points := PackedVector2Array()
 	var colours := PackedColorArray()
 	var indices := PackedInt32Array()
-	var outer := PackedVector2Array()
+	var bands := BANDS.size()
 	for i in STEPS + 1:
 		var across := float(i) / STEPS * 2.0 - 1.0
-		var swell := 1.0 - across * across
+		var swell := maxf(1.0 - across * across, 0.0)
 		var direction := Vector2.from_angle(angle + across * HALF_ANGLE)
-		var colour := Color(HudStyle.RED, alpha * sqrt(swell))
-		outer.append(centre + direction * (radius + THICK * swell + 0.5))
-		points.append_array([outer[i], centre + direction * (radius - 0.5)])
-		colours.append_array([colour, colour])
+		for band in BANDS:
+			points.append(centre + direction * (radius + band.x * (0.35 + 0.65 * swell)))
+			colours.append(Color(COLOUR, alpha * band.y * pow(swell, 0.8)))
 		if i < STEPS:
-			var at := i * 2
-			indices.append_array([at, at + 2, at + 3, at, at + 3, at + 1])
+			for j in bands - 1:
+				var at := i * bands + j
+				indices.append_array([at, at + bands, at + bands + 1, at, at + bands + 1, at + 1])
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, points, colours)
-	draw_polyline(outer, Color(HudStyle.RED, alpha * 0.8), 1.5, true)
-	# A pointer in the middle so the direction reads at a glance.
-	var tip := Vector2.from_angle(angle)
-	var side := tip.orthogonal() * 8.0
-	draw_colored_polygon(PackedVector2Array([centre + tip * (radius + THICK + 11.0),
-		centre + tip * (radius + THICK + 3.0) + side, centre + tip * (radius + THICK + 3.0) - side]), Color(HudStyle.RED, alpha))

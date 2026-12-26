@@ -1,10 +1,9 @@
 extends HudWidget
-## Top left while on the range: your shooting figures and the keys you need.
+## Top left while on the range: a slim read-out of your shooting, with no box round it.
 ## Reads the node in the "range_stats" group. The minimap takes this corner in real matches.
 
-const WIDTH := 258.0
-const KEYS_HEIGHT := 52.0
-const ROW := 20.0
+const COLUMN := 136.0
+const ROW := 19.0
 const LOOK_AGAIN := 0.5
 const TICK := 0.1
 
@@ -36,34 +35,29 @@ func _draw() -> void:
 		return
 	var at := Vector2.ONE * HudStyle.MARGIN
 	var shots: int = _stats.shots
-	var accuracy := "%d%%" % roundi(100.0 * _stats.hits / shots) if shots > 0 else "--"
+	var rows := [["Shots", str(shots)],
+		["Accuracy", "%d%%" % roundi(100.0 * _stats.hits / shots) if shots > 0 else "\u2013"],
+		["Headshots", str(_stats.headshots)]]
 	var kill_time: float = _stats.last_kill_time
+	if kill_time > 0.0:
+		rows.append(["Time to kill", "%.2f s" % kill_time])
 	var course: float = _stats.course_time
-	var rows := [
-		["SHOTS", str(shots)],
-		["ACCURACY", accuracy],
-		["HEADSHOTS", str(_stats.headshots)],
-		["TIME TO KILL", "%.2f s" % kill_time if kill_time > 0.0 else "--"],
-		["COURSE", "%.1f s" % course if course > 0.0 or _stats.course_running else "--"],
-	]
-	var height := 36.0 + rows.size() * ROW + KEYS_HEIGHT
-	draw_rect(Rect2(at, Vector2(WIDTH, height)), Color(HudStyle.PANEL, 0.82))
-	draw_rect(Rect2(at, Vector2(3.0, height)), HudStyle.ORANGE)
-	HudStyle.text(self, at + Vector2(14.0, 20.0), "FIRING RANGE", 14, HudStyle.WHITE)
-	draw_rect(Rect2(at + Vector2(14.0, 27.0), Vector2(WIDTH - 26.0, 1.0)), Color(HudStyle.WHITE, 0.25))
+	if course > 0.0 or _stats.course_running:
+		rows.append(["Course", "%.1f s" % course])
+	# Quieter until there is something to read.
+	var alpha := 1.0 if shots > 0 or _stats.course_running else 0.7
+	HudStyle.shade(self, at + Vector2(60.0, 40.0), Vector2(150.0, 90.0), 0.28 * alpha)
+	HudStyle.text(self, at + Vector2(0.0, 8.0), "FIRING RANGE", 14, Color(HudStyle.WHITE, alpha), HORIZONTAL_ALIGNMENT_LEFT, Type.caps())
+	_draw_rule(at + Vector2(0.0, 15.0), alpha)
 	for i in rows.size():
-		var line := at.y + 45.0 + i * ROW
-		var running: bool = i == rows.size() - 1 and _stats.course_running
-		HudStyle.text(self, Vector2(at.x + 14.0, line), rows[i][0], 12, HudStyle.DIM)
-		HudStyle.text(self, Vector2(at.x + WIDTH - 12.0, line), rows[i][1], 15,
-			HudStyle.YELLOW if running else HudStyle.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
-	_draw_keys(Vector2(at.x + 14.0, at.y + height - 33.0), [["B", "armoury"], ["T", "reset"]])
-	_draw_keys(Vector2(at.x + 14.0, at.y + height - 11.0), [["F1", "tuning"], ["Esc", "menu"]])
+		var base := at.y + 34.0 + i * ROW
+		var running: bool = rows[i][0] == "Course" and _stats.course_running
+		HudStyle.text(self, Vector2(at.x, base), rows[i][0], 13, Color(HudStyle.DIM, alpha))
+		HudStyle.text(self, Vector2(at.x + COLUMN, base), rows[i][1], 15,
+			Color(HudStyle.AMBER if running else HudStyle.WHITE, alpha), HORIZONTAL_ALIGNMENT_RIGHT, Type.number())
 
 
-func _draw_keys(from: Vector2, pairs: Array) -> void:
-	var x := from.x
-	for pair: Array in pairs:
-		x += HudStyle.key_cap(self, Vector2(x, from.y), pair[0], 11) + 6.0
-		HudStyle.text(self, Vector2(x, from.y), pair[1], 12, HudStyle.WHITE)
-		x += HudStyle.width(pair[1], 12) + 14.0
+## A hairline that fades out to the right.
+func _draw_rule(from: Vector2, alpha: float) -> void:
+	draw_polyline_colors(PackedVector2Array([from, from + Vector2(COLUMN * 0.5, 0.0), from + Vector2(COLUMN, 0.0)]),
+		PackedColorArray([Color(HudStyle.WHITE, 0.6 * alpha), Color(HudStyle.WHITE, 0.35 * alpha), Color(HudStyle.WHITE, 0.0)]), 1.0)

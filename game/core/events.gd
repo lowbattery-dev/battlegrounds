@@ -11,6 +11,9 @@ signal player_hit(result: int, hit: HitInfo)
 signal score_popup(points: int, reason: String)
 ## The local player was hurt. from is the world position of the attacker.
 signal player_hurt(amount: float, from: Vector3)
+## Someone fell or came back, on any side. hit says who did it and with what.
+signal fighter_died(victim: Fighter, hit: HitInfo)
+signal fighter_spawned(fighter: Fighter)
 ## Any weapon fired. Bots listen to this to hear shots.
 signal shot_fired(shooter: Node, origin: Vector3, loudness: float)
 

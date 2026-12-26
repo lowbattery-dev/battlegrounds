@@ -5,7 +5,7 @@ extends Object
 
 enum Bar { DAMAGE, RANGE, FIRE_RATE, CONTROL, SPEED }
 
-const BAR_NAMES: Array[String] = ["Damage", "Range", "Fire rate", "Control", "Speed on your feet"]
+const BAR_NAMES: Array[String] = ["Damage", "Range", "Fire rate", "Control", "Mobility"]
 ## Damage from one pull of the trigger that fills the bar: twice what it takes to drop someone.
 const FULL_DAMAGE := 200.0
 ## Share of a shotgun's pellets that can be counted on to hit.

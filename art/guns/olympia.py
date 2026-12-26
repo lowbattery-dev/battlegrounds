@@ -122,5 +122,5 @@ for name, at in {"sight_rear": (0, BREECH + 0.006, SIGHT), "sight_front": (0, MU
                  "grip": (0, -0.094, 0.000), "guard": (0, 0.215, 0.0100), "load_point": (0, BREECH + 0.004, (OVER + UNDER) / 2),
                  "handle": (0, -0.052, 0.087), "trigger_pivot": (0, 0.002, 0.013), "hinge_barrels": (0, 0.100, 0.0150), "hinge_lever": (0, -0.009, 0.082)}.items():
     g.point(name, at)
-g.finish(2048, hold="GUARD", feed="BREAK", chamber="NONE", locks_open=False, brass=2, flash=1.3,
+finish(g, 2048, hold="GUARD", feed="BREAK", chamber="NONE", locks_open=False, brass=2, flash=1.3,
     eye_relief=0.26, grip_lean=60, stock_wrist=True, guard_half=0.0245)

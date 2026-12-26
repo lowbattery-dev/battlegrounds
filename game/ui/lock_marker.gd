@@ -1,9 +1,10 @@
 extends HudWidget
-## Brackets that close in on whatever a launcher is locking on to, and say when it has it.
+## Corner brackets that close in on whatever a launcher is locking on to, and a diamond that
+## seats round it when it has it.
 
 const WIDE := 90.0
 const TIGHT := 26.0
-const ARM := 11.0
+const ARM := 9.0
 ## Seconds between seeking beeps at the start of a lock and just before it holds.
 const SLOW_BEEP := 0.4
 const FAST_BEEP := 0.12
@@ -56,16 +57,21 @@ func _sound(delta: float, locked: bool) -> void:
 func _draw() -> void:
 	var centre := (size * 0.5).round()
 	if _searching:
-		HudStyle.text(self, centre + Vector2(0.0, 64.0), "NO TARGET", 14, HudStyle.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+		HudStyle.text(self, centre + Vector2(0.0, 62.0), "No target", 14, Color(HudStyle.DIM, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
 	if not _seen:
 		return
 	var done := _progress >= 1.0
-	var colour := HudStyle.RED if done else HudStyle.YELLOW
+	var colour := HudStyle.RED if done else Color(HudStyle.WHITE, 0.55 + 0.45 * _progress)
 	var half := roundf(lerpf(WIDE, TIGHT, _progress))
 	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		var tip := _spot + corner * half
-		var line := PackedVector2Array([tip - Vector2(corner.x * ARM, 0.0), tip, tip - Vector2(0.0, corner.y * ARM)])
-		draw_polyline(line, Color(HudStyle.INK, 0.65), 5.0, true)
-		draw_polyline(line, colour, 2.5, true)
+		HudStyle.line(self, tip, tip - Vector2(corner.x * ARM, 0.0), colour, 1.6)
+		HudStyle.line(self, tip, tip - Vector2(0.0, corner.y * ARM), colour, 1.6)
 	if done:
-		HudStyle.text(self, _spot + Vector2(0.0, half + 22.0), "LOCKED", 17, colour, HORIZONTAL_ALIGNMENT_CENTER)
+		var reach := half * 0.72
+		var points: Array[Vector2] = [Vector2(0.0, -reach), Vector2(reach, 0.0), Vector2(0.0, reach), Vector2(-reach, 0.0)]
+		for i in 4:
+			HudStyle.line(self, _spot + points[i], _spot + points[(i + 1) % 4], colour, 1.6)
+		HudStyle.text(self, _spot + Vector2(0.0, half + 20.0), "LOCKED", 16, colour, HORIZONTAL_ALIGNMENT_CENTER, Type.caps())
+	else:
+		HudStyle.text(self, _spot + Vector2(0.0, half + 20.0), "SEEKING", 13, colour, HORIZONTAL_ALIGNMENT_CENTER, Type.caps())

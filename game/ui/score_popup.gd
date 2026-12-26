@@ -1,11 +1,11 @@
 extends HudWidget
-## Yellow points just above and right of the centre. Quick kills add up into one number.
+## Points just above and right of the centre. Quick kills add up into one number.
 
-const LIFE := 1.3
+const LIFE := 1.4
 const JOIN := 1.0
-const FADE_FROM := 0.95
-const OFFSET := Vector2(34.0, -34.0)
-const RISE := 16.0
+const FADE_FROM := 1.05
+const OFFSET := Vector2(30.0, -30.0)
+const RISE := 12.0
 
 var _total := 0
 var _reason := ""
@@ -43,9 +43,10 @@ func _draw() -> void:
 	if _age > LIFE:
 		return
 	var alpha := 1.0 - clampf((_age - FADE_FROM) / (LIFE - FADE_FROM), 0.0, 1.0)
-	var pop := 1.0 + 0.3 * clampf(1.0 - _age / 0.1, 0.0, 1.0)
-	var at := (size * 0.5 + OFFSET - Vector2(0.0, RISE * ease(_age / LIFE, 0.4))).round()
-	var number := "%+d" % _total
-	HudStyle.text(self, at, number, roundi(30 * pop), Color(HudStyle.YELLOW, alpha))
+	var pop := 1.0 + 0.35 * clampf(1.0 - _age / 0.09, 0.0, 1.0)
+	var at := size * 0.5 + OFFSET - Vector2(0.0, RISE * ease(_age / LIFE, 0.4))
+	HudStyle.text(self, at, "%+d" % _total, roundi(29 * pop), Color(HudStyle.GOLD, alpha),
+		HORIZONTAL_ALIGNMENT_LEFT, Type.number())
 	if not _reason.is_empty():
-		HudStyle.text(self, at + Vector2(2.0, 20.0), _reason.to_upper(), 14, Color(HudStyle.WHITE, alpha))
+		HudStyle.text(self, at + Vector2(1.0, 19.0), _reason.to_upper(), 14, Color(HudStyle.WHITE, alpha * 0.9),
+			HORIZONTAL_ALIGNMENT_LEFT, Type.caps())

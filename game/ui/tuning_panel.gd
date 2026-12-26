@@ -1,10 +1,12 @@
-extends PanelContainer
+extends MarginContainer
 ## Every setting as a slider or switch in plain English, down the left side so the middle of the
 ## view stays clear. Changes take effect as you make them.
 
 signal closed
 
-const WIDTH := 392.0
+const WIDTH := 384.0
+## In from the screen's left edge and top.
+const EDGE := 48.0
 
 ## Section title, then for each setting: key, name, explanation.
 const SECTIONS := [
@@ -57,14 +59,14 @@ var _close: Button
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	offset_left = HudStyle.MARGIN
-	offset_right = HudStyle.MARGIN + WIDTH
-	offset_top = HudStyle.MARGIN
-	offset_bottom = -HudStyle.MARGIN
+	offset_left = EDGE
+	offset_right = EDGE + WIDTH
+	offset_top = HudStyle.MARGIN - 6.0
+	offset_bottom = -HudStyle.MARGIN + 6.0
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override(&"separation", 8)
 	add_child(column)
-	column.add_child(_label("TUNING", &"Heading"))
+	column.add_child(_label("SETTINGS", &"Heading"))
 	column.add_child(_label("Changes apply at once and are saved.", &"Hint"))
 	column.add_child(HSeparator.new())
 	column.add_child(_build_list())
@@ -81,12 +83,15 @@ func _build_list() -> ScrollContainer:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.add_theme_constant_override(&"margin_right", 8)
+	margin.add_theme_constant_override(&"margin_right", 16)
+	margin.add_theme_constant_override(&"margin_left", 6)
+	margin.add_theme_constant_override(&"margin_top", 4)
 	scroll.add_child(margin)
 	var list := VBoxContainer.new()
-	list.add_theme_constant_override(&"separation", 12)
+	list.add_theme_constant_override(&"separation", 15)
 	margin.add_child(list)
 	for section: Array in SECTIONS:
 		list.add_child(_label(section[0], &"Section"))
@@ -106,7 +111,7 @@ func _add_unlisted(list: VBoxContainer) -> void:
 
 func _build_footer() -> HBoxContainer:
 	var footer := HBoxContainer.new()
-	var reset := _button("RESET ALL TO DEFAULT", &"")
+	var reset := _button("RESET ALL", &"")
 	reset.pressed.connect(func() -> void:
 		Sfx.play(&"ui_select")
 		Settings.reset())
@@ -133,6 +138,7 @@ func _build_setting(key: StringName, title: String, explanation: String) -> VBox
 	var reset := _button("", &"Quiet")
 	reset.icon = preload("res://ui/icons/reset.svg")
 	reset.tooltip_text = "Back to default"
+	reset.focus_mode = Control.FOCUS_NONE
 	reset.pressed.connect(func() -> void:
 		Sfx.play(&"ui_select")
 		Settings.put(key, _default(key)))
@@ -155,10 +161,11 @@ func _add_slider(key: StringName, box: VBoxContainer, top: HBoxContainer, reset:
 	slider.min_value = Settings.RANGES[key][1]
 	slider.max_value = Settings.RANGES[key][2]
 	slider.step = style[0]
-	slider.focus_mode = Control.FOCUS_NONE
 	# The wheel scrolls the list; it must not change values by accident.
 	slider.scrollable = false
 	slider.custom_minimum_size.y = 18.0
+	slider.mouse_entered.connect(slider.grab_focus)
+	slider.focus_entered.connect(Sfx.play.bind(&"ui_move"))
 	slider.value_changed.connect(func(amount: float) -> void: Settings.put(key, amount))
 	slider.drag_ended.connect(func(_changed: bool) -> void: Sfx.play(&"ui_move"))
 	box.add_child(slider)
@@ -171,7 +178,6 @@ func _add_slider(key: StringName, box: VBoxContainer, top: HBoxContainer, reset:
 
 func _add_switch(key: StringName, box: VBoxContainer, top: HBoxContainer, reset: Button, explanation: String) -> void:
 	var switch := CheckButton.new()
-	switch.focus_mode = Control.FOCUS_NONE
 	switch.toggled.connect(func(pressed: bool) -> void:
 		Sfx.play(&"ui_select")
 		Settings.put(key, pressed))
@@ -210,5 +216,5 @@ func _button(text: String, variation: StringName) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.theme_type_variation = variation
-	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_entered.connect(Sfx.play.bind(&"ui_move"))
 	return button

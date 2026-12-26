@@ -72,7 +72,7 @@ pump = slices(rows, 40)
 grooves = []
 for i in range(10):
     y = 0.1965 + i * 0.0108
-    grooves.append(lathe((0, y - 0.0030, 0.0160), (0, y + 0.0030, 0.0160), [(0, 0.032), (0.0030, 0.0212), (0.0060, 0.032), (0.0060, 0.060), (0, 0.060), (0, 0.032)], 40))
+    grooves.append(lathe((0, y - 0.0030, 0.0160), (0, y + 0.0030, 0.0160), [(0, 0.032), (0.0030, 0.0212), (0.0060, 0.032), (0.0060, 0.060), (0, 0.060), (0, 0.032)], 26))
 cut(pump, *grooves)
 # The barrel passes through a channel in its top.
 cut(pump, rod((0, 0.15, BORE), (0, 0.35, BORE), 0.0136, n=24))
@@ -96,11 +96,11 @@ for s in (-1, 1):
 g.add("body", "steel_grey", sling_loop((0, foot[1] - 0.010, foot[2] - 0.006), 0.022, 0.014, 0.0016))
 
 # ---------------------------------------------------------------- spare shells on the left wall, and the loose one
-shell_holder(g, "body", -HALF - 0.0016, 0.040, 0.0290, 2, 0.0265)
+shell_holder(g, "body", -HALF - 0.0016, 0.040, 0.0240, 2, 0.0265)
 shell(g, "round", (0, 0, 0), "red_paint", 0.0680)
 
 for name, at in {"sight_rear": (0, -0.034, SIGHT), "sight_front": (0, 0.397, SIGHT), "muzzle": (0, MUZZLE, BORE), "port": (0.006, 0.055, 0.004),
                  "grip": (0, -0.068, -0.030), "guard": (0, 0.245, -0.0055), "load_point": (0, 0.052, 0.004), "trigger_pivot": (0, 0.002, 0.011)}.items():
     g.point(name, at)
-g.finish(2048, hold="PUMP", feed="SHELLS", chamber="PUMP", locks_open=False, brass=2, flash=1.4, pump_travel=0.072,
+finish(g, 2048, hold="PUMP", feed="SHELLS", chamber="PUMP", locks_open=False, brass=2, flash=1.4, pump_travel=0.072,
     eye_relief=0.25, grip_lean=22, guard_half=0.0243)

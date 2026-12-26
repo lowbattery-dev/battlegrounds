@@ -120,5 +120,6 @@ for name, at in {"sight_rear": (0, REAR, SIGHT), "sight_front": (0, FRONT - 0.00
                  "load_point": (0, 0.325, MAG_Z), "trigger_pivot": (0, 0.002, 0.020)}.items():
     g.point(name, at)
 # The dial stays put; its bar and knob are what the hand takes, back and down round the face.
-g.finish(2048, hold="GUARD", feed="BOX", chamber="HANDLE_LEFT", handle_pull=(0, -0.019, -0.017), load_way=(0, 1, 0), load_rock=0,
+g.point("hinge_lever", (face, DIAL_Y, DIAL_Z))
+g.finish(2048, hold="GUARD", feed="BOX", chamber="HANDLE_LEFT", handle_pull=(0, -0.019, -0.017), handle_turn=(100, 0, 0), load_way=(0, 1, 0), load_rock=0,
     bolt_travel=0.0, locks_open=False, eye_relief=0.15, grip_lean=13, guard_half=0.0272, **HIP)

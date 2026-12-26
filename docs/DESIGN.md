@@ -115,7 +115,7 @@ Starting and stopping have a little weight, as if the boots grip the ground. Div
 
 ### Weapons
 
-Every multiplayer gun of the original game is here and plays the same way, plus the M4A1. More guns from the wider series follow, such as the SCAR-H and the Kar98k. The guns have their real names. The numbers below follow the ones measured by players of the original. **The models and sounds are ours.**
+Every multiplayer gun of the original game is here and plays the same way, plus the M4A1. Five more from the wider series follow first: SCAR-H, Kar98k, Barrett .50cal, Intervention and MP40. The guns have their real names. The numbers below follow the ones measured by players of the original. **The models and sounds are ours.**
 
 You carry two guns: a main weapon, and a pistol, launcher or special weapon.
 
@@ -204,7 +204,7 @@ You carry two guns: a main weapon, and a pistol, launcher or special weapon.
 
 ### More guns from the wider series
 
-The World War II and modern guns of the other games in the series, with their numbers fitted to this game's 100 health. The Kar98k, Mosin-Nagant and Arisaka use open sights and are quicker to the eye than a scoped rifle.
+**First come the SCAR-H, Kar98k, Barrett .50cal, Intervention and MP40; the others follow later.** These are the World War II and modern guns of the other games in the series, with their numbers fitted to this game's 100 health. The Kar98k, Mosin-Nagant and Arisaka use open sights and are quicker to the eye than a scoped rifle.
 
 **Rifles**
 

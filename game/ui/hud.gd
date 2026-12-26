@@ -7,8 +7,8 @@ extends CanvasLayer
 ##   top right     FPS counter
 ##   bottom left   empty, kept for the clock and score (keep 280x96)
 ##   above that    empty, kept for the kill feed (keep 360x130)
-##   bottom right  ammo and weapon name; grenades just above
-##   beside the clock's space   stance figure
+##   bottom right  ammo, then grenades and knife under it; gun name above; stance figure to the left
+##   bottom middle key reminders, only in the first moments
 ##   centre        crosshair, hit marker, points, damage arcs, reload words, lock-on brackets
 ## A telescopic sight is drawn first, under everything else. The armoury is part of the menu.
 
@@ -17,10 +17,11 @@ const Crosshair := preload("res://ui/crosshair.gd")
 const RangePanel := preload("res://ui/range_panel.gd")
 const ControlsHint := preload("res://ui/controls_hint.gd")
 const Scope := preload("res://ui/scope.gd")
+const HealthEdges := preload("res://ui/health_edges.gd")
 ## Drawn in this order, so later parts sit on top.
 const PARTS: Array[GDScript] = [
 	Scope,
-	preload("res://ui/health_edges.gd"),
+	HealthEdges,
 	preload("res://ui/damage_direction.gd"),
 	Crosshair,
 	preload("res://ui/lock_marker.gd"),
@@ -78,17 +79,24 @@ func end_rehearsal() -> void:
 
 ## The range figures and key card would sit under the panel, so they step aside.
 func _on_menu_changed(view: Menu.View) -> void:
+	if view == Menu.View.ARMOURY or view == Menu.View.PAUSE_ARMOURY:
+		ControlsHint.mark(&"armoury")
+	elif view == Menu.View.PAUSE:
+		ControlsHint.mark(&"menu")
 	# The armoury fills the screen, so nothing of the game's display shows through it.
 	_play.visible = view != Menu.View.ARMOURY and view != Menu.View.PAUSE_ARMOURY
+	var paused := view == Menu.View.PAUSE or view == Menu.View.PAUSE_SETTINGS or view == Menu.View.PAUSE_CONTROLS
 	for part in _parts:
 		if part is RangePanel or part is ControlsHint:
 			part.modulate.a = 1.0 if view == Menu.View.CLOSED else 0.0
-		elif part is Crosshair:
-			part.visible = view != Menu.View.PAUSE
+		elif not (part is Scope or part is HealthEdges):
+			# The pause screens have their own words; the game's display stays out of them.
+			part.modulate.a = 0.0 if paused else 1.0
 
 
 func _exit_tree() -> void:
 	HudStyle.release()
+	preload("res://ui/gun_thumbs.gd").release()
 
 
 func _unhandled_input(event: InputEvent) -> void:

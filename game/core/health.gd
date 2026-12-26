@@ -15,6 +15,10 @@ signal changed(current: float)
 
 var current: float = 100.0
 var dead: bool = false
+## Whose health this is. Targets have nobody.
+var fighter: Fighter
+## Who has hurt them since they were last whole, and by how much: for assists.
+var hurt_by: Dictionary[Fighter, float] = {}
 ## Every body part that feeds this health.
 var boxes: Array[Hitbox] = []
 var _since_hurt: float = 999.0
@@ -29,11 +33,18 @@ func _physics_process(delta: float) -> void:
 	if regenerates and not dead and current < maximum and _since_hurt >= regen_delay:
 		current = minf(maximum, current + maximum / regen_time * delta)
 		changed.emit(current)
+		if current >= maximum:
+			hurt_by.clear()
 
 
 func apply(hit: HitInfo) -> Result:
 	if dead or hit.damage <= 0.0:
 		return Result.NONE
+	var by := hit.shooter as Fighter
+	if fighter and by and by != fighter:
+		if Teams.friends(fighter, by):
+			return Result.NONE
+		hurt_by[by] = hurt_by.get(by, 0.0) + hit.damage
 	_since_hurt = 0.0
 	current = maxf(0.0, current - hit.damage)
 	changed.emit(current)
@@ -48,5 +59,6 @@ func apply(hit: HitInfo) -> Result:
 func reset() -> void:
 	dead = false
 	current = maximum
+	hurt_by.clear()
 	_since_hurt = 999.0
 	changed.emit(current)

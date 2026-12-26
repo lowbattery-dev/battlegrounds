@@ -70,3 +70,24 @@ def shell_holder(g, part, x, y, z, count=2, pitch=0.025):
         g.add(part, "brass", lathe((cx, yy, z - 0.031), (cx, yy, z + 1), [(0, 0.0108), (0.0012, 0.0112), (0.0022, 0.0102), (0.016, 0.0102)], 18))
         g.add(part, "red_paint", lathe((cx, yy, z - 0.0155), (cx, yy, z + 1), [(0, 0.0101), (0.046, 0.0101), (0.048, 0.0092), (0.047, 0.004), (0.046, 0.0)], 18))
         g.add(part, "cloth", bevel(pipe((cx, yy, z - 0.014), (cx, yy, z + 0.010), 0.0122, 0.0103, n=20, depth=0.023), 0.0006, 1))
+
+
+def finish(g, size=2048, **about):
+    """Gun.finish, but the loose round is baked well away from the gun: at the origin it sits inside the
+    trigger group and comes out black. It is put back before the model is written."""
+    away = (0.6, 0.0, 0.0)
+    for obj in g.parts.get("round", []):
+        move(obj, away)
+    write = g._export
+
+    def back(whole, about):
+        if "round" in g.names:
+            owner = whole.data.attributes["part"].data
+            index = g.names.index("round")
+            for vertex in whole.data.vertices:
+                if owner[vertex.index].value == index:
+                    vertex.co.x -= away[0]
+        write(whole, about)
+
+    g._export = back
+    g.finish(size, **about)

@@ -4,11 +4,15 @@ extends Control
 
 signal opened(view: View)
 
-enum View { CLOSED, TUNING, PAUSE, PAUSE_SETTINGS, ARMOURY, PAUSE_ARMOURY }
+enum View { CLOSED, TUNING, PAUSE, PAUSE_SETTINGS, ARMOURY, PAUSE_ARMOURY, PAUSE_CONTROLS }
 
 const TuningPanel := preload("res://ui/tuning_panel.gd")
 const Armoury := preload("res://ui/armoury.gd")
-const BUTTON_WIDTH := 280.0
+const ControlsPage := preload("res://ui/controls_page.gd")
+const BACK := preload("res://ui/menu_back.gdshader")
+const BUTTON_WIDTH := 300.0
+## Seconds a pause screen takes to settle in.
+const ARRIVE := 0.16
 
 var player: Player:
 	set(value):
@@ -17,7 +21,12 @@ var player: Player:
 var view := View.CLOSED
 
 var _dim := ColorRect.new()
+var _back_material := ShaderMaterial.new()
 var _pause_list := VBoxContainer.new()
+var _first: Button
+var _controls := ControlsPage.new()
+## No tick for the focus the menu takes by itself.
+var _quiet := false
 var _tuning: TuningPanel
 var _armoury := Armoury.new()
 var _was_frozen := false
@@ -27,8 +36,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = preload("res://ui/menu_theme.gd").build()
-	# Darkens the game and stops clicks reaching it while the pause list is up.
-	_dim.color = Color(HudStyle.INK, 0.45)
+	# Softens the game behind the pause screens and stops clicks reaching it.
+	_back_material.shader = BACK
+	_dim.material = _back_material
 	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_dim)
 	_build_pause_list()
@@ -38,45 +48,64 @@ func _ready() -> void:
 	_armoury.closed.connect(_back)
 	_armoury.visible = false
 	add_child(_armoury)
+	_controls.closed.connect(_back)
+	add_child(_controls)
 	Settings.changed.connect(_on_setting)
 	_show(View.CLOSED)
 
 
 func _build_pause_list() -> void:
 	_pause_list.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
-	_pause_list.offset_left = 80.0
-	_pause_list.offset_right = 80.0 + BUTTON_WIDTH
+	_pause_list.offset_left = 62.0
+	_pause_list.offset_right = 62.0 + BUTTON_WIDTH
 	_pause_list.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_pause_list.add_theme_constant_override(&"separation", 8)
+	_pause_list.add_theme_constant_override(&"separation", 3)
 	add_child(_pause_list)
-	var title := Label.new()
-	title.text = "PAUSED"
-	title.theme_type_variation = &"Title"
-	_pause_list.add_child(title)
-	_add_button("Continue", close)
+	_pause_list.add_child(_indented("FIRING RANGE", &"Section"))
+	_pause_list.add_child(_indented("PAUSED", &"Title"))
+	var space := Control.new()
+	space.custom_minimum_size.y = 18.0
+	_pause_list.add_child(space)
+	_first = _add_button("Resume", close)
 	_add_button("Armoury", func() -> void: _show(View.PAUSE_ARMOURY))
 	_add_button("Settings", func() -> void: _show(View.PAUSE_SETTINGS))
+	_add_button("Controls", func() -> void: _show(View.PAUSE_CONTROLS))
 	_add_button("Restart range", _restart)
 	_add_button("Quit game", func() -> void: get_tree().quit())
 
 
-func _add_button(label: String, action: Callable) -> void:
+## A heading that lines up with the words inside the buttons under it.
+func _indented(text: String, variation: StringName) -> Control:
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override(&"margin_left", 18)
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = variation
+	margin.add_child(label)
+	return margin
+
+
+func _add_button(label: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = label.to_upper()
-	button.theme_type_variation = &"MenuButtonLarge"
-	button.focus_mode = Control.FOCUS_NONE
-	button.mouse_entered.connect(func() -> void: Sfx.play(&"ui_move"))
+	button.theme_type_variation = &"MenuItem"
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.mouse_entered.connect(button.grab_focus)
+	button.focus_entered.connect(func() -> void:
+		if not _quiet:
+			Sfx.play(&"ui_move"))
 	button.pressed.connect(func() -> void:
 		Sfx.play(&"ui_select")
 		action.call())
 	_pause_list.add_child(button)
+	return button
 
 
 func press_escape() -> void:
 	match view:
 		View.CLOSED: pause()
 		View.TUNING, View.PAUSE, View.ARMOURY: close()
-		View.PAUSE_SETTINGS, View.PAUSE_ARMOURY: _show(View.PAUSE)
+		View.PAUSE_SETTINGS, View.PAUSE_ARMOURY, View.PAUSE_CONTROLS: _show(View.PAUSE)
 
 
 func press_tuning() -> void:
@@ -130,20 +159,42 @@ func _open(to: View) -> void:
 
 ## A panel's close button: back to where it was opened from.
 func _back() -> void:
-	if view == View.PAUSE_SETTINGS or view == View.PAUSE_ARMOURY:
+	if view in [View.PAUSE_SETTINGS, View.PAUSE_ARMOURY, View.PAUSE_CONTROLS]:
 		_show(View.PAUSE)
 	else:
 		close()
 
 
 func _show(to: View) -> void:
+	var from := view
 	view = to
-	_dim.visible = view == View.PAUSE
+	_dim.visible = view in [View.PAUSE, View.TUNING, View.PAUSE_SETTINGS, View.PAUSE_CONTROLS]
+	# Settings tried over the running game must not blur it.
+	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE if view == View.TUNING else Control.MOUSE_FILTER_STOP
+	_back_material.set_shader_parameter(&"softness", 0.0 if view == View.TUNING else 1.0)
+	_back_material.set_shader_parameter(&"reach", 0.55 if view == View.PAUSE else (0.95 if view == View.PAUSE_CONTROLS else 0.4))
 	_pause_list.visible = view == View.PAUSE
+	_controls.visible = view == View.PAUSE_CONTROLS
 	_tuning.visible = view == View.TUNING or view == View.PAUSE_SETTINGS
 	_tuning.set_close_text("CLOSE  (F1)" if view == View.TUNING else "BACK  (Esc)")
 	_armoury.visible = view == View.ARMOURY or view == View.PAUSE_ARMOURY
+	if view == View.PAUSE:
+		_quiet = true
+		_first.grab_focus()
+		_quiet = false
+		_arrive(_pause_list, from == View.CLOSED)
+	elif view == View.PAUSE_CONTROLS:
+		_controls.grab()
 	opened.emit(view)
+
+
+## The list slides the last little way into place.
+func _arrive(what: Control, fresh: bool) -> void:
+	if not fresh:
+		return
+	what.modulate.a = 0.0
+	var tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_property(what, ^"modulate:a", 1.0, ARRIVE)
 
 
 ## Draws the armoury once behind the loading cover.

@@ -89,9 +89,15 @@ static func _handle(a: Action, rest: Rest, t: float) -> void:
 	a.hand(side, t + 0.58, pulled, shape, Vector3(0, 0, -6) * -out.x)
 	a.hand(side, t + 0.7, pulled + out * 0.035 + Vector3(0.0, -0.008, 0.012), shape, Vector3(10, 12 * out.x, 14 * -out.x), E.OUT)
 
+	# A dial turns under the hand instead of sliding with it.
+	var carried := pull if model.handle_turn == Vector3.ZERO else start
 	a.part_move(part, t + 0.39, start)
-	a.part_move(part, t + 0.52, pull, E.OUT)
-	_release(a, part, pull, t + 0.58)
+	a.part_move(part, t + 0.52, carried, E.OUT)
+	_release(a, part, carried, t + 0.58)
+	if model.handle_turn != Vector3.ZERO:
+		a.part_turn(part, t + 0.36, Vector3.ZERO)
+		a.part_turn(part, t + 0.56, model.handle_turn, E.OUT)
+		a.part_turn(part, t + 0.7, Vector3.ZERO, E.IN)
 
 	var lean := -out.x
 	# A hand coming over the top needs the gun further off, or it fills the view.

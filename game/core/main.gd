@@ -3,6 +3,8 @@ extends Node
 
 const PLAYER := preload("res://player/player.tscn")
 const HUD := preload("res://ui/hud.tscn")
+## On the range nobody stays dead for long.
+const BACK_AFTER := 2.2
 
 var map: Node3D
 var player: Player
@@ -23,6 +25,7 @@ func _ready() -> void:
 	player = PLAYER.instantiate()
 	add_child(player)
 	player.teleport((map.get_node("PlayerSpawn") as Node3D).global_transform)
+	player.fell.connect(_on_player_fell)
 	# The range never runs out.
 	for gun in player.weapons:
 		gun.infinite_reserve = true
@@ -42,3 +45,9 @@ func _ready() -> void:
 			add_child(test)
 	if not testing:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _on_player_fell(_hit: HitInfo) -> void:
+	await get_tree().create_timer(BACK_AFTER, false).timeout
+	if is_instance_valid(player) and player.down:
+		player.revive((map.get_node("PlayerSpawn") as Node3D).global_transform)

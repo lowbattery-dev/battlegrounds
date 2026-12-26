@@ -1,36 +1,50 @@
 extends HudWidget
-## Grenades left, above the ammo, with a ring that fills while one is cooking, and a small
-## figure near the bottom left showing whether you stand, crouch or lie.
+## Under the ammo: a little grenade for each one carried and the knife, with a ring that fills
+## while a grenade is cooking. A small figure shows when you crouch or lie down.
 
-## Where the grenade sits, in from the bottom right.
-const GRENADE_AT := Vector2(14.0, 126.0)
-const RING := 17.0
+const FRAG := preload("res://ui/icons/frag.svg")
+const KNIFE := preload("res://ui/icons/knife.svg")
+const STANCES: Array[Texture2D] = [preload("res://ui/icons/stance_stand.svg"),
+	preload("res://ui/icons/stance_crouch.svg"), preload("res://ui/icons/stance_prone.svg")]
+const TALL := 21.0
+const STEP := 16.0
+const RING := 14.0
 ## The ring turns red for this last part of the fuse.
 const DANGER := 0.65
-## Just right of the space kept for the clock and score.
-const STANCE_X := 322.0
+## The figure stays this long after standing back up, then leaves.
+const STANCE_SECONDS := 1.4
+## Left of the ammo block.
+const STANCE_IN := 176.0
 
 ## The ring has its own layer, so the rest is not redrawn while it fills.
 var _ring := Control.new()
 var _drawn := []
 var _cooked := -1.0
+var _stance := 0
+var _stood := 99.0
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ring.draw.connect(_draw_ring)
 	add_child(_ring)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var now := []
 	var cooked := -1.0
 	if has_player():
 		var stance := 0 if player.level < 0.5 else (1 if player.level < 1.5 else 2)
+		if stance != _stance:
+			_stance = stance
+			_stood = 0.0
+		_stood = minf(_stood + delta, 99.0)
+		var figure := 1.0 if _stance > 0 else clampf((STANCE_SECONDS - _stood) / 0.3, 0.0, 1.0)
 		if player.cook_time >= 0.0:
 			cooked = snappedf(clampf(player.cook_time / Player.FRAG.shot_fuse, 0.0, 1.0), 0.01)
-		now = [stance, player.grenades, player.infinite_grenades, cooked >= 0.0]
+		now = [_stance, snappedf(figure, 0.05), player.grenades, player.infinite_grenades, cooked >= 0.0]
 	if now != _drawn:
 		_drawn = now
 		queue_redraw()
@@ -39,74 +53,42 @@ func _process(_delta: float) -> void:
 		_ring.queue_redraw()
 
 
+## Middle of the first grenade, counted in from the bottom right.
 func _grenade_spot() -> Vector2:
-	return size - Vector2.ONE * HudStyle.MARGIN - GRENADE_AT
+	return size - Vector2.ONE * HudStyle.MARGIN - Vector2(7.0, 8.0)
 
 
 func _draw_ring() -> void:
 	if _cooked < 0.0:
 		return
-	var at := _grenade_spot()
-	var colour := HudStyle.RED if _cooked > DANGER else HudStyle.YELLOW
-	_ring.draw_arc(at, RING, 0.0, TAU, 32, Color(HudStyle.INK, 0.6), 5.0, true)
-	_ring.draw_arc(at, RING, -PI * 0.5, -PI * 0.5 + TAU * _cooked, 32, colour, 3.0, true)
+	var at := _grenade_spot() + Vector2(0.0, 1.0)
+	var colour := HudStyle.RED if _cooked > DANGER else HudStyle.AMBER
+	_ring.draw_arc(at, RING, 0.0, TAU, 40, Color(HudStyle.INK, 0.35), 3.6, true)
+	_ring.draw_arc(at, RING, -PI * 0.5, -PI * 0.5 + TAU * _cooked, 40, colour, 2.0, true)
 
 
 func _draw() -> void:
 	if _drawn.is_empty():
 		return
-	_draw_grenades(_grenade_spot())
-	_draw_stance(Vector2(STANCE_X, size.y - HudStyle.MARGIN), _drawn[0])
-
-
-func _draw_grenades(at: Vector2) -> void:
-	var left: int = _drawn[1]
-	var endless: bool = _drawn[2]
-	var none: bool = left <= 0 and not endless and not _drawn[3]
-	var colour := Color(HudStyle.WHITE, 0.3 if none else 1.0)
-	HudStyle.shade(self, at - Vector2(14.0, 0.0), Vector2(56.0, 30.0), 0.4)
-	_draw_frag(at, colour)
+	var at := _grenade_spot()
+	var left: int = _drawn[2]
+	var endless: bool = _drawn[3]
+	var cooking: bool = _drawn[4]
+	var next := at.x
 	if endless:
-		_draw_infinity(at - Vector2(34.0, 0.0))
+		HudStyle.icon(self, FRAG, at, TALL, HudStyle.WHITE)
+		HudStyle.text(self, Vector2(at.x - 14.0, at.y + 7.0), "\u221e", 18, HudStyle.DIM, HORIZONTAL_ALIGNMENT_RIGHT, Type.number())
+		next -= 40.0
 	else:
-		HudStyle.text(self, at + Vector2(-24.0, 6.0), str(left), 18, HudStyle.RED if none else HudStyle.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
-
-
-## The grenade itself: a round body, its collar and the lever down one side.
-func _draw_frag(at: Vector2, colour: Color) -> void:
-	var dark := Color(HudStyle.INK, 0.65 * colour.a)
-	draw_circle(at + Vector2(0.0, 2.0), 9.5, dark, true, -1.0, true)
-	draw_circle(at + Vector2(0.0, 2.0), 8.0, colour, true, -1.0, true)
-	HudStyle.bar(self, Rect2(at.x - 3.5, at.y - 10.0, 7.0, 4.0), colour)
-	var lever := PackedVector2Array([at + Vector2(3.0, -10.0), at + Vector2(9.0, -6.0), at + Vector2(10.0, 3.0)])
-	draw_polyline(lever, dark, 4.0, true)
-	draw_polyline(lever, colour, 2.0, true)
-
-
-func _draw_infinity(centre: Vector2) -> void:
-	var points := PackedVector2Array()
-	for i in 33:
-		var t := TAU * i / 32.0
-		var squash := 1.0 + sin(t) * sin(t)
-		points.append(centre + Vector2(cos(t), sin(t) * cos(t)) * 10.0 / squash)
-	draw_polyline(points, Color(HudStyle.INK, 0.65), 4.5, true)
-	draw_polyline(points, HudStyle.WHITE, 2.0, true)
-
-
-## A little figure, feet on the line given.
-func _draw_stance(foot: Vector2, stance: int) -> void:
-	HudStyle.shade(self, foot - Vector2(0.0, 14.0), Vector2(32.0, 30.0), 0.4)
-	var head := Vector2(0.0, -30.0)
-	var limbs: Array = [[0, -25, 0, -12], [0, -12, -5, 0], [0, -12, 5, 0]]
-	if stance == 1:
-		head = Vector2(2.0, -22.0)
-		limbs = [[1, -17, -4, -8], [-4, -8, 6, -8], [6, -8, 4, 0], [-4, -8, -9, 0]]
-	elif stance == 2:
-		head = Vector2(13.0, -8.0)
-		limbs = [[8, -5, -3, -3], [-3, -3, -15, -2]]
-	for pass_at in 2:
-		var colour := Color(HudStyle.INK, 0.65) if pass_at == 0 else HudStyle.WHITE
-		var grow := 2.5 if pass_at == 0 else 0.0
-		draw_circle(foot + head, 4.0 + grow * 0.5, colour, true, -1.0, true)
-		for limb: Array in limbs:
-			draw_line(foot + Vector2(limb[0], limb[1]), foot + Vector2(limb[2], limb[3]), colour, 3.5 + grow, true)
+		# The one being cooked has left the pouch but still shows, under its ring.
+		var shown := mini(left + (1 if cooking else 0), 4)
+		if shown == 0:
+			HudStyle.icon(self, FRAG, at, TALL, Color(HudStyle.WHITE, 0.25))
+		for i in shown:
+			HudStyle.icon(self, FRAG, at - Vector2(i * STEP, 0.0), TALL, HudStyle.WHITE)
+		next -= STEP * maxi(shown, 1)
+	HudStyle.icon(self, KNIFE, Vector2(next - 18.0, at.y + 1.0), 18.0, Color(HudStyle.WHITE, 0.6))
+	var figure: float = _drawn[1]
+	if figure > 0.0:
+		var spot := Vector2(size.x - HudStyle.MARGIN - STANCE_IN, size.y - HudStyle.MARGIN - 30.0)
+		HudStyle.icon(self, STANCES[_drawn[0]], spot, 30.0, Color(HudStyle.WHITE, figure * 0.9))

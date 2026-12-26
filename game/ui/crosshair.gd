@@ -97,7 +97,7 @@ func _is_dead(box: Hitbox) -> bool:
 func _draw() -> void:
 	if _drawn.is_empty() or _drawn[1] <= 0.01:
 		return
-	var colour := Color(HudStyle.ENEMY.lerp(HudStyle.RED, 0.35) if _enemy else HudStyle.WHITE, _drawn[1] * 0.95)
+	var colour := Color(HudStyle.RED if _enemy else HudStyle.WHITE, _drawn[1] * 0.92)
 	var centre := (size * 0.5).round()
 	var gap := roundf(maxf(_drawn[0], 2.0))
 	match _shape:
@@ -105,8 +105,8 @@ func _draw() -> void:
 		Shape.BRACKETS: _draw_brackets(centre, maxf(gap, BRACKET_LEAST), colour)
 		Shape.LADDER: _draw_ladder(centre, colour)
 		Shape.DOT:
-			draw_circle(centre, 4.0, Color(HudStyle.INK, 0.6), true, -1.0, true)
-			draw_circle(centre, 2.5, colour, true, -1.0, true)
+			draw_circle(centre, 3.0, Color(HudStyle.INK, 0.4), true, -1.0, true)
+			draw_circle(centre, 1.8, colour, true, -1.0, true)
 
 
 func _dot(centre: Vector2, colour: Color) -> void:
@@ -119,14 +119,13 @@ func _draw_lines(centre: Vector2, gap: float, colour: Color) -> void:
 	HudStyle.bar(self, Rect2(centre.x - half, centre.y + gap, THICK, LENGTH), colour)
 	HudStyle.bar(self, Rect2(centre.x - gap - LENGTH, centre.y - half, LENGTH, THICK), colour)
 	HudStyle.bar(self, Rect2(centre.x + gap, centre.y - half, LENGTH, THICK), colour)
-	_dot(centre, colour)
 
 
 ## Two round brackets where the outermost pellets can land.
 func _draw_brackets(centre: Vector2, radius: float, colour: Color) -> void:
 	for middle: float in [0.0, PI]:
-		draw_arc(centre, radius, middle - BRACKET_ARC, middle + BRACKET_ARC, 20, Color(HudStyle.INK, 0.6 * colour.a), THICK + 2.0, true)
-		draw_arc(centre, radius, middle - BRACKET_ARC, middle + BRACKET_ARC, 20, colour, THICK, true)
+		draw_arc(centre, radius, middle - BRACKET_ARC, middle + BRACKET_ARC, 24, Color(HudStyle.INK, 0.35 * colour.a), 3.0, true)
+		draw_arc(centre, radius, middle - BRACKET_ARC, middle + BRACKET_ARC, 24, colour, 1.5, true)
 	_dot(centre, colour)
 
 
@@ -144,4 +143,4 @@ func _draw_ladder(centre: Vector2, colour: Color) -> void:
 			continue
 		var half := 11.0 - i * 2.0
 		HudStyle.bar(self, Rect2(centre.x - half, y, half * 2.0, THICK), colour)
-		HudStyle.text(self, Vector2(centre.x + half + 6.0, y + 5.0), str(int(RUNGS[i])), 11, colour)
+		HudStyle.text(self, Vector2(centre.x + half + 6.0, y + 5.0), str(int(RUNGS[i])), 11, colour, HORIZONTAL_ALIGNMENT_LEFT, Type.number())

@@ -7,7 +7,8 @@ HERE=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$HERE" || exit 1
 BLENDER=tools/blender/blender-5.3.1-windows-x64/blender.exe
 GODOT=tools/godot/Godot_v4.8-stable_win64_console.exe
-[ $# -gt 0 ] || set -- $(ls art/guns/*.py | xargs -n1 basename | sed 's/\.py$//' | grep -vE '^(_|kit$|parts$|surroundings$)')
+# Every gun the game lists, and the knife and grenade. Scripts of guns that come later are left alone.
+[ $# -gt 0 ] || set -- $(grep -oE '&"[a-z0-9_]+"' game/weapons/arsenal.gd | tr -d '&"' | while read -r I; do [ -f "art/guns/$I.py" ] && echo "$I"; done) knife m67
 for ID in "$@"; do
 	DONE=build/guns/$ID/full
 	if [ -f "$DONE" ] && [ "$DONE" -nt "art/guns/$ID.py" ] && [ "$DONE" -nt art/guns/kit.py ]; then continue; fi

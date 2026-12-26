@@ -88,6 +88,8 @@ var _world_skin: Material
 ## The charging handle, slide or bolt knob, and how far it is pulled.
 @export var handle := Vector3(-0.031, 0.056, -0.118)
 @export var handle_pull := Vector3(0.0, 0.0, 0.07)
+## Degrees the handle turns while it is worked, about hinges.lever: the G11's cocking dial.
+@export var handle_turn := Vector3.ZERO
 ## The left hand works a handle on the right side by reaching across, not the right hand.
 @export var handle_by_left: bool = false
 ## Degrees a turn-bolt's knob lifts before it is drawn back.

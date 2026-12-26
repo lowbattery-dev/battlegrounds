@@ -25,7 +25,8 @@ How far the game has come, and where to pick it up. Newest entry first.
 |---|---|---|
 | Movement: walk, sprint, crouch, lie down, dive, jump, climb, stairs | Done, checked | `game/player/` |
 | Rules for the 43 Black Ops guns and the M4A1 | Done, checked | `game/weapons/data/` |
-| Rules for 37 more guns (SCAR-H, Kar98k, Barrett, MP40 ...) | Numbers done; they appear once their models and sounds exist | `game/weapons/data/` |
+| Five more guns: SCAR-H, Kar98k, Barrett .50cal, Intervention, MP40 | Numbers done, models and sounds being built | `game/weapons/data/` |
+| 32 further guns | Numbers done, the rest comes later (your decision) | `game/weapons/data/` |
 | Knife, grenade, rockets, crossbow, explosions | Done, checked | `game/weapons/` |
 | System that shows and animates any gun | Done | `game/weapons/viewmodel/` |
 | Gloved arms with fitted fingers | Done | `art/hands/`, `game/weapons/viewmodel/hands/` |
@@ -33,11 +34,11 @@ How far the game has come, and where to pick it up. Newest entry first.
 | Range with photographed surfaces, real sky, colour grade | First pass done, second being built | `game/maps/`, `art/world/` |
 | Smoke, fire, muzzle flashes, bullet marks | Done | `game/fx/`, `art/fx/` |
 | Sounds for the 43 guns, handling, moves | Done, judged by measurements only | `game/audio/` |
-| Sounds for the 37 extra guns | Being built | `game/audio/` |
+| Sounds for the five extra guns | Being built | `game/audio/` |
 | Screen display, armoury with turning 3D guns, menus | Being rebuilt | `game/ui/` |
 | Remote control, so an agent can really play | Done | `playtest/play.js` |
 | Play it from A to Z, then a fresh agent plays it, then fixes | After the parts above are joined | |
-| Your playtest | Waiting | |
+| Your playtest | Whenever you like; work goes on without waiting (your decision) | |
 
 ### Known problems
 
@@ -50,11 +51,11 @@ How far the game has come, and where to pick it up. Newest entry first.
 
 1. Join the guns, the second art pass and the new sounds as they arrive.
 2. Bake every gun at full size: `sh art/guns/bake_all.sh`. It takes about two hours in the background.
-3. Model the 37 extra guns, following `docs/GUNS.md`.
+3. Join the five extra guns. The 32 others come after the last milestone; follow `docs/GUNS.md`.
 4. Remove what the old look needed: `models/build/`, `bake.gd`, `mesh_kit.gd`, `build_*.gd`, the old hand meshes.
 5. Run all checks, measure the frame rate and the first launch with nothing else running.
 6. Play it from A to Z with `playtest/play.js`, give it to a new agent to play, fix what is found.
-7. You playtest. Double-click `Play Battlegrounds.bat`, press B for the armoury.
+7. Go straight on to milestone 3, the bots. You can playtest at any time: double-click `Play Battlegrounds.bat`, press B for the armoury.
 8. Once you are happy with the sounds and looks, delete the `downloads/` folder.
 
 ### Commands
@@ -93,5 +94,5 @@ In order: movement and shooting (56 checks), every gun against its numbers (abou
 - Renamed all guns to their real names. Modelled the AK-47 as the standard, and wrote the gun kit and guide so that others can match it.
 - New gloved arms with 20 bones each. A solver wraps every finger round the real shape of each gun.
 - Rebuilt the range with photographed surfaces, a real sky and a colour grade, and all effects from rendered smoke and fire.
-- Collected the numbers of 37 more guns from the wider series.
+- Collected the numbers of 37 more guns from the wider series. You then chose to build five of them now (SCAR-H, Kar98k, Barrett, Intervention, MP40), the rest later, and to carry on without a stop between milestones.
 - Built a remote control, so that an agent can play the game with real keys and mouse and look at the screen.

@@ -134,6 +134,7 @@ Pistols and other small guns use 1024. Directions are in gun space too.
 | `feed` | `BOX`, `GRIP` (up through the grip), `SHELLS`, `BREAK`, `BELT`, `CYLINDER`, `MUZZLE` (rocket pushed in), `SWAP`, `STRING` (crossbow), `BLADE` |
 | `chamber` | the last step from empty: `NONE`, `HANDLE_LEFT`, `HANDLE_RIGHT`, `HANDLE_TOP`, `CATCH` (`handle` is then the bolt catch), `SLIDE`, `BOLT`, `PUMP` |
 | `handle_pull` | how the handle moves, e.g. `(0, -0.07, 0)` |
+| `handle_turn` | degrees the handle turns instead of sliding, about `hinge_lever` (the G11's dial) |
 | `handle_by_left` | a right-side handle that the left hand reaches over to |
 | `load_way`, `load_rock` | the way the magazine leaves, e.g. `(0, 0, -1)`; degrees it rocks forward first (AK type 15 to 25) |
 | `bolt_travel`, `pump_travel`, `bolt_lift` | how far these go back with each shot; degrees a turn-bolt lifts |

@@ -47,4 +47,4 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	HudStyle.text(self, Vector2(size.x - HudStyle.MARGIN, HudStyle.MARGIN + 10.0), _line, 13, HudStyle.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	HudStyle.text(self, Vector2(size.x - HudStyle.MARGIN, HudStyle.MARGIN - 8.0), _line, 12, Color(HudStyle.DIM, 0.85), HORIZONTAL_ALIGNMENT_RIGHT, Type.number())
