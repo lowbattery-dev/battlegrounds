@@ -22,7 +22,7 @@ Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really d
 
 | You asked for | You get today | What is missing |
 |---|---|---|
-| All the guns of Black Ops, with their magazines and numbers | **Yes.** All 43, plus the M4A1; numbers from the wiki, about 470 checks pass | |
+| All the guns of Black Ops, with their magazines and numbers | **Yes.** All 42, plus the M4A1; numbers from the wiki, about 470 checks pass | |
 | Real names | **Yes** | |
 | Also SCAR, Kar98 and others | **Yes.** SCAR-H, Kar98k, Barrett, Intervention, MP40 | 32 more are prepared for later, as you decided |
 | "Identical" handling: attachments, grenades of all kinds, gadgets | **Partly.** 14 attachments, 8 thrown things, 4 gadgets and 15 perks are in the game | A page to choose them: until then you carry a frag, a flash and a tripwire mine. The red dot vanishes over painted targets |

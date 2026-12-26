@@ -60,7 +60,6 @@ func _ready() -> void:
 	DrydockLight.apply(self, DIR + "light.res")
 	DrydockScenery.build(self)
 	DrydockWater.build(self)
-	DrydockSound.build(self)
 	DrydockData.fill(self)
 	_navigation()
 	_plan_picture()

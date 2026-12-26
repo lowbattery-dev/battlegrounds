@@ -2,7 +2,7 @@
 
 How far the game has come, and where to pick it up. Newest entry first.
 
-**Now:** milestones 2, 3 and 4 are being joined. All 49 guns are in. The first Team Deathmatch with bots on Drydock runs from start to finish. Attachments and gear are being built, the story is written, and more modes, menus and two maps come next.
+**Now:** milestones 2, 3 and 4 are being joined. All 48 guns are in. The first Team Deathmatch with bots on Drydock runs from start to finish. Attachments and gear are being built, the story is written, and more modes, menus and two maps come next.
 **To resume, tell Claude:** "Read LOG.md and carry on from where you left off."
 
 ## Milestones
@@ -24,8 +24,8 @@ How far the game has come, and where to pick it up. Newest entry first.
 | Part | Status | Where |
 |---|---|---|
 | Movement: walk, sprint, crouch, lie down, dive, jump, climb, stairs; holding F to use things | Done, checked | `game/core/fighter.gd`, `game/player/` |
-| 49 guns with their numbers: the 43 of Black Ops, the M4A1 and five more | Done, checked | `game/weapons/data/` |
-| Models of all 49 guns, knife and grenade | Done, every one looked at in the hands | `art/guns/`, guide in `docs/GUNS.md` |
+| 48 guns with their numbers: the 42 of Black Ops, the M4A1 and five more | Done, checked | `game/weapons/data/` |
+| Models of all 48 guns, knife and grenade | Done, every one looked at in the hands | `art/guns/`, guide in `docs/GUNS.md` |
 | Their full-size textures | Being made in the background, about 5 minutes a gun | `art/guns/bake_all.sh`, log in `build/bake_all.log` |
 | 32 further guns | Numbers done, the rest comes later (your decision) | `game/weapons/data/` |
 | Gloved arms with fitted fingers, reloads | Done | `art/hands/`, `game/weapons/viewmodel/` |
@@ -83,7 +83,7 @@ In order: movement and shooting (72 checks), every gun against its numbers (abou
 
 - The range's second pass is in: painted signs, a low sun through the clouds, an army truck, real guns on the rack. It draws half as much as before and loads faster.
 - SCAR-H, MP40, Kar98k, Intervention and Barrett joined the armoury. The check that sometimes failed at 55 m was itself wrong: it counted a shot that never left the barrel, because the bolt was still moving. Fixed, all pass.
-- Looked at all 49 guns in the hands: from the hip, aimed, firing, running and reloading. Fixed: thumbs in front of the sights on three guns, a sleeve that ended in mid-air, navy blue steel (now grey), pistols whose reload was hidden by a hand (the thumb now lets the slide go), and shells side by side in an over-and-under gun.
+- Looked at all 48 guns in the hands: from the hip, aimed, firing, running and reloading. Fixed: thumbs in front of the sights on three guns, a sleeve that ended in mid-air, navy blue steel (now grey), pistols whose reload was hidden by a hand (the thumb now lets the slide go), and shells side by side in an over-and-under gun.
 - The story is written, by three rival writers, a head writer and two critics: five levels, ten voices.
 - The first whole match with bots was played on Drydock: 3000 to 2400.
 

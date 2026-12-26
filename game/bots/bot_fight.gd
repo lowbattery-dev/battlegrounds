@@ -253,6 +253,9 @@ func act_cover(delta: float, seen: BotContact) -> void:
 	else:
 		bot.mover.go_to(spot)
 		bot.wish = bot.mover.direction(delta)
+		# On the way there the walking can find that this place cannot be reached, and let go of it.
+		if cover == null:
+			return
 		if bot.mover.jump:
 			bot.tap(&"jump")
 		if not shooting and bot.global_position.distance_to(cover.at) > 4.0:

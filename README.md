@@ -16,7 +16,7 @@ An offline first-person shooter for Windows, inspired by the shooters of 2010. F
 
 ## What is in it
 
-- 49 real guns, from the M1911 to the Barrett, each with its own model, sound, recoil and reload
+- 48 real guns, from the M1911 to the Barrett, each with its own model, sound, recoil and reload
 - Team Deathmatch, 1 to 6 a side, against and with bots that see, hear, take cover and work as a team
 - Kill cams, medals, minimap, scoreboard; four levels of difficulty
 - Drydock, a repair yard with a ship you can fight through; a firing range to try everything
