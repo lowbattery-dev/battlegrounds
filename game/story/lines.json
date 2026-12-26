@@ -1,0 +1,2714 @@
+{
+	"c_010": {
+		"who": "marrow",
+		"text": "Changing.",
+		"through": "air",
+		"seconds": 0.86
+	},
+	"c_020": {
+		"who": "marrow",
+		"text": "Reloading. Cover me.",
+		"through": "air",
+		"seconds": 1.27
+	},
+	"c_030": {
+		"who": "marrow",
+		"text": "New magazine. One moment.",
+		"through": "air",
+		"seconds": 1.79
+	},
+	"c_040": {
+		"who": "ruta",
+		"text": "Loading!",
+		"through": "air",
+		"seconds": 0.66
+	},
+	"c_050": {
+		"who": "ruta",
+		"text": "Empty. Cover me.",
+		"through": "air",
+		"seconds": 1.05
+	},
+	"c_060": {
+		"who": "ruta",
+		"text": "Swapping mags.",
+		"through": "air",
+		"seconds": 1.07
+	},
+	"c_070": {
+		"who": "pell",
+		"text": "Reloading! Talk among yourselves.",
+		"through": "air",
+		"seconds": 1.45
+	},
+	"c_080": {
+		"who": "pell",
+		"text": "Out. Very out.",
+		"through": "air",
+		"seconds": 0.92
+	},
+	"c_090": {
+		"who": "pell",
+		"text": "Fiddling with it. Give me two.",
+		"through": "air",
+		"seconds": 1.6
+	},
+	"c_100": {
+		"who": "bas",
+		"text": "Reloading, love.",
+		"through": "air",
+		"seconds": 1.4
+	},
+	"c_110": {
+		"who": "bas",
+		"text": "Empty. Hang on.",
+		"through": "air",
+		"seconds": 1.31
+	},
+	"c_120": {
+		"who": "bas",
+		"text": "Filling up.",
+		"through": "air",
+		"seconds": 0.94
+	},
+	"c_130": {
+		"who": "marrow",
+		"text": "Grenade. Move.",
+		"through": "air",
+		"seconds": 1.03
+	},
+	"c_140": {
+		"who": "marrow",
+		"text": "Grenade. Get down.",
+		"through": "air",
+		"seconds": 1.2
+	},
+	"c_150": {
+		"who": "ruta",
+		"text": "Grenade!",
+		"through": "air",
+		"seconds": 0.68
+	},
+	"c_160": {
+		"who": "ruta",
+		"text": "Grenade, your feet!",
+		"through": "air",
+		"seconds": 1.07
+	},
+	"c_170": {
+		"who": "pell",
+		"text": "Grenade! Not mine!",
+		"through": "air",
+		"seconds": 1.03
+	},
+	"c_180": {
+		"who": "pell",
+		"text": "Grenade! Big one! Go!",
+		"through": "air",
+		"seconds": 1.09
+	},
+	"c_190": {
+		"who": "bas",
+		"text": "Grenade, love. Shift.",
+		"through": "air",
+		"seconds": 1.44
+	},
+	"c_200": {
+		"who": "marrow",
+		"text": "One down.",
+		"through": "air",
+		"seconds": 0.9
+	},
+	"c_210": {
+		"who": "marrow",
+		"text": "He's done.",
+		"through": "air",
+		"seconds": 0.84
+	},
+	"c_220": {
+		"who": "ruta",
+		"text": "Got him.",
+		"through": "air",
+		"seconds": 0.72
+	},
+	"c_230": {
+		"who": "ruta",
+		"text": "Down.",
+		"through": "air",
+		"seconds": 0.65
+	},
+	"c_240": {
+		"who": "ruta",
+		"text": "That's one fewer.",
+		"through": "air",
+		"seconds": 1.08
+	},
+	"c_250": {
+		"who": "pell",
+		"text": "Got one. Logging it later.",
+		"through": "air",
+		"seconds": 1.46
+	},
+	"c_260": {
+		"who": "pell",
+		"text": "He's down. I think. Yes.",
+		"through": "air",
+		"seconds": 1.31
+	},
+	"c_270": {
+		"who": "bas",
+		"text": "Down. Poor lad.",
+		"through": "air",
+		"seconds": 1.42
+	},
+	"c_280": {
+		"who": "marrow",
+		"text": "Clear.",
+		"through": "air",
+		"seconds": 0.65
+	},
+	"c_290": {
+		"who": "marrow",
+		"text": "That's the lot. Move up.",
+		"through": "air",
+		"seconds": 1.43
+	},
+	"c_300": {
+		"who": "ruta",
+		"text": "Clear on my side.",
+		"through": "air",
+		"seconds": 1.14
+	},
+	"c_310": {
+		"who": "pell",
+		"text": "Clear. Suspiciously clear.",
+		"through": "air",
+		"seconds": 1.49
+	},
+	"c_320": {
+		"who": "bas",
+		"text": "All quiet. Who's bleeding?",
+		"through": "air",
+		"seconds": 1.86
+	},
+	"c_330": {
+		"who": "marrow",
+		"text": "Contact, front.",
+		"through": "air",
+		"seconds": 1.07
+	},
+	"c_340": {
+		"who": "ruta",
+		"text": "On the left.",
+		"through": "air",
+		"seconds": 0.81
+	},
+	"c_350": {
+		"who": "ruta",
+		"text": "On the right.",
+		"through": "air",
+		"seconds": 0.77
+	},
+	"c_360": {
+		"who": "ruta",
+		"text": "Above you.",
+		"through": "air",
+		"seconds": 0.77
+	},
+	"c_370": {
+		"who": "marrow",
+		"text": "Behind. Turn round.",
+		"through": "air",
+		"seconds": 1.3
+	},
+	"c_380": {
+		"who": "pell",
+		"text": "More of them. Why more?",
+		"through": "air",
+		"seconds": 1.06
+	},
+	"c_390": {
+		"who": "marrow",
+		"text": "Moving.",
+		"through": "air",
+		"seconds": 0.77
+	},
+	"c_400": {
+		"who": "ruta",
+		"text": "Covering. Go.",
+		"through": "air",
+		"seconds": 1.01
+	},
+	"c_410": {
+		"who": "marrow",
+		"text": "Orrin. With us.",
+		"through": "air",
+		"seconds": 1.11
+	},
+	"c_420": {
+		"who": "ruta",
+		"text": "Keep up.",
+		"through": "air",
+		"seconds": 0.81
+	},
+	"c_430": {
+		"who": "marrow",
+		"text": "You're hit. Get behind something.",
+		"through": "air",
+		"seconds": 1.65
+	},
+	"c_440": {
+		"who": "pell",
+		"text": "Orrin's hit. Orrin. Sit down.",
+		"through": "air",
+		"seconds": 1.58
+	},
+	"c_450": {
+		"who": "marrow",
+		"text": "Take mine. Ammunition.",
+		"through": "air",
+		"seconds": 1.53
+	},
+	"c_460": {
+		"who": "ruta",
+		"text": "Surrendering. Don't shoot him.",
+		"through": "air",
+		"seconds": 1.35
+	},
+	"l1_010": {
+		"who": "nan",
+		"text": "Cargo ashore. Ladder's on your left. Mind the weed, it bites.",
+		"through": "air",
+		"seconds": 3.51
+	},
+	"l1_020": {
+		"who": "pell",
+		"text": "Oh five forty-one. Lantern lands. Sergeant unimpressed. Logged.",
+		"through": "air",
+		"seconds": 3.89
+	},
+	"l1_030": {
+		"who": "marrow",
+		"text": "Orrin. Walk on my right. I like it there.",
+		"through": "air",
+		"seconds": 2.21
+	},
+	"l1_040": {
+		"who": "bas",
+		"text": "Have you eaten, Orrin? In the boat doesn't count.",
+		"through": "air",
+		"seconds": 3.1
+	},
+	"l1_050": {
+		"who": "marrow",
+		"text": "Now then. Where are you?",
+		"through": "air",
+		"seconds": 1.36
+	},
+	"l1_060": {
+		"who": "tam",
+		"text": "Here.",
+		"through": "air",
+		"seconds": 0.71
+	},
+	"l1_070": {
+		"who": "marrow",
+		"text": "Says who?",
+		"through": "air",
+		"seconds": 0.86
+	},
+	"l1_080": {
+		"who": "marrow",
+		"text": "Two things you can see. Then you know.",
+		"through": "air",
+		"seconds": 2.04
+	},
+	"l1_090": {
+		"who": "marrow",
+		"text": "My compass. Church tower, green beacon. Don't keep it.",
+		"through": "air",
+		"seconds": 2.97
+	},
+	"l1_100": {
+		"who": "pell",
+		"text": "Card says east slip. Box says fish market.",
+		"through": "air",
+		"seconds": 2.39
+	},
+	"l1_110": {
+		"who": "marrow",
+		"text": "Then get me two kippers while we're there.",
+		"through": "air",
+		"seconds": 2.2
+	},
+	"l1_120": {
+		"who": "hale",
+		"text": "Morning, Ilse. Morning, all. Kettle's been on since three.",
+		"through": "radio",
+		"seconds": 4.45
+	},
+	"l1_130": {
+		"who": "hale",
+		"text": "Dov, did your mother get that hospital date?",
+		"through": "radio",
+		"seconds": 3.38
+	},
+	"l1_140": {
+		"who": "pell",
+		"text": "Thursday. See that? He remembered.",
+		"through": "air",
+		"seconds": 1.72
+	},
+	"l1_150": {
+		"who": "hale",
+		"text": "Tam, go to channel eight a moment.",
+		"through": "radio",
+		"seconds": 2.72
+	},
+	"l1_160": {
+		"who": "hale",
+		"text": "Small favour. Check in often, so I know where to worry.",
+		"through": "radio",
+		"seconds": 3.99
+	},
+	"l1_170": {
+		"who": "hale",
+		"text": "And a word about Ilse. For me, not the file.",
+		"through": "radio",
+		"seconds": 3.85
+	},
+	"l1_180": {
+		"who": "tam",
+		"text": "Orrin. East slip. All ashore. Sergeant's fine.",
+		"through": "radio",
+		"seconds": 2.99
+	},
+	"l1_190": {
+		"who": "hale",
+		"text": "Good. Nobody gets hurt. Look after each other.",
+		"through": "radio",
+		"seconds": 3.61
+	},
+	"l1_200": {
+		"who": "marrow",
+		"text": "Two on the quay. Quietly.",
+		"through": "air",
+		"seconds": 1.67
+	},
+	"l1_210": {
+		"who": "pell",
+		"text": "Their radio's on. Man says his feet are cold.",
+		"through": "air",
+		"seconds": 2.51
+	},
+	"l1_220": {
+		"who": "marrow",
+		"text": "Miss Gade's in the office, we're told.",
+		"through": "air",
+		"seconds": 1.97
+	},
+	"l1_230": {
+		"who": "ruta",
+		"text": "Empty. Kettle's warm. Tyre tracks to the fuel hut.",
+		"through": "air",
+		"seconds": 3.19
+	},
+	"l1_240": {
+		"who": "tam",
+		"text": "Orrin. Net sheds. Going to the fuel hut. Sergeant's fine.",
+		"through": "radio",
+		"seconds": 3.52
+	},
+	"l1_250": {
+		"who": "ruta",
+		"text": "Somebody told them we were coming.",
+		"through": "air",
+		"seconds": 1.66
+	},
+	"l1_260": {
+		"who": "pell",
+		"text": "Wasn't me. I only told my mother.",
+		"through": "air",
+		"seconds": 1.85
+	},
+	"l1_270": {
+		"who": "hale",
+		"text": "And leave her old lamp dark. You'll only draw them.",
+		"through": "radio",
+		"seconds": 3.62
+	},
+	"l1_280": {
+		"who": "marrow",
+		"text": "Contact. Far side of the dock.",
+		"through": "air",
+		"seconds": 1.77
+	},
+	"l1_290": {
+		"who": "marrow",
+		"text": "Through the hull, Orrin. I'll hold this side.",
+		"through": "air",
+		"seconds": 1.99
+	},
+	"l1_300": {
+		"who": "ruta",
+		"text": "Two on the crane walk. High left.",
+		"through": "air",
+		"seconds": 1.77
+	},
+	"l1_310": {
+		"who": "marrow",
+		"text": "Say again?",
+		"through": "air",
+		"seconds": 0.85
+	},
+	"l1_320": {
+		"who": "ruta",
+		"text": "Crane walk. Two. Left!",
+		"through": "air",
+		"seconds": 1.27
+	},
+	"l1_330": {
+		"who": "vesk",
+		"text": "Good morning. I'm afraid you're not on our list.",
+		"through": "speaker",
+		"seconds": 2.97
+	},
+	"l1_340": {
+		"who": "vesk",
+		"text": "We offer safe passage. Harbour included. Do ask about our rates.",
+		"through": "speaker",
+		"seconds": 4.43
+	},
+	"l1_350": {
+		"who": "pell",
+		"text": "Can someone shoot the shop assistant?",
+		"through": "air",
+		"seconds": 1.91
+	},
+	"l1_360": {
+		"who": "gade",
+		"text": "Somebody's pouring diesel under my door.",
+		"through": "air",
+		"seconds": 2.63
+	},
+	"l1_370": {
+		"who": "marrow",
+		"text": "Orrin. Truck under the crane. Shoot the release.",
+		"through": "air",
+		"seconds": 2.27
+	},
+	"l1_380": {
+		"who": "bas",
+		"text": "I'll watch your back, love. Do the lock.",
+		"through": "air",
+		"seconds": 2.1
+	},
+	"l1_390": {
+		"who": "gade",
+		"text": "You're late. I don't need rescuing. I need my tide book.",
+		"through": "air",
+		"seconds": 3.75
+	},
+	"l1_400": {
+		"who": "bas",
+		"text": "You need a biscuit first. Sit.",
+		"through": "air",
+		"seconds": 2.35
+	},
+	"l1_410": {
+		"who": "gade",
+		"text": "My boy was on the Plover. He trusted his box.",
+		"through": "air",
+		"seconds": 3.12
+	},
+	"l1_420": {
+		"who": "gade",
+		"text": "Your director sent flowers. Before the police came. Kind man.",
+		"through": "air",
+		"seconds": 4.18
+	},
+	"l1_430": {
+		"who": "gade",
+		"text": "Nobody runs this lamp but me.",
+		"through": "air",
+		"seconds": 2.26
+	},
+	"l1_440": {
+		"who": "gade",
+		"text": "Lamps in line, you're home. Nobody looks now.",
+		"through": "air",
+		"seconds": 2.76
+	},
+	"l1_450": {
+		"who": "gade",
+		"text": "The low one's on the wall. No oil since they came.",
+		"through": "air",
+		"seconds": 3.15
+	},
+	"l1_460": {
+		"who": "hale",
+		"text": "Lovely work, all six of you. Sleep if you can.",
+		"through": "radio",
+		"seconds": 3.85
+	},
+	"l1_470": {
+		"who": "marrow",
+		"text": "Orrin. Compass. You've still got it.",
+		"through": "air",
+		"seconds": 1.96
+	},
+	"l1_480": {
+		"who": "marrow",
+		"text": "Hang on to it till dinner. Then I want it back.",
+		"through": "air",
+		"seconds": 2.79
+	},
+	"l1_490": {
+		"who": "marrow",
+		"text": "The ladder, Orrin. It won't climb itself.",
+		"through": "air",
+		"seconds": 2.15
+	},
+	"l1_500": {
+		"who": "marrow",
+		"text": "Waiting's fine. Waiting's most of it.",
+		"through": "air",
+		"seconds": 2.27
+	},
+	"l1_510": {
+		"who": "marrow",
+		"text": "Back here. You're ahead of your own cover.",
+		"through": "air",
+		"seconds": 2.17
+	},
+	"l1_520": {
+		"who": "ruta",
+		"text": "They've seen us. So much for quiet.",
+		"through": "air",
+		"seconds": 1.97
+	},
+	"l1_530": {
+		"who": "gade",
+		"text": "Still diesel. Still my door.",
+		"through": "air",
+		"seconds": 2.17
+	},
+	"l1_540": {
+		"who": "marrow",
+		"text": "Get behind something. Then shoot.",
+		"through": "air",
+		"seconds": 1.8
+	},
+	"l2_010": {
+		"who": "pell",
+		"text": "Eleven fifty-two. Rail depot. Somebody ordered sun. Logged.",
+		"through": "air",
+		"seconds": 3.51
+	},
+	"l2_020": {
+		"who": "marrow",
+		"text": "Dinner's been moved. Keep the compass.",
+		"through": "air",
+		"seconds": 2.14
+	},
+	"l2_030": {
+		"who": "marrow",
+		"text": "Those tank cars feed their transmitters. No diesel, no lies.",
+		"through": "air",
+		"seconds": 3.86
+	},
+	"l2_040": {
+		"who": "hale",
+		"text": "Cars six and seven, Ilse. Burn both.",
+		"through": "radio",
+		"seconds": 3.29
+	},
+	"l2_050": {
+		"who": "pell",
+		"text": "I haven't even read her the car numbers yet.",
+		"through": "air",
+		"seconds": 2.4
+	},
+	"l2_060": {
+		"who": "marrow",
+		"text": "Under the wagons. Boots go by, stop. Pell, breathe in.",
+		"through": "air",
+		"seconds": 3.31
+	},
+	"l2_070": {
+		"who": "pell",
+		"text": "That isn't me. It's layers.",
+		"through": "air",
+		"seconds": 1.56
+	},
+	"l2_080": {
+		"who": "ruta",
+		"text": "Door's chained. Orrin, cut it.",
+		"through": "air",
+		"seconds": 1.76
+	},
+	"l2_090": {
+		"who": "ruta",
+		"text": "Between the cars. Behind us.",
+		"through": "air",
+		"seconds": 1.49
+	},
+	"l2_100": {
+		"who": "vesk",
+		"text": "Good afternoon, Lantern. Five ashore today, and one in a boat.",
+		"through": "speaker",
+		"seconds": 4.04
+	},
+	"l2_110": {
+		"who": "vesk",
+		"text": "Do be careful. My staff aren't gentle people.",
+		"through": "speaker",
+		"seconds": 3.1
+	},
+	"l2_120": {
+		"who": "pell",
+		"text": "Lovely manners. Hate him.",
+		"through": "air",
+		"seconds": 1.45
+	},
+	"l2_130": {
+		"who": "marrow",
+		"text": "Take the cabin. Hold till Ruta's across.",
+		"through": "air",
+		"seconds": 2.35
+	},
+	"l2_140": {
+		"who": "ruta",
+		"text": "Grenade! Sergeant, on your left!",
+		"through": "air",
+		"seconds": 1.52
+	},
+	"l2_150": {
+		"who": "marrow",
+		"text": "You didn't see that.",
+		"through": "air",
+		"seconds": 1.32
+	},
+	"l2_160": {
+		"who": "tam",
+		"text": "See what?",
+		"through": "air",
+		"seconds": 0.91
+	},
+	"l2_170": {
+		"who": "marrow",
+		"text": "Better. Much better.",
+		"through": "air",
+		"seconds": 1.44
+	},
+	"l2_180": {
+		"who": "tam",
+		"text": "Orrin. Signal cabin. Going for the tank cars. Sergeant's fine.",
+		"through": "radio",
+		"seconds": 3.77
+	},
+	"l2_190": {
+		"who": "ruta",
+		"text": "Channel eight. What's on eight?",
+		"through": "air",
+		"seconds": 1.51
+	},
+	"l2_200": {
+		"who": "tam",
+		"text": "The Director.",
+		"through": "air",
+		"seconds": 1.05
+	},
+	"l2_210": {
+		"who": "ruta",
+		"text": "We're all on one. Why are you on eight?",
+		"through": "air",
+		"seconds": 1.9
+	},
+	"l2_220": {
+		"who": "marrow",
+		"text": "Leave it. New people whisper.",
+		"through": "air",
+		"seconds": 1.83
+	},
+	"l2_230": {
+		"who": "bas",
+		"text": "Loaf. Everybody takes a bit. No arguments.",
+		"through": "air",
+		"seconds": 3.19
+	},
+	"l2_240": {
+		"who": "bas",
+		"text": "Have you eaten? That wasn't a yes.",
+		"through": "air",
+		"seconds": 2.36
+	},
+	"l2_250": {
+		"who": "ruta",
+		"text": "Two charges. I'll take your right. Plant it.",
+		"through": "air",
+		"seconds": 2.18
+	},
+	"l2_260": {
+		"who": "pell",
+		"text": "There's a van here. Scar Point monitor rolls. For disposal.",
+		"through": "air",
+		"seconds": 3.25
+	},
+	"l2_270": {
+		"who": "marrow",
+		"text": "Those should've caught the lie. Take a sheet.",
+		"through": "air",
+		"seconds": 2.03
+	},
+	"l2_280": {
+		"who": "pell",
+		"text": "They're coming down the north siding. Lots of boots.",
+		"through": "radio",
+		"seconds": 2.71
+	},
+	"l2_290": {
+		"who": "ruta",
+		"text": "Both set. Forty-five seconds. Move.",
+		"through": "air",
+		"seconds": 2.12
+	},
+	"l2_300": {
+		"who": "marrow",
+		"text": "South fence. Don't stop to admire it.",
+		"through": "air",
+		"seconds": 2.09
+	},
+	"l2_310": {
+		"who": "vesk",
+		"text": "That fuel was insured. You weren't.",
+		"through": "speaker",
+		"seconds": 2.56
+	},
+	"l2_320": {
+		"who": "marrow",
+		"text": "Down! Down, down.",
+		"through": "air",
+		"seconds": 1.08
+	},
+	"l2_330": {
+		"who": "bas",
+		"text": "Lie still, lad. You've had a hard day. Here.",
+		"through": "air",
+		"seconds": 2.98
+	},
+	"l2_340": {
+		"who": "bas",
+		"text": "That was the last of it. Don't tell Pell.",
+		"through": "air",
+		"seconds": 2.68
+	},
+	"l2_350": {
+		"who": "tam",
+		"text": "Orrin. Out of the yard. All six. Sergeant's fine.",
+		"through": "radio",
+		"seconds": 3.22
+	},
+	"l2_360": {
+		"who": "hale",
+		"text": "Six for six. You've no idea how good that is.",
+		"through": "radio",
+		"seconds": 3.69
+	},
+	"l2_370": {
+		"who": "marrow",
+		"text": "Your van's gone up with the rest. Pity.",
+		"through": "air",
+		"seconds": 2.3
+	},
+	"l2_380": {
+		"who": "pell",
+		"text": "Twelve oh six. Orrin saved somebody. Logged.",
+		"through": "air",
+		"seconds": 2.64
+	},
+	"l2_390": {
+		"who": "marrow",
+		"text": "Unlog it.",
+		"through": "air",
+		"seconds": 1
+	},
+	"l2_400": {
+		"who": "pell",
+		"text": "It's in ink.",
+		"through": "air",
+		"seconds": 0.89
+	},
+	"l2_410": {
+		"who": "marrow",
+		"text": "Stay flat. He'll move on.",
+		"through": "air",
+		"seconds": 1.62
+	},
+	"l2_420": {
+		"who": "ruta",
+		"text": "Today, Orrin. The windows.",
+		"through": "air",
+		"seconds": 1.48
+	},
+	"l2_430": {
+		"who": "pell",
+		"text": "No hurry. Only everyone in the world coming.",
+		"through": "radio",
+		"seconds": 2.77
+	},
+	"l2_440": {
+		"who": "marrow",
+		"text": "Good eye. Put it in your shirt.",
+		"through": "air",
+		"seconds": 1.66
+	},
+	"l2_450": {
+		"who": "marrow",
+		"text": "Wait for us. You're not that good yet.",
+		"through": "air",
+		"seconds": 2.07
+	},
+	"l2_460": {
+		"who": "ruta",
+		"text": "Fifteen seconds. Orrin, the fence.",
+		"through": "air",
+		"seconds": 1.8
+	},
+	"l3_010": {
+		"who": "pell",
+		"text": "Seventeen oh eight. Snow. Sergeant says it's weather. Logged.",
+		"through": "air",
+		"seconds": 3.27
+	},
+	"l3_020": {
+		"who": "marrow",
+		"text": "Their chain's run from that building. Pell takes it back.",
+		"through": "air",
+		"seconds": 3.16
+	},
+	"l3_030": {
+		"who": "pell",
+		"text": "Ships compare two radio signals. Delay one, the box moves you.",
+		"through": "air",
+		"seconds": 3.52
+	},
+	"l3_040": {
+		"who": "pell",
+		"text": "I undelay it. That's a word now.",
+		"through": "air",
+		"seconds": 1.69
+	},
+	"l3_050": {
+		"who": "tam",
+		"text": "Orrin. On the ridge. Going in by the trench. Sergeant's fine.",
+		"through": "radio",
+		"seconds": 3.58
+	},
+	"l3_060": {
+		"who": "marrow",
+		"text": "Quietly. I'd like them surprised for once.",
+		"through": "air",
+		"seconds": 2.43
+	},
+	"l3_070": {
+		"who": "ruta",
+		"text": "Three by the stove. One on the stairs.",
+		"through": "air",
+		"seconds": 2.21
+	},
+	"l3_080": {
+		"who": "marrow",
+		"text": "Say again. Closer.",
+		"through": "air",
+		"seconds": 1.48
+	},
+	"l3_090": {
+		"who": "ruta",
+		"text": "Stove, three. Stairs, one.",
+		"through": "air",
+		"seconds": 1.76
+	},
+	"l3_100": {
+		"who": "pell",
+		"text": "Four minutes. Don't let anyone lean on my cable.",
+		"through": "air",
+		"seconds": 2.31
+	},
+	"l3_110": {
+		"who": "marrow",
+		"text": "West door or trench hatch. Block one, Orrin.",
+		"through": "air",
+		"seconds": 2.57
+	},
+	"l3_120": {
+		"who": "marrow",
+		"text": "Lights up the track. Give me a bearing. You've my compass.",
+		"through": "air",
+		"seconds": 2.9
+	},
+	"l3_130": {
+		"who": "bas",
+		"text": "Tea. Brewed on a valve heater. Don't ask.",
+		"through": "air",
+		"seconds": 2.79
+	},
+	"l3_140": {
+		"who": "bas",
+		"text": "I don't dislike your Director. I just don't know him.",
+		"through": "air",
+		"seconds": 3.4
+	},
+	"l3_150": {
+		"who": "hale",
+		"text": "I'm staying up with you. Got the good coffee out.",
+		"through": "radio",
+		"seconds": 3.56
+	},
+	"l3_160": {
+		"who": "hale",
+		"text": "Just us, Tam. Which room are you in? So I know.",
+		"through": "radio",
+		"seconds": 3.28
+	},
+	"l3_170": {
+		"who": "tam",
+		"text": "Orrin. Control room, upper floor. Holding. Sergeant's fine.",
+		"through": "radio",
+		"seconds": 3.52
+	},
+	"l3_180": {
+		"who": "marrow",
+		"text": "Lights on the track. Here they come.",
+		"through": "air",
+		"seconds": 1.69
+	},
+	"l3_190": {
+		"who": "pell",
+		"text": "Twenty percent. First ship's creeping back where she lives.",
+		"through": "air",
+		"seconds": 2.83
+	},
+	"l3_200": {
+		"who": "hale",
+		"text": "Go gently with their trim, Dov. Don't break anything.",
+		"through": "radio",
+		"seconds": 3.74
+	},
+	"l3_210": {
+		"who": "ruta",
+		"text": "Ladder on the east side. Get it off.",
+		"through": "air",
+		"seconds": 2.02
+	},
+	"l3_220": {
+		"who": "vesk",
+		"text": "Lovely view from up there, I'm told.",
+		"through": "radio",
+		"seconds": 2.6
+	},
+	"l3_230": {
+		"who": "pell",
+		"text": "Half. Two ships home.",
+		"through": "air",
+		"seconds": 1.23
+	},
+	"l3_240": {
+		"who": "marrow",
+		"text": "There go the lights. Stay where you know.",
+		"through": "air",
+		"seconds": 1.68
+	},
+	"l3_250": {
+		"who": "ruta",
+		"text": "Shoot the searchlight. The truck one.",
+		"through": "air",
+		"seconds": 1.52
+	},
+	"l3_260": {
+		"who": "pell",
+		"text": "Seventy. Come on, you lovely old thing. Come home.",
+		"through": "air",
+		"seconds": 2.64
+	},
+	"l3_270": {
+		"who": "hale",
+		"text": "Tam. Police scanner says mortars. Get them out. Now.",
+		"through": "radio",
+		"seconds": 3.82
+	},
+	"l3_280": {
+		"who": "hale",
+		"text": "Please. Don't discuss it. Just move them.",
+		"through": "radio",
+		"seconds": 2.94
+	},
+	"l3_290": {
+		"who": "tam",
+		"text": "Out! East door, everyone, out!",
+		"through": "air",
+		"seconds": 1.66
+	},
+	"l3_300": {
+		"who": "ruta",
+		"text": "Says who?",
+		"through": "air",
+		"seconds": 0.73
+	},
+	"l3_310": {
+		"who": "tam",
+		"text": "Just move!",
+		"through": "air",
+		"seconds": 0.92
+	},
+	"l3_320": {
+		"who": "bas",
+		"text": "Ilse. Ilse, love. Down.",
+		"through": "air",
+		"seconds": 1.81
+	},
+	"l3_330": {
+		"who": "marrow",
+		"text": "Orrin, his collar. Pull. I'll cover.",
+		"through": "air",
+		"seconds": 1.77
+	},
+	"l3_340": {
+		"who": "bas",
+		"text": "It's not a small one.",
+		"through": "air",
+		"seconds": 1.49
+	},
+	"l3_350": {
+		"who": "bas",
+		"text": "Left pocket. Dressing. No, the other left.",
+		"through": "air",
+		"seconds": 2.97
+	},
+	"l3_360": {
+		"who": "bas",
+		"text": "Good hands. Press. Harder than that.",
+		"through": "air",
+		"seconds": 2.58
+	},
+	"l3_370": {
+		"who": "marrow",
+		"text": "Bas. Look at me. You haven't eaten.",
+		"through": "air",
+		"seconds": 2.14
+	},
+	"l3_380": {
+		"who": "bas",
+		"text": "Has Pell eaten? He goes on when he's hungry.",
+		"through": "air",
+		"seconds": 2.97
+	},
+	"l3_390": {
+		"who": "pell",
+		"text": "I've eaten. Bas. I've eaten.",
+		"through": "air",
+		"seconds": 1.59
+	},
+	"l3_400": {
+		"who": "marrow",
+		"text": "Orrin. Door. Please.",
+		"through": "air",
+		"seconds": 1.43
+	},
+	"l3_410": {
+		"who": "pell",
+		"text": "Signal's ours.",
+		"through": "air",
+		"seconds": 1.08
+	},
+	"l3_420": {
+		"who": "ruta",
+		"text": "Pell. The screen. They're moving again.",
+		"through": "air",
+		"seconds": 1.91
+	},
+	"l3_430": {
+		"who": "marrow",
+		"text": "Second transmitter. Where?",
+		"through": "air",
+		"seconds": 1.81
+	},
+	"l3_440": {
+		"who": "pell",
+		"text": "Their messages go to the research gardens. Glasshouse.",
+		"through": "air",
+		"seconds": 3.03
+	},
+	"l3_450": {
+		"who": "marrow",
+		"text": "Then we go to the gardens.",
+		"through": "air",
+		"seconds": 1.67
+	},
+	"l3_460": {
+		"who": "hale",
+		"text": "Tam? Is everyone all right? Tam.",
+		"through": "radio",
+		"seconds": 3
+	},
+	"l3_470": {
+		"who": "marrow",
+		"text": "Trench, not skyline. Get down here.",
+		"through": "air",
+		"seconds": 2.19
+	},
+	"l3_480": {
+		"who": "pell",
+		"text": "Block something. Anything. Not me.",
+		"through": "air",
+		"seconds": 1.81
+	},
+	"l3_490": {
+		"who": "pell",
+		"text": "Signal's stopped. Someone's on the cable.",
+		"through": "air",
+		"seconds": 1.89
+	},
+	"l3_500": {
+		"who": "ruta",
+		"text": "West door. Orrin, we're losing it.",
+		"through": "air",
+		"seconds": 1.67
+	},
+	"l3_510": {
+		"who": "ruta",
+		"text": "Trench hatch. Orrin, we're losing it.",
+		"through": "air",
+		"seconds": 1.71
+	},
+	"l3_520": {
+		"who": "marrow",
+		"text": "Hold on to him. Keep pressing.",
+		"through": "air",
+		"seconds": 1.94
+	},
+	"l4_010": {
+		"who": "pell",
+		"text": "Oh five thirty. Fog. Four of us. Logged.",
+		"through": "air",
+		"seconds": 2.47
+	},
+	"l4_020": {
+		"who": "marrow",
+		"text": "No radio to the mainland. Not one click.",
+		"through": "air",
+		"seconds": 2.68
+	},
+	"l4_030": {
+		"who": "ruta",
+		"text": "Ask Orrin if that's clear.",
+		"through": "air",
+		"seconds": 1.57
+	},
+	"l4_040": {
+		"who": "marrow",
+		"text": "Gravel talks. Moss doesn't.",
+		"through": "air",
+		"seconds": 1.81
+	},
+	"l4_050": {
+		"who": "marrow",
+		"text": "Orrin, you're quieter than me. Go first.",
+		"through": "air",
+		"seconds": 2.36
+	},
+	"l4_060": {
+		"who": "marrow",
+		"text": "Water tower. There's a rifle on the rail.",
+		"through": "air",
+		"seconds": 2.22
+	},
+	"l4_070": {
+		"who": "marrow",
+		"text": "Shoot on the thump.",
+		"through": "air",
+		"seconds": 1.17
+	},
+	"l4_080": {
+		"who": "ruta",
+		"text": "Crossing now. Don't miss.",
+		"through": "air",
+		"seconds": 1.54
+	},
+	"l4_090": {
+		"who": "pell",
+		"text": "Thank you. He was looking right at my layers.",
+		"through": "air",
+		"seconds": 2.12
+	},
+	"l4_100": {
+		"who": "pell",
+		"text": "Can't see you. Follow my voice. I've plenty.",
+		"through": "air",
+		"seconds": 2.38
+	},
+	"l4_110": {
+		"who": "pell",
+		"text": "Palm house, green door. Mind the bench. Ow.",
+		"through": "air",
+		"seconds": 2.56
+	},
+	"l4_120": {
+		"who": "marrow",
+		"text": "Records. Read. I'll watch the door.",
+		"through": "air",
+		"seconds": 1.98
+	},
+	"l4_130": {
+		"who": "pell",
+		"text": "Orrin. He passed you himself.",
+		"through": "air",
+		"seconds": 1.62
+	},
+	"l4_140": {
+		"who": "marrow",
+		"text": "So that's what we cost. Ten years of boats.",
+		"through": "air",
+		"seconds": 2.81
+	},
+	"l4_150": {
+		"who": "pell",
+		"text": "Nobody gets hurt. He said that to us.",
+		"through": "air",
+		"seconds": 2.21
+	},
+	"l4_160": {
+		"who": "pell",
+		"text": "Trim. He called it that, on the ridge.",
+		"through": "air",
+		"seconds": 2.06
+	},
+	"l4_170": {
+		"who": "marrow",
+		"text": "Six of these. All in your words.",
+		"through": "air",
+		"seconds": 2.13
+	},
+	"l4_180": {
+		"who": "marrow",
+		"text": "You lied to him for me.",
+		"through": "air",
+		"seconds": 1.51
+	},
+	"l4_190": {
+		"who": "tam",
+		"text": "Yes.",
+		"through": "air",
+		"seconds": 0.75
+	},
+	"l4_200": {
+		"who": "marrow",
+		"text": "And told him where Bas was standing.",
+		"through": "air",
+		"seconds": 2.07
+	},
+	"l4_210": {
+		"who": "pell",
+		"text": "My times match. To the minute. It's in ink.",
+		"through": "air",
+		"seconds": 2.25
+	},
+	"l4_220": {
+		"who": "marrow",
+		"text": "Compass.",
+		"through": "air",
+		"seconds": 0.83
+	},
+	"l4_230": {
+		"who": "marrow",
+		"text": "Get me the Director.",
+		"through": "air",
+		"seconds": 1.37
+	},
+	"l4_240": {
+		"who": "hale",
+		"text": "Ilse. You're up early.",
+		"through": "radio",
+		"seconds": 2.33
+	},
+	"l4_250": {
+		"who": "marrow",
+		"text": "Say your position, Edwin.",
+		"through": "radio",
+		"seconds": 2.09
+	},
+	"l4_260": {
+		"who": "hale",
+		"text": "They were closing us, Ilse. All of us.",
+		"through": "radio",
+		"seconds": 3.24
+	},
+	"l4_270": {
+		"who": "marrow",
+		"text": "Owen Gade.",
+		"through": "radio",
+		"seconds": 1.45
+	},
+	"l4_280": {
+		"who": "hale",
+		"text": "I knew before his mother did.",
+		"through": "radio",
+		"seconds": 2.6
+	},
+	"l4_290": {
+		"who": "marrow",
+		"text": "And carried on.",
+		"through": "radio",
+		"seconds": 1.61
+	},
+	"l4_300": {
+		"who": "hale",
+		"text": "I buried your hearing test. I thought we looked after each other.",
+		"through": "radio",
+		"seconds": 4.59
+	},
+	"l4_310": {
+		"who": "marrow",
+		"text": "I did. Bas paid.",
+		"through": "radio",
+		"seconds": 1.81
+	},
+	"l4_320": {
+		"who": "hale",
+		"text": "Tam. You'd always answer. That's why. I liked you too.",
+		"through": "radio",
+		"seconds": 4.06
+	},
+	"l4_330": {
+		"who": "vesk",
+		"text": "Edwin's been on the other line. Do stay for breakfast.",
+		"through": "speaker",
+		"seconds": 3.69
+	},
+	"l4_340": {
+		"who": "ruta",
+		"text": "Alarm. Orrin, which way?",
+		"through": "air",
+		"seconds": 1.23
+	},
+	"l4_350": {
+		"who": "ruta",
+		"text": "Locked. Searchlight. We're in a box.",
+		"through": "air",
+		"seconds": 1.71
+	},
+	"l4_360": {
+		"who": "ruta",
+		"text": "Orrin. Where are we?",
+		"through": "air",
+		"seconds": 1.28
+	},
+	"l4_370": {
+		"who": "marrow",
+		"text": "Two things. Come on.",
+		"through": "air",
+		"seconds": 1.43
+	},
+	"l4_380": {
+		"who": "tam",
+		"text": "Red lamp. That's the tower.",
+		"through": "air",
+		"seconds": 1.68
+	},
+	"l4_390": {
+		"who": "tam",
+		"text": "Pump thumping, on my left. That's the pump house.",
+		"through": "air",
+		"seconds": 2.58
+	},
+	"l4_400": {
+		"who": "ruta",
+		"text": "Says who?",
+		"through": "air",
+		"seconds": 0.84
+	},
+	"l4_410": {
+		"who": "tam",
+		"text": "Me. This way.",
+		"through": "air",
+		"seconds": 1.15
+	},
+	"l4_420": {
+		"who": "ruta",
+		"text": "All right. Lead.",
+		"through": "air",
+		"seconds": 1.09
+	},
+	"l4_430": {
+		"who": "marrow",
+		"text": "Through the glass.",
+		"through": "air",
+		"seconds": 0.91
+	},
+	"l4_440": {
+		"who": "pell",
+		"text": "Helicopter. Above the fog. Can't see us if we can't.",
+		"through": "air",
+		"seconds": 2.7
+	},
+	"l4_450": {
+		"who": "marrow",
+		"text": "Back wall. Move on the thumps.",
+		"through": "air",
+		"seconds": 1.68
+	},
+	"l4_460": {
+		"who": "tam",
+		"text": "Orrin. North gate. Sergeant's fine.",
+		"through": "radio",
+		"seconds": 2.65
+	},
+	"l4_470": {
+		"who": "ruta",
+		"text": "We're at the south wall.",
+		"through": "air",
+		"seconds": 1.24
+	},
+	"l4_480": {
+		"who": "tam",
+		"text": "He doesn't know that.",
+		"through": "air",
+		"seconds": 1.51
+	},
+	"l4_490": {
+		"who": "marrow",
+		"text": "Here. Carry it. I can't read it in this.",
+		"through": "air",
+		"seconds": 2.17
+	},
+	"l4_500": {
+		"who": "hale",
+		"text": "Tam. I'm coming over. Don't let her stop me.",
+		"through": "radio",
+		"seconds": 3.52
+	},
+	"l4_510": {
+		"who": "marrow",
+		"text": "Stop. He heard something. Let him forget it.",
+		"through": "air",
+		"seconds": 2.64
+	},
+	"l4_520": {
+		"who": "ruta",
+		"text": "Any time, Orrin. I'm in the open.",
+		"through": "air",
+		"seconds": 1.87
+	},
+	"l4_530": {
+		"who": "pell",
+		"text": "Still here. Still talking. Keep coming.",
+		"through": "air",
+		"seconds": 2.14
+	},
+	"l4_540": {
+		"who": "marrow",
+		"text": "Read it. All of it.",
+		"through": "air",
+		"seconds": 1.36
+	},
+	"l4_550": {
+		"who": "marrow",
+		"text": "You kept that sheet. Good.",
+		"through": "air",
+		"seconds": 1.71
+	},
+	"l4_560": {
+		"who": "ruta",
+		"text": "That's one thing. She asked for two.",
+		"through": "air",
+		"seconds": 1.67
+	},
+	"l5_010": {
+		"who": "nan",
+		"text": "Ferry's due inside the hour. Margit Aster. Two hundred and fourteen.",
+		"through": "radio",
+		"seconds": 4.69
+	},
+	"l5_020": {
+		"who": "ruta",
+		"text": "Orrin. Have you eaten?",
+		"through": "air",
+		"seconds": 1.29
+	},
+	"l5_030": {
+		"who": "marrow",
+		"text": "Transmitter's in the fog house, far end. Kill it.",
+		"through": "air",
+		"seconds": 2.91
+	},
+	"l5_040": {
+		"who": "marrow",
+		"text": "Red sky flare means a big sea. Get behind iron.",
+		"through": "air",
+		"seconds": 3.19
+	},
+	"l5_050": {
+		"who": "vesk",
+		"text": "One ferry, Lantern, and they'll beg us to run the lights.",
+		"through": "speaker",
+		"seconds": 3.56
+	},
+	"l5_060": {
+		"who": "pell",
+		"text": "Gap. Water. Me. Three things I don't like.",
+		"through": "air",
+		"seconds": 2.02
+	},
+	"l5_070": {
+		"who": "pell",
+		"text": "Look. Layers.",
+		"through": "air",
+		"seconds": 0.88
+	},
+	"l5_080": {
+		"who": "ruta",
+		"text": "A lifejacket. All week?",
+		"through": "air",
+		"seconds": 1.57
+	},
+	"l5_090": {
+		"who": "pell",
+		"text": "All my life.",
+		"through": "air",
+		"seconds": 0.94
+	},
+	"l5_100": {
+		"who": "ruta",
+		"text": "Helicopter. He's lining up on the wall.",
+		"through": "air",
+		"seconds": 1.88
+	},
+	"l5_110": {
+		"who": "ruta",
+		"text": "Mortar. Sergeant!",
+		"through": "air",
+		"seconds": 1.15
+	},
+	"l5_120": {
+		"who": "marrow",
+		"text": "Can't see. Ears ringing. Get close and talk.",
+		"through": "air",
+		"seconds": 2.47
+	},
+	"l5_130": {
+		"who": "marrow",
+		"text": "Orrin. Where am I?",
+		"through": "air",
+		"seconds": 1.25
+	},
+	"l5_140": {
+		"who": "tam",
+		"text": "Lamp tower ahead. Sea on your right.",
+		"through": "air",
+		"seconds": 1.95
+	},
+	"l5_150": {
+		"who": "marrow",
+		"text": "Says who?",
+		"through": "air",
+		"seconds": 0.92
+	},
+	"l5_160": {
+		"who": "tam",
+		"text": "Me.",
+		"through": "air",
+		"seconds": 0.67
+	},
+	"l5_170": {
+		"who": "marrow",
+		"text": "Then I'm there.",
+		"through": "air",
+		"seconds": 1.09
+	},
+	"l5_180": {
+		"who": "ruta",
+		"text": "Transmitter. My last charge. Put it on the feeder.",
+		"through": "air",
+		"seconds": 2.33
+	},
+	"l5_190": {
+		"who": "pell",
+		"text": "It's off. No more lies. That's us done.",
+		"through": "radio",
+		"seconds": 2.42
+	},
+	"l5_200": {
+		"who": "reyle",
+		"text": "All stations, Margit Aster. Radar's all sea. Where am I?",
+		"through": "radio",
+		"seconds": 3.93
+	},
+	"l5_210": {
+		"who": "pell",
+		"text": "She's heading for the Teeth. We did that.",
+		"through": "radio",
+		"seconds": 2.48
+	},
+	"l5_220": {
+		"who": "pell",
+		"text": "Margit Aster, this is Lantern. Turn away, now.",
+		"through": "radio",
+		"seconds": 2.64
+	},
+	"l5_230": {
+		"who": "reyle",
+		"text": "I've had four positions tonight. Who is this?",
+		"through": "radio",
+		"seconds": 3.19
+	},
+	"l5_240": {
+		"who": "hale",
+		"text": "Tam. Use my callsign. She'll believe the Director.",
+		"through": "radio",
+		"seconds": 3.69
+	},
+	"l5_250": {
+		"who": "marrow",
+		"text": "Don't. Don't tell her where. Show her.",
+		"through": "air",
+		"seconds": 1.98
+	},
+	"l5_260": {
+		"who": "gade",
+		"text": "Gade here. High light's burning. Give me the low one, child.",
+		"through": "radio",
+		"seconds": 4.02
+	},
+	"l5_270": {
+		"who": "ruta",
+		"text": "Oil can's in the store. I'll hold the stairs.",
+		"through": "air",
+		"seconds": 2.15
+	},
+	"l5_280": {
+		"who": "gade",
+		"text": "Fill. Pump till it hisses. Then the match.",
+		"through": "radio",
+		"seconds": 2.98
+	},
+	"l5_290": {
+		"who": "reyle",
+		"text": "I'm shoaling. Give me something real, now.",
+		"through": "radio",
+		"seconds": 2.77
+	},
+	"l5_300": {
+		"who": "tam",
+		"text": "Don't believe me. Look out of your window.",
+		"through": "radio",
+		"seconds": 2.57
+	},
+	"l5_310": {
+		"who": "tam",
+		"text": "Two lights. Gade's on top. Mine below.",
+		"through": "radio",
+		"seconds": 2.71
+	},
+	"l5_320": {
+		"who": "reyle",
+		"text": "I see them. The top one's left of the low.",
+		"through": "radio",
+		"seconds": 2.66
+	},
+	"l5_330": {
+		"who": "gade",
+		"text": "Then come right, till one stands over the other.",
+		"through": "radio",
+		"seconds": 3.06
+	},
+	"l5_340": {
+		"who": "reyle",
+		"text": "Closing.",
+		"through": "radio",
+		"seconds": 1.34
+	},
+	"l5_350": {
+		"who": "reyle",
+		"text": "They're in line.",
+		"through": "radio",
+		"seconds": 1.42
+	},
+	"l5_360": {
+		"who": "pell",
+		"text": "Oh one thirty-six. She's past. She's past. Logged.",
+		"through": "radio",
+		"seconds": 3.63
+	},
+	"l5_370": {
+		"who": "ruta",
+		"text": "Wall's going. Get her to Nan's steps.",
+		"through": "air",
+		"seconds": 1.8
+	},
+	"l5_380": {
+		"who": "tam",
+		"text": "Step up. Now long step. I've got you.",
+		"through": "air",
+		"seconds": 1.93
+	},
+	"l5_390": {
+		"who": "nan",
+		"text": "Show me a light. That'll do me.",
+		"through": "radio",
+		"seconds": 2.19
+	},
+	"l5_400": {
+		"who": "hale",
+		"text": "Any station. My screen's blank. I don't know where I am.",
+		"through": "radio",
+		"seconds": 4.35
+	},
+	"l5_410": {
+		"who": "hale",
+		"text": "Tam? I came to stand on the wall with you.",
+		"through": "radio",
+		"seconds": 2.97
+	},
+	"l5_420": {
+		"who": "pell",
+		"text": "Or to see who's left to talk.",
+		"through": "air",
+		"seconds": 1.57
+	},
+	"l5_430": {
+		"who": "hale",
+		"text": "Tam. Where are you? Then I'll know where I am.",
+		"through": "radio",
+		"seconds": 3.38
+	},
+	"l5_440": {
+		"who": "nan",
+		"text": "Hold there. I'm bringing her alongside.",
+		"through": "radio",
+		"seconds": 2.58
+	},
+	"l5_450": {
+		"who": "marrow",
+		"text": "Your call. You know where you are.",
+		"through": "air",
+		"seconds": 1.82
+	},
+	"l5_460": {
+		"who": "tam",
+		"text": "Orrin. Wall head. Your light bears two one five.",
+		"through": "radio",
+		"seconds": 3.17
+	},
+	"l5_470": {
+		"who": "hale",
+		"text": "And I've eight metres under me. That's a fix.",
+		"through": "radio",
+		"seconds": 3.67
+	},
+	"l5_480": {
+		"who": "hale",
+		"text": "Is she all right?",
+		"through": "radio",
+		"seconds": 1.9
+	},
+	"l5_490": {
+		"who": "tam",
+		"text": "No. Sergeant's not fine. She's hurt.",
+		"through": "radio",
+		"seconds": 2.66
+	},
+	"l5_500": {
+		"who": "hale",
+		"text": "Thank you. I'm coming in. Have the police waiting.",
+		"through": "radio",
+		"seconds": 3.68
+	},
+	"l5_510": {
+		"who": "hale",
+		"text": "Just tell me if she's all right. Tam?",
+		"through": "radio",
+		"seconds": 3.11
+	},
+	"l5_520": {
+		"who": "nan",
+		"text": "Watch the step. I've had wetter cargo. Not much wetter.",
+		"through": "air",
+		"seconds": 3.08
+	},
+	"l5_530": {
+		"who": "gade",
+		"text": "Oh seven twenty. Lantern, inward. Five aboard.",
+		"through": "radio",
+		"seconds": 4.02
+	},
+	"l5_540": {
+		"who": "gade",
+		"text": "Police have Mr Pell's pages. Nobody's signing anything.",
+		"through": "radio",
+		"seconds": 4.32
+	},
+	"l5_550": {
+		"who": "gade",
+		"text": "One small boat behind you. One man. He's asked for police.",
+		"through": "radio",
+		"seconds": 4.42
+	},
+	"l5_560": {
+		"who": "gade",
+		"text": "A small boat's on the Teeth. I don't know yet.",
+		"through": "radio",
+		"seconds": 3.46
+	},
+	"l5_570": {
+		"who": "pell",
+		"text": "Oh seven twenty-one. Home. Logged.",
+		"through": "air",
+		"seconds": 2.34
+	},
+	"l5_580": {
+		"who": "marrow",
+		"text": "Orrin. Where are we?",
+		"through": "air",
+		"seconds": 1.31
+	},
+	"l5_590": {
+		"who": "tam",
+		"text": "In the channel. Lights in line. Nearly in.",
+		"through": "air",
+		"seconds": 2.2
+	},
+	"l5_600": {
+		"who": "marrow",
+		"text": "That compass. Keep it.",
+		"through": "air",
+		"seconds": 1.56
+	},
+	"mC_start_1": {
+		"who": "vesk",
+		"text": "Good morning, everyone. Do be thorough.",
+		"through": "radio",
+		"seconds": 2.83
+	},
+	"mC_start_2": {
+		"who": "vesk",
+		"text": "The client is watching. Best behaviour.",
+		"through": "radio",
+		"seconds": 2.82
+	},
+	"mC_start_3": {
+		"who": "vesk",
+		"text": "You're all very well paid. Off we go.",
+		"through": "radio",
+		"seconds": 2.86
+	},
+	"mC_lead_1": {
+		"who": "vesk",
+		"text": "We're ahead. Lovely.",
+		"through": "radio",
+		"seconds": 1.88
+	},
+	"mC_lead_2": {
+		"who": "vesk",
+		"text": "In front. The client will be pleased.",
+		"through": "radio",
+		"seconds": 2.65
+	},
+	"mC_lead_lost_1": {
+		"who": "vesk",
+		"text": "We appear to be behind. Do see to it.",
+		"through": "radio",
+		"seconds": 2.94
+	},
+	"mC_lead_lost_2": {
+		"who": "vesk",
+		"text": "They're ahead. That's not in the brochure.",
+		"through": "radio",
+		"seconds": 2.58
+	},
+	"mC_tied_1": {
+		"who": "vesk",
+		"text": "Level. How quaint.",
+		"through": "radio",
+		"seconds": 1.74
+	},
+	"mC_tied_2": {
+		"who": "vesk",
+		"text": "Even. I'd prefer otherwise.",
+		"through": "radio",
+		"seconds": 2.35
+	},
+	"mC_last_minute_1": {
+		"who": "vesk",
+		"text": "One minute, please.",
+		"through": "radio",
+		"seconds": 1.81
+	},
+	"mC_last_minute_2": {
+		"who": "vesk",
+		"text": "Sixty seconds to closing.",
+		"through": "radio",
+		"seconds": 2.26
+	},
+	"mC_nearly_1": {
+		"who": "vesk",
+		"text": "Very nearly there. Don't rush the paperwork.",
+		"through": "radio",
+		"seconds": 2.95
+	},
+	"mC_nearly_2": {
+		"who": "vesk",
+		"text": "A few more and we can all go home.",
+		"through": "radio",
+		"seconds": 2.61
+	},
+	"mC_nearly_lost_1": {
+		"who": "vesk",
+		"text": "They're about to win. I'd rather they didn't.",
+		"through": "radio",
+		"seconds": 3.02
+	},
+	"mC_nearly_lost_2": {
+		"who": "vesk",
+		"text": "This is becoming expensive.",
+		"through": "radio",
+		"seconds": 2.39
+	},
+	"mC_won_1": {
+		"who": "vesk",
+		"text": "Splendid. Invoice to follow.",
+		"through": "radio",
+		"seconds": 2.4
+	},
+	"mC_won_2": {
+		"who": "vesk",
+		"text": "That concludes our business here.",
+		"through": "radio",
+		"seconds": 2.53
+	},
+	"mC_won_3": {
+		"who": "vesk",
+		"text": "Satisfaction guaranteed.",
+		"through": "radio",
+		"seconds": 2.26
+	},
+	"mC_lost_1": {
+		"who": "vesk",
+		"text": "Oh dear. I'll have to make a call.",
+		"through": "radio",
+		"seconds": 2.37
+	},
+	"mC_lost_2": {
+		"who": "vesk",
+		"text": "We'll be offering a refund, then.",
+		"through": "radio",
+		"seconds": 2.36
+	},
+	"mC_lost_3": {
+		"who": "vesk",
+		"text": "Disappointing. Truly.",
+		"through": "radio",
+		"seconds": 2.04
+	},
+	"mC_draw_1": {
+		"who": "vesk",
+		"text": "A draw. Nobody pays for a draw.",
+		"through": "radio",
+		"seconds": 2.54
+	},
+	"mC_attack_1": {
+		"who": "vesk",
+		"text": "One package, two addresses. Either will do.",
+		"through": "radio",
+		"seconds": 3.21
+	},
+	"mC_attack_2": {
+		"who": "vesk",
+		"text": "Deliver the charge, please. Signature not required.",
+		"through": "radio",
+		"seconds": 3.76
+	},
+	"mC_defend_1": {
+		"who": "vesk",
+		"text": "They'd like to blow something up. Do discourage them.",
+		"through": "radio",
+		"seconds": 3.5
+	},
+	"mC_defend_2": {
+		"who": "vesk",
+		"text": "Two sites. Both insured. Keep them standing.",
+		"through": "radio",
+		"seconds": 3.11
+	},
+	"mC_bomb_dropped_1": {
+		"who": "vesk",
+		"text": "Someone's dropped the package.",
+		"through": "radio",
+		"seconds": 2.16
+	},
+	"mC_bomb_taken_1": {
+		"who": "vesk",
+		"text": "Package in hand. Thank you.",
+		"through": "radio",
+		"seconds": 2.25
+	},
+	"mC_planted_ours_1": {
+		"who": "vesk",
+		"text": "Delivered. Forty-five seconds.",
+		"through": "radio",
+		"seconds": 2.42
+	},
+	"mC_planted_theirs_1": {
+		"who": "vesk",
+		"text": "They've left something ticking. Remove it, please.",
+		"through": "radio",
+		"seconds": 2.98
+	},
+	"mC_defused_ours_1": {
+		"who": "vesk",
+		"text": "Defused. Tidy work.",
+		"through": "radio",
+		"seconds": 2.17
+	},
+	"mC_defused_theirs_1": {
+		"who": "vesk",
+		"text": "They've returned our package. How rude.",
+		"through": "radio",
+		"seconds": 2.76
+	},
+	"mC_exploded_ours_1": {
+		"who": "vesk",
+		"text": "And there it goes.",
+		"through": "radio",
+		"seconds": 1.7
+	},
+	"mC_exploded_theirs_1": {
+		"who": "vesk",
+		"text": "That was a listed building.",
+		"through": "radio",
+		"seconds": 2.16
+	},
+	"mC_round_won_1": {
+		"who": "vesk",
+		"text": "One to us. Next, please.",
+		"through": "radio",
+		"seconds": 2.28
+	},
+	"mC_round_won_2": {
+		"who": "vesk",
+		"text": "Our round. Do carry on.",
+		"through": "radio",
+		"seconds": 2.12
+	},
+	"mC_round_lost_1": {
+		"who": "vesk",
+		"text": "Their round. I'm making a note.",
+		"through": "radio",
+		"seconds": 2.41
+	},
+	"mC_round_lost_2": {
+		"who": "vesk",
+		"text": "We'll do better, won't we.",
+		"through": "radio",
+		"seconds": 2.17
+	},
+	"mC_last_alive_1": {
+		"who": "vesk",
+		"text": "Only you left. No pressure at all.",
+		"through": "radio",
+		"seconds": 2.65
+	},
+	"mC_last_alive_2": {
+		"who": "vesk",
+		"text": "It's down to you. I've every confidence. Some, anyway.",
+		"through": "radio",
+		"seconds": 3.64
+	},
+	"mC_swap_1": {
+		"who": "vesk",
+		"text": "Change ends, please. Mind the step.",
+		"through": "radio",
+		"seconds": 2.69
+	},
+	"mC_zone_new_1": {
+		"who": "vesk",
+		"text": "New premises. It's on your map.",
+		"through": "radio",
+		"seconds": 2.55
+	},
+	"mC_zone_new_2": {
+		"who": "vesk",
+		"text": "The client would like that spot now.",
+		"through": "radio",
+		"seconds": 2.52
+	},
+	"mC_zone_soon_1": {
+		"who": "vesk",
+		"text": "We're moving in ten seconds.",
+		"through": "radio",
+		"seconds": 2.22
+	},
+	"mC_zone_ours_1": {
+		"who": "vesk",
+		"text": "Ours. Do make yourselves at home.",
+		"through": "radio",
+		"seconds": 2.34
+	},
+	"mC_zone_ours_2": {
+		"who": "vesk",
+		"text": "We're in possession. Lovely.",
+		"through": "radio",
+		"seconds": 2.35
+	},
+	"mC_zone_contested_1": {
+		"who": "vesk",
+		"text": "It seems we're sharing. Stop sharing.",
+		"through": "radio",
+		"seconds": 2.85
+	},
+	"mC_zone_lost_1": {
+		"who": "vesk",
+		"text": "They've moved in. Evict them.",
+		"through": "radio",
+		"seconds": 2.2
+	},
+	"mC_zone_lost_2": {
+		"who": "vesk",
+		"text": "We've lost the lease. Do get it back.",
+		"through": "radio",
+		"seconds": 2.63
+	},
+	"mC_ours_sweep_1": {
+		"who": "vesk",
+		"text": "Your maps are up to date. Compliments of the house.",
+		"through": "radio",
+		"seconds": 3.57
+	},
+	"mC_ours_scuttler_1": {
+		"who": "vesk",
+		"text": "Small delivery on its way. Do step aside.",
+		"through": "radio",
+		"seconds": 3.43
+	},
+	"mC_ours_static_1": {
+		"who": "vesk",
+		"text": "Their maps are out of order. What a shame.",
+		"through": "radio",
+		"seconds": 2.87
+	},
+	"mC_ours_supply_1": {
+		"who": "vesk",
+		"text": "A parcel for us. Stand clear.",
+		"through": "radio",
+		"seconds": 2.62
+	},
+	"mC_ours_firewall_1": {
+		"who": "vesk",
+		"text": "We're heating that area. Keep off.",
+		"through": "radio",
+		"seconds": 2.5
+	},
+	"mC_ours_sentry_1": {
+		"who": "vesk",
+		"text": "Our automatic colleague is on duty.",
+		"through": "radio",
+		"seconds": 2.85
+	},
+	"mC_ours_mortar_1": {
+		"who": "vesk",
+		"text": "Shells outbound. Included in the rate.",
+		"through": "radio",
+		"seconds": 2.9
+	},
+	"mC_ours_gunhawk_1": {
+		"who": "vesk",
+		"text": "The helicopter is ours. Do wave.",
+		"through": "radio",
+		"seconds": 2.77
+	},
+	"mC_ours_high_sweep_1": {
+		"who": "vesk",
+		"text": "Premium maps, everyone. You'll see which way they look.",
+		"through": "radio",
+		"seconds": 3.78
+	},
+	"mC_ours_overwatch_1": {
+		"who": "vesk",
+		"text": "We've a gentleman in the sky.",
+		"through": "radio",
+		"seconds": 2.29
+	},
+	"mC_theirs_sweep_1": {
+		"who": "vesk",
+		"text": "They can see you. Do keep moving.",
+		"through": "radio",
+		"seconds": 2.44
+	},
+	"mC_theirs_scuttler_1": {
+		"who": "vesk",
+		"text": "Something small and unpleasant is coming.",
+		"through": "radio",
+		"seconds": 2.99
+	},
+	"mC_theirs_static_1": {
+		"who": "vesk",
+		"text": "Our maps are down. Use your initiative.",
+		"through": "radio",
+		"seconds": 3.03
+	},
+	"mC_theirs_supply_1": {
+		"who": "vesk",
+		"text": "They're expecting a parcel. Intercept it.",
+		"through": "radio",
+		"seconds": 2.82
+	},
+	"mC_theirs_firewall_1": {
+		"who": "vesk",
+		"text": "It's about to get warm. Move along.",
+		"through": "radio",
+		"seconds": 2.66
+	},
+	"mC_theirs_sentry_1": {
+		"who": "vesk",
+		"text": "They've installed a sentry. Go round.",
+		"through": "radio",
+		"seconds": 2.63
+	},
+	"mC_theirs_mortar_1": {
+		"who": "vesk",
+		"text": "Incoming. Do find a roof.",
+		"through": "radio",
+		"seconds": 2.05
+	},
+	"mC_theirs_gunhawk_1": {
+		"who": "vesk",
+		"text": "That helicopter isn't on our books. Indoors, please.",
+		"through": "radio",
+		"seconds": 3.52
+	},
+	"mC_theirs_high_sweep_1": {
+		"who": "vesk",
+		"text": "They know which way you're facing. Unfortunate.",
+		"through": "radio",
+		"seconds": 3.32
+	},
+	"mC_theirs_overwatch_1": {
+		"who": "vesk",
+		"text": "There's a gunner above. Do stay out of the open.",
+		"through": "radio",
+		"seconds": 2.98
+	},
+	"mL_start_1": {
+		"who": "marrow",
+		"text": "Stay in sight of each other. Off you go.",
+		"through": "radio",
+		"seconds": 2.75
+	},
+	"mL_start_2": {
+		"who": "marrow",
+		"text": "You know the ground. Use it.",
+		"through": "radio",
+		"seconds": 2.1
+	},
+	"mL_start_3": {
+		"who": "marrow",
+		"text": "Nobody wanders. Nobody's a hero. Go.",
+		"through": "radio",
+		"seconds": 3.08
+	},
+	"mL_lead_1": {
+		"who": "marrow",
+		"text": "We're ahead. Keep it dull.",
+		"through": "radio",
+		"seconds": 1.95
+	},
+	"mL_lead_2": {
+		"who": "marrow",
+		"text": "That's us in front. Don't admire it.",
+		"through": "radio",
+		"seconds": 2.56
+	},
+	"mL_lead_lost_1": {
+		"who": "marrow",
+		"text": "They're ahead. Slow down. Think.",
+		"through": "radio",
+		"seconds": 2.24
+	},
+	"mL_lead_lost_2": {
+		"who": "marrow",
+		"text": "We're behind. Not by much. Yet.",
+		"through": "radio",
+		"seconds": 2.42
+	},
+	"mL_tied_1": {
+		"who": "marrow",
+		"text": "Level.",
+		"through": "radio",
+		"seconds": 1.17
+	},
+	"mL_tied_2": {
+		"who": "marrow",
+		"text": "All square. Somebody do something about it.",
+		"through": "radio",
+		"seconds": 2.96
+	},
+	"mL_last_minute_1": {
+		"who": "marrow",
+		"text": "One minute.",
+		"through": "radio",
+		"seconds": 1.3
+	},
+	"mL_last_minute_2": {
+		"who": "marrow",
+		"text": "Sixty seconds. Spend them well.",
+		"through": "radio",
+		"seconds": 2.29
+	},
+	"mL_nearly_1": {
+		"who": "marrow",
+		"text": "Nearly there. No fancy stuff.",
+		"through": "radio",
+		"seconds": 2.33
+	},
+	"mL_nearly_2": {
+		"who": "marrow",
+		"text": "A few more. Stay behind something.",
+		"through": "radio",
+		"seconds": 2.34
+	},
+	"mL_nearly_lost_1": {
+		"who": "marrow",
+		"text": "They're nearly home. Don't let them.",
+		"through": "radio",
+		"seconds": 2.12
+	},
+	"mL_nearly_lost_2": {
+		"who": "marrow",
+		"text": "One more slip and that's it.",
+		"through": "radio",
+		"seconds": 2.1
+	},
+	"mL_won_1": {
+		"who": "marrow",
+		"text": "That's done. Count heads.",
+		"through": "radio",
+		"seconds": 1.89
+	},
+	"mL_won_2": {
+		"who": "marrow",
+		"text": "Ours. Kettle's on.",
+		"through": "radio",
+		"seconds": 1.77
+	},
+	"mL_won_3": {
+		"who": "marrow",
+		"text": "They've had enough. So have I.",
+		"through": "radio",
+		"seconds": 2.09
+	},
+	"mL_lost_1": {
+		"who": "marrow",
+		"text": "We lost that one. We'll talk.",
+		"through": "radio",
+		"seconds": 2.25
+	},
+	"mL_lost_2": {
+		"who": "marrow",
+		"text": "Theirs. Remember how it felt.",
+		"through": "radio",
+		"seconds": 2.33
+	},
+	"mL_lost_3": {
+		"who": "marrow",
+		"text": "That was poor. Eat something.",
+		"through": "radio",
+		"seconds": 2.16
+	},
+	"mL_draw_1": {
+		"who": "marrow",
+		"text": "A draw. Nobody's happy. Fair enough.",
+		"through": "radio",
+		"seconds": 2.89
+	},
+	"mL_attack_1": {
+		"who": "marrow",
+		"text": "Get the charge to a site. Together.",
+		"through": "radio",
+		"seconds": 2.32
+	},
+	"mL_attack_2": {
+		"who": "marrow",
+		"text": "Pick a site. Don't all pick the same door.",
+		"through": "radio",
+		"seconds": 2.7
+	},
+	"mL_defend_1": {
+		"who": "marrow",
+		"text": "Two sites. Cover both. Talk to each other.",
+		"through": "radio",
+		"seconds": 2.88
+	},
+	"mL_defend_2": {
+		"who": "marrow",
+		"text": "They have to come to us. Let them.",
+		"through": "radio",
+		"seconds": 2.33
+	},
+	"mL_bomb_dropped_1": {
+		"who": "marrow",
+		"text": "Charge is down. Somebody fetch it.",
+		"through": "radio",
+		"seconds": 2.4
+	},
+	"mL_bomb_taken_1": {
+		"who": "marrow",
+		"text": "Someone's got the charge. Stay with them.",
+		"through": "radio",
+		"seconds": 2.54
+	},
+	"mL_planted_ours_1": {
+		"who": "marrow",
+		"text": "Charge is set. Now nobody touches it.",
+		"through": "radio",
+		"seconds": 2.79
+	},
+	"mL_planted_theirs_1": {
+		"who": "marrow",
+		"text": "They've set it. Forty-five seconds. Move.",
+		"through": "radio",
+		"seconds": 2.75
+	},
+	"mL_defused_ours_1": {
+		"who": "marrow",
+		"text": "It's dead. Breathe.",
+		"through": "radio",
+		"seconds": 1.71
+	},
+	"mL_defused_theirs_1": {
+		"who": "marrow",
+		"text": "They've pulled the wires. Damn.",
+		"through": "radio",
+		"seconds": 2.15
+	},
+	"mL_exploded_ours_1": {
+		"who": "marrow",
+		"text": "That's that gone.",
+		"through": "radio",
+		"seconds": 1.56
+	},
+	"mL_exploded_theirs_1": {
+		"who": "marrow",
+		"text": "That was ours, that building.",
+		"through": "radio",
+		"seconds": 2.13
+	},
+	"mL_round_won_1": {
+		"who": "marrow",
+		"text": "Our round. Again.",
+		"through": "radio",
+		"seconds": 1.62
+	},
+	"mL_round_won_2": {
+		"who": "marrow",
+		"text": "One to us. Same again, quieter.",
+		"through": "radio",
+		"seconds": 2.51
+	},
+	"mL_round_lost_1": {
+		"who": "marrow",
+		"text": "Their round. What did we learn?",
+		"through": "radio",
+		"seconds": 2.07
+	},
+	"mL_round_lost_2": {
+		"who": "marrow",
+		"text": "They had us there. Change something.",
+		"through": "radio",
+		"seconds": 2.28
+	},
+	"mL_last_alive_1": {
+		"who": "marrow",
+		"text": "Just you, then. Take your time.",
+		"through": "radio",
+		"seconds": 2.31
+	},
+	"mL_last_alive_2": {
+		"who": "marrow",
+		"text": "You're the last. Two things you can see. Start there.",
+		"through": "radio",
+		"seconds": 3.37
+	},
+	"mL_swap_1": {
+		"who": "marrow",
+		"text": "Swap ends. Different view, same job.",
+		"through": "radio",
+		"seconds": 2.61
+	},
+	"mL_zone_new_1": {
+		"who": "marrow",
+		"text": "New ground. It's on your map.",
+		"through": "radio",
+		"seconds": 2.19
+	},
+	"mL_zone_new_2": {
+		"who": "marrow",
+		"text": "They want that spot. So do we.",
+		"through": "radio",
+		"seconds": 2.26
+	},
+	"mL_zone_soon_1": {
+		"who": "marrow",
+		"text": "It moves in ten seconds.",
+		"through": "radio",
+		"seconds": 2.1
+	},
+	"mL_zone_ours_1": {
+		"who": "marrow",
+		"text": "We're holding it. Stay put.",
+		"through": "radio",
+		"seconds": 2.12
+	},
+	"mL_zone_ours_2": {
+		"who": "marrow",
+		"text": "That's ours. Face outwards.",
+		"through": "radio",
+		"seconds": 2.1
+	},
+	"mL_zone_contested_1": {
+		"who": "marrow",
+		"text": "Two sides in there. Make it one.",
+		"through": "radio",
+		"seconds": 2.2
+	},
+	"mL_zone_lost_1": {
+		"who": "marrow",
+		"text": "They've got it. Get it back.",
+		"through": "radio",
+		"seconds": 1.87
+	},
+	"mL_zone_lost_2": {
+		"who": "marrow",
+		"text": "We've lost the ground. Go round the side.",
+		"through": "radio",
+		"seconds": 2.51
+	},
+	"mL_ours_sweep_1": {
+		"who": "marrow",
+		"text": "Sweep's up. Check your maps.",
+		"through": "radio",
+		"seconds": 2.05
+	},
+	"mL_ours_scuttler_1": {
+		"who": "marrow",
+		"text": "Little car's ours. Mind your ankles.",
+		"through": "radio",
+		"seconds": 2.68
+	},
+	"mL_ours_static_1": {
+		"who": "marrow",
+		"text": "Their maps are snow. Go now.",
+		"through": "radio",
+		"seconds": 2.03
+	},
+	"mL_ours_supply_1": {
+		"who": "marrow",
+		"text": "Crate coming down. Stand clear of it.",
+		"through": "radio",
+		"seconds": 2.72
+	},
+	"mL_ours_firewall_1": {
+		"who": "marrow",
+		"text": "That strip's about to burn. Stay off it.",
+		"through": "radio",
+		"seconds": 2.53
+	},
+	"mL_ours_sentry_1": {
+		"who": "marrow",
+		"text": "Sentry's set. It's on our side.",
+		"through": "radio",
+		"seconds": 2.41
+	},
+	"mL_ours_mortar_1": {
+		"who": "marrow",
+		"text": "Shells going out. Heads down anyway.",
+		"through": "radio",
+		"seconds": 2.57
+	},
+	"mL_ours_gunhawk_1": {
+		"who": "marrow",
+		"text": "Helicopter's ours. Enjoy the noise.",
+		"through": "radio",
+		"seconds": 2.7
+	},
+	"mL_ours_high_sweep_1": {
+		"who": "marrow",
+		"text": "High sweep. You'll see which way they're looking.",
+		"through": "radio",
+		"seconds": 2.79
+	},
+	"mL_ours_overwatch_1": {
+		"who": "marrow",
+		"text": "We've a gun in the sky.",
+		"through": "radio",
+		"seconds": 1.9
+	},
+	"mL_theirs_sweep_1": {
+		"who": "marrow",
+		"text": "They can see you on their maps. Keep moving.",
+		"through": "radio",
+		"seconds": 2.73
+	},
+	"mL_theirs_scuttler_1": {
+		"who": "marrow",
+		"text": "Something small's coming. Shoot it.",
+		"through": "radio",
+		"seconds": 2.34
+	},
+	"mL_theirs_static_1": {
+		"who": "marrow",
+		"text": "Maps are gone. Use your eyes.",
+		"through": "radio",
+		"seconds": 2.22
+	},
+	"mL_theirs_supply_1": {
+		"who": "marrow",
+		"text": "They've a crate coming. It could be ours.",
+		"through": "radio",
+		"seconds": 2.69
+	},
+	"mL_theirs_firewall_1": {
+		"who": "marrow",
+		"text": "Fire coming in. Get off that line.",
+		"through": "radio",
+		"seconds": 2.36
+	},
+	"mL_theirs_sentry_1": {
+		"who": "marrow",
+		"text": "They've set a sentry. Don't walk at it.",
+		"through": "radio",
+		"seconds": 2.68
+	},
+	"mL_theirs_mortar_1": {
+		"who": "marrow",
+		"text": "Incoming. Get under something.",
+		"through": "radio",
+		"seconds": 2.08
+	},
+	"mL_theirs_gunhawk_1": {
+		"who": "marrow",
+		"text": "Helicopter. Not ours. Get indoors.",
+		"through": "radio",
+		"seconds": 2.48
+	},
+	"mL_theirs_high_sweep_1": {
+		"who": "marrow",
+		"text": "They know which way you're facing. Turn round.",
+		"through": "radio",
+		"seconds": 2.83
+	},
+	"mL_theirs_overwatch_1": {
+		"who": "marrow",
+		"text": "Gunner in the sky. Stay off the roofs.",
+		"through": "radio",
+		"seconds": 2.37
+	}
+}

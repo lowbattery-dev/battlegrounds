@@ -229,7 +229,7 @@ func _sample(frames: int = 60) -> void:
 
 
 ## Turn something on and off several times over and report the middle difference.
-func _compare(label: String, on: Callable, off: Callable, rounds: int = 5) -> void:
+func _compare(label: String, on: Callable, off: Callable, rounds: int = 7) -> void:
 	var costs: Array[float] = []
 	var scripts: Array[float] = []
 	var base: Array[float] = []
@@ -247,6 +247,9 @@ func _compare(label: String, on: Callable, off: Callable, rounds: int = 5) -> vo
 		with_.append(_gpu)
 	for list: Array[float] in [costs, scripts, base, with_]:
 		list.sort()
+	# Other programs share this laptop and only ever add time, so the fastest round of each side
+	# is the fairest comparison when the rounds spread widely.
+	print("COST best %-34s gpu %+5.2f ms" % [label, with_[0] - base[0]])
 	var mid := rounds / 2
 	print("COST %-34s off %5.2f on %5.2f  gpu %+5.2f ms (%+.2f..%+.2f)  script on %.2f off %.2f" % [label, base[mid], with_[mid],
 			costs[mid], costs[0], costs[-1], scripts[mid], 0.0])
@@ -271,7 +274,7 @@ func _measure() -> void:
 			continue
 		Settings.put(&"render_scale", scale)
 		print("COST render scale ", scale)
-		for place: Array in [PLACES[0], PLACES[2], PLACES[4]]:
+		for place: Array in [PLACES[0], PLACES[2], PLACES[4], ["sea_east", Vector3(57.0, 0.0, -30.0), -90.0, -14.0]]:
 			await _go(place)
 			await ticks(30)
 			var name_: String = place[0]

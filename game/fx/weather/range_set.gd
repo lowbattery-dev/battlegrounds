@@ -1,6 +1,6 @@
 extends Node3D
 ## The range's first set of water and weather: old puddles by the shed and on the yard's
-## concrete, a damp floor and window glass, and the moving sea in place of the flat one.
+## concrete, a damp floor and the moving sea in place of the flat one.
 
 const Sea := preload("res://fx/weather/sea.gd")
 const Scenery := preload("res://maps/range/range_scenery.gd")
@@ -26,7 +26,7 @@ func _lay_water() -> void:
 	puddles.name = "Puddles"
 	add_child(puddles)
 	# The firing line: in the ruts down range and on the apron behind.
-	puddles.puddle(Vector3(1.3, 0.0, -6.4), Vector2(2.6, 3.4), 12.0)
+	puddles.puddle(Vector3(1.3, 0.0, -6.4), Vector2(3.4, 4.4), 12.0)
 	puddles.puddle(Vector3(-2.3, 0.0, -13.5), Vector2(1.8, 2.8), -8.0)
 	puddles.puddle(Vector3(3.4, 0.0, -21.0), Vector2(2.2, 3.6), 4.0)
 	puddles.puddle(Vector3(-9.5, 0.0, 6.0), Vector2(3.6, 2.4), 30.0)
@@ -43,9 +43,8 @@ func _lay_water() -> void:
 	puddles.puddle(Vector3(22.6, floor_y, 16.6), Vector2(3.8, 3.0), 8.0)
 	puddles.puddle(Vector3(25.6, floor_y, 20.6), Vector2(2.4, 2.8), -30.0)
 	puddles.puddle(Vector3(11.6, floor_y, 15.0), Vector2(1.8, 2.4), 0.0)
-	# Damp floor in the roofed room, and the windows.
+	# Damp floor in the roofed room.
 	puddles.floor_patch(Vector3(23.4, floor_y, 7.6), Vector2(6.0, 7.0), 4.0)
-	puddles.pane(Vector3(17.6, 1.6, -14.0), Vector2(0.84, 0.74), -90.0)
 	puddles.finish()
 
 
@@ -82,5 +81,7 @@ func _swap_sea() -> void:
 		var suns := get_parent().find_children("*", "DirectionalLight3D", true, false)
 		var worlds := get_parent().find_children("*", "WorldEnvironment", true, false)
 		sea.light(suns[0] if not suns.is_empty() else null, (worlds[0] as WorldEnvironment).environment if not worlds.is_empty() else null)
+		sea.set_stacks(PackedVector3Array([Vector3(-62.0, -70.0, 6.0), Vector3(-70.0, -78.0, 4.0),
+				Vector3(-90.0, 10.0, 5.0), Vector3(-48.0, -150.0, 5.0)]))
 		weather.sea = sea
 		return

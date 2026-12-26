@@ -104,7 +104,8 @@ func finish() -> void:
 
 
 ## How full the hollows are (0 to 1), how hard it rains and which way the wind goes.
-func weather(rain: float, fill: float, wind: Vector3) -> void:
+func weather(rain: float, fill: float, wind: Vector3, lying: float = 0.0) -> void:
+	material.set_shader_parameter(&"lying", lying)
 	material.set_shader_parameter(&"rain", rain)
 	material.set_shader_parameter(&"fill", fill)
 	material.set_shader_parameter(&"wind", Vector2(wind.x, wind.z))

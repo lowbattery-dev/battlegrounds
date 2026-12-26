@@ -15,6 +15,9 @@ const EDGE := 450.0
 var material := ShaderMaterial.new()
 var clock := 0.0
 
+var _sun: DirectionalLight3D
+var _environment: Environment
+
 
 ## land is the island: x and z of its north west corner and its size.
 func build(land: Rect2, noise: Texture2D, deep: Color, far_water: Color) -> void:
@@ -33,6 +36,8 @@ func build(land: Rect2, noise: Texture2D, deep: Color, far_water: Color) -> void
 
 ## Take the sun and the sky's light from the map.
 func light(sun: DirectionalLight3D, environment: Environment) -> void:
+	_sun = sun
+	_environment = environment
 	if sun != null:
 		var colour := sun.light_color.srgb_to_linear() * sun.light_energy
 		material.set_shader_parameter(&"sun_light", Vector3(colour.r, colour.g, colour.b))
@@ -40,6 +45,16 @@ func light(sun: DirectionalLight3D, environment: Environment) -> void:
 	if environment != null:
 		var sky := environment.ambient_light_color.srgb_to_linear() * environment.ambient_light_energy * 0.75
 		material.set_shader_parameter(&"sky_light", Vector3(sky.r, sky.g, sky.b))
+
+
+## Take the light again, after the weather has changed it.
+func relight() -> void:
+	light(_sun, _environment)
+
+
+## Sea stacks standing off the shore (x, z, half width), for the reflections to find.
+func set_stacks(stacks: PackedVector3Array) -> void:
+	material.set_shader_parameter(&"stacks", stacks)
 
 
 ## Height of the water above its resting level at this spot, now.
@@ -58,12 +73,14 @@ func _process(delta: float) -> void:
 
 
 func _on_setting(key: StringName) -> void:
-	if key == &"reflections":
+	if key == &"reflections" or key == &"sea_reflections":
 		_pick_shader()
 
 
 func _pick_shader() -> void:
-	material.shader = MIRRORED if Settings.values.get(&"reflections", true) else PLAIN
+	# The sea is the dear surface: it has a switch of its own, for a quality level to set.
+	var mirrored: bool = Settings.values.get(&"reflections", true) and Settings.values.get(&"sea_reflections", true)
+	material.shader = MIRRORED if mirrored else PLAIN
 
 
 ## One flat sheet: the lines of the grid are close together round the land and spread out

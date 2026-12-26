@@ -34,6 +34,8 @@ func _build() -> void:
 	player.remove_from_group(&"fighters")
 	player.collision_layer = 0
 	player.frozen = true
+	# And is put where no bullet can reach.
+	player.global_position = Vector3(0.0, -500.0, 0.0)
 	player.set_physics_process(false)
 	player.set_process(false)
 	# The range only slows the run down.
@@ -462,7 +464,12 @@ func _cost() -> void:
 	_team_up([2, 2], 6)
 	bots.pop_back().queue_free()
 	await ticks(2)
+	Bot.think_usec = 0
+	Bot.pose_usec = 0
 	var fought := await _match(0.4)
+	var n: int = fought.tick_ms.size()
+	print("      of which thinking and steering %.3f ms a tick; posing the soldier bodies (each frame, apart) %.3f ms" % [
+		Bot.think_usec / 1000.0 / n, Bot.pose_usec / 1000.0 / n])
 	print("      with their brains:")
 	_report_cost(fought.tick_ms)
 	var mean := _mean(fought.tick_ms)

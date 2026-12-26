@@ -15,7 +15,8 @@ uniform float fill = 0.0;
 uniform vec2 wind = vec2(0.5, 0.2);
 // x, z of a footfall, when it was, how hard.
 uniform vec4 steps_at[8];
-uniform float fallback = 1.9;
+// How much snow lies: the water freezes over and rims with white.
+uniform float lying = 0.0;
 
 varying vec2 local;
 varying vec3 spot;
@@ -60,9 +61,13 @@ void fragment() {
 	if (kind == 0) {
 		float fine = texture(edge_noise, spot.xz * 0.53).r;
 		float shape = length(local) + (grain - 0.5) * 1.25 + (fine - 0.5) * 0.45;
-		float edge = 0.68 + fill * 0.2;
-		water = 1.0 - smoothstep(edge - 0.09, edge + 0.02, shape);
-		damp = 1.0 - smoothstep(edge - 0.02, edge + 0.3, shape);
+		float edge = 0.66 + fill * 0.2;
+		// The water thins out gently, clods stand up through the shallows, and a wide ring of
+		// damp ground fades away round it.
+		water = 1.0 - smoothstep(edge - 0.2, edge + 0.02, shape);
+		float clod = texture(edge_noise, spot.xz * 1.7).r;
+		water *= 1.0 - smoothstep(0.6, 0.76, clod - fill * 0.2) * 0.8 * smoothstep(edge - 0.32, edge - 0.06, shape);
+		damp = 1.0 - smoothstep(edge - 0.08, edge + 0.5, shape + (clod - 0.5) * 0.25);
 		// Never a straight cut where the quad ends.
 		damp *= 1.0 - smoothstep(0.86, 1.0, max(abs(local.x), abs(local.y)));
 		water *= damp;
@@ -82,7 +87,7 @@ void fragment() {
 		vec2 a = texture(ripple_normals, spot.xz * 0.7 - drift * 0.21).xy - 0.5;
 		vec2 b = texture(ripple_normals, spot.xz * 1.9 - drift.yx * vec2(-0.37, 0.43)).xy - 0.5;
 		float gust = smoothstep(0.45, 0.75, texture(edge_noise, spot.xz * 0.06 - drift * 0.05).r);
-		bend = (a + b) * (0.008 + 0.06 * gust * length(wind));
+		bend = (a + b) * (0.008 + 0.06 * gust * length(wind)) * (1.0 - lying);
 		if (rain > 0.001) {
 			bend += (rain_rings(spot.xz * 3.1, now) + rain_rings(spot.xz * 4.3 + 0.37, now + 0.41)
 					+ rain_rings(spot.xz * 2.3 + 11.1, now + 0.77)) * 0.09 * min(rain * 2.0, 1.0);
@@ -114,15 +119,15 @@ void fragment() {
 	vec3 way = reflect(-eye, n);
 	// Never let a ripple send the ray down into the floor.
 	way = normalize(way - up * min(dot(way, up) - 0.02, 0.0));
-	float grazing = pow(1.0 - facing, 3.0);
-	float shine = kind == 0 ? mix(0.14, 0.96, grazing) : (kind == 1 ? mix(0.025, 0.5, grazing) : mix(0.09, 0.8, grazing));
+	float grazing = pow(1.0 - facing, kind == 0 ? 2.2 : 3.0);
+	float shine = kind == 0 ? mix(0.07, 0.95, grazing) : (kind == 1 ? mix(0.025, 0.5, grazing) : mix(0.09, 0.8, grazing));
 	float rough = kind == 1 ? 0.22 : 0.0;
 	vec3 view_way = mat3(VIEW_MATRIX) * way;
 	// The damp ring round a puddle mirrors nothing worth the work: only the water does.
 	vec3 mirrored = vec3(0.0);
 	if (water > 0.02) {
-		mirrored = reflection(seen, view_way, way, rough, kind == 2 ? 60.0 : 35.0, 12,
-				scatter(FRAGCOORD.xy), fallback, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+		mirrored = reflection(seen, view_way, spot, way, rough, kind == 2 ? 60.0 : 35.0, 12,
+				scatter(FRAGCOORD.xy), true, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
 		// Silt in the water takes the glare off a bright sky.
 		mirrored *= 0.92 / (1.0 + max(dot(mirrored, vec3(0.3, 0.59, 0.11)) - 0.6, 0.0) * 0.8);
 	}
@@ -139,7 +144,7 @@ void fragment() {
 		// Damp ground is darker and richer; under water darker still, and a touch brown.
 		float grey = dot(under, vec3(0.3, 0.59, 0.11));
 		under = max(mix(vec3(grey), under, 1.0 + 0.3 * damp), vec3(0.0));
-		under *= mix(1.0, 0.62, damp) * mix(vec3(1.0), vec3(0.72, 0.7, 0.64), water);
+		under *= mix(1.0, 0.7, damp) * mix(vec3(1.0), vec3(0.7, 0.68, 0.62), water);
 	} else if (kind == 1) {
 		under *= 0.93;
 	} else {
@@ -147,9 +152,15 @@ void fragment() {
 	}
 	ALBEDO = mix(under, mirrored, clamp(cover, 0.0, 1.0));
 	ALPHA = clamp(damp * 1.6, 0.0, 1.0);
+	if (kind == 0 && lying > 0.01) {
+		// Frozen: dull ice in the middle, snow crusting in from the edges and lying in patches.
+		float crust = smoothstep(0.75, 1.15, lying * (1.35 - water) + (grain - 0.5) * 1.1 + (texture(edge_noise, spot.xz * 0.7).r - 0.5) * 0.9);
+		vec3 ice = mix(ALBEDO, vec3(0.2, 0.22, 0.24), lying * 0.35 * water);
+		ALBEDO = mix(ice, vec3(0.33, 0.345, 0.37) * (0.85 + grain * 0.3), crust * min(lying * 1.5, 1.0));
+	}
 #else
 	float gloss = shine * water;
-	float shade = kind == 0 ? damp * 0.3 + water * 0.3 : (kind == 1 ? 0.04 * damp : 0.2);
+	float shade = kind == 0 ? damp * 0.22 + water * 0.18 : (kind == 1 ? 0.04 * damp : 0.2);
 	float alpha = clamp(shade + gloss, 0.0, 1.0);
 	ALBEDO = mirrored * gloss / max(alpha, 0.001);
 	ALPHA = alpha * damp;

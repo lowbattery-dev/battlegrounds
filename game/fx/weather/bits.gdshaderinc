@@ -10,7 +10,7 @@ varying float kind;
 
 // A cooling piece of metal or wood: its light, then its grey remains.
 vec3 heat(float age) {
-	vec3 c = mix(vec3(3.2, 2.5, 1.4), vec3(2.6, 1.05, 0.16), smoothstep(0.0, 0.22, age));
+	vec3 c = mix(vec3(4.5, 4.0, 3.0), vec3(2.6, 1.05, 0.16), smoothstep(0.05, 0.32, age));
 	c = mix(c, vec3(1.1, 0.2, 0.025), smoothstep(0.25, 0.6, age));
 	return mix(c, vec3(0.12, 0.11, 0.1), smoothstep(0.62, 0.82, age));
 }
@@ -28,7 +28,7 @@ vec3 bit_card(float what, vec3 centre, vec2 flight, float age, float size, float
 	if (what < 0.5 || what > 2.5) {
 		float speed = length(flight);
 		along = speed > 0.01 ? flight / speed : vec2(0.0, 1.0);
-		len = max(width, speed * (what < 0.5 ? 0.022 : 0.018));
+		len = max(width, speed * (what < 0.5 ? 0.009 + 0.018 * seed : 0.018));
 	} else {
 		float turn = seed * 40.0 + age * (seed - 0.5) * 30.0;
 		along = vec2(cos(turn), sin(turn));

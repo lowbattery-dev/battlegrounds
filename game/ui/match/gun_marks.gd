@@ -20,6 +20,8 @@ func want(guns: Array[WeaponData]) -> void:
 
 ## The shape for a death, or nothing while its picture is still to be made.
 func of(notice: KillNotice) -> Texture2D:
+	if notice.weapon and Gear.about(notice.weapon.id) and notice.weapon.id != &"frag":
+		return Gear.icon(notice.weapon.id)
 	if notice.how == &"knife":
 		return KNIFE
 	if notice.how == &"grenade":

@@ -78,6 +78,9 @@ func before_trunk(state: BodyState, delta: float, pose: SoldierPose) -> void:
 	# The cheek goes down to the stock.
 	pose.head = pose.head * Basis(Vector3.BACK, -0.24 * state.aim * long) * Basis(Vector3.RIGHT, -0.07 * state.aim)
 	var bend := Basis.from_euler(Vector3(_flinch.x, _flinch.y, _flinch.z))
+	# Reeling: the trunk will not stay upright.
+	var sway := Time.get_ticks_msec() * 0.001
+	bend = bend * Basis.from_euler(Vector3(-0.3, sin(sway * 1.3) * 0.25, sin(sway * 2.1) * 0.2) * maxf(state.daze, state.blind * 0.6) * 1.5)
 	pose.chest = bend * pose.chest * Basis(Vector3.RIGHT, 0.035 * _kick)
 	pose.head = SoldierPose.mix(Basis.IDENTITY, bend, 1.3) * pose.head
 	if _throw >= 0.0:
@@ -175,6 +178,11 @@ func after_trunk(state: BodyState, delta: float, pose: SoldierPose, rig: Soldier
 		_knife(pose, rig, chest)
 	if _cook > 0.0 or _throw >= 0.0:
 		_grenade(pose, rig, chest)
+	# Blinded: both hands to the face.
+	if state.blind > 0.05:
+		for side in 2:
+			var face := Transform3D(Basis.from_euler(Vector3(1.1, 0.5 - float(side), 0.0)), rig.eye() + Vector3(0.09 - 0.18 * side, -0.06, -0.14))
+			pose.blend_hand(side, face, smoothstep(0.0, 0.6, state.blind))
 
 
 func _between(a: Transform3D, b: Transform3D, t: float) -> Transform3D:

@@ -31,18 +31,20 @@ void weather_surface(vec3 at, float up, float noise, inout vec3 albedo, inout fl
 	float top = smoothstep(0.55, 0.9, up);
 	// Rain wets the hollows and the flats first; walls less.
 	float wet = clamp(weather_wet * 1.5 - (noise - 0.35) * (1.0 - weather_wet), 0.0, 1.0) * open * mix(0.6, 1.0, top);
-	albedo *= mix(1.0, 0.45, wet);
+	albedo *= mix(1.0, 0.56, wet);
 	rough = mix(rough, mix(0.7, 0.5, top), wet);
 	specular = mix(specular, 0.28, wet);
 	if (weather_snow > 0.001) {
 		// Patchy at two sizes, thinner on whatever is light and stands proud, so that stones,
 		// ruts and the grain of the ground still show through.
-		float drift = weather_value(at.xz * 0.7) * 0.45 + weather_value(mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * at.xz * 2.6) * 0.35
-				+ weather_value(at.xz * 11.0) * 0.2;
+		float drift = weather_value(at.xz * 0.7) * 0.55
+				+ weather_value(mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * at.xz * 3.4) * 0.45;
 		float proud = dot(albedo, vec3(0.33));
-		float snow = smoothstep(0.3, 0.8, weather_snow * 1.15 + (drift - 0.5) * 0.9 + (noise - 0.5) * 0.5 - proud * 0.7) * open * top;
-		vec3 white = vec3(0.34, 0.37, 0.43) * (0.82 + drift * 0.3 + proud * 0.6);
-		albedo = mix(albedo, white, snow * 0.94);
+		// Thinner on a slope, where it slides, so banks keep their earth.
+		float snow = smoothstep(0.34, 0.86, weather_snow * 1.15 + (drift - 0.5) * 1.3 + (noise - 0.5) * 0.6
+				- proud * 0.7 - (1.0 - clamp(up, 0.0, 1.0)) * 1.4) * open * top;
+		vec3 white = vec3(0.4, 0.4, 0.405) * (0.62 + drift * 0.62 + proud * 0.9);
+		albedo = mix(albedo, white, snow * 0.9);
 		rough = mix(rough, 0.86, snow);
 		specular = mix(specular, 0.15, snow);
 	}

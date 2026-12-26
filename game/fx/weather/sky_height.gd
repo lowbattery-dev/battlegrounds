@@ -16,6 +16,9 @@ var area := Rect2(-50.0, -50.0, 100.0, 100.0)
 ## Height where nothing at all stands, or before the picture is made: the sea or the floor.
 var floor_level := 0.0
 var texture: ImageTexture
+## The same, a value a metre, for reflections: walls are widened so that none is stepped
+## over, wires and posts are left out, and anything lower than a person's waist is flat.
+var coarse: ImageTexture
 var ready_ := false
 
 var _heights := PackedFloat32Array()
@@ -30,6 +33,28 @@ func _init() -> void:
 func _flat(height: float) -> ImageTexture:
 	var image := Image.create(2, 2, false, Image.FORMAT_RF)
 	image.fill(Color(height, 0.0, 0.0))
+	return ImageTexture.create_from_image(image)
+
+
+func _widen() -> ImageTexture:
+	var per := int(1.0 / DOT)
+	var wide := ceili(_wide / float(per))
+	var deep := ceili(_deep / float(per))
+	var out := PackedFloat32Array()
+	out.resize(wide * deep)
+	var window := PackedFloat32Array()
+	for k in deep:
+		for i in wide:
+			# The cell and a dot round it. A wall crossing it fills a row of dots; an overhead
+			# wire or a thin post only a few, so take the sixth highest and they drop out.
+			window.clear()
+			for z in range(maxi(k * per - 1, 0), mini(k * per + per + 1, _deep)):
+				for x in range(maxi(i * per - 1, 0), mini(i * per + per + 1, _wide)):
+					window.append(_heights[z * _wide + x])
+			window.sort()
+			var h := window[maxi(window.size() - 6, 0)]
+			out[k * wide + i] = 0.0 if h > -0.1 and h < 0.9 else h
+	var image := Image.create_from_data(wide, deep, false, Image.FORMAT_RF, out.to_byte_array())
 	return ImageTexture.create_from_image(image)
 
 
@@ -61,8 +86,9 @@ func bake(over: Rect2, below: float) -> void:
 		return
 	# Let the map stand up first.
 	await get_tree().process_frame
-	_wide = int(ceil(area.size.x / DOT))
-	_deep = int(ceil(area.size.y / DOT))
+	area.size = area.size.ceil()
+	_wide = int(area.size.x / DOT)
+	_deep = int(area.size.y / DOT)
 	var view := SubViewport.new()
 	view.size = Vector2i(_wide, _deep)
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -108,5 +134,6 @@ func bake(over: Rect2, below: float) -> void:
 		_heights[i] = height if height > -15.0 else floor_level
 	var out := Image.create_from_data(_wide, _deep, false, Image.FORMAT_RF, _heights.to_byte_array())
 	texture = ImageTexture.create_from_image(out)
+	coarse = _widen()
 	ready_ = true
 	baked.emit()

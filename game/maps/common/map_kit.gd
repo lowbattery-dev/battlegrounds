@@ -459,14 +459,23 @@ func solid_model(path: String, xf: Transform3D, paints: Dictionary, mud: float =
 	scene.free()
 
 
-## A tuft of dry grass, so high.
+## A clump of dry grass, about so high. The kind, the colour and the size drift over the
+## ground in patches, so no two stretches look planted by the same hand.
 func tuft(at: Vector3, height: float) -> void:
 	if _skip:
 		return
+	var patch := MapSurf.noise_picture().get_pixel(posmod(int(at.x * 9.0), 256), posmod(int(at.z * 9.0), 256)).r
+	var kind := clampi(int((patch - 0.5) * 7.0 + _rng.randf_range(0.0, 3.0) + 0.5), 0, 3)
+	var high := height * _rng.randf_range(0.7, 1.3) * clampf(0.55 + patch * 0.9, 0.6, 1.3)
+	var wide := high * _rng.randf_range(0.8, 1.35)
 	var turn := Basis(Vector3.UP, _rng.randf() * TAU)
-	var wide := height * _rng.randf_range(1.1, 1.5)
-	_tufts.append(Transform3D(turn.scaled_local(Vector3(wide, height, wide)), at))
-	_tints.append(Color(0.86, 0.76, 0.6).lerp(Color(0.66, 0.62, 0.44), _rng.randf()) * _rng.randf_range(0.8, 1.1))
+	turn = Basis(Vector3(1.0, 0.0, _rng.randf_range(-1.0, 1.0)).normalized(), _rng.randf_range(-0.16, 0.16)) * turn
+	# Sunk a little, so it grows out of the ground instead of standing on it.
+	_tufts.append(Transform3D(turn.scaled_local(Vector3(wide, high, wide)), at - Vector3.UP * high * 0.08))
+	var tint := Color(1.0, 0.96, 0.9).lerp(Color(0.72, 0.75, 0.66), clampf(patch * 2.2 - 0.6 + _rng.randf_range(-0.25, 0.25), 0.0, 1.0))
+	tint = tint * _rng.randf_range(0.78, 1.02)
+	tint.a = (kind + 0.5) / 4.0
+	_tints.append(tint)
 
 
 # ------------------------------------------------------------------ flat things
@@ -568,7 +577,7 @@ func ground(points: PackedVector3Array, normals: PackedVector3Array, weights: Pa
 		batch.normals.append(normals[i])
 		batch.colors.append(Color.WHITE)
 		batch.uvs.append(Vector2(points[i].x, points[i].z) * 0.5)
-		var t := (Vector3.RIGHT - normals[i] * normals[i].x).normalized()
+		var t := (Vector3.RIGHT - normals[i] * normals[i].x).normalized() if absf(normals[i].x) < 0.9 else Vector3.FORWARD
 		batch.tangents.append_array(PackedFloat32Array([t.x, t.y, t.z, 1.0]))
 		batch.custom.append_array(PackedFloat32Array([weights[i].r, weights[i].g, weights[i].b, 0.0]))
 
@@ -839,7 +848,7 @@ func _restore() -> void:
 	for entry: Array in _kept.get_meta(&"multis"):
 		var name: String = entry[0]
 		if name == "" and cards == null:
-			cards = _tuft_mesh()
+			cards = GrassMesh.make()
 		var many := _multi(cards if name == "" else MapModels.mesh(name), entry[1])
 		many.multimesh.buffer = entry[2]
 		many.cast_shadow = entry[3]
@@ -858,11 +867,16 @@ func _multi(mesh: Mesh, count: int) -> MultiMeshInstance3D:
 	return view
 
 
+## For maps that keep their grass baked and only need the clump to draw it with.
+static func _tuft_mesh() -> ArrayMesh:
+	return GrassMesh.make()
+
+
 ## All the grass, one draw call for each square of ground.
 func _plant() -> void:
 	if _tufts.is_empty():
 		return
-	var cards := _tuft_mesh()
+	var cards := GrassMesh.make()
 	var squares := {}
 	for i in _tufts.size():
 		var key := Vector2i(floori(_tufts[i].origin.x / 24.0), floori(_tufts[i].origin.z / 24.0))
@@ -879,34 +893,6 @@ func _plant() -> void:
 		many.visibility_range_end = 75.0
 		add_child(many)
 	_tufts.clear()
-
-
-## Three cards crossed, one metre wide and high before scaling.
-static func _tuft_mesh() -> ArrayMesh:
-	var points := PackedVector3Array()
-	var uvs := PackedVector2Array()
-	var normals := PackedVector3Array()
-	for i in 3:
-		var side := Basis(Vector3.UP, PI * i / 3.0) * Vector3(0.5, 0, 0)
-		var lean := Basis(Vector3.UP, PI * i / 3.0) * Vector3(0, 0, 0.13)
-		var quad := [[-side, Vector2(0, 1)], [side, Vector2(1, 1)], [side + lean + Vector3.UP, Vector2(1, 0)],
-				[-side + lean + Vector3.UP, Vector2(0, 0)]]
-		for k: int in [0, 1, 2, 0, 2, 3]:
-			points.append(quad[k][0])
-			uvs.append(quad[k][1])
-			normals.append(Vector3.UP)
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var material := ShaderMaterial.new()
-	material.shader = load("res://art/world/grass.gdshader")
-	material.set_shader_parameter(&"blades", load("res://art/world/tuft.res"))
-	mesh.surface_set_material(0, material)
-	return mesh
 
 
 ## Everything made so far as one mesh, for things that move on their own.

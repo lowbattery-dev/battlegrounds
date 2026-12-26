@@ -26,7 +26,8 @@ func take(of: GunModel) -> void:
 	_moving.clear()
 	_rest = null
 	_split = false
-	var made := _meshes(of)
+	# The gun itself is cut ahead of time. What is mounted on it is added as it is.
+	var made := _meshes(of.plain if of.plain else of)
 	for level in made.whole.size():
 		_whole.append(_instance(made.whole[level], RANGES[level], RANGES[level + 1]))
 
@@ -45,7 +46,7 @@ func _instance(mesh: Mesh, from: float, to: float) -> MeshInstance3D:
 func work(magazine: Vector3, magazine_shown: bool, pump: float, bolt: float) -> void:
 	var apart := magazine != Vector3.ZERO or not magazine_shown or pump > 0.0 or bolt > 0.0
 	if apart and _rest == null:
-		var made := _meshes(model)
+		var made := _meshes(model.plain if model.plain else model)
 		if made.rest:
 			_rest = _instance(made.rest, 0.0, 0.0)
 		for part in MOVING:

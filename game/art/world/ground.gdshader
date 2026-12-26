@@ -16,18 +16,23 @@ const float TURF = 19.0;
 
 varying vec3 spot;
 varying vec3 weights;
+varying vec3 facing;
 
 void vertex() {
 	spot = VERTEX;
 	weights = CUSTOM0.xyz;
+	facing = NORMAL;
 }
 
 void fragment() {
-	vec2 p = spot.xz * 0.5;
+	// Faces that stand nearly upright take the pictures from the side, or they smear into stripes.
+	float upright = step(facing.y, 0.6);
+	vec2 side = abs(facing.x) > abs(facing.z) ? spot.zy : spot.xy;
+	vec2 p = mix(spot.xz, side, upright) * 0.5;
 	vec3 turf = texture(albedo_maps, vec3(p * 1.13, TURF)).rgb * 2.0;
 	vec3 earth = texture(albedo_maps, vec3(p * 0.71 + 0.3, EARTH)).rgb * 2.0;
 	vec3 stones = texture(albedo_maps, vec3(p, STONES)).rgb * 2.0;
-	vec4 patches = texture(noise_map, spot.xz * 0.019);
+	vec4 patches = texture(noise_map, p * 0.038);
 	vec3 height = vec3(dot(turf, vec3(0.33)), dot(earth, vec3(0.33)), dot(stones, vec3(0.33)));
 	vec3 w = max(weights + (height - 1.0) * 0.7 * step(vec3(0.02), weights), vec3(0.0));
 	float top = max(w.x, max(w.y, w.z));
@@ -61,7 +66,7 @@ void fragment() {
 	ROUGHNESS = mix(0.95, 0.45, damp);
 	SPECULAR = mix(0.12, 0.25, damp);
 	NORMAL_MAP = vec3(bump.a, bump.g, 1.0);
-	NORMAL_MAP_DEPTH = mix(0.9, 0.3, damp);
+	NORMAL_MAP_DEPTH = mix(0.9, 0.3, damp) * (1.0 - upright);
 	AO = bump.b;
 	AO_LIGHT_AFFECT = 0.4;
 }

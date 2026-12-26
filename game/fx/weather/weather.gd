@@ -14,6 +14,7 @@ signal ambience(rain: float, snow: float, sheltered: bool)
 const Bits := preload("res://fx/weather/bits.gd")
 const Litter := preload("res://fx/weather/litter.gd")
 const Textures := preload("res://fx/textures.gd")
+const MirrorSky := preload("res://fx/weather/mirror_sky.gd")
 const LENS := preload("res://fx/weather/lens_rain.gdshader")
 ## Seconds of hard rain to wet the ground through, and to dry it again.
 const WET_IN := 50.0
@@ -48,6 +49,8 @@ var bits: Bits
 var litter := Litter.new()
 ## Script time of the last frame, in microseconds.
 var cost: int = 0
+## How far the sky has closed over, 0 to 1.
+var overcast := 0.0
 
 var _layers := {}
 var _travel := {}
@@ -63,6 +66,10 @@ var _wait := {&"vent": 0.0, &"drip": 0.0, &"breath": 1.0, &"dust": 0.0, &"shelte
 var _sheltered := false
 var _warm := WARM
 var _detail := true
+var _fired_at := -10.0
+var _atmosphere: Node
+var _feed := 0.0
+var _set_overcast := 0.0
 
 
 func _ready() -> void:
@@ -73,8 +80,8 @@ func _ready() -> void:
 	height.name = "SkyHeight"
 	add_child(height)
 	height.baked.connect(_on_baked)
-	_add_layer(&"rain_near", "rain", 1600, _strip())
-	_add_layer(&"rain_far", "rain", 1400, _strip())
+	_add_layer(&"rain_near", "rain", 2200, _strip())
+	_add_layer(&"rain_far", "rain", 2000, _strip())
 	_add_layer(&"splash", "splash", 900, _splash_mesh())
 	_add_layer(&"snow_near", "snow", 900, _strip())
 	_add_layer(&"snow_far", "snow", 2200, _strip())
@@ -129,6 +136,8 @@ func settle() -> void:
 	snow_now = snow
 	wet = clampf(rain * 2.0, 0.0, 1.0)
 	lying = clampf(snow * 2.0, 0.0, 1.0)
+	overcast = _lid()
+	_feed = 0.0
 
 
 ## The next map starts dry.
@@ -152,12 +161,14 @@ func _process(delta: float) -> void:
 	var blowing := wind * (0.6 + gust * 0.8)
 	_fall(delta, blowing)
 	_globals()
+	_sky(delta)
 	if puddles != null:
-		puddles.weather(rain_now, clampf(wet * 1.1, 0.0, 1.0), wind / 3.0)
+		puddles.weather(rain_now, clampf(wet * 1.1, 0.0, 1.0), wind / 3.0, lying)
 	if sea != null:
 		sea.material.set_shader_parameter(&"rain", rain_now)
 	litter.wind = wind
 	litter.gust = gust
+	litter.visible = _detail and lying < 0.3
 	if bits != null:
 		bits.blow(blowing * 0.4)
 	if _detail and height.ready_:
@@ -166,6 +177,35 @@ func _process(delta: float) -> void:
 	if _warm > 0:
 		_warm -= 1
 	cost = Time.get_ticks_usec() - began
+
+
+## How closed the sky should be for what is falling.
+func _lid() -> float:
+	return clampf(sqrt(maxf(rain_now, snow_now * 0.6)), 0.0, 1.0)
+
+
+## Close the sky over as rain or snow comes, and keep the water mirroring what is there.
+func _sky(delta: float) -> void:
+	if _atmosphere == null:
+		_atmosphere = get_tree().get_first_node_in_group(&"atmosphere")
+	overcast = _lid()
+	# The sky's light is worked out again on each change, so change in steps.
+	if absf(overcast - _set_overcast) > 0.04 or (overcast != _set_overcast and (overcast == 0.0 or overcast == 1.0)):
+		_set_overcast = overcast
+		if _atmosphere != null and _atmosphere.has_method(&"overcast"):
+			_atmosphere.call(&"overcast", overcast)
+			if sea != null:
+				sea.relight()
+		_feed = 0.0
+	_feed -= delta
+	if _feed <= 0.0:
+		_feed = 0.5
+		# The hook is what greys the real sky; without it the water stays with what is there.
+		var shown := _set_overcast if _atmosphere != null and _atmosphere.has_method(&"overcast") else 0.0
+		if puddles != null:
+			MirrorSky.feed(puddles.material, _atmosphere, height, shown)
+		if sea != null:
+			MirrorSky.feed(sea.material, _atmosphere, height, shown)
 
 
 func _fall(delta: float, blowing: Vector3) -> void:
@@ -178,7 +218,10 @@ func _fall(delta: float, blowing: Vector3) -> void:
 		var amount := snow_now if falling else rain_now
 		if name_ == &"splash" and not _detail:
 			amount = 0.0
-		var count := int(layer.multimesh.instance_count * clampf(amount, 0.0, 1.0))
+		var share := clampf(amount, 0.0, 1.0)
+		if not falling:
+			share = pow(share, 1.7)
+		var count := int(layer.multimesh.instance_count * share)
 		if _warm > 0:
 			count = maxi(count, 1)
 		layer.visible = count > 0
@@ -193,6 +236,11 @@ func _fall(delta: float, blowing: Vector3) -> void:
 			material.set_shader_parameter(&"travel", travel)
 		if not falling and name_ != &"splash":
 			material.set_shader_parameter(&"way", rain_way.normalized())
+			material.set_shader_parameter(&"streak", (0.55 if name_ == &"rain_near" else 1.5) * (0.45 + 0.85 * rain_now))
+			material.set_shader_parameter(&"opacity", (0.55 if name_ == &"rain_near" else 0.3) * (0.45 + 0.85 * rain_now))
+			material.set_shader_parameter(&"width", (0.0075 if name_ == &"rain_near" else 0.022) * (0.75 + 0.5 * rain_now))
+		if name_ == &"splash":
+			material.set_shader_parameter(&"opacity", 0.3 * (0.5 + 0.6 * rain_now))
 		material.set_shader_parameter(&"now", _clock)
 
 
@@ -252,12 +300,13 @@ func _details(delta: float, gust: float, blowing: Vector3) -> void:
 	_wait[&"breath"] -= delta
 	if _wait[&"breath"] <= 0.0:
 		_wait[&"breath"] = 3.4
-		if snow_now > 0.1 and is_instance_valid(_player) and not _player.down:
+		if snow_now > 0.1 and is_instance_valid(_player) and not _player.down and _player.aim < 0.3 and _clock - _fired_at > 1.0:
 			var view := camera.global_transform
-			var mouth := view * Vector3(0.0, -0.13, -0.42)
-			for i in 4:
-				_puff(mouth, -view.basis.z * (0.7 - i * 0.1) + Vector3.UP * 0.08, 1.1 + i * 0.2, -0.05, 2.6, 0.05,
-						0.3 + i * 0.05, Color(0.85, 0.88, 0.92, 0.2), Textures.PUFF_A)
+			var mouth := view * Vector3(0.0, -0.22, -0.4)
+			var light_ := 0.62 if height.open_sky(eye) else 0.38
+			for i in 2:
+				_puff(mouth, -view.basis.z * (0.5 - i * 0.12) + Vector3.DOWN * 0.04, 0.9 + i * 0.2, -0.05, 2.8, 0.03,
+						0.13 + i * 0.03, Color(light_, light_ * 1.03, light_ * 1.08, 0.055), Textures.PUFF_A)
 
 
 ## A drop off a roof edge: it falls to whatever is under it and breaks there.
@@ -283,13 +332,13 @@ func _break(point: Dictionary, delta: float, eye: Vector3) -> void:
 	var high: bool = sea.height(at) > 0.11
 	if high and not point.high and point.rest <= 0.0:
 		point.rest = _random.randf_range(2.0, 4.5)
-		for i in 7:
+		for i in 6:
 			var out := Vector3(_random.randf_range(-1.0, 1.0), _random.randf_range(2.2, 4.8), _random.randf_range(-1.0, 1.0))
 			_puff(at + Vector3(_random.randf_range(-1.2, 1.2), 0.1, _random.randf_range(-1.2, 1.2)), out,
-					_random.randf_range(1.0, 1.9), 3.5, 0.8, 0.8, _random.randf_range(2.0, 3.6), Color(0.74, 0.77, 0.8, 0.42),
+					_random.randf_range(0.8, 1.5), 4.0, 0.8, 0.35, _random.randf_range(1.2, 2.4), Color(0.5, 0.55, 0.6, 0.17).darkened(overcast * 0.35),
 					Textures.PUFF_A if i % 2 == 0 else Textures.PUFF_B)
 		if bits != null:
-			for i in 14:
+			for i in 24:
 				bits.emit(Bits.Kind.DROP, at + Vector3(_random.randf_range(-1.0, 1.0), 0.15, _random.randf_range(-1.0, 1.0)),
 						Vector3(_random.randf_range(-2.0, 2.0), _random.randf_range(2.0, 5.0), _random.randf_range(-2.0, 2.0)), 1.0, 0.035)
 	point.high = high
@@ -351,6 +400,7 @@ func _on_footstep(_surface: StringName, loudness: float) -> void:
 
 ## Lying down, the blast of the muzzle lifts the dust in front.
 func _on_fired(_shot: int, _end: Vector3) -> void:
+	_fired_at = _clock
 	if not _detail or _player.prone < 0.7 or wet > 0.5:
 		return
 	var view := _player.view()

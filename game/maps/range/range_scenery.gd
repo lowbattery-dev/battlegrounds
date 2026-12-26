@@ -32,6 +32,7 @@ static func build(map: Node3D, kit: MapKit) -> void:
 	low.finish()
 	_sea(map)
 	_far(map)
+	LandHills.build(map, "range")
 	RangeLandmarks.build(map)
 	_boundaries(map)
 	_yard_side(kit)
@@ -189,12 +190,6 @@ static func _far(map: Node3D) -> void:
 	kit.cached("far")
 	var random := RandomNumberGenerator.new()
 	random.seed = 21
-	# A near headland to the north east, a taller one behind it and hills inland.
-	_ridge(map, random, [Vector3(30, 7, -165), Vector3(55, 17, -185), Vector3(80, 21, -200), Vector3(130, 24, -185), Vector3(190, 18, -140)], 34.0)
-	_ridge(map, random, [Vector3(-10, 3, -305), Vector3(30, 26, -325), Vector3(80, 40, -320), Vector3(150, 34, -290), Vector3(230, 45, -220)], 60.0)
-	_ridge(map, random, [Vector3(58, 3, -110), Vector3(64, 8, -60), Vector3(72, 11, 0), Vector3(66, 9, 58), Vector3(20, 12, 88), Vector3(-30, 8, 82), Vector3(-48, -3, 66)], 20.0)
-	# A low island far out to the west.
-	_ridge(map, random, [Vector3(-330, -3, -40), Vector3(-310, 14, -90), Vector3(-300, 9, -130), Vector3(-295, -3, -170)], 30.0)
 	for stack: Array in [[-62.0, -70.0, 7.0], [-70.0, -78.0, 4.0], [-90.0, 10.0, 5.0], [-48.0, -150.0, 6.0]]:
 		_stack(map, random, Vector3(stack[0], SEA_LEVEL - 1.0, stack[1]), stack[2] * 0.6, stack[2] * 1.7)
 	_lighthouse(kit, Vector3(-105, SEA_LEVEL, -235))
@@ -223,33 +218,6 @@ static func _stack(map: Node3D, random: RandomNumberGenerator, at: Vector3, radi
 			row.append(p)
 		rows.append(row)
 	_terrain(map, rows, at + Vector3.UP * height * 0.4, random)
-
-
-## A long hill: the points give the crest, the skirt falls to sea level either side.
-static func _ridge(map: Node3D, random: RandomNumberGenerator, crest: Array, half_width: float) -> void:
-	var noise := FastNoiseLite.new()
-	noise.seed = int(half_width)
-	noise.frequency = 0.025
-	noise.fractal_octaves = 5
-	var rows: Array[PackedVector3Array] = []
-	const STEPS := 9
-	const ACROSS := 10
-	for i in crest.size() - 1:
-		for s in STEPS + (1 if i == crest.size() - 2 else 0):
-			var point: Vector3 = (crest[i] as Vector3).lerp(crest[i + 1], float(s) / STEPS)
-			var along: Vector3 = ((crest[i + 1] as Vector3) - (crest[i] as Vector3)) * Vector3(1, 0, 1)
-			var across := along.normalized().cross(Vector3.UP)
-			var row := PackedVector3Array()
-			for k in range(-ACROSS, ACROSS + 1, 2):
-				var side := float(k) / ACROSS
-				var p := point + across * half_width * side
-				var rise := pow(maxf(cos(side * PI * 0.5), 0.0), 0.9)
-				p.y = lerpf(SEA_LEVEL - 1.0, maxf(SEA_LEVEL, point.y), rise)
-				p.y += noise.get_noise_2d(p.x, p.z) * 11.0 * rise + noise.get_noise_2d(p.x * 4.0, p.z * 4.0) * 2.5 * rise
-				p.x += noise.get_noise_2d(p.z * 2.0, p.x) * 9.0
-				row.append(p)
-			rows.append(row)
-	_terrain(map, rows, Vector3.ZERO, random)
 
 
 ## A smooth-shaded grid of rock and rough grass, seen only from far off.
@@ -423,19 +391,29 @@ static func _growth(kit: MapKit) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 55
 	var noise := _ground_noise()
+	var clumps := FastNoiseLite.new()
+	clumps.seed = 12
+	clumps.frequency = 0.13
 	var placed := 0
-	while placed < 420:
+	while placed < 1500:
 		var at := Vector3(random.randf_range(WEST + 1.0, 30.0), 0.0, random.randf_range(-106.0, 40.0))
 		var here := _ground_weights(at.x, at.z, noise)
 		# Only where it is green, and not inside the built areas.
-		if here.r < 0.75 or here.b > 0.2 or (at.x > 9.0 and at.x < 29.0 and at.z > 1.0 and at.z < 24.0):
+		if here.r < 0.5 or here.b > 0.2 or (at.x > 9.0 and at.x < 29.0 and at.z > 1.0 and at.z < 24.0):
+			continue
+		# Thick in some places and bare in others, thickest along the fences and the lip.
+		var rich := clumps.get_noise_2d(at.x, at.z) * 2.2 + (0.35 if at.x < FENCE_WEST + 1.5 else 0.0)
+		if random.randf() > rich + 0.18:
 			continue
 		placed += 1
-		for i in 4:
-			Props.grass(kit, at + Vector3(random.randf_range(-0.7, 0.7), 0, random.randf_range(-0.7, 0.7)), random.randf_range(0.16, 0.45))
+		Props.grass(kit, at, random.randf_range(0.32, 0.52) + maxf(rich, 0.0) * random.randf_range(0.0, 0.34))
 	for spot: Array in [[-31.0, -14.0, 1.8], [-30.2, -15.3, 1.0], [-28.0, -44.0, 2.4], [-24.0, -70.0, 1.5], [-31.0, -82.0, 2.8],
 			[-22.0, -96.0, 1.7], [11.0, -44.0, 1.4], [11.8, -45.4, 0.8], [-13.0, -55.0, 1.1], [-12.0, -88.0, 2.0], [25.0, -24.0, 1.6],
 			[-30.0, 26.0, 2.2], [-27.0, 27.5, 1.2], [24.0, 28.0, 1.8], [-16.0, -18.0, 1.0]]:
 		var size: float = spot[2]
 		kit.rock(Vector3(spot[0], size * 0.22, spot[1]), Vector3(size * 1.3, size * 0.9, size), ROCK, &"concrete")
 		kit.contact(Vector3(spot[0], 0, spot[1]), Vector2(size * 0.8, size * 0.6), 0.0, 0.4, 0.4)
+		# Grass round the foot, so the stone sits in the ground and not on it.
+		for i in int(size * 9.0):
+			var round := Vector2.from_angle(random.randf() * TAU) * random.randf_range(0.55, 0.85)
+			Props.grass(kit, Vector3(spot[0] + round.x * size, 0.0, spot[1] + round.y * size * 0.8), random.randf_range(0.14, 0.4))

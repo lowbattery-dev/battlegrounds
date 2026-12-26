@@ -21,8 +21,7 @@ var one_handed := false
 static func of(id: StringName) -> SoldierHold:
 	var out := SoldierHold.new()
 	out.data = Arsenal.data(id)
-	var path := "res://weapons/models/%s.res" % id
-	out.model = load(path) as GunModel if ResourceLoader.exists(path) else GunModel.new()
+	out.model = preload("res://weapons/attachments/attach_models.gd").model(out.data)
 	out._work_out()
 	return out
 

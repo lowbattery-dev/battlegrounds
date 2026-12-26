@@ -17,9 +17,11 @@ uniform vec4 shore = vec4(-38.0, -128.0, 60.0, 66.0);
 uniform vec3 to_sun = vec3(0.73, 0.515, 0.45);
 uniform vec3 sun_light = vec3(1.5, 1.25, 0.95);
 uniform vec3 sky_light = vec3(0.55, 0.66, 0.82);
-uniform float fallback = 2.0;
+// Sea stacks and rocks standing off the shore: x, z and how wide.
+uniform vec3 stacks[6];
 // Set by sea.gd so that spray keeps time with the waves; below zero the shader's own clock.
 uniform float clock = -1.0;
+// Snow or rain may be on the water; spray and foam stay.
 uniform float rain = 0.0;
 
 varying vec3 spot;
@@ -50,6 +52,26 @@ void vertex() {
 	spot.y += lift;
 }
 
+// Whether going from p along way (flat) runs into the land or one of the stacks.
+bool toward_rock(vec2 p, vec2 way) {
+	way = normalize(way + vec2(0.00001, 0.00002));
+	vec2 one = (shore.xy - p) / way;
+	vec2 two = (shore.zw - p) / way;
+	vec2 low = min(one, two);
+	vec2 high = max(one, two);
+	if (min(high.x, high.y) > max(max(low.x, low.y), 0.0)) {
+		return true;
+	}
+	for (int i = 0; i < 6; i++) {
+		vec2 to = stacks[i].xy - p;
+		float along = dot(to, way);
+		if (stacks[i].z > 0.0 && along > 0.0 && abs(to.x * way.y - to.y * way.x) < stacks[i].z) {
+			return true;
+		}
+	}
+	return false;
+}
+
 void fragment() {
 	float t = clock < 0.0 ? TIME : clock;
 	vec2 p = spot.xz;
@@ -61,14 +83,16 @@ void fragment() {
 	vec2 b = texture(detail_normals, p.yx * 0.21 - t * vec2(0.033, 0.045)).xy - 0.5;
 	// Calm lanes and rough patches, as a real sea has.
 	float patchy = texture(ripples, p * 0.006 + t * vec2(0.002, 0.001)).r;
-	slope += (a * 0.55 + b * 0.35) * (0.35 + patchy * 0.9 + rain * 0.5) * (1.0 - away * 0.8);
+	// Looking down into it the small ripples are calmer, or they break the sky into blotches.
+	float down = clamp((INV_VIEW_MATRIX[3].y - spot.y) / max(dist, 0.1), 0.0, 1.0);
+	slope += (a * 0.55 + b * 0.35) * (0.35 + patchy * 0.9 + rain * 0.5) * (1.0 - away * 0.8) * (1.0 - smoothstep(0.1, 0.55, down) * 0.55);
 	vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
 
 	vec3 eye = normalize(INV_VIEW_MATRIX[3].xyz - spot);
 	float facing = clamp(dot(n, eye), 0.0, 1.0);
 	float mirror = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
 	// Far water is seen nearly edge on, but its small slopes keep it from being a mirror.
-	mirror = min(mirror, mix(0.85, 0.5, away));
+	mirror = min(mirror, mix(0.85, 0.68, away));
 	// The mirrored ray follows gentler slopes than the light does, or the headlands break up entirely.
 	vec3 way = reflect(-eye, normalize(vec3(-slope.x * 0.4, 1.0, -slope.y * 0.4)));
 	way.y = max(way.y, 0.015);
@@ -107,17 +131,22 @@ void fragment() {
 	}
 #endif
 	// A broken band of old foam that drifts along the whole shore.
-	float band = (1.0 - smoothstep(2.0, 8.5, from_land + grain * 3.0 - wash * 2.0));
-	foam = max(foam, band * smoothstep(0.62, 0.86, grain * 0.55 + fine * 0.45 + wash * 0.12) * 0.75);
+	float band = (1.0 - smoothstep(1.0, 4.5, from_land + grain * 3.0 - wash * 2.0));
+	foam = max(foam, band * smoothstep(0.66, 0.92, grain * 0.55 + fine * 0.45 + wash * 0.12) * 0.5);
 	// White caps far out, on the crests of rough patches only.
 	foam = max(foam, smoothstep(0.17, 0.24, w.z) * smoothstep(0.62, 0.8, patchy) * smoothstep(0.55, 0.8, fine) * 0.55);
 
 	vec3 view_way = mat3(VIEW_MATRIX) * way;
-	// Only near water, seen flat enough to mirror, can show a rock or a cliff: far headlands come
-	// with the sky.
-	int steps = dist < 90.0 && mirror > 0.07 ? 8 : 0;
-	vec3 mirrored = reflection(VERTEX, view_way, way, 0.0, 150.0, steps, scatter(FRAGCOORD.xy), fallback,
+	// Walking the screen is only worth it where the mirrored ray runs towards the land or a
+	// stack; over open water there is nothing to find, and far headlands come with the sky.
+	bool rock = dist < 90.0 && toward_rock(p, way.xz);
+	int steps = rock && dist < 70.0 && mirror > 0.1 ? 7 : 0;
+	vec3 mirrored = reflection(VERTEX, view_way, spot, way, 0.0, 120.0, steps, scatter(FRAGCOORD.xy), rock,
 			PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	// Looked down into, the clouds overhead would break into white scraps on the ripples; they
+	// melt into the plain colour of the sky there.
+	vec3 overhead = mix(mirror_zenith, mirror_lid * 0.7, overcast);
+	mirrored = mix(mirrored, overhead, smoothstep(0.12, 0.5, down) * 0.8);
 	vec3 col = mix(through, mirrored, mirror);
 
 	// Sun glitter: each little slope that happens to face half way flashes.

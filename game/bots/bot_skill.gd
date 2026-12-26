@@ -21,12 +21,12 @@ const TABLE := {
 	&"turn_speed": [240.0, 340.0, 460.0, 600.0],
 	&"turn_stiffness": [9.0, 11.5, 14.0, 17.0],
 	## Aim error in metres at the target: what is left after settling, and what a new target adds.
-	&"error": [0.68, 0.39, 0.2, 0.07],
+	&"error": [0.82, 0.42, 0.3, 0.11],
 	&"first_error": [1.5, 1.05, 0.6, 0.3],
 	## Seconds for the extra error to fall to a third.
 	&"settle": [0.75, 0.55, 0.4, 0.28],
 	## How far behind a moving target the hand is, in seconds.
-	&"lag": [0.16, 0.11, 0.055, 0.02],
+	&"lag": [0.16, 0.11, 0.055, 0.025],
 	## Share of the gun's kick they pull back down.
 	&"recoil_control": [0.4, 0.66, 0.8, 0.9],
 	## Clicks a second with a single-shot gun.

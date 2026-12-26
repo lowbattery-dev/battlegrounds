@@ -71,6 +71,8 @@ func start_range() -> void:
 	add_child(player)
 	player.teleport((map.get_node("PlayerSpawn") as Node3D).global_transform)
 	player.fell.connect(_on_player_fell)
+	player.equip(Loadout.kit())
+	map.add_child(Ambience.for_map(&"range"))
 	# The range never runs out.
 	for gun in player.weapons:
 		gun.infinite_reserve = true
@@ -90,6 +92,7 @@ func start_match(setup: MatchSetup) -> void:
 	game = TeamDeathmatch.new(setup)
 	add_child(game)
 	map = game.map
+	map.add_child(Ambience.for_map(StringName(MatchMaps.LIST[setup.map].title.to_lower())))
 	player = game.player
 	match_hud = MatchHud.new(game, _hud)
 	add_child(match_hud)

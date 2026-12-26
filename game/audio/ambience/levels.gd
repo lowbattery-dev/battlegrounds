@@ -1,0 +1,37 @@
+extends Object
+## Written by art/audio/ambience/make.js: how loud each sound is (dB, its loudest tenth of a
+## second) and how many variations it has (0: it is a loop).
+
+const SOUNDS := {
+	&"bell": [-16, 2],
+	&"clock": [-22.6, 0],
+	&"creak_crane": [-18.4, 3],
+	&"creak_hull": [-16.7, 3],
+	&"dog": [-16, 3],
+	&"drip": [-16, 4],
+	&"garden_drip": [-15, 0],
+	&"generator": [-18.6, 0],
+	&"gull": [-16, 4],
+	&"halyard": [-16.4, 3],
+	&"harbour_dawn": [-13.4, 0],
+	&"harbour_lap": [-12.3, 0],
+	&"horn": [-16, 2],
+	&"lamp_hum": [-20, 0],
+	&"quay_water": [-12.9, 0],
+	&"rail_heat": [-15.1, 0],
+	&"rain_heavy": [-18.5, 0],
+	&"rain_light": [-22.5, 0],
+	&"rain_medium": [-19.6, 0],
+	&"roof_tin": [-17.7, 0],
+	&"room_hull": [-13.5, 0],
+	&"room_office": [-18.2, 0],
+	&"room_shed": [-18.1, 0],
+	&"sea_open": [-13.7, 0],
+	&"sea_storm": [-14.2, 0],
+	&"steam": [-18.4, 0],
+	&"tin_sheet": [-16, 3],
+	&"transformer": [-19.5, 0],
+	&"weld": [-20, 3],
+	&"wind_snow": [-16.7, 0],
+	&"wind_soft": [-16, 0],
+}

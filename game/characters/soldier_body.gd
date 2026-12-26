@@ -27,6 +27,7 @@ var _meshes: Array[MeshInstance3D] = []
 var _shadow: MeshInstance3D
 var _knife: MeshInstance3D
 var _grenade: MeshInstance3D
+var _held: StringName = &"frag"
 var _dropped: RigidBody3D
 var _side := "lantern"
 var _head := 0
@@ -119,6 +120,10 @@ func show_state(state: BodyState, delta: float) -> void:
 		return
 	global_position = state.at
 	rotation = Vector3(0.0, deg_to_rad(state.yaw), 0.0)
+	# Last Word: rolled onto one side, pistol up.
+	if state.last_stand:
+		rotation.z = 0.55
+		global_position.y += 0.12
 	if _skip > 0:
 		return
 	_skip = _interval()
@@ -171,6 +176,10 @@ func _pose_body(state: BodyState, delta: float) -> void:
 	if _knife.visible:
 		_knife.transform = _pose.hands[1] * Transform3D(SoldierHold.GRIP_TURN, Vector3(-0.042, -0.06, 0.09)).affine_inverse()
 	_grenade.visible = _arms.grenade_shown
+	if _grenade.visible and state.held != _held:
+		_held = state.held
+		_grenade.mesh = Gear.whole(_held)
+		_grenade.material_override = Gear.model(_held).world_skin()
 	if _grenade.visible:
 		_grenade.transform = _pose.hands[0] * Transform3D(Basis.IDENTITY, Vector3(-0.012, -0.045, -0.085))
 	if _boxes:

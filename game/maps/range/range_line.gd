@@ -9,6 +9,8 @@ const RAIL_TOP := 0.12
 const LANE_X: Array[float] = [-4.8, -2.4, 0.0, 2.4, 4.8]
 const DISTANCES: Array[int] = [10, 25, 50, 75, 100]
 const LANE_EDGES: Array[float] = [-6.0, -3.6, -1.2, 1.2, 3.6, 6.0]
+## Weathered galvanised tin, for the backs of boards.
+const BACK := Color("8b9296")
 ## Board heights, chosen so that from the line no board sits in front of another.
 const SIGN_HEIGHTS: Array[float] = [2.25, 2.6, 3.0, 3.1, 4.7]
 
@@ -102,7 +104,19 @@ static func _signs(kit: MapKit) -> void:
 		var y: float = SIGN_HEIGHTS[i]
 		for side: float in [-1.0, 1.0]:
 			kit.box(Vector3(x + side * (width * 0.5 - 0.06), y * 0.5, z - 0.06), Vector3(0.07, y, 0.07), Props.STEEL, &"metal", 0.0, 0.0, MapMaterials.Kind.METAL)
-		kit.board("dist%d" % distance, Transform3D(Basis.IDENTITY, Vector3(x, y, z)), height, Color("26282a"), &"metal", 0.05)
+		kit.board("dist%d" % distance, Transform3D(Basis.IDENTITY, Vector3(x, y, z)), height, BACK, &"metal", 0.05)
+		_battens(kit, Vector3(x, y, z - 0.025), width, height)
+
+
+## The back of a tin board: two timber battens screwed across it, and a strut between.
+static func _battens(kit: MapKit, at: Vector3, width: float, height: float) -> void:
+	var timber := Color("665849")
+	for side: float in [-0.3, 0.3]:
+		kit.box(at + Vector3(0, side * height, -0.02), Vector3(width * 0.94, height * 0.11, 0.04), timber, &"", 0.0, 0.0)
+		for x: float in [-0.4, 0.4]:
+			kit.box(at + Vector3(x * width, side * height, -0.045), Vector3(0.022, 0.022, 0.012), Props.STEEL, &"", 0.0, 0.0, MapMaterials.Kind.METAL)
+	var slant := Basis(Vector3.BACK, atan2(height * 0.6, width * 0.7))
+	kit.box_xf(Transform3D(slant, at + Vector3(0, 0, -0.012)), Vector3(Vector2(width * 0.7, height * 0.6).length(), height * 0.08, 0.02), timber.darkened(0.15), &"", 0.0)
 
 
 static func _berms(kit: MapKit) -> void:
@@ -138,11 +152,18 @@ static func bank(kit: MapKit, from: Vector3, to: Vector3, height: float, slope: 
 		kit.collide_convex(hull, &"dirt")
 	_heap(kit, rows)
 	for i in count:
-		for k in 8:
-			var spot := rows[i][2].lerp(rows[i + 1][3], random.randf())
-			Props.grass(kit, spot + Vector3.DOWN * 0.05, random.randf_range(0.3, 0.6))
+		# Clumps here and there over the crest and down both slopes, never along one line.
+		for k in random.randi_range(1, 4):
+			var middle := Vector2(random.randf(), random.randf_range(0.0, 3.99))
+			for n in random.randi_range(2, 6):
+				var t := clampf(middle.x + random.randf_range(-0.2, 0.2), 0.0, 1.0)
+				var u := clampf(middle.y + random.randf_range(-0.35, 0.35), 0.0, 3.99)
+				var strip := int(u)
+				var spot := rows[i][strip].lerp(rows[i][strip + 1], u - strip).lerp(rows[i + 1][strip].lerp(rows[i + 1][strip + 1], u - strip), t)
+				Props.grass(kit, spot + Vector3.DOWN * 0.06, random.randf_range(0.18, 0.46))
 		for edge: int in [0, 4]:
-			Props.grass(kit, rows[i][edge].lerp(rows[i + 1][edge], random.randf()), random.randf_range(0.25, 0.5))
+			for n in 3:
+				Props.grass(kit, rows[i][edge].lerp(rows[i + 1][edge], random.randf()), random.randf_range(0.15, 0.4))
 
 
 ## The look of a bank: the same shape as its colliders, cut finer, roughened a little and
@@ -264,7 +285,8 @@ static func _rails(kit: MapKit) -> void:
 	var y := 2.6
 	for x: float in [-19.3, -18.1]:
 		kit.box(Vector3(x, y * 0.5, -33.6), Vector3(0.09, y, 0.09), Props.STEEL, &"metal", 0.0, 0.015, MapMaterials.Kind.METAL)
-	kit.board("rails", Transform3D(Basis.IDENTITY, Vector3(-18.7, y, -33.52)), 0.8, Color("26282a"), &"metal", 0.05)
+	kit.board("rails", Transform3D(Basis.IDENTITY, Vector3(-18.7, y, -33.52)), 0.8, BACK, &"metal", 0.05)
+	_battens(kit, Vector3(-18.7, y, -33.545), MapSigns.width_of("rails", 0.8), 0.8)
 
 
 static func _paint(kit: MapKit, at: Vector3, size: Vector2, color: Color) -> void:

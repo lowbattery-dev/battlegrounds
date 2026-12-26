@@ -6,7 +6,7 @@ extends MultiMeshInstance3D
 const COUNT := 140
 const REACH := 14.0
 const STRIDE := 16
-const TINTS: Array[Color] = [Color("9a7636"), Color("b39a4c"), Color("7e5a2c"), Color("c2ae72"), Color("6f6a34"), Color("cfc9b4")]
+const TINTS: Array[Color] = [Color("6e5c44"), Color("7d6e55"), Color("594636"), Color("8a7f68"), Color("5c5844"), Color("8f8c83")]
 
 var height: SkyHeight
 var wind := Vector3(2.0, 0.0, 0.8)
@@ -90,13 +90,22 @@ func _lay(i: int, middle: Vector3) -> void:
 		var h := height.at(at.x, at.z)
 		if h > -0.5 and h < 0.4:
 			at.y = h + 0.012
-			break
+			# Most drift to the foot of something: try again in the open.
+			if attempt > 3 or _random.randf() < 0.15 or _sheltered_side(at):
+				break
 		at.y = -50.0
 	_position[i] = at
 	_velocity[i] = Vector3.ZERO
 	_moving[i] = 0
 	_dirty = true
 	_write(i)
+
+
+func _sheltered_side(at: Vector3) -> bool:
+	for way: Vector2 in [Vector2(0.7, 0.0), Vector2(-0.7, 0.0), Vector2(0.0, 0.7), Vector2(0.0, -0.7)]:
+		if height.at(at.x + way.x, at.z + way.y) > at.y + 0.5:
+			return true
+	return false
 
 
 func _write(i: int) -> void:

@@ -1,5 +1,6 @@
-// Far hills and sea stacks: rough coast grass on the flats, bare rock on the slopes and
-// at the water, both from the photographs, so no large flat facet is left.
+// Sea stacks: banded, cracked rock from the photographs, laid on from the sides and the
+// top so that nothing smears, with a little rough grass on the flat crowns and a dark wet
+// foot at the water.
 shader_type spatial;
 render_mode specular_disabled;
 
@@ -17,17 +18,19 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 patches = texture(noise_map, spot.xz * 0.006 + spot.y * 0.011);
-	// MapSurf.COAST and ROCK.
-	vec3 turf = texture(albedo_maps, vec3(spot.xz * 0.05, 20.0)).rgb * 2.0 * vec3(0.33, 0.34, 0.22);
-	vec3 rock = texture(albedo_maps, vec3(vec2(spot.x + spot.z, spot.y * 2.0) * 0.035, 23.0)).rgb * 2.0 * vec3(0.4, 0.38, 0.35);
-	float steep = smoothstep(0.66, 0.86, facing.y + (patches.g - 0.5) * 0.5);
-	float shore = smoothstep(-2.5, 1.5, spot.y + (patches.b - 0.5) * 3.0);
-	vec3 col = mix(rock, turf, steep * shore);
-	col = mix(col, col * vec3(1.35, 1.15, 0.8), smoothstep(0.52, 0.72, patches.r) * steep);
-	col *= 0.7 + patches.a * 0.6;
-	col *= mix(0.55, 1.0, smoothstep(-3.9, -2.2, spot.y));
-	ALBEDO = pow(col, vec3(2.2));
-	ALBEDO *= cloud_light(spot);
+	vec3 w = pow(abs(normalize(facing)), vec3(4.0));
+	w /= w.x + w.y + w.z;
+	// MapSurf.ROCK, from three sides.
+	float rock = dot(texture(albedo_maps, vec3(spot.zy * 0.16, 23.0)).rgb * w.x
+			+ texture(albedo_maps, vec3(spot.xz * 0.16, 23.0)).rgb * w.y
+			+ texture(albedo_maps, vec3(spot.xy * 0.16, 23.0)).rgb * w.z, vec3(0.66));
+	vec4 patches = texture(noise_map, vec2(spot.x + spot.z, spot.y * 3.0) * 0.022);
+	float band = sin(spot.y * 2.3 + patches.g * 9.0) * 0.5 + 0.5;
+	vec3 col = mix(vec3(0.27, 0.25, 0.23), vec3(0.42, 0.37, 0.31), band * patches.r * 1.6);
+	col *= (0.45 + rock * 0.55) * (0.7 + patches.a * 0.6);
+	float turf = smoothstep(0.7, 0.88, facing.y + (patches.g - 0.5) * 0.5) * smoothstep(0.0, 2.0, spot.y);
+	col = mix(col, vec3(0.3, 0.29, 0.18) * (0.6 + rock * 0.4), turf);
+	col *= mix(0.45, 1.0, smoothstep(-3.6, -2.0, spot.y));
+	ALBEDO = pow(col, vec3(2.2)) * cloud_light(spot);
 	ROUGHNESS = 1.0;
 }

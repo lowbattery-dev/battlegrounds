@@ -46,7 +46,11 @@ func tick(delta: float, point: Vector3, far: float) -> void:
 		_shots_seen = shots
 		if _burst_left <= 0 and data.fire_mode == WeaponData.FireMode.AUTO:
 			_rest = _pause(far)
-	var on_target := _on_target(point, far)
+	# An empty gun would start loading by itself on a click; when to load is decided elsewhere.
+	var on_target := bot.weapon.ammo > 0 and _on_target(point, far)
+	if bot.weapon.ammo == 0:
+		_burst_left = 0
+		_hold = 0.0
 	if data.fire_mode == WeaponData.FireMode.AUTO:
 		if _burst_left <= 0 and _rest <= 0.0 and on_target:
 			_burst_left = _burst(far)

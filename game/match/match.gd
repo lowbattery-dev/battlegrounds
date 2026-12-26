@@ -429,8 +429,7 @@ func bring_back(entry: MatchCard) -> void:
 
 ## The guns last chosen in the armoury.
 func _arm_player() -> void:
-	player.give(1, Loadout.secondary())
-	player.give(0, Loadout.primary())
+	player.equip(Loadout.kit())
 
 
 ## The armoury changes nothing in your hands during a fight: remember them...

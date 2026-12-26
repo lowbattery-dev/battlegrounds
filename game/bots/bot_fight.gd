@@ -132,7 +132,7 @@ func _shoot(delta: float, seen: BotContact) -> bool:
 	var gap := now - seen.seen_at
 	var far_gone := bot.eyes().distance_to(spot)
 	bot.hold_button(&"aim", gap < 2.0 and bot.trigger.wants_sights(far_gone))
-	if gap < 0.25 and bot.weapon.data.fire_mode == WeaponData.FireMode.AUTO and bot.weapon.ammo > 4:
+	if gap < 0.25 and bot.weapon.data.fire_mode == WeaponData.FireMode.AUTO and bot.weapon.ammo > 4 and bot.weapon.state == Weapon.State.READY:
 		bot.hold_button(&"fire", bot.state.shots > 0 and bot.was_pressed(&"fire"))
 	return false
 

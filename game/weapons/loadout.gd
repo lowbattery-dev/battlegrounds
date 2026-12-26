@@ -17,6 +17,18 @@ static func secondary() -> WeaponData:
 	return Arsenal.data(_id("secondary", SECOND))
 
 
+## Everything the player carries. The guns are their choice; until there is a page to choose the rest, it is this.
+## The perks here leave the handling of the guns alone, so that every gun feels the way it was tuned.
+static func kit() -> Kit:
+	var chosen := Kit.new()
+	chosen.primary = primary().id
+	chosen.secondary = secondary().id
+	chosen.tactical = &"flash"
+	chosen.gadget = &"tripwire"
+	chosen.perks = [&"pack_mule", &"deep_cut", &"clear_head"]
+	return chosen
+
+
 static func choose(gun: WeaponData) -> void:
 	var key := "secondary" if Arsenal.is_secondary(gun) else "primary"
 	_id(key, FIRST)

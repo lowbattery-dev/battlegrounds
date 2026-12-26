@@ -11,6 +11,8 @@ var out: String = ""
 func _ready() -> void:
 	player = main.player
 	player.scripted = true
+	# No perks: tests measure the plain rules.
+	player.equip(Kit.new())
 	seed(7)
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--out="):

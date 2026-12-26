@@ -204,6 +204,8 @@ func _concrete(at: Vector3, normal: Vector3, bounce: Vector3) -> void:
 
 func _metal(at: Vector3, normal: Vector3, bounce: Vector3) -> void:
 	_flash(at + normal * 0.03, 0.42)
+	# The white-hot knot where the bullet struck.
+	_still(at + normal * 0.04, Vector3.ZERO, 0.035, 0.0, 0.0, 0.13, 0.08, Color(1.0, 0.96, 0.85, 1.0), T.GLOW, 0.0, 1.0)
 	_still(at + normal * 0.03, Vector3.ZERO, 0.11, 0.0, 0.0, 0.24, 0.1, Color(1.0, 0.55, 0.18, 0.9), T.GLOW, 0.0, 0.5)
 	# A fan of sparks off the way the bullet bounced, and a few that drop and linger.
 	var way := (bounce * 0.65 + normal * 0.35).normalized()
@@ -328,7 +330,9 @@ func _spark(at: Vector3, velocity: Vector3, life: float, width: float) -> void:
 	if _detailed():
 		# Simulated ones live longer: long enough to fall, bounce and cool.
 		if _share > 0.0:
-			_bits.emit(Bits.Kind.SPARK, at, velocity, life * 2.6, width * 0.8 * _scale)
+			var long_ := _rng.randf()
+			_bits.emit(Bits.Kind.SPARK, at, velocity * lerpf(0.6, 1.15, long_), life * (0.5 + 2.6 * long_ * long_ * long_),
+					width * _rng.randf_range(0.45, 1.05) * _scale)
 		return
 	_sprite(at, velocity, life, 9.8, 1.6, width * 1.6, width, Color(1.0, _rng.randf_range(0.62, 0.86), 0.28, 1.0),
 			T.STREAK + 256, 0.0, 0.0, 0.9, 0.028)

@@ -9,6 +9,9 @@ const THINK_SECONDS := 0.1
 
 ## Time spent in all bots since it was last set to zero, in microseconds, for measuring.
 static var spent_usec: int = 0
+## Of that, deciding and steering; and apart from it, posing the bodies each frame.
+static var think_usec: int = 0
+static var pose_usec: int = 0
 ## How many bots each team has been given, so that habits are dealt round.
 static var _dealt := {}
 
@@ -33,6 +36,9 @@ var phase: float = 0.0
 var _loadout: Array[WeaponData] = []
 var _think_in: float = 0.0
 var _since_think: float = 0.0
+## The mode is carried out every other tick; the hand on the mouse moves every tick.
+var _act_wait: float = 0.0
+var _act_due: bool = true
 var _shown := BodyState.new()
 var _prev_yaw: float = 0.0
 
@@ -102,6 +108,10 @@ func _ready() -> void:
 func _on_back() -> void:
 	senses.clear()
 	mover.stop()
+	script_buttons.clear()
+	wish = Vector3.ZERO
+	_act_wait = 0.0
+	_act_due = rng.randf() < 0.5
 	trigger.reset()
 	grenade.reset()
 	brain.reset()
@@ -137,9 +147,15 @@ func _physics_process(delta: float) -> void:
 
 
 func _think(delta: float) -> void:
-	script_buttons.clear()
+	var began := Time.get_ticks_usec()
+	_decide(delta)
+	think_usec += Time.get_ticks_usec() - began
+
+
+func _decide(delta: float) -> void:
 	script_move = Vector2.ZERO
 	if frozen or not world.is_inside_tree():
+		script_buttons.clear()
 		return
 	_think_in -= delta
 	_since_think += delta
@@ -151,7 +167,13 @@ func _think(delta: float) -> void:
 		_since_think = 0.0
 		senses.look(gap, world.fighters)
 		brain.think(gap)
-	brain.act(delta)
+	_act_wait += delta
+	_act_due = not _act_due
+	if _act_due:
+		# Buttons stay as they were in between.
+		script_buttons.clear()
+		brain.act(_act_wait)
+		_act_wait = 0.0
 	aim_hand.tick(delta, urgent)
 	_steer()
 	if map_floor() > global_position.y:
@@ -211,4 +233,6 @@ func _show(delta: float) -> void:
 		_shown.yaw = rad_to_deg(lerp_angle(deg_to_rad(_prev_yaw), deg_to_rad(yaw), between))
 	else:
 		_shown.at = global_position
+	var began := Time.get_ticks_usec()
 	body.show_state(_shown, delta)
+	pose_usec += Time.get_ticks_usec() - began

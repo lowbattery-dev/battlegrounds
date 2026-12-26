@@ -9,6 +9,7 @@ const Action := preload("res://weapons/viewmodel/action.gd")
 const Reloads := preload("res://weapons/viewmodel/actions_reload.gd")
 const Chamber := preload("res://weapons/viewmodel/actions_chamber.gd")
 const Other := preload("res://weapons/viewmodel/actions_other.gd")
+const GearHands := preload("res://gear/hands/gear_hands.gd")
 const Poses := preload("res://weapons/viewmodel/poses.gd")
 const GunView := preload("res://weapons/viewmodel/gun_view.gd")
 const StandIn := preload("res://weapons/viewmodel/stand_in.gd")
@@ -380,7 +381,7 @@ func _on_dry_fired() -> void:
 func _on_grenade_thrown() -> void:
 	# The throw starts on the pose the cooking hand is in, so it takes over at once.
 	_layers = _layers.filter(func(layer: Layer) -> bool: return layer.tag != &"cook")
-	_add(&"throw", Other.throw())
+	_add(&"throw", GearHands.throw(player))
 
 
 # ---------------------------------------------------------------- the layers
@@ -435,6 +436,7 @@ func _tick_layers(delta: float) -> void:
 	_tick_reload(into)
 	_tick_melee(into)
 	_tick_cook(into)
+	GearHands.tick(self, into)
 	for i in range(_layers.size() - 1, -1, -1):
 		var layer := _layers[i]
 		layer.age += delta
@@ -489,7 +491,7 @@ func _tick_cook(into: float) -> void:
 	if layer == null:
 		_drop(&"work")
 		_drop(&"throw")
-		layer = _add(&"cook", Other.cook(), EASE_IN_SECONDS * 1.6)
+		layer = _add(&"cook", GearHands.cook(player), EASE_IN_SECONDS * 1.6)
 	_advance(layer, minf(player.cook_time + into, layer.action.length))
 
 
@@ -834,6 +836,7 @@ func _pose(delta: float) -> void:
 		_pose_pair_parts(view, 0)
 		_pose_pair_parts(_twin, 1)
 	_pose_props(pose)
+	GearHands.dress(self, pose)
 
 
 ## The knife and the grenade ride in the left hand.

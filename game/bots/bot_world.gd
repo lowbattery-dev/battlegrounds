@@ -183,6 +183,8 @@ func _on_died(victim: Fighter, _hit: HitInfo) -> void:
 ## Nothing solid between two places.
 func clear(from: Vector3, to: Vector3) -> bool:
 	rays += 1
+	if GearCloud.blocks(from, to):
+		return false
 	return get_viewport().world_3d.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1)).is_empty()
 
 
@@ -284,7 +286,7 @@ func pick_cover(bot: Bot, threat: Vector3, reach: float, not_this: BattleMap.Cov
 		var to := threat - cover.at
 		var away := Vector2(to.x, to.z).length()
 		var faces := cover.faces.dot(Vector3(to.x, 0.0, to.z).normalized())
-		if faces < 0.6 or away < 6.0:
+		if faces < 0.72 or away < 6.0:
 			continue
 		var score := faces * 6.0 - far
 		# Not cover that lies past the threat's side of the fight.
