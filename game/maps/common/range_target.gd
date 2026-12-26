@@ -12,6 +12,10 @@ const HINGE := 0.12
 const THICKNESS := 0.06
 const FLAT := 1.5
 const DOWN_SECONDS := 2.5
+## Left alone this long, a wounded target is whole again.
+const FORGET_SECONDS := 4.0
+## It can be shot once it leans less than this on the way up.
+const UPRIGHT := 0.4
 const PLATE := Color("d3cdb8")
 const ARM := Color("5b7385")
 ## Zone, surface, colour, then the outline of the part as x, y pairs.
@@ -44,7 +48,11 @@ var _away: float = 1.0
 var _timer: float = 0.0
 var _rise_from: float = 0.0
 var _rise_time: float = 0.6
-var _first_hit: int = -1
+## Game time since the first hit, or -1 if it has not been hit.
+var _hit_age: float = -1.0
+var _quiet: float = 0.0
+## Stops people walking through a standing target. Bullets ignore it.
+var _block: CollisionShape3D
 var _bounced: bool = false
 var _rail_from := Vector3.ZERO
 var _travel: float = 0.0
@@ -70,7 +78,7 @@ func reset() -> void:
 	_wobble_speed = 0.0
 	_twist = 0.0
 	_twist_speed = 0.0
-	_first_hit = -1
+	_hit_age = -1.0
 	health.reset()
 	if popup:
 		_lie_down()
@@ -100,6 +108,14 @@ func fold() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _hit_age >= 0.0 and not health.dead:
+		_hit_age += delta
+		_quiet += delta
+		if _quiet >= FORGET_SECONDS:
+			_hit_age = -1.0
+			health.reset()
+	if _block:
+		_block.disabled = state != State.UP
 	match state:
 		State.FALLING:
 			_tick_fall(delta)
@@ -142,11 +158,12 @@ func _tick_rise(delta: float) -> void:
 	_timer += delta
 	var t := clampf(_timer / _rise_time, 0.0, 1.0)
 	_angle = _rise_from * (1.0 - ease(t, -1.8))
+	if health.dead and _angle < UPRIGHT:
+		_hit_age = -1.0
+		health.reset()
 	if t >= 1.0:
 		state = State.UP
 		_wobble_speed = -0.8
-		_first_hit = -1
-		health.reset()
 
 
 func _tick_rail(delta: float) -> void:
@@ -173,11 +190,14 @@ func _drop(speed: float) -> void:
 
 
 func _on_damaged(hit: HitInfo) -> void:
-	if _first_hit < 0:
-		_first_hit = Engine.get_physics_frames()
+	_quiet = 0.0
+	if _hit_age < 0.0:
+		_hit_age = 0.0
 	var local := global_basis.inverse() * hit.direction
-	_away = 1.0 if local.z <= 0.0 else -1.0
-	_wobble_speed += hit.damage * 0.065
+	# Still rising: changing the way it leans now would make it jump.
+	if state != State.RISING:
+		_away = 1.0 if local.z <= 0.0 else -1.0
+	_wobble_speed += minf(hit.damage, 150.0) * 0.065
 	var side := (global_transform.affine_inverse() * hit.position).x
 	_twist_speed += clampf(side * hit.damage * 0.22, -3.0, 3.0) * -_away
 	if hit.zone == &"head":
@@ -185,9 +205,8 @@ func _on_damaged(hit: HitInfo) -> void:
 
 
 func _on_died(hit: HitInfo) -> void:
-	_drop(1.2 + hit.damage * 0.02)
-	var seconds := (Engine.get_physics_frames() - _first_hit) / float(Engine.physics_ticks_per_second)
-	killed.emit(self, hit, seconds)
+	_drop(1.2 + minf(hit.damage, 150.0) * 0.02)
+	killed.emit(self, hit, maxf(_hit_age, 0.0))
 	Events.score_popup.emit(100, "Headshot" if hit.zone == &"head" else "")
 
 
@@ -199,6 +218,8 @@ func _build() -> void:
 		var stand := MeshInstance3D.new()
 		stand.mesh = _carriage
 		add_child(stand)
+	elif not popup:
+		_make_solid()
 	_pivot.position.y = HINGE
 	add_child(_pivot)
 	var view := MeshInstance3D.new()
@@ -220,6 +241,19 @@ func _build() -> void:
 		shape.shape = convex
 		hitbox.add_child(shape)
 		_pivot.add_child(hitbox)
+
+
+func _make_solid() -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = MapKit.BOUNDS
+	body.collision_mask = 0
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.6, 1.8, 0.14)
+	_block = CollisionShape3D.new()
+	_block.shape = box
+	_block.position.y = 0.9
+	body.add_child(_block)
+	add_child(body)
 
 
 static func _outline(pairs: Array) -> PackedVector2Array:

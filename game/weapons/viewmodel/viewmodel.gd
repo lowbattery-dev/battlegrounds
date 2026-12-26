@@ -144,10 +144,12 @@ func _mesh(mesh: Mesh, parent: Node3D) -> MeshInstance3D:
 
 
 func _connect() -> void:
+	for gun in player.weapons:
+		gun.reload_started.connect(_on_reload_started)
+		gun.reload_ended.connect(_on_reload_ended)
+		gun.dry_fired.connect(_on_dry_fired)
 	weapon = player.weapon
-	weapon.reload_started.connect(_on_reload_started)
-	weapon.reload_ended.connect(_on_reload_ended)
-	weapon.dry_fired.connect(_on_dry_fired)
+	player.weapon_changed.connect(func(gun: Weapon) -> void: weapon = gun)
 	player.landed.connect(_motion.land)
 	player.jumped.connect(_motion.jump)
 
@@ -183,8 +185,13 @@ func _on_reload_started(from_empty: bool, _duration: float) -> void:
 	_reloading = true
 
 
-func _on_reload_ended(_completed: bool) -> void:
+func _on_reload_ended(completed: bool) -> void:
 	_reloading = false
+	# Cut after the rounds counted but before the bolt was pulled: it still has to be heard closing.
+	if completed and _reload:
+		for sound: Array in _reload.sounds:
+			if sound[1] == &"reload_bolt" and sound[0] > _reload_time:
+				Sfx.play(sound[1])
 
 
 func _on_dry_fired() -> void:
@@ -245,7 +252,7 @@ func _tick_reload(delta: float) -> void:
 		_reload_time = time
 	else:
 		# Finished or thrown away: ease whatever is left back to rest.
-		_reload_weight = move_toward(_reload_weight, 0.0, delta / 0.22)
+		_reload_weight = move_toward(_reload_weight, 0.0, delta / Weapon.CUT_RECOVERY)
 		if _reload_weight <= 0.0:
 			_reload = null
 

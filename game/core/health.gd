@@ -15,6 +15,8 @@ signal changed(current: float)
 
 var current: float = 100.0
 var dead: bool = false
+## Every body part that feeds this health.
+var boxes: Array[Hitbox] = []
 var _since_hurt: float = 999.0
 
 

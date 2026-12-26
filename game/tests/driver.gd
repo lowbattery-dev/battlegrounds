@@ -36,9 +36,7 @@ func ticks(count: int) -> void:
 ## Hold exactly these buttons, and push the stick (x right, y forward).
 func hold(buttons: Array, move: Vector2 = Vector2.ZERO) -> void:
 	player.script_move = move
-	for key: Variant in player.script_buttons.keys():
-		if not str(key).begins_with("_"):
-			player.script_buttons[key] = false
+	player.script_buttons.clear()
 	for key: StringName in buttons:
 		player.script_buttons[key] = true
 

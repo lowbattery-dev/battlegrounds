@@ -1,7 +1,6 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://player/player.gd" id="1"]
-[ext_resource type="Resource" path="res://weapons/kestrel.tres" id="2"]
 [ext_resource type="Script" path="res://weapons/weapon.gd" id="3"]
 [ext_resource type="Script" path="res://core/health.gd" id="4"]
 [ext_resource type="Script" path="res://core/hitbox.gd" id="5"]
@@ -18,13 +17,14 @@ radius = 0.15
 collision_layer = 2
 collision_mask = 1
 script = ExtResource("1")
-weapon_data = ExtResource("2")
 
 [node name="Shape" type="CollisionShape3D" parent="."]
 
 [node name="Weapon" type="Node" parent="."]
 script = ExtResource("3")
-data = ExtResource("2")
+
+[node name="Weapon2" type="Node" parent="."]
+script = ExtResource("3")
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("4")

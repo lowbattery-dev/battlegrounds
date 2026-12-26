@@ -1,54 +1,94 @@
 class_name Player
 extends CharacterBody3D
-## The person at the keyboard: moving, looking, and holding a weapon.
+## The person at the keyboard: moving, looking, and using weapons.
 ## The body moves 60 times a second. The camera moves every frame, so looking stays smooth.
 
 signal footstep(surface: StringName, loudness: float)
 signal landed(speed: float)
 signal jumped
+## A different gun is coming up.
+signal weapon_changed(weapon: Weapon)
+## Whichever gun is out has fired.
+signal fired(shot: int, end_point: Vector3)
+signal melee_started
+signal grenade_started
+signal grenade_thrown
+signal dived
 
-const WALK_SPEED := 4.8
-const SPRINT_SPEED := 7.0
-const CROUCH_SPEED := 2.3
-const GROUND_ACCEL := 52.0
-const GROUND_BRAKE := 44.0
-const AIR_ACCEL := 11.0
-const JUMP_SPEED := 5.4
-const GRAVITY := 15.5
-const SPRINT_SECONDS := 6.0
-const SPRINT_RECOVERY := 0.8
+const WALK_SPEED := 4.83
+const SPRINT_SHARE := 1.5
+const CROUCH_SHARE := 0.65
+const PRONE_SHARE := 0.15
+const STRAFE_SHARE := 0.8
+const BACK_SHARE := 0.7
+## Ground feel: how hard the feet push, how well they grip, and the speed below which grip stays constant.
+const PUSH := 10.0
+const GRIP := 5.5
+const GRIP_FLOOR := 2.54
+const AIR_PUSH := 1.0
+const JUMP_SPEED := 6.3
+const GRAVITY := 20.0
+const SPRINT_SECONDS := 4.0
+const SPRINT_RECOVERY := 1.0
+const SPRINT_AGAIN := 0.8
+## A click while running lowers the pace for this long, so the gun can come up and fire.
+const SPRINT_PAUSE := 0.4
 
-const STAND_HEIGHT := 1.8
-const CROUCH_HEIGHT := 1.2
-const STAND_EYE := 1.62
-const CROUCH_EYE := 1.02
-const CROUCH_RATE := 5.5
+const HEIGHTS := [1.8, 1.2, 0.6]
+const EYES := [1.62, 1.02, 0.36]
+const CROUCH_SECONDS := 0.2
+const PRONE_SECONDS := 0.38
 const RADIUS := 0.34
 const STEP_HEIGHT := 0.42
 const MANTLE_MIN := 0.5
 const MANTLE_MAX := 1.75
 const MANTLE_REACH := 0.75
 
+const DIVE_SPEED := 7.4
+const DIVE_LIFT := 2.9
+const DIVE_GRIP := 9.0
+const DIVE_RECOVER := 0.55
+
 const STRIDE_WALK := 1.75
 const STRIDE_SPRINT := 2.35
 
-@export var weapon_data: WeaponData
+const MELEE_SECONDS := 0.7
+const MELEE_LANDS := 0.14
+const MELEE_REACH := 1.9
+const MELEE_LUNGE := 3.0
+const MELEE_DAMAGE := 150.0
+const FRAG := preload("res://weapons/data/frag.tres")
+const GRENADE_PULL := 0.3
+const GRENADE_RECOVER := 0.5
+const GRENADES := 2
+
+const BREATH_SECONDS := 4.5
+const HITBOX_MASK := 0b101
 
 @onready var shape: CollisionShape3D = $Shape
 @onready var rig: Node3D = $Rig
 @onready var camera: Camera3D = $Rig/Camera
-@onready var weapon: Weapon = $Weapon
 @onready var health: Health = $Health
 @onready var viewmodel: Node3D = $Rig/Camera/Viewmodel
+@onready var weapons: Array[Weapon] = [$Weapon, $Weapon2]
+
+var weapon: Weapon
+var slot: int = 0
+var grenades: int = GRENADES
+var infinite_grenades: bool = false
 
 var recoil := Recoil.new()
-## Where the player looks, in degrees, before recoil is added.
+## Where the player looks, in degrees, before recoil and sway are added.
 var yaw: float = 0.0
 var pitch: float = 0.0
 ## 0 is from the hip, 1 is fully aimed.
 var aim: float = 0.0
+## 0 standing, 1 crouched, 2 lying down, and everything between while moving.
+var level: float = 0.0
 var crouch: float = 0.0
+var prone: float = 0.0
 var sprinting: bool = false
+var diving: bool = false
 ## 0 while sprinting, 1 when the gun is up and can fire.
 var gun_ready: float = 1.0
 var on_ground: bool = true
@@ -57,34 +97,59 @@ var mantling: bool = false
 var stride: float = 0.0
 ## Mouse movement this frame in degrees, for gun sway.
 var look_delta := Vector2.ZERO
-## True while a menu is open. Letting go also clears click-to-aim and click-to-crouch.
+## A telescopic sight wandering, in degrees, and how much breath is left to hold it still.
+var sway := Vector2.ZERO
+var breath: float = BREATH_SECONDS
+var holding_breath: bool = false
+## Seconds since the knife came out, or since the grenade pin was pulled. Negative when not doing it.
+var melee_time: float = -1.0
+var cook_time: float = -1.0
+## True while a menu is open. Letting go also clears click-to-aim, click-to-crouch and lying down.
 var frozen: bool = false:
 	set(value):
 		frozen = value
 		_aim_toggled = false
 		_crouch_toggled = false
+		_just_thawed = not value
+## True until the first tick after a menu closes, so a tap on its button is not a shot.
+var _just_thawed: bool = false
 
 ## Test runs drive the player through these instead of the keyboard.
 var scripted: bool = false
 var script_move := Vector2.ZERO
 var script_buttons := {}
+var _script_last := {}
 
 var _shape: CylinderShape3D
 var _sprint_left: float = SPRINT_SECONDS
+var _sprint_pause: float = 0.0
+## Ran until out of breath: the key has to be let go before running again.
+var _run_out: bool = false
 var _aim_toggled: bool = false
 var _crouch_toggled: bool = false
+var _lie_down: bool = false
+var _dive_recover: float = 0.0
 var _prev_position := Vector3.ZERO
 var _step_offset: float = 0.0
 var _dip: float = 0.0
 var _dip_velocity: float = 0.0
 var _fall_speed: float = 0.0
 var _air_time: float = 0.0
+## Height of the last ground stood on.
+var _ground_y: float = 0.0
 var _jump_buffer: float = 0.0
 var _last_step: int = 0
 var _mantle_from := Vector3.ZERO
 var _mantle_to := Vector3.ZERO
 var _mantle_time: float = 0.0
 var _mantle_length: float = 0.0
+var _next_slot: int = 0
+var _bolt_left: float = 0.0
+var _melee_done: bool = true
+var _throw_left: float = 0.0
+var _winded: bool = false
+var _sway_clock: float = 0.0
+var _sway_amount: float = 0.0
 
 
 func _ready() -> void:
@@ -94,18 +159,22 @@ func _ready() -> void:
 	floor_snap_length = STEP_HEIGHT
 	_shape = CylinderShape3D.new()
 	_shape.radius = RADIUS
-	_shape.height = STAND_HEIGHT
 	shape.shape = _shape
-	shape.position.y = STAND_HEIGHT * 0.5
+	_fit_body()
 	rig.top_level = true
-	weapon.data = weapon_data
-	weapon.shooter = self
-	weapon.get_muzzle_ray = func() -> Transform3D: return camera.global_transform
-	weapon.refill()
-	weapon.raise()
+	var skip: Array[RID] = []
 	for box in find_children("*", "Hitbox", true, false):
-		weapon.ignore.append((box as Hitbox).get_rid())
-	weapon.fired.connect(_on_fired)
+		skip.append((box as Hitbox).get_rid())
+	for gun in weapons:
+		gun.shooter = self
+		gun.ignore = skip
+		gun.get_muzzle_ray = func() -> Transform3D: return camera.global_transform
+		gun.fired.connect(_on_fired)
+		gun.lowered.connect(_on_lowered)
+		gun.action_worked.connect(_on_action_worked)
+	weapon = weapons[0]
+	give(1, Loadout.secondary())
+	give(0, Loadout.primary())
 	health.damaged.connect(_on_damaged)
 	teleport(global_transform)
 	Events.player_spawned.emit.call_deferred(self)
@@ -115,12 +184,57 @@ func teleport(to: Transform3D) -> void:
 	global_position = to.origin
 	velocity = Vector3.ZERO
 	_prev_position = global_position
+	_ground_y = global_position.y
 	yaw = rad_to_deg(to.basis.get_euler().y)
 	pitch = 0.0
 	recoil.clear()
 	mantling = false
+	diving = false
+	_dive_recover = 0.0
+	_lie_down = false
 	_step_offset = 0.0
 
+
+# ---------------------------------------------------------------- weapons in hand
+
+## Put a gun in a slot: 0 is the main weapon, 1 the second. If that slot is out, it comes up at once.
+func give(to_slot: int, gun: WeaponData) -> void:
+	weapons[to_slot].equip(gun)
+	if to_slot == slot:
+		_draw(to_slot)
+
+
+func switch_to(to_slot: int) -> void:
+	if to_slot == _next_slot or weapons[to_slot].data == null:
+		return
+	_next_slot = to_slot
+	if weapon.is_out():
+		weapon.lower()
+	elif weapon.state == Weapon.State.LOWERING and to_slot == slot:
+		# Changed their mind before it was gone.
+		weapon.raise()
+
+
+func _on_lowered() -> void:
+	_draw(_next_slot)
+
+
+func _draw(to_slot: int) -> void:
+	slot = to_slot
+	_next_slot = to_slot
+	weapon = weapons[to_slot]
+	aim = 0.0
+	_bolt_left = 0.0
+	weapon.raise()
+	weapon_changed.emit(weapon)
+
+
+## Hands are doing something else, so the gun has to wait.
+func hands_busy() -> bool:
+	return melee_time >= 0.0 or cook_time >= 0.0 or _throw_left > 0.0 or diving or _dive_recover > 0.0 or mantling
+
+
+# ---------------------------------------------------------------- input
 
 func _unhandled_input(event: InputEvent) -> void:
 	if frozen or scripted:
@@ -130,6 +244,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var turn := (event as InputEventMouseMotion).screen_relative * 0.022 * Settings.num(&"mouse_sensitivity")
 		turn *= lerpf(1.0, Settings.num(&"aim_sensitivity") * current_zoom(), aim)
 		look(Vector2(turn.x, turn.y if Settings.on(&"invert_y") else -turn.y))
+	elif event.is_action_pressed(&"weapon_next") or event.is_action_pressed(&"weapon_previous"):
+		switch_to(1 - _next_slot)
 
 
 ## Turn by this many degrees: x right, y up.
@@ -148,13 +264,8 @@ func pressed(action: StringName) -> bool:
 
 func just_pressed(action: StringName) -> bool:
 	if scripted:
-		if script_buttons.get(action, false) and not script_buttons.get("_" + action, false):
-			script_buttons["_" + action] = true
-			return true
-		if not script_buttons.get(action, false):
-			script_buttons.erase("_" + action)
-		return false
-	return not frozen and Input.is_action_just_pressed(action)
+		return script_buttons.get(action, false) and not _script_last.get(action, false)
+	return not frozen and not _just_thawed and Input.is_action_just_pressed(action)
 
 
 func current_zoom() -> float:
@@ -166,147 +277,379 @@ func current_zoom() -> float:
 func _physics_process(delta: float) -> void:
 	_prev_position = global_position
 	var stick := script_move if scripted else (Vector2.ZERO if frozen else Input.get_vector(&"move_left", &"move_right", &"move_back", &"move_forward"))
+	_tick_hands(delta)
 	_tick_stance(delta, stick)
+	_tick_aim(delta)
 	if mantling:
 		_tick_mantle(delta)
 	else:
 		_tick_movement(delta, stick)
-	_tick_weapon(delta)
+	_tick_weapon()
+	_just_thawed = false
+	if scripted:
+		_script_last = script_buttons.duplicate()
 
 
 func _tick_stance(delta: float, stick: Vector2) -> void:
-	var want_aim := pressed(&"aim")
-	if not Settings.on(&"hold_to_aim") and not scripted:
-		if just_pressed(&"aim"):
-			_aim_toggled = not _aim_toggled
-		want_aim = _aim_toggled
 	var want_crouch := pressed(&"crouch")
+	var crouch_tapped := just_pressed(&"crouch")
 	if not Settings.on(&"hold_to_crouch") and not scripted:
-		if just_pressed(&"crouch"):
-			_crouch_toggled = not _crouch_toggled
+		if crouch_tapped and not sprinting:
+			_crouch_toggled = not _crouch_toggled or _lie_down
 		want_crouch = _crouch_toggled
+	var prone_tapped := just_pressed(&"prone")
+	if sprinting and on_ground and (crouch_tapped or prone_tapped):
+		_dive()
+	elif _dive_recover <= 0.0 and not diving:
+		if prone_tapped:
+			_lie_down = not _lie_down
+		elif crouch_tapped:
+			_lie_down = false
 
-	var want_sprint := pressed(&"sprint") and stick.y > 0.5 and absf(stick.x) < 0.8 and not pressed(&"fire") and not want_aim
-	if want_sprint and weapon.state == Weapon.State.RELOADING:
+	_tick_sprint(delta, stick, want_crouch)
+
+	var target := 2.0 if _lie_down else (1.0 if want_crouch else 0.0)
+	var rate := 1.0 / (PRONE_SECONDS if level > 1.0 or target > 1.0 and level >= 1.0 else CROUCH_SECONDS)
+	if diving:
+		rate = 1.0 / 0.16
+	if target < level and not _room_for(target):
+		target = 1.0 if _room_for(1.0) else 2.0
+	level = move_toward(level, target, rate * delta)
+	_fit_body()
+
+
+func _tick_sprint(delta: float, stick: Vector2, want_crouch: bool) -> void:
+	if just_pressed(&"fire"):
+		_sprint_pause = SPRINT_PAUSE
+	_sprint_pause -= delta
+	var wanted := pressed(&"sprint") and stick.y > 0.5 and absf(stick.x) < 0.8 and _sprint_pause <= 0.0 \
+			and not pressed(&"fire") and not _wants_aim() and not hands_busy()
+	if wanted and weapon.state == Weapon.State.RELOADING:
 		if weapon.reload_can_be_cut():
 			weapon.cancel_reload()
 		else:
-			want_sprint = false
-	if want_sprint and want_crouch and crouch > 0.5:
-		# Sprinting stands you up when crouch is a toggle.
+			wanted = false
+	var sprint_tapped := just_pressed(&"sprint")
+	if wanted and _lie_down and not sprint_tapped:
+		# Still holding the key from before a dive is not a wish to get up.
+		wanted = false
+	if wanted and level > 0.0:
+		# Sprinting stands you up, unless a crouch key is being held.
+		_lie_down = false
 		_crouch_toggled = false
-		want_crouch = pressed(&"crouch") and Settings.on(&"hold_to_crouch")
-		want_sprint = not want_crouch
+		wanted = not (want_crouch and pressed(&"crouch"))
+	if not pressed(&"sprint"):
+		_run_out = false
 	if sprinting:
 		_sprint_left -= delta
-		sprinting = want_sprint and _sprint_left > 0.0 and not mantling
+		_run_out = _sprint_left <= 0.0
+		sprinting = wanted and not _run_out
 	else:
 		_sprint_left = minf(_sprint_left + delta * SPRINT_RECOVERY, SPRINT_SECONDS)
-		sprinting = want_sprint and _sprint_left > 0.6 and on_ground and not mantling and crouch < 0.5
+		sprinting = wanted and not _run_out and _sprint_left > SPRINT_AGAIN and on_ground and level < 0.5
 
-	var target_crouch := 1.0 if want_crouch else 0.0
-	if target_crouch < crouch and not _room_to_stand():
-		target_crouch = crouch
-	crouch = move_toward(crouch, target_crouch, CROUCH_RATE * delta)
-	var height := lerpf(STAND_HEIGHT, CROUCH_HEIGHT, crouch)
-	if not is_equal_approx(height, _shape.height):
-		_shape.height = height
-		shape.position.y = height * 0.5
 
-	var up := weapon.data.sprint_out_time
-	gun_ready = move_toward(gun_ready, 0.0 if sprinting or mantling else 1.0, delta / up)
-	var can_aim := want_aim and gun_ready > 0.6 and weapon.state != Weapon.State.RELOADING and weapon.state != Weapon.State.RAISING and not mantling
+func _wants_aim() -> bool:
+	return _aim_toggled if not Settings.on(&"hold_to_aim") and not scripted else pressed(&"aim")
+
+
+func _tick_aim(delta: float) -> void:
+	if not Settings.on(&"hold_to_aim") and not scripted and just_pressed(&"aim"):
+		_aim_toggled = not _aim_toggled
+	_bolt_left -= delta
+	gun_ready = move_toward(gun_ready, 0.0 if sprinting or hands_busy() else 1.0, delta / weapon.data.sprint_out_time)
+	var can_aim := _wants_aim() and gun_ready > 0.6 and weapon.state == Weapon.State.READY and _bolt_left <= 0.0
 	if can_aim:
 		aim = move_toward(aim, 1.0, delta / weapon.data.aim_time)
 	else:
 		aim = move_toward(aim, 0.0, delta / (weapon.data.aim_time * 0.75))
+	_tick_breath(delta)
+
+
+## A telescopic sight drifts. Holding sprint holds the breath and steadies it, for a while.
+func _tick_breath(delta: float) -> void:
+	var looking := weapon.data.scoped and aim > 0.5
+	holding_breath = looking and pressed(&"sprint") and not _winded
+	if holding_breath:
+		breath -= delta
+		if breath <= 0.0:
+			_winded = true
+			Sfx.play(&"breath_out")
+	else:
+		breath = minf(breath + delta * 1.2, BREATH_SECONDS)
+		if breath > BREATH_SECONDS * 0.5:
+			_winded = false
+	var wanted := 0.0
+	if looking:
+		wanted = weapon.data.sway * lerpf(1.0, 0.72, crouch) * lerpf(1.0, 0.55, prone)
+		if holding_breath:
+			wanted *= 0.06
+		elif _winded:
+			wanted *= 2.2
+	_sway_amount = lerpf(_sway_amount, wanted, 1.0 - exp(-7.0 * delta))
+	_sway_clock += delta
 
 
 func _tick_movement(delta: float, stick: Vector2) -> void:
 	if just_pressed(&"jump"):
 		_jump_buffer = 0.12
 	_jump_buffer -= delta
+	if diving or _dive_recover > 0.0:
+		stick = Vector2.ZERO
 
 	var facing := Basis(Vector3.UP, deg_to_rad(yaw))
-	var wish := facing * Vector3(stick.x, 0.0, -stick.y)
-	if wish.length_squared() > 1.0:
-		wish = wish.normalized()
-	var top := SPRINT_SPEED if sprinting else WALK_SPEED
-	top = lerpf(top, CROUCH_SPEED, crouch)
-	top *= weapon.data.move_multiplier * lerpf(1.0, weapon.data.aim_move_multiplier, aim)
-	if stick.y < 0.0:
-		top *= 0.85
-
+	var push := stick.limit_length(1.0)
+	var wish := (facing * Vector3(push.x, 0.0, -push.y)).normalized()
+	var top := _top_speed(push)
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
-	var target := wish * top
 	if on_ground:
-		var rate := GROUND_ACCEL if target.length_squared() > flat.length_squared() * 0.5 and wish != Vector3.ZERO else GROUND_BRAKE
-		flat = flat.move_toward(target, rate * delta)
-	elif wish != Vector3.ZERO:
-		flat = flat.move_toward(wish * maxf(top, flat.length()), AIR_ACCEL * delta)
+		_ground_y = global_position.y
+		flat = _grip(flat, delta)
+		flat = _push(flat, wish, top, PUSH, delta)
+		velocity.y = 0.0
+	else:
+		var before := flat.length()
+		flat = _push(flat, wish, top, AIR_PUSH, delta).limit_length(maxf(before, top))
+		velocity.y -= GRAVITY * delta
 	velocity.x = flat.x
 	velocity.z = flat.z
 
-	if on_ground:
-		velocity.y = 0.0
-	else:
-		velocity.y -= GRAVITY * delta
-
 	if _jump_buffer > 0.0:
-		if stick.y > 0.3 and _try_mantle(facing):
+		if stick.y > 0.3 and level < 1.5 and _try_mantle(facing):
 			_jump_buffer = 0.0
 			return
-		if on_ground and crouch > 0.5:
+		if on_ground and level > 0.5:
+			# The first press gets you up. The next one jumps.
 			_jump_buffer = 0.0
 			_crouch_toggled = false
+			if _dive_recover <= 0.0:
+				_lie_down = false
 		elif on_ground:
 			velocity.y = JUMP_SPEED
 			_jump_buffer = 0.0
 			on_ground = false
 			jumped.emit()
 			Sfx.footstep(_floor_surface(), global_position, 0.8, true)
-	elif not on_ground and pressed(&"jump") and stick.y > 0.3 and _try_mantle(facing):
+	elif not on_ground and not diving and pressed(&"jump") and stick.y > 0.3 and _try_mantle(facing):
 		return
 
 	_fall_speed = -velocity.y
 	var was_on_ground := on_ground
 	if on_ground:
 		_climb_step(delta)
-	var before := global_position.y
+	var height := global_position.y
 	move_and_slide()
 	on_ground = is_on_floor()
 	if was_on_ground and not on_ground and velocity.y <= 0.0:
 		on_ground = _step_down()
 	if was_on_ground and on_ground and velocity.y <= 0.0:
-		var drop := global_position.y - before
+		var drop := global_position.y - height
 		if absf(drop) > 0.06 and (not is_on_floor() or get_floor_normal().y > 0.99):
 			_smooth_step(drop)
 	if on_ground and not was_on_ground:
 		_on_landed()
 	_air_time = 0.0 if on_ground else _air_time + delta
+	_tick_steps(delta)
 
+
+func _top_speed(push: Vector2) -> float:
+	if push == Vector2.ZERO:
+		return 0.0
+	var ahead := push.y * (1.0 if push.y > 0.0 else BACK_SHARE)
+	var top := WALK_SPEED * Vector2(push.x * STRAFE_SHARE, ahead).length()
+	if sprinting:
+		top *= SPRINT_SHARE
+	top *= lerpf(lerpf(1.0, CROUCH_SHARE, crouch), PRONE_SHARE, prone)
+	return top * weapon.data.move_multiplier * lerpf(1.0, weapon.data.aim_move_multiplier, aim)
+
+
+func _grip(flat: Vector3, delta: float) -> Vector3:
+	var speed := flat.length()
+	if speed < 0.01:
+		return Vector3.ZERO
+	var strength := DIVE_GRIP if diving or _dive_recover > 0.0 else GRIP
+	return flat * maxf(speed - maxf(speed, GRIP_FLOOR) * strength * delta, 0.0) / speed
+
+
+func _push(flat: Vector3, wish: Vector3, top: float, strength: float, delta: float) -> Vector3:
+	var missing := top - flat.dot(wish)
+	if missing <= 0.0:
+		return flat
+	# At a crawl the feet still have to beat the grip, or they would never get going.
+	return flat + wish * minf(strength * maxf(top, GRIP_FLOOR) * delta, missing)
+
+
+func _tick_steps(delta: float) -> void:
 	var speed := Vector2(velocity.x, velocity.z).length()
-	if on_ground and speed > 0.4:
-		stride += speed * delta / lerpf(STRIDE_WALK, STRIDE_SPRINT, clampf((speed - WALK_SPEED) / (SPRINT_SPEED - WALK_SPEED), 0.0, 1.0))
-		if int(stride) != _last_step:
-			_last_step = int(stride)
-			var loudness := clampf(speed / SPRINT_SPEED, 0.2, 1.0) * lerpf(1.0, 0.45, crouch)
-			var surface := _floor_surface()
-			footstep.emit(surface, loudness)
-			Sfx.footstep(surface, global_position, loudness, true)
+	if not on_ground or speed < 0.4 or diving or _dive_recover > 0.0:
+		return
+	var fast := clampf((speed - WALK_SPEED) / (WALK_SPEED * (SPRINT_SHARE - 1.0)), 0.0, 1.0)
+	stride += speed * delta / lerpf(lerpf(STRIDE_WALK, STRIDE_SPRINT, fast), 0.7, prone)
+	if int(stride) == _last_step:
+		return
+	_last_step = int(stride)
+	var loudness := clampf(speed / (WALK_SPEED * SPRINT_SHARE), 0.2, 1.0) * lerpf(1.0, 0.45, crouch)
+	var surface := _floor_surface()
+	footstep.emit(surface, loudness)
+	Sfx.footstep(surface, global_position, loudness, true)
 
 
-func _tick_weapon(_delta: float) -> void:
+func _tick_weapon() -> void:
+	if just_pressed(&"weapon_1"):
+		switch_to(0)
+	elif just_pressed(&"weapon_2"):
+		switch_to(1)
 	weapon.trigger = pressed(&"fire")
 	if just_pressed(&"fire"):
-		weapon.pull_trigger()
-	weapon.blocked = gun_ready < 1.0 or mantling
+		# Coming out of a sprint, the click waits for the gun to come up.
+		weapon.pull_trigger(weapon.data.sprint_out_time + 0.1 if gun_ready < 1.0 and not hands_busy() else Weapon.TAP_MEMORY)
+	weapon.blocked = gun_ready < 1.0 or hands_busy()
 	weapon.aim = aim
 	weapon.airborne = not on_ground
-	weapon.crouched = crouch > 0.5
+	weapon.crouched = level > 0.5
+	weapon.prone = level > 1.5
 	weapon.moving = clampf(Vector2(velocity.x, velocity.z).length() / WALK_SPEED, 0.0, 1.3)
-	if just_pressed(&"reload") and not mantling:
+	if just_pressed(&"reload") and not hands_busy():
 		weapon.start_reload()
+
+
+# ---------------------------------------------------------------- knife and grenades
+
+func _tick_hands(delta: float) -> void:
+	_throw_left -= delta
+	_dive_recover -= delta
+	if melee_time >= 0.0:
+		melee_time += delta
+		if not _melee_done and melee_time >= MELEE_LANDS:
+			_melee_done = true
+			_stab()
+		if melee_time >= MELEE_SECONDS:
+			melee_time = -1.0
+	elif just_pressed(&"melee") and not hands_busy():
+		melee_time = 0.0
+		_melee_done = false
+		weapon.cancel_reload()
+		_lunge()
+		melee_started.emit()
+		Sfx.play(&"knife_swing")
+	if cook_time >= 0.0:
+		cook_time += delta
+		if cook_time >= FRAG.shot_fuse:
+			_let_go(true)
+		elif cook_time >= GRENADE_PULL and not pressed(&"grenade"):
+			_let_go(false)
+	elif just_pressed(&"grenade") and not hands_busy() and (grenades > 0 or infinite_grenades):
+		cook_time = 0.0
+		weapon.cancel_reload()
+		grenade_started.emit()
+		Sfx.play(&"grenade_pin")
+
+
+## Rush the last couple of metres to someone right in front.
+func _lunge() -> void:
+	var found := _ahead(MELEE_LUNGE)
+	if found.is_empty() or not on_ground:
+		return
+	var gap: Vector3 = found.collider.global_position - global_position
+	gap.y = 0.0
+	if gap.length() > 1.2:
+		velocity += gap.normalized() * minf(gap.length() * 4.0, 7.0)
+
+
+func _stab() -> void:
+	var found := _ahead(MELEE_REACH)
+	if found.is_empty():
+		var eye := camera.global_position
+		var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, eye - camera.global_basis.z * 1.3, 1))
+		if not wall.is_empty():
+			var surface := Surface.of(wall.collider)
+			Sfx.impact(surface, wall.position)
+			Fx.impact(wall.position, wall.normal, surface, -camera.global_basis.z, wall.collider)
+		return
+	var box: Hitbox = found.collider
+	var hit := HitInfo.new()
+	hit.damage = MELEE_DAMAGE
+	hit.position = found.position
+	hit.direction = -camera.global_basis.z
+	hit.normal = -hit.direction
+	hit.surface = box.surface
+	hit.shooter = self
+	var report := ShotReport.new()
+	report.add(box.take_hit(hit), hit)
+	report.tell(self)
+	Fx.impact(hit.position, hit.normal, hit.surface, hit.direction, box)
+	Sfx.play(&"knife_hit")
+
+
+## The nearest body part in front, a little either side of the middle of the screen.
+func _ahead(reach: float) -> Dictionary:
+	var space := get_world_3d().direct_space_state
+	var from := camera.global_position
+	var best := {}
+	var nearest := reach
+	for spot: Vector2 in [Vector2.ZERO, Vector2(-0.16, 0.0), Vector2(0.16, 0.0), Vector2(0.0, -0.2), Vector2(-0.3, -0.1), Vector2(0.3, -0.1)]:
+		var way := (camera.global_basis * Vector3(spot.x, spot.y, -1.0)).normalized()
+		var query := PhysicsRayQueryParameters3D.create(from, from + way * reach, HITBOX_MASK)
+		query.collide_with_areas = true
+		query.exclude = weapon.ignore
+		var found := space.intersect_ray(query)
+		if found.is_empty() or not found.collider is Hitbox or (found.collider as Hitbox).health.dead:
+			continue
+		var distance := from.distance_to(found.position)
+		if distance < nearest:
+			nearest = distance
+			best = found
+	return best
+
+
+func _let_go(too_late: bool) -> void:
+	if not infinite_grenades:
+		grenades -= 1
+	var thing := Projectile.new()
+	var way := (-camera.global_basis.z + Vector3.UP * 0.12).normalized()
+	thing.setup(FRAG, self, camera.global_position + way * 0.4, way, weapon.ignore)
+	thing.fuse = 0.0 if too_late else FRAG.shot_fuse - cook_time
+	thing.velocity += velocity * 0.5
+	get_parent().add_child(thing)
+	cook_time = -1.0
+	_throw_left = GRENADE_RECOVER
+	grenade_thrown.emit()
+	Sfx.play(&"grenade_throw")
+
+
+# ---------------------------------------------------------------- the body
+
+func _fit_body() -> void:
+	crouch = clampf(level, 0.0, 1.0)
+	prone = clampf(level - 1.0, 0.0, 1.0)
+	var height := _between(HEIGHTS)
+	if not is_equal_approx(height, _shape.height):
+		_shape.height = height
+		shape.position.y = height * 0.5
+		($BodyHitbox as Node3D).position.y = height * 0.39 - 0.7
+		($HeadHitbox as Node3D).position.y = _between(EYES) - 1.62
+
+
+func _between(values: Array) -> float:
+	return lerpf(lerpf(values[0], values[1], crouch), values[2], prone)
+
+
+func _room_for(new_level: float) -> bool:
+	var tall := lerpf(lerpf(HEIGHTS[0], HEIGHTS[1], clampf(new_level, 0.0, 1.0)), HEIGHTS[2], clampf(new_level - 1.0, 0.0, 1.0))
+	return not test_move(global_transform, Vector3.UP * (tall - _shape.height + 0.01))
+
+
+## From a sprint, throw yourself forward and land flat.
+func _dive() -> void:
+	diving = true
+	sprinting = false
+	_lie_down = true
+	_crouch_toggled = false
+	on_ground = false
+	weapon.cancel_reload()
+	velocity = -Basis(Vector3.UP, deg_to_rad(yaw)).z * DIVE_SPEED + Vector3.UP * DIVE_LIFT
+	dived.emit()
+	Sfx.play(&"dive")
 
 
 ## Stairs and kerbs: if something low blocks the way, lift the body onto it.
@@ -375,17 +718,19 @@ func _try_mantle(facing: Basis) -> bool:
 	if top.is_empty() or top.normal.y < 0.8:
 		return false
 	var rise: float = top.position.y - feet.y
-	if rise < MANTLE_MIN or rise > MANTLE_MAX:
+	# Measured from the ground too, or a jump would add a metre to the reach.
+	if rise < MANTLE_MIN or rise > MANTLE_MAX or top.position.y - _ground_y > MANTLE_MAX + 0.05:
 		return false
 	# Is there room to be there, at least crouched?
 	var spot: Vector3 = Vector3(top.position.x, top.position.y + 0.03, top.position.z) - wall.normal * 0.12
 	var room := CylinderShape3D.new()
 	room.radius = RADIUS * 0.9
-	room.height = CROUCH_HEIGHT - 0.05
+	room.height = HEIGHTS[1] - 0.05
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = room
-	query.transform = Transform3D(Basis.IDENTITY, spot + Vector3.UP * (CROUCH_HEIGHT * 0.5))
-	query.collision_mask = 1
+	query.transform = Transform3D(Basis.IDENTITY, spot + Vector3.UP * (HEIGHTS[1] * 0.5))
+	# Everything that stops this body counts, including the edge of the map.
+	query.collision_mask = collision_mask
 	if not space.intersect_shape(query, 1).is_empty():
 		return false
 	mantling = true
@@ -395,12 +740,11 @@ func _try_mantle(facing: Basis) -> bool:
 	_mantle_length = lerpf(0.28, 0.52, (rise - MANTLE_MIN) / (MANTLE_MAX - MANTLE_MIN))
 	velocity = Vector3.ZERO
 	weapon.cancel_reload()
-	query.transform.origin = spot + Vector3.UP * (STAND_HEIGHT * 0.5)
-	room.height = STAND_HEIGHT - 0.05
+	query.transform.origin = spot + Vector3.UP * (HEIGHTS[0] * 0.5)
+	room.height = HEIGHTS[0] - 0.05
 	if not space.intersect_shape(query, 1).is_empty():
-		crouch = 1.0
-		_shape.height = CROUCH_HEIGHT
-		shape.position.y = CROUCH_HEIGHT * 0.5
+		level = maxf(level, 1.0)
+		_fit_body()
 	Sfx.play_at(&"mantle", global_position)
 	return true
 
@@ -423,10 +767,6 @@ func _tick_mantle(delta: float) -> void:
 		Sfx.footstep(_floor_surface(), global_position, 0.7, true)
 
 
-func _room_to_stand() -> bool:
-	return not test_move(global_transform, Vector3.UP * (STAND_HEIGHT - _shape.height))
-
-
 func _floor_surface() -> StringName:
 	var from := global_position + Vector3.UP * 0.3
 	var found := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 0.9, 1))
@@ -434,17 +774,31 @@ func _floor_surface() -> StringName:
 
 
 func _on_landed() -> void:
+	if diving:
+		diving = false
+		_dive_recover = DIVE_RECOVER
+		_dip_velocity -= 1.6
+		landed.emit(_fall_speed)
+		Sfx.land(_floor_surface(), global_position, 0.9)
+		return
 	if _air_time < 0.12:
 		return
 	_dip_velocity -= clampf(_fall_speed * 0.28, 0.4, 3.2)
 	landed.emit(_fall_speed)
-	Sfx.land(_floor_surface(), global_position, clampf(_fall_speed / 9.0, 0.2, 1.0))
+	Sfx.land(_floor_surface(), global_position, clampf(_fall_speed / 11.0, 0.2, 1.0))
 
 
 func _on_fired(shot: int, end_point: Vector3) -> void:
-	recoil.kick(weapon.data, shot, aim, crouch > 0.5)
+	recoil.kick(weapon.data)
 	Sfx.shot(weapon.data.id, camera.global_position, true)
 	viewmodel.on_fired(shot, end_point)
+	fired.emit(shot, end_point)
+
+
+## A bolt has to be worked by hand, so the eye leaves a telescopic sight.
+func _on_action_worked(duration: float) -> void:
+	if weapon.data.scoped:
+		_bolt_left = duration * 0.85
 
 
 func _on_damaged(hit: HitInfo) -> void:
@@ -455,7 +809,7 @@ func _on_damaged(hit: HitInfo) -> void:
 # ---------------------------------------------------------------- every frame
 
 func _process(delta: float) -> void:
-	recoil.update(delta, weapon.data.settle_speed)
+	recoil.update(delta)
 
 	_step_offset = lerpf(_step_offset, 0.0, 1.0 - exp(-16.0 * delta))
 	_step_offset = clampf(_step_offset, -STEP_HEIGHT * 1.5, STEP_HEIGHT * 1.5)
@@ -466,19 +820,18 @@ func _process(delta: float) -> void:
 		_dip += _dip_velocity * step
 		left -= step
 
-	var speed_share := clampf(Vector2(velocity.x, velocity.z).length() / SPRINT_SPEED, 0.0, 1.0) if on_ground else 0.0
+	var speed_share := clampf(Vector2(velocity.x, velocity.z).length() / (WALK_SPEED * SPRINT_SHARE), 0.0, 1.0) if on_ground else 0.0
 	var bob := Settings.num(&"view_bob") * speed_share * lerpf(1.0, 0.25, aim)
 	var bob_y := -absf(sin(stride * PI)) * 0.035 * bob
 	var bob_roll := sin(stride * PI) * 0.35 * bob
 
 	var body := _prev_position.lerp(global_position, Engine.get_physics_interpolation_fraction())
-	var eye := lerpf(STAND_EYE, CROUCH_EYE, smoothstep(0.0, 1.0, crouch))
-	rig.global_position = body + Vector3.UP * (eye + _step_offset + _dip + bob_y)
+	rig.global_position = body + Vector3.UP * (_between(EYES) + _step_offset + _dip + bob_y)
 
-	var kick := recoil.offset()
+	sway = Vector2(sin(_sway_clock * 0.95) + 0.45 * sin(_sway_clock * 2.3 + 1.0), sin(_sway_clock * 1.35 + 2.0) + 0.4 * sin(_sway_clock * 0.6)) * _sway_amount
 	var mantle_tilt := sin(clampf(_mantle_time / maxf(_mantle_length, 0.01), 0.0, 1.0) * PI) * 3.0 if mantling else 0.0
-	rig.global_rotation_degrees = Vector3(0.0, yaw - kick.x, 0.0)
-	camera.rotation_degrees = Vector3(clampf(pitch + kick.y + _dip * 14.0 - mantle_tilt, -89.0, 89.0), 0.0, bob_roll - kick.z + mantle_tilt * 0.6)
+	rig.global_rotation_degrees = Vector3(0.0, yaw - recoil.angle.x - sway.x, 0.0)
+	camera.rotation_degrees = Vector3(clampf(pitch + recoil.angle.y + sway.y + _dip * 14.0 - mantle_tilt, -89.0, 89.0), 0.0, bob_roll + recoil.roll + mantle_tilt * 0.6)
 
 	var zoom := lerpf(1.0, current_zoom(), smoothstep(0.0, 1.0, aim))
 	camera.fov = vertical_fov(Settings.num(&"fov")) * zoom

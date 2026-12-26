@@ -1,76 +1,77 @@
 class_name Recoil
 extends RefCounted
-## Turns shots into camera movement.
-## "climb" is the slow drift you learn to pull against. "punch" is the jolt that springs back.
+## Turns shots into camera movement. Each shot throws the view at a random speed within the gun's
+## limits. A steady pull slows it, then brings it back to where the player was aiming.
+## Guns that fire faster than they can settle climb; slower ones bounce on the spot.
 
-const PUNCH_STIFFNESS := 1600.0
-const PUNCH_DAMPING := 56.0
-## A push of 1 moves this spring 1/87 at its furthest, about 28 ms later. Times 87 makes
-## "punch" in the weapon file read as degrees.
-const PUNCH_GAIN := 87.0
-const CLIMB_FOLLOW := 32.0
-const SETTLE_DELAY := 0.09
+## Coming back is gentler than the kick, or the view would snap. A share of full speed.
+const RETURN := 0.1
+const FURTHEST := 12.0
+const STEP := 1.0 / 480.0
+const ROLL_SHARE := 0.35
 
-var climb := Vector2.ZERO
-var punch := Vector3.ZERO  # x right, y up, z roll
-var _climb_target := Vector2.ZERO
-var _velocity := Vector3.ZERO
-var _since_shot := 99.0
+## How far the view is off, in degrees: x right, y up.
+var angle := Vector2.ZERO
+var roll: float = 0.0
+var _speed := Vector2.ZERO
+var _center: float = 1500.0
+var _left_over: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
 
-func kick(data: WeaponData, shot: int, aim: float, crouched: bool) -> void:
-	var strength := Settings.num(&"recoil") * lerpf(data.hip_recoil_multiplier, 1.0, aim)
-	if crouched:
-		strength *= data.crouch_recoil_multiplier
-	var step := data.climb_step(shot)
-	step.x += _rng.randf_range(-1.0, 1.0) * data.climb_random.x
-	step.y += _rng.randf_range(-1.0, 1.0) * data.climb_random.y
-	_climb_target += step * strength
-	var jolt := Vector3(_rng.randf_range(-1.0, 1.0) * data.punch.x, data.punch.y, _rng.randf_range(-1.0, 1.0) * data.punch_roll)
-	_velocity += jolt * strength * PUNCH_GAIN
-	_since_shot = 0.0
+func kick(data: WeaponData) -> void:
+	# Travel grows with the square of the speed, so this makes the slider read as distance.
+	var strength := sqrt(Settings.num(&"recoil"))
+	_center = data.center_speed
+	_speed = Vector2(_rng.randf_range(data.kick_side.x, data.kick_side.y), _rng.randf_range(data.kick_up.x, data.kick_up.y)) * strength
+	roll -= signf(_speed.x) * absf(_speed.x) / 60.0 * ROLL_SHARE
 
 
-func update(delta: float, settle_speed: float) -> void:
-	_since_shot += delta
-	# Small fixed steps keep the spring the same at any frame rate.
-	var left := minf(delta, 0.1)
-	while left > 0.0:
-		var step := minf(left, 1.0 / 240.0)
-		_velocity += (-punch * PUNCH_STIFFNESS - _velocity * PUNCH_DAMPING) * step
-		punch += _velocity * step
-		left -= step
-	climb = climb.lerp(_climb_target, 1.0 - exp(-CLIMB_FOLLOW * delta))
-	if _since_shot > SETTLE_DELAY:
-		var keep := exp(-settle_speed * delta)
-		_climb_target *= keep
-		climb *= keep
+func update(delta: float) -> void:
+	roll *= exp(-14.0 * delta)
+	if angle == Vector2.ZERO and _speed == Vector2.ZERO:
+		_left_over = 0.0
+		return
+	# Always the same small steps, so it feels the same at any frame rate.
+	_left_over = minf(_left_over + delta, 0.25)
+	while _left_over >= STEP:
+		_left_over -= STEP
+		var x := _pull(angle.x, _speed.x)
+		var y := _pull(angle.y, _speed.y)
+		angle = Vector2(x.x, y.x)
+		_speed = Vector2(x.y, y.y)
 
 
-## The player pulled the mouse. Use it up against the drift first, so the aim
-## does not dip below where they were aiming once the gun settles.
+## One small step along one direction. Returns the new angle and the new speed.
+func _pull(at: float, speed: float) -> Vector2:
+	if at == 0.0 and speed == 0.0:
+		return Vector2.ZERO
+	speed -= signf(at if at != 0.0 else speed) * _center * STEP
+	var move := speed * STEP
+	var returning := at != 0.0 and (at < 0.0) != (speed < 0.0)
+	if returning:
+		move *= RETURN
+		if absf(move) >= absf(at):
+			return Vector2.ZERO
+	return Vector2(clampf(at + move, -FURTHEST, FURTHEST), speed)
+
+
+## The player pulled the mouse. Use it up against the kick first, so the aim does not dip
+## below where they were aiming once the gun settles.
 func absorb(look: Vector2) -> Vector2:
 	var left := look
-	if climb.y > 0.0 and look.y < 0.0:
-		var used := minf(climb.y, -look.y)
-		climb.y -= used
-		_climb_target.y = maxf(_climb_target.y - used, 0.0)
+	if angle.y > 0.0 and look.y < 0.0:
+		var used := minf(angle.y, -look.y)
+		angle.y -= used
 		left.y += used
-	if climb.x * look.x < 0.0:
-		var used_x := minf(absf(climb.x), absf(look.x)) * signf(climb.x)
-		climb.x -= used_x
-		_climb_target.x = move_toward(_climb_target.x, 0.0, absf(used_x))
+	if angle.x * look.x < 0.0:
+		var used_x := minf(absf(angle.x), absf(look.x)) * signf(angle.x)
+		angle.x -= used_x
 		left.x += used_x
 	return left
 
 
-func offset() -> Vector3:
-	return Vector3(climb.x + punch.x, climb.y + punch.y, punch.z)
-
-
 func clear() -> void:
-	climb = Vector2.ZERO
-	_climb_target = Vector2.ZERO
-	punch = Vector3.ZERO
-	_velocity = Vector3.ZERO
+	angle = Vector2.ZERO
+	_speed = Vector2.ZERO
+	roll = 0.0

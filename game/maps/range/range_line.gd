@@ -75,10 +75,10 @@ static func _lanes(kit: MapKit) -> void:
 	for edge: float in LANE_EDGES:
 		# Waist-high timber divider at the line.
 		for y: float in [0.45, 0.8]:
-			kit.box(Vector3(edge, y, 0.15), Vector3(0.1, 0.16, 1.5), Props.WOOD, &"", 0.0, 0.02)
+			kit.box(Vector3(edge, y, 0.15), Vector3(0.1, 0.16, 1.5), Props.WOOD, &"wood", 0.0, 0.02)
 		for z: float in [-0.55, 0.85]:
-			kit.box(Vector3(edge, 0.46, z), Vector3(0.14, 0.92, 0.14), Props.DARK_WOOD, &"", 0.0, 0.025)
-		kit.collide_box(Transform3D(Basis.IDENTITY, Vector3(edge, 0.45, 0.15)), Vector3(0.14, 0.9, 1.56), &"wood")
+			kit.box(Vector3(edge, 0.46, z), Vector3(0.14, 0.92, 0.14), Props.DARK_WOOD, &"wood", 0.0, 0.025)
+		kit.collide_people(Transform3D(Basis.IDENTITY, Vector3(edge, 0.45, 0.15)), Vector3(0.14, 0.9, 1.56))
 		# Low sleepers run on down range, with a marker post now and then.
 		var z := -3.0
 		while z > -100.0:

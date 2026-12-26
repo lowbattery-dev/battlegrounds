@@ -19,7 +19,7 @@ var _fired := false
 
 func bind(new_player: Player) -> void:
 	super(new_player)
-	new_player.weapon.fired.connect(func(_shot: int, _end: Vector3) -> void: _fired = true)
+	new_player.fired.connect(func(_shot: int, _end: Vector3) -> void: _fired = true)
 
 
 func _process(delta: float) -> void:

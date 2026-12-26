@@ -22,7 +22,7 @@ func _ready() -> void:
 
 
 func follow(player: Player) -> void:
-	player.weapon.fired.connect(_on_fired)
+	player.fired.connect(_on_fired)
 
 
 func clear() -> void:

@@ -2,8 +2,9 @@ extends Node3D
 ## The test range on the island: builds the place, puts the targets up, runs the yard
 ## course and resets everything on the reset key.
 
-## The invisible edge of the range is on its own layer: it stops people, not bullets.
 const BOUNDS_LAYER := 5
+## Nobody should ever get this low. If they do, put them back.
+const TOO_LOW := -8.0
 
 var targets: Array[RangeTarget] = []
 var stats := RangeStats.new()
@@ -32,6 +33,11 @@ func _ready() -> void:
 	Events.player_spawned.connect(_on_player_spawned)
 
 
+func _physics_process(_delta: float) -> void:
+	if is_instance_valid(_player) and _player.global_position.y < TOO_LOW:
+		reset_range()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"reset_range"):
 		reset_range()
@@ -44,6 +50,7 @@ func reset_range() -> void:
 		target.reset()
 	stats.clear()
 	Fx.clear()
+	get_tree().call_group(&"projectiles", &"queue_free")
 	if _player:
 		_player.teleport(($PlayerSpawn as Node3D).global_transform)
 

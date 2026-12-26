@@ -134,7 +134,10 @@ static func truck(kit: MapKit, at: Vector3, yaw: float) -> void:
 			kit.cylinder(hub, 0.55, 0.36, Color("1d1f21"), &"", 12)
 			kit.cylinder(hub, 0.27, 0.4, body.darkened(0.1), &"", 8, Kind.METAL)
 			kit.cylinder(hub, 0.1, 0.46, STEEL, &"", 6, Kind.METAL)
-	kit.collide_box(xf.translated_local(Vector3(-2.25, 1.35, 0)), Vector3(2.7, 2.0, 2.36), &"metal")
+	# Cab, bonnet, load and rear wheels, each its own size, so shots over the nose fly on.
+	kit.collide_box(xf.translated_local(Vector3(-1.75, 1.35, 0)), Vector3(1.5, 2.0, 2.3), &"metal")
+	kit.collide_box(xf.translated_local(Vector3(-3.0, 1.02, 0)), Vector3(1.1, 1.34, 1.9), &"metal")
+	kit.collide_box(xf.translated_local(Vector3(1.8, 0.55, 0)), Vector3(2.4, 1.1, 2.3), &"metal")
 	kit.collide_box(xf.translated_local(Vector3(1.3, 1.85, 0)), Vector3(3.8, 2.0, 2.36), &"metal")
 	kit.contact(xf * Vector3(0.1, 0, 0), Vector2(6.4, 2.1), deg_to_rad(yaw), 0.5, 0.6)
 

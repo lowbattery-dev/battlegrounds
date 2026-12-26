@@ -13,6 +13,19 @@ func _init() -> void:
 	monitoring = false
 
 
+func _ready() -> void:
+	if health:
+		health.boxes.append(self)
+
+
+## The middle of the body part, which is not always where the node is.
+func middle() -> Vector3:
+	for child in get_children():
+		if child is CollisionShape3D:
+			return (child as CollisionShape3D).global_position
+	return global_position
+
+
 func take_hit(hit: HitInfo) -> Health.Result:
 	hit.zone = zone
 	if health == null:

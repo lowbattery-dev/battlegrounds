@@ -17,7 +17,7 @@ const SECTIONS := [
 	]],
 	["HOW IT FEELS", [
 		[&"fov", "Field of view", "How much you see at the sides."],
-		[&"recoil", "Gun kick", "How much the rifle jumps when you fire."],
+		[&"recoil", "Gun kick", "How far your aim is thrown when you fire."],
 		[&"view_bob", "Head movement when walking", "0% keeps the view perfectly still."],
 	]],
 	["SOUND", [

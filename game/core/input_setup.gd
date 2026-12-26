@@ -9,8 +9,14 @@ const KEYS := {
 	&"jump": [KEY_SPACE],
 	&"sprint": [KEY_SHIFT],
 	&"crouch": [KEY_CTRL, KEY_C],
+	&"prone": [KEY_Z],
 	&"reload": [KEY_R],
 	&"interact": [KEY_F],
+	&"melee": [KEY_V],
+	&"grenade": [KEY_G],
+	&"weapon_1": [KEY_1],
+	&"weapon_2": [KEY_2],
+	&"armoury": [KEY_B],
 	&"tuning": [KEY_F1],
 	&"reset_range": [KEY_T],
 	&"toggle_fps": [KEY_F3],
@@ -19,6 +25,8 @@ const KEYS := {
 const BUTTONS := {
 	&"fire": MOUSE_BUTTON_LEFT,
 	&"aim": MOUSE_BUTTON_RIGHT,
+	&"weapon_next": MOUSE_BUTTON_WHEEL_UP,
+	&"weapon_previous": MOUSE_BUTTON_WHEEL_DOWN,
 }
 
 

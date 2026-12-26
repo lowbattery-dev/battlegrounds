@@ -62,6 +62,7 @@ const REACH := {
 const DEFAULT_REACH := [4.0, 70.0]
 
 const LOCAL_VOICES := 24
+const UI_VOICES := 4
 const SHOT_VOICES := 6
 const TAIL_VOICES := 4
 const WORLD_3D_VOICES := 24
@@ -96,6 +97,8 @@ var _rng := RandomNumberGenerator.new()
 var _player: Player
 
 var _local: Array[AudioStreamPlayer] = []
+## Hit ticks and menu clicks. These keep playing while the game is paused.
+var _ui: Array[AudioStreamPlayer] = []
 var _shots: Array[AudioStreamPlayer] = []
 var _tails_out: Array[AudioStreamPlayer] = []
 var _tails_in: Array[AudioStreamPlayer] = []
@@ -121,6 +124,9 @@ func _ready() -> void:
 	for sound: StringName in SOUNDS:
 		_load_bank(sound)
 	_make_voices(_local, LOCAL_VOICES)
+	_make_voices(_ui, UI_VOICES)
+	for voice in _ui:
+		voice.process_mode = Node.PROCESS_MODE_ALWAYS
 	_make_voices(_shots, SHOT_VOICES)
 	_make_voices(_tails_out, TAIL_VOICES)
 	_make_voices(_tails_in, TAIL_VOICES)
@@ -136,7 +142,7 @@ func _ready() -> void:
 
 ## Silence everything on the way out, so quitting mid-sound leaves nothing behind.
 func _exit_tree() -> void:
-	for voice in _local + _shots + _tails_out + _tails_in:
+	for voice in _local + _ui + _shots + _tails_out + _tails_in:
 		voice.stop()
 		voice.stream = null
 	for voice in _world + _gunfire:
@@ -178,6 +184,9 @@ func play_at(sound: StringName, at: Vector3, volume_db: float = 0.0) -> void:
 func play(sound: StringName, volume_db: float = 0.0) -> void:
 	var bank := _bank(sound)
 	if bank == null:
+		return
+	if bank.bus == &"UI":
+		_start(_ui[_free(_ui, 0)], bank, volume_db)
 		return
 	_next_local = _free(_local, _next_local)
 	_start(_local[_next_local], bank, volume_db)

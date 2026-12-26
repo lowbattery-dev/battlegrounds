@@ -23,7 +23,10 @@ func _ready() -> void:
 	player = PLAYER.instantiate()
 	add_child(player)
 	player.teleport((map.get_node("PlayerSpawn") as Node3D).global_transform)
-	player.weapon.infinite_reserve = true
+	# The range never runs out.
+	for gun in player.weapons:
+		gun.infinite_reserve = true
+	player.infinite_grenades = true
 	if seen:
 		await cover.rehearse(player, hud)
 	cover.lift()

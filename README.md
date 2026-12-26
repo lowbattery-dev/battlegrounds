@@ -2,7 +2,7 @@
 
 An offline first-person shooter for Windows. Fight with and against computer-controlled soldiers in three team modes, or play a short story campaign. No internet needed.
 
-**Status:** design stage. There is nothing to play yet.
+**Status:** in development. The test range is playable: double-click `Play Battlegrounds.bat` with Godot 4.8 in `tools/godot`. Progress is in [LOG.md](LOG.md).
 
 ## Planned
 

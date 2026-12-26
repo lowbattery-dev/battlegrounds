@@ -4,6 +4,8 @@ extends Node3D
 ## vertex colours, and the matching box and convex colliders go on one body per surface.
 ## Make shapes, then call finish() once.
 
+## The physics layer that stops people but not bullets.
+const BOUNDS := 0b10000
 const Kind := MapMaterials.Kind
 ## Meshes are cut into squares this wide, so what is behind the camera is not drawn.
 const CHUNK := 48.0
@@ -328,6 +330,13 @@ func collide_box(xf: Transform3D, size: Vector3, surface: StringName) -> void:
 	_add_shape(shape, xf, surface)
 
 
+## Stops people but not bullets: rails, the edge of the map.
+func collide_people(xf: Transform3D, size: Vector3) -> void:
+	var shape := BoxShape3D.new()
+	shape.size = size
+	_add_shape(shape, xf, &"bounds")
+
+
 func collide_convex(points: PackedVector3Array, surface: StringName) -> void:
 	var shape := ConvexPolygonShape3D.new()
 	shape.points = points
@@ -338,7 +347,7 @@ func _add_shape(shape: Shape3D, xf: Transform3D, surface: StringName) -> void:
 	if not _bodies.has(surface):
 		var body := StaticBody3D.new()
 		body.name = "Solid_%s" % surface
-		body.collision_layer = 1
+		body.collision_layer = BOUNDS if surface == &"bounds" else 1
 		body.collision_mask = 0
 		body.set_meta(&"surface", surface)
 		_bodies[surface] = body

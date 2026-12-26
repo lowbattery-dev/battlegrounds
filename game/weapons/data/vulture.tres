@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://weapons/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"vulture"
+display_name = "Vulture"
+blurb = "Old, loud and dependable. Strong at every distance."
+group = 0
+damage_near = 40.0
+damage_far = 30.0
+range_near = 37.5
+range_far = 50.0
+penetration = 0.6
+fire_mode = 0
+rounds_per_minute = 750.0
+magazine = 30
+reserve = 90
+aim_time = 0.25
+raise_time = 0.55
+lower_time = 0.35
+sprint_out_time = 0.25
+move_multiplier = 0.95
+aim_move_multiplier = 0.4
+aim_zoom = 0.8
+reload_time = 2.5
+reload_empty_time = 3.25
+reload_commit = 1.8
+hip_spread = 2.6
+hip_spread_max = 6.0
+hip_spread_moving = 1.6
+hip_spread_air = 3.0
+hip_spread_per_shot = 0.6
+kick_up = Vector2(-30, 60)
+kick_side = Vector2(-60, 60)
+center_speed = 1500.0
+gun_kick = 1.1

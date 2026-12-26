@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://weapons/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frag"
+display_name = "Frag grenade"
+group = 7
+shot = 5
+shot_speed = 19.0
+shot_drop = 1.0
+shot_fuse = 3.5
+direct_damage = 5.0
+blast_radius = 6.5
+blast_near = 200.0
+blast_far = 50.0

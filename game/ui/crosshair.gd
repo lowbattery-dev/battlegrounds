@@ -18,7 +18,7 @@ var _drawn := Vector3(-1.0, -1.0, -1.0)
 
 func bind(new_player: Player) -> void:
 	super(new_player)
-	new_player.weapon.fired.connect(func(_shot: int, _end: Vector3) -> void: _kick = KICK)
+	new_player.fired.connect(func(_shot: int, _end: Vector3) -> void: _kick = KICK)
 
 
 ## Distance on screen from the centre to the edge of the spread cone.

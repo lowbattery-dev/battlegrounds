@@ -65,8 +65,8 @@ static func _walkway(kit: MapKit) -> void:
 			kit.box(Vector3(x + side, DECK + 0.5, post_z), Vector3(0.06, 1.0, 0.06), Props.ORANGE, &"", 0.0, 0.012, MapMaterials.Kind.METAL)
 	for side: float in [-0.92, 0.92]:
 		for y: float in [0.55, 1.0]:
-			kit.box(Vector3(x + side, DECK + y, middle), Vector3(0.06, 0.06, end - start - 0.14), Props.ORANGE, &"", 0.0, 0.012, MapMaterials.Kind.METAL)
-		kit.collide_box(Transform3D(Basis.IDENTITY, Vector3(x + side, DECK + 0.52, middle)), Vector3(0.07, 1.04, end - start), &"metal")
+			kit.box(Vector3(x + side, DECK + y, middle), Vector3(0.06, 0.06, end - start - 0.14), Props.ORANGE, &"metal", 0.0, 0.012, MapMaterials.Kind.METAL)
+		kit.collide_people(Transform3D(Basis.IDENTITY, Vector3(x + side, DECK + 0.52, middle)), Vector3(0.07, 1.04, end - start))
 	Props.ramp(kit, Vector3(x, 0, end + 5.0), 0.0, 1.9, 5.0, DECK, Color("59646c"), &"metal")
 	_floor_word(kit, Vector3(x, 0, 3.8), "STAIRS")
 
