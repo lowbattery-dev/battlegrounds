@@ -9,15 +9,15 @@ second at 1280x720, and never fall below 30.
 
 | # | Feature | What it means here | Where you see it | Cost allowed | Status |
 |---|---|---|---|---|---|
-| 1 | **PBR materials** | Every surface has a photographed colour, relief, roughness, metal and corner shade, and answers light like the real thing | Guns, gloves, props, walls, ground, soldiers | in the budget of each | In the game on guns, hands, range and props. Soldiers and new maps follow |
+| 1 | **PBR materials** | Every surface has a photographed colour, relief, roughness, metal and corner shade, and answers light like the real thing | Guns, gloves, props, walls, ground, soldiers | in the budget of each | **In the game**: guns, hands, props, walls, ground and soldiers |
 | 2 | **Ridged fractal terrain** | Mountains and cliffs grown from ridged noise, then worn by simulated rain, with rock, scree, grass and snow by slope and height | Hills behind every map; the ground itself on Relay | 0.4 ms | To build |
 | 3 | **Procedural foliage** | Grass, shrubs, reeds and wind-bent pines grown by rules and scattered by soil, slope and shade; they sway in gusts and part for the player | Range, coast, Relay, Glasshouse | 0.8 ms | Grass cards in the game; the rest to build |
-| 4 | **Particle simulation** | Sparks that bounce, embers carried by swirling air, spray, rain with splashes, drifting snow, leaves, dust pushed by blasts | Everywhere | 1.0 ms | Smoke, fire, debris and sparks in the game; bouncing, wind, rain, snow and spray to build |
+| 4 | **Particle simulation** | Sparks that bounce, embers carried by swirling air, spray, rain with splashes, drifting snow, leaves, dust pushed by blasts | Everywhere | 1.0 ms | **In the game**, being refined: sparks that bounce, embers and ash after blasts, leaves, dust, spray, rain in three strengths, snow. Rain about 0.4 to 0.7 ms, snow 0.7 to 0.9; sparks and embers mostly processor time, 0.3 ms at rest |
 | 5 | **Procedural city** | A town grown by rules: streets, blocks, houses with doors, windows, balconies, roofs, wires; some windows lit | Harbour town behind Drydock and the range; later a playable street map | 0.8 ms as a backdrop | To build |
-| 6 | **Screen-space reflections** | Wet ground, puddles, the sea and polished floors mirror what is on the screen, and the sky where nothing is | Drydock above all, rain, interiors | 1.2 ms, only on wet surfaces | To build |
-| 7 | **Volumetric clouds** | Clouds with real depth that drift, are lit through by the sun, and throw moving shadows on the ground | The sky of every outdoor map | 0.6 ms, drawn a little at a time | To build |
-| 8 | **God rays** | Beams of sunlight through gaps in the clouds, past cranes and roofs, and through windows into dusty rooms | All outdoor maps, sheds and halls | 0.6 ms | To build |
-| 9 | **Anamorphic lens** | The look of wide cinema lenses: long blue streaks from bright lights, oval blur, a hint of colour fringe and bend at the edges; black bars in film moments | Sun, lamps, muzzle flashes, blasts; kill replays, map intros, story scenes | 0.5 ms | To build |
+| 6 | **Screen-space reflections** | Wet ground, puddles, the sea and polished floors mirror what is on the screen, and the sky where nothing is | Drydock above all, rain, interiors | 1.2 ms, only on wet surfaces | **In the game**, being refined: puddles, damp floors, the sea. 0.7 to 0.8 ms on land, 1.3 to 2.2 at the sea, which is still too much |
+| 7 | **Volumetric clouds** | Clouds with real depth that drift, are lit through by the sun, and throw moving shadows on the ground | The sky of every outdoor map | 0.6 ms, drawn a little at a time | **In the game**: 0.6 ms, about 1.0 facing the sun; moving shadows on the ground cost almost nothing |
+| 8 | **God rays** | Beams of sunlight through gaps in the clouds, past cranes and roofs, and through windows into dusty rooms | All outdoor maps, sheds and halls | 0.6 ms | **In the game**: 0.2 to 0.7 ms with the sun in view, nothing otherwise. Standing inside a beam in a room costs more, about 1 ms |
+| 9 | **Anamorphic lens** | The look of wide cinema lenses: long blue streaks from bright lights, oval blur, a hint of colour fringe and bend at the edges; black bars in film moments | Sun, lamps, muzzle flashes, blasts; kill replays, map intros, story scenes | 0.5 ms | **In the game**: 0.2 to 0.4 ms |
 
 ## Rules
 
@@ -26,4 +26,4 @@ second at 1280x720, and never fall below 30.
 - **Restraint.** These serve the picture. Streaks, beams and reflections are strongest in rare moments, never a constant glare, and never in the way of seeing an enemy.
 - **Baked where possible.** Terrain, town and plants are grown ahead of time by scripts in `art/`, and only drawn in the game.
 - **A switch for each** in the settings, and three quality levels that set them together: Low, Medium (this laptop), High (a stronger PC).
-- **Measured.** Each feature's real cost on this laptop goes into the table once it is built.
+- **Measured.** Each feature's real cost on this laptop goes into the table once it is built. The figures so far (27 December 2026) were taken in a 1280x720 window at the normal picture sharpness, while other work kept the PC busy, so they are rough and will be taken again on a quiet PC.
