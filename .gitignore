@@ -1,0 +1,19 @@
+# Godot working files
+.godot/
+*.translation
+
+# Finished builds
+build/
+*.exe
+*.pck
+
+# Downloaded tools and raw asset packs
+tools/
+downloads/
+
+# Windows and secrets
+Thumbs.db
+desktop.ini
+.env
+*.log
+.claude/
