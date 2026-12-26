@@ -15,6 +15,12 @@ Everything here is CC0 (public domain): no payment, permission or credit is requ
 |---|---|---|---|
 | [Human Base Meshes](https://www.blender.org/download/demo-files/) ("Hand - Realistic") | Blender Studio | CC0 1.0 | The hand inside both gloves |
 
+## Soldiers
+
+| Asset | Made by | Licence | Used for |
+|---|---|---|---|
+| [Universal Animation Library](https://quaternius.itch.io/universal-animation-library) and [Universal Animation Library 2](https://quaternius.itch.io/universal-animation-library-2), Standard | Quaternius | CC0 1.0 | How soldiers walk, run, crouch, jump, climb and fall |
+
 ## Photographed surfaces
 
 From [ambientCG](https://ambientcg.com) by Lennart Demes, CC0 1.0. Used on guns, gloves and sleeves.

@@ -40,7 +40,7 @@ How far the game has come, and where to pick it up. Newest entry first.
 | Play it from A to Z, then a fresh agent plays it, then fixes | After the parts above are joined | |
 | Your playtest | Whenever you like; work goes on without waiting (your decision) | |
 
-Also under way, for milestones 3 and 4: the bots' brain and the Team Deathmatch around it (`game/bots/`, `game/match/`), then the soldiers and the Drydock map. And your list of nine graphics features, from volumetric clouds to the anamorphic lens: what each means here, its place and its state are in [docs/GRAPHICS.md](docs/GRAPHICS.md).
+Also under way, for milestones 3 and 4: the bots' brain and the Team Deathmatch around it (`game/bots/`, `game/match/`), the soldiers (`game/characters/`, `art/soldier/`) and the Drydock map (`game/maps/drydock/`). And your list of nine graphics features, from volumetric clouds to the anamorphic lens: what each means here, its place and its state are in [docs/GRAPHICS.md](docs/GRAPHICS.md).
 
 ### Known problems
 

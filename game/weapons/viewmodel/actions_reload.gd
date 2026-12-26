@@ -207,6 +207,62 @@ static func _grip(rest: Rest, data: WeaponData, from_empty: bool, seconds: float
 
 const SHELL_MOVE := Vector3(-0.035, 0.055, 0.01)
 const SHELL_TURN := Vector3(12.0, 10.0, -38.0)
+const TOP_MOVE := Vector3(-0.055, 0.035, -0.02)
+const TOP_TURN := Vector3(5.0, 9.0, 17.0)
+
+
+## A port on top of the action (a bolt-action rifle): the gun rolls the other way and the bolt stays open.
+static func _top_port(model: GunModel) -> bool:
+	return model.load_way.normalized().y > 0.7
+
+
+static func _shell_move(model: GunModel) -> Vector3:
+	return TOP_MOVE if _top_port(model) else SHELL_MOVE
+
+
+static func _shell_turn(model: GunModel) -> Vector3:
+	return TOP_TURN if _top_port(model) else SHELL_TURN
+
+
+## The right hand lifts and draws the bolt before the first round, or runs it home after the last.
+static func _work_bolt(a: Action, rest: Rest, open: bool) -> void:
+	var model := rest.model
+	var pivot := rest.place(&"bolt", Vector3(0.0, model.muzzle.y, model.handle.z))
+	var lifted := pivot + Basis(Vector3.BACK, deg_to_rad(model.bolt_lift)) * (model.handle - pivot)
+	var down := Hands.wrist(S.PINCH, model.handle, true)
+	var up := Hands.wrist(S.PINCH, lifted, true)
+	var back := up + model.handle_pull
+	var raised := Vector3(0.0, 0.0, model.bolt_lift)
+	rest.home(a, R, 0.0)
+	if open:
+		a.hand(R, 0.1, down + Vector3(0.045, -0.02, 0.03), S.PINCH, Vector3(0, 6, -10))
+		a.hand(R, 0.2, down, S.PINCH, Vector3.ZERO, E.OUT)
+		a.hand(R, 0.31, up, S.PINCH, Vector3(0, 0, 8))
+		a.hand(R, 0.47, back, S.PINCH, Vector3(-6, 0, 10), E.OUT)
+		a.hand(R, 0.53, back, S.PINCH, Vector3(-6, 0, 10))
+		rest.home(a, R, 0.8, Vector3.ZERO, E.OUT)
+		a.part_turn(&"bolt", 0.2, Vector3.ZERO)
+		a.part_turn(&"bolt", 0.31, raised)
+		a.part_move(&"bolt", 0.33, Vector3.ZERO)
+		a.part_move(&"bolt", 0.47, model.handle_pull, E.OUT)
+		a.sound(0.25, &"bolt_back", &"reload_bolt")
+	else:
+		a.hand(R, 0.1, back + Vector3(0.045, -0.02, 0.03), S.PINCH, Vector3(-6, 6, 0))
+		a.hand(R, 0.2, back, S.PINCH, Vector3(-6, 0, 10), E.OUT)
+		a.hand(R, 0.36, up, S.PINCH, Vector3(0, 0, 8), E.IN)
+		a.hand(R, 0.5, down, S.PINCH, Vector3.ZERO, E.IN)
+		rest.home(a, R, 0.76, Vector3.ZERO, E.OUT)
+		_hold_open(a, rest, 0.0)
+		a.part_move(&"bolt", 0.22, model.handle_pull)
+		a.part_move(&"bolt", 0.36, Vector3.ZERO, E.IN)
+		a.part_turn(&"bolt", 0.37, raised)
+		a.part_turn(&"bolt", 0.5, Vector3.ZERO, E.IN)
+		a.sound(0.34, &"bolt_home", &"reload_mag_in")
+
+
+static func _hold_open(a: Action, rest: Rest, time: float) -> void:
+	a.part_turn(&"bolt", time, Vector3(0.0, 0.0, rest.model.bolt_lift))
+	a.part_move(&"bolt", time, rest.model.handle_pull)
 
 
 static func _shell_loop(rest: Rest) -> Vector3:
@@ -218,12 +274,16 @@ static func _shell_first(rest: Rest) -> Action:
 	var a := Action.new()
 	var loop := _shell_loop(rest)
 	_still(a, 0.0)
-	a.gun(0.36, SHELL_MOVE, SHELL_TURN, E.OVER)
+	a.gun(0.36, _shell_move(rest.model), _shell_turn(rest.model), E.OVER)
 	rest.home(a, L, 0.0)
 	rest.home(a, L, 0.08, Vector3(-0.02, -0.02, 0.01), E.IN)
 	a.hand(L, 0.42, loop, S.PINCH, Vector3(0, 0, 10))
 	a.sound(0.03, &"reload_foley")
-	_shell_next(rest, a, 0.5)
+	var start := 0.5
+	if _top_port(rest.model):
+		_work_bolt(a, rest, true)
+		start = 0.62
+	_shell_next(rest, a, start)
 	return a
 
 
@@ -234,34 +294,61 @@ static func _shell_next(rest: Rest, a: Action, t: float) -> Action:
 	var port := model.load_point
 	var loop := _shell_loop(rest)
 	var tilt := Vector3(0, 0, 10)
+	var move := _shell_move(model)
+	var turn := _shell_turn(model)
+	if _top_port(model):
+		_hold_open(a, rest, t)
+		_hold_open(a, rest, t + 1.0)
 	a.hand(L, t, loop, S.PINCH, tilt)
-	a.hand(L, t + 0.25, Hands.wrist(S.PINCH, port + Vector3(-0.11, -0.18, 0.09)), S.PINCH, Vector3(24, 0, 30))
-	a.hand(L, t + 0.57, Hands.wrist(S.PINCH, port + way * 0.045 + Vector3(0.0, 0.0, 0.026)), S.PINCH, Vector3(-6, 0, 0))
-	a.hand(L, t + 0.7, Hands.wrist(S.PINCH, port + way * 0.014 + Vector3(0.0, 0.0, 0.008)), S.PINCH)
-	a.hand(L, t + 0.83, Hands.wrist(S.PUSH, port + Vector3(0.0, 0.008, -0.022)), S.PUSH, Vector3(-8, 0, 0), E.IN)
-	a.hand(L, t + 0.88, Hands.wrist(S.PUSH, port + Vector3(0.0, 0.006, -0.024)), S.PUSH, Vector3(-8, 0, 0))
+	if _top_port(model):
+		_press_from_top(a, port, t)
+	else:
+		_thumb_from_below(a, port, way, t)
 	a.hand(L, t + 1.0, loop, S.PINCH, tilt)
 	a.show_part(&"round", t, false)
 	a.show_part(&"round", t + 0.27, true)
 	a.show_part(&"round", t + 0.86, false)
 	a.carry(&"round", t + 0.27, t + 0.7, L, Transform3D(Basis.IDENTITY, -Hands.WRISTS[S.PINCH]))
 	a.carry(&"round", t + 0.7, t + 0.87, L, Transform3D(Basis.IDENTITY, -Hands.WRISTS[S.PUSH]))
-	a.gun(t, SHELL_MOVE, SHELL_TURN)
-	a.gun(t + 0.7, SHELL_MOVE + Vector3(0.0, -0.004, 0.0), SHELL_TURN)
-	a.gun(t + 0.84, SHELL_MOVE + Vector3(0.0, 0.01, -0.008), SHELL_TURN + Vector3(4, 0, -2), E.OUT)
-	a.gun(t + 1.0, SHELL_MOVE, SHELL_TURN)
+	a.gun(t, move, turn)
+	a.gun(t + 0.7, move + Vector3(0.0, -0.004, 0.0), turn)
+	a.gun(t + 0.84, move + Vector3(0.0, 0.01, -0.008), turn + Vector3(4, 0, -2), E.OUT)
+	a.gun(t + 1.0, move, turn)
 	a.sound(t + 0.8, &"shell_in", &"reload_mag_in")
 	a.length = t + 1.0
 	return a
 
 
+static func _thumb_from_below(a: Action, port: Vector3, way: Vector3, t: float) -> void:
+	a.hand(L, t + 0.25, Hands.wrist(S.PINCH, port + Vector3(-0.11, -0.18, 0.09)), S.PINCH, Vector3(24, 0, 30))
+	a.hand(L, t + 0.57, Hands.wrist(S.PINCH, port + way * 0.045 + Vector3(0.0, 0.0, 0.026)), S.PINCH, Vector3(-6, 0, 0))
+	a.hand(L, t + 0.7, Hands.wrist(S.PINCH, port + way * 0.014 + Vector3(0.0, 0.0, 0.008)), S.PINCH)
+	a.hand(L, t + 0.83, Hands.wrist(S.PUSH, port + Vector3(0.0, 0.008, -0.022)), S.PUSH, Vector3(-8, 0, 0), E.IN)
+	a.hand(L, t + 0.88, Hands.wrist(S.PUSH, port + Vector3(0.0, 0.006, -0.024)), S.PUSH, Vector3(-8, 0, 0))
+
+
+## Lay a round over the open action and press it down into the magazine with the thumb.
+static func _press_from_top(a: Action, port: Vector3, t: float) -> void:
+	a.hand(L, t + 0.25, Hands.wrist(S.PINCH, port + Vector3(-0.13, -0.11, 0.08)), S.PINCH, Vector3(14, 0, 24))
+	a.hand(L, t + 0.54, Hands.wrist(S.PINCH, port + Vector3(-0.012, 0.055, 0.012)), S.PINCH, Vector3(0, 0, -8))
+	a.hand(L, t + 0.7, Hands.wrist(S.PINCH, port + Vector3(0.0, 0.01, 0.004)), S.PINCH, Vector3(0, 0, -4))
+	a.hand(L, t + 0.82, Hands.wrist(S.PUSH, port + Vector3(-0.002, 0.012, -0.012)), S.PUSH, Vector3(-4, 0, -6))
+	a.hand(L, t + 0.89, Hands.wrist(S.PUSH, port + Vector3(0.0, -0.012, -0.012)), S.PUSH, Vector3(-4, 0, -6), E.IN)
+
+
 static func _shell_finish(rest: Rest, from_empty: bool) -> Action:
 	var model := rest.model
 	var a := Action.new()
-	a.gun(0.0, SHELL_MOVE, SHELL_TURN)
+	a.gun(0.0, _shell_move(model), _shell_turn(model))
 	a.hand(L, 0.0, _shell_loop(rest), S.PINCH, Vector3(0, 0, 10))
 	a.show_part(&"round", 0.0, false)
-	if from_empty and model.chamber != GunModel.Chamber.NONE:
+	if _top_port(model):
+		_work_bolt(a, rest, false)
+		rest.home(a, L, 0.55)
+		a.gun(0.2, TOP_MOVE + Vector3(0.015, -0.01, 0.0), Vector3(3.0, 0.0, 12.0))
+		a.gun(0.5, Vector3(-0.03, 0.012, -0.006), Vector3(1.0, -2.0, 10.0))
+		a.length = 0.9
+	elif from_empty and model.chamber != GunModel.Chamber.NONE:
 		var start := 0.24
 		if model.chamber == GunModel.Chamber.PUMP or Chamber.uses_right(model):
 			rest.home(a, L, start)

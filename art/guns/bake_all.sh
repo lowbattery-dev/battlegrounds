@@ -13,7 +13,7 @@ for ID in "$@"; do
 	DONE=build/guns/$ID/full
 	if [ -f "$DONE" ] && [ "$DONE" -nt "art/guns/$ID.py" ] && [ "$DONE" -nt art/guns/kit.py ]; then continue; fi
 	echo "== $ID $(date +%H:%M:%S)"
-	"$BLENDER" -b --factory-startup -t 4 -P "art/guns/$ID.py" -- --view none 2>&1 | grep -E "triangles|Error|Traceback|line " | grep -v vulkan
+	"$BLENDER" -b --factory-startup -t 4 -P "art/guns/$ID.py" -- --view none --calm 2>&1 | grep -E "triangles|Error|Traceback|line " | grep -v vulkan
 	"$BLENDER" -b --factory-startup -t 2 -P art/hands/fit.py -- "$(cygpath -m "$HERE/build/guns")" "$ID" 2>&1 | grep -E "sinks|Error|line "
 	"$GODOT" --headless --path game --import 2>&1 | grep -E "ERROR|SCRIPT" | head -3
 	"$GODOT" --headless --path game --script res://weapons/models/import_gun.gd -- "$ID" 2>&1 | grep -E "ERROR|WARNING"

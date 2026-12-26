@@ -73,23 +73,28 @@ def shell_holder(g, part, x, y, z, count=2, pitch=0.025):
 
 
 def finish(g, size=2048, **about):
-    """Gun.finish, but the loose round is baked well away from the gun: at the origin it sits inside the
-    trigger group and comes out black. It is put back before the model is written."""
-    away = (0.6, 0.0, 0.0)
-    for obj in g.parts.get("round", []):
-        move(obj, away)
+    """Gun.finish, but the loose round and the loaded rocket are baked well away from the gun: where they
+    sit they are buried in it and come out black. They are put back before the model is written."""
+    away = {"round": (0.6, 0.0, 0.0), "projectile": (0.0, 1.2, 0.0)}
+    for part, by in away.items():
+        for obj in g.parts.get(part, []):
+            move(obj, by)
     write = g._export
 
     def back(whole, about):
-        if "round" in g.names:
-            owner = whole.data.attributes["part"].data
-            index = g.names.index("round")
-            for vertex in whole.data.vertices:
-                if owner[vertex.index].value == index:
-                    vertex.co.x -= away[0]
+        owner = whole.data.attributes["part"].data
+        moved = {g.names.index(part): Vector(by) for part, by in away.items() if part in g.names}
+        for vertex in whole.data.vertices:
+            by = moved.get(owner[vertex.index].value)
+            if by is not None:
+                vertex.co -= by
         write(whole, about)
 
     g._export = back
+    if option("--preview"):
+        # The shape pictures show it loaded.
+        for obj in g.parts.get("projectile", []):
+            move(obj, (0.0, -1.2, 0.0))
     g.finish(size, **about)
 
 

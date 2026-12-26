@@ -186,7 +186,21 @@ for s in (-1, 1):
     g.add("body", "steel", bevel(box((s * 0.0100, FY, 0.0668), (0.0026, 0.022, 0.0075)), 0.0006, 1))
 
 # ---------------------------------------------------------------- rounds
-cartridge(g, "round", (0, 0, 0), "7.92x57")
+# Baked well clear of the rifle (at the origin it sits inside the stock and its shading comes out black),
+# then brought back to the origin for the export.
+AWAY = Vector((0, 0, -0.6))
+cartridge(g, "round", AWAY, "7.92x57")
+
+
+def export(whole, about, real=g._export):
+    owner = whole.data.attributes["part"].data
+    for v in whole.data.vertices:
+        if owner[v.index].value == g.names.index("round"):
+            v.co -= AWAY
+    real(whole, about)
+
+
+g._export = export
 
 lift(g, UP)
 for name, at in {"sight_rear": (0, 0.2015, SIGHT), "sight_front": (0, FY, SIGHT), "muzzle": (0, MUZZLE, BORE), "port": (0.018, 0.070, BORE + 0.012),

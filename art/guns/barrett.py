@@ -33,7 +33,7 @@ cut(upper,
     box((HALF, 0.094, BORE + 0.008), (0.028, 0.112, 0.030)),                 # ejection port, right
     box((HALF, 0.180, BORE - 0.004), (0.022, 0.130, 0.011)),                 # slot for the cocking handle
     box((0, MAG_Y, UNDER), (MAG_HALF * 2 + 0.002, MAG_DEPTH * 2 + 0.004, 0.030)))
-g.add("body", "steel", bevel(upper, 0.0012, 1, 40))
+g.add("body", "steel_grey", bevel(upper, 0.0012, 1, 40))
 g.add("body", "dark", box((0.010, 0.140, BORE - 0.002), (0.022, 0.206, 0.034)))
 # Pressed ribs along the sides, the rivet rows, and the seam to the lower.
 for s in (-1, 1):
@@ -44,7 +44,7 @@ for s in (-1, 1):
     g.add("body", "dark", box((s * (HALF + 0.0001), -0.050, UNDER + 0.0012), (0.0008, 0.580, 0.0012)))
 # Front collar that carries the barrel.
 g.add("body", "steel_grey", pipe((0, FRONT - 0.018, BORE), (0, FRONT + 0.010, BORE), 0.0310, 0.0222, n=28, depth=0.028))
-g.add("body", "white_paint", text("82A1  .50", (-HALF - 0.0001, -0.090, 0.0690), 0.0095, (-1, 0, 0), (0, -1, 0), 0.00005))
+g.add("body", "white_paint", text("82A1  .50", (-HALF - 0.0002, -0.090, 0.0690), 0.0105, (-1, 0, 0), (0, -1, 0), 0.0003))
 
 # ---------------------------------------------------------------- lower receiver: trigger housing, magazine well, rear end
 lower = prism([(REAR, -0.028), (-0.262, -0.028), (-0.215, -0.006), (0.040, -0.006), (0.044, -0.020), (0.200, -0.020), (0.212, -0.004), (0.245, 0.010),
@@ -139,7 +139,7 @@ big_scope(g, SCOPE_Z, EYE, GLASS, RINGS, RAIL + 0.0058)
 
 # ---------------------------------------------------------------- the 10-round magazine
 body, base = magazine(MAG_Y, MAG_TOP, MAG_LONG, depth=MAG_DEPTH, half=MAG_HALF - 0.0006, ribs=((-0.72, -0.48), (-0.20, 0.06), (0.36, 0.64)), base=0.0120, flare=0.0028)
-g.add("magazine", "steel", body)
+g.add("magazine", "steel_grey", body)
 g.add("magazine", "paint_black", base)
 # Pressed stiffeners across the lower half, and the feed lips.
 for s in (-1, 1):
@@ -154,4 +154,4 @@ for name, at in {"sight_rear": (0, EYE, SCOPE_Z), "sight_front": (0, EYE + GLASS
                  "trigger_pivot": (0, 0.001, 0.006)}.items():
     g.point(name, at)
 g.finish(2048, hold="GUARD", feed="BOX", chamber="HANDLE_RIGHT", handle_pull=(0, -0.105, 0), load_rock=10, bolt_travel=0.105,
-         locks_open=True, eye_relief=0.09, grip_lean=18, guard_half=HALF, flash=1.8, hip_offset=(-0.004, 0.050, -0.040))
+         locks_open=True, eye_relief=0.09, grip_lean=18, guard_half=HALF, flash=1.8, hip_offset=(-0.004, 0.055, -0.030))

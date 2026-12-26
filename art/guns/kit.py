@@ -19,6 +19,10 @@ GAME = os.environ.get("GAME", os.path.join(ROOT, "game"))
 OUT = os.path.join(GAME, "weapons", "models")
 WORK = os.path.join(GAME, "..", "build", "guns")
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+if "--calm" in ARGS and os.name == "nt":
+    # A long queue of bakes gives way to whatever else the PC is doing.
+    import ctypes
+    ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x00004000)
 
 
 def option(name, default=None):
@@ -574,7 +578,9 @@ class Gun:
             render(self.name, whole, quick=True)
             return
         self._unwrap(whole)
+        self._spread(whole.data, 1)
         maps = bake(self.name, whole, size)
+        self._spread(whole.data, -1)
         dressed = simple_material(self.name, maps)
         whole.data.materials.clear()
         whole.data.materials.append(dressed)
@@ -627,6 +633,20 @@ class Gun:
         bmesh.ops.delete(bm, geom=[v for v in bm.verts if v[layer] == self.names.index(part)], context="VERTS")
         bm.to_mesh(whole.data)
         bm.free()
+
+    def _spread(self, mesh, way):
+        """Hold every moving part clear of the gun while the textures are made: a magazine or a loose round baked
+        in its place would come out black with the shade of what surrounds it. Then put it back."""
+        owner = np.empty(len(mesh.vertices), np.int32)
+        mesh.attributes["part"].data.foreach_get("value", owner)
+        spots = np.empty(len(mesh.vertices) * 3, np.float32)
+        mesh.vertices.foreach_get("co", spots)
+        spots = spots.reshape(-1, 3)
+        for index, part in enumerate(self.names):
+            if part not in ("body", "trigger"):
+                spots[owner == index, 2] -= 1.5 * (index + 1) * way
+        mesh.vertices.foreach_set("co", spots.ravel())
+        mesh.update()
 
     def _unwrap(self, whole):
         _only(whole)
