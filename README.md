@@ -2,25 +2,31 @@
 
 An offline first-person shooter for Windows, inspired by the shooters of 2010. Fight with and against computer-controlled soldiers in three team modes, or play a short story campaign. No internet needed, and made to run on a laptop without a gaming graphics card.
 
-![The firing range](docs/pictures/range.jpg)
+![Drydock, the first map](docs/pictures/drydock.jpg)
+
+| Under fire | The kill cam |
+|---|---|
+| ![Under fire](docs/pictures/fight.jpg) | ![The kill cam](docs/pictures/killcam.jpg) |
 
 | Aiming down the sights | The armoury |
 |---|---|
 | ![Aiming](docs/pictures/aiming.jpg) | ![The armoury](docs/pictures/armoury.jpg) |
 
-**Status:** in development. The test range is playable: double-click `Play Battlegrounds.bat` with Godot 4.8 in `tools/godot`. Progress is in [LOG.md](LOG.md).
+**Status:** in development. The firing range and Team Deathmatch with bots on the first map are playable: double-click `Play Battlegrounds.bat` with Godot 4.8 in `tools/godot`. Progress is in [LOG.md](LOG.md).
 
 ## What is in it
 
-- A test range with 44 real guns, from the M1911 to the M60, each with its own model, sound, recoil and reload
-- Sprinting, diving, crawling and climbing; knife, grenades, rockets, bullets that go through walls
-- An armoury to look at and pick every gun
+- 49 real guns, from the M1911 to the Barrett, each with its own model, sound, recoil and reload
+- Team Deathmatch, 1 to 6 a side, against and with bots that see, hear, take cover and work as a team
+- Kill cams, medals, minimap, scoreboard; four levels of difficulty
+- Drydock, a repair yard with a ship you can fight through; a firing range to try everything
+- Drifting volumetric clouds with their shadows, sun beams, lens streaks
 
 ## What comes next
 
-- Bots that take cover and work as a team, Team Deathmatch on the Drydock map (being built now)
-- Bomb and Zone modes, two more maps, ranks, loadouts, killstreaks and perks
-- A five-level story
+- Attachments, grenades of all kinds, gadgets and perks (being built now)
+- Bomb and Zone modes, two more maps, ranks, killstreaks
+- A five-level story with voices. The [scripts](docs/story/bible.md) are written (they give away the plot)
 
 ## How it is made
 

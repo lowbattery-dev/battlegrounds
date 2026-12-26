@@ -9,7 +9,7 @@
   {"id":"c_080","who":"pell","text":"Out. Very out.","say":"Out. Very out.","mood":"tense","through":"air","beat":0},
   {"id":"c_090","who":"pell","text":"Fiddling with it. Give me two.","say":"Fiddling with it. Give me two.","mood":"dry","through":"air","beat":0},
   {"id":"c_100","who":"bas","text":"Reloading, love.","say":"Reloading, love.","mood":"calm","through":"air","beat":0},
-  {"id":"c_110","who":"bas","text":"Empty. Hang on.","say":"Empty. Hang on.","mood":"calm","through":"air","beat":0},
+  {"id":"c_110","who":"bas","text":"Empty. Hang on.","say":"Empty. Hang /ˈɒn/.","mood":"calm","through":"air","beat":0},
   {"id":"c_120","who":"bas","text":"Filling up.","say":"Filling up.","mood":"calm","through":"air","beat":0},
   {"id":"c_130","who":"marrow","text":"Grenade. Move.","say":"Grenade. Move.","mood":"hurried","through":"air","beat":0},
   {"id":"c_140","who":"marrow","text":"Grenade. Get down.","say":"Grenade. Get down.","mood":"hurried","through":"air","beat":0},

@@ -7,7 +7,7 @@ const KEY_NAMES := {
 	"w": KEY_W, "a": KEY_A, "s": KEY_S, "d": KEY_D, "shift": KEY_SHIFT, "space": KEY_SPACE, "c": KEY_C, "ctrl": KEY_CTRL,
 	"z": KEY_Z, "r": KEY_R, "f": KEY_F, "v": KEY_V, "g": KEY_G, "1": KEY_1, "2": KEY_2, "b": KEY_B, "t": KEY_T,
 	"esc": KEY_ESCAPE, "f1": KEY_F1, "f3": KEY_F3, "enter": KEY_ENTER, "tab": KEY_TAB, "up": KEY_UP, "down": KEY_DOWN,
-	"left": KEY_LEFT, "right": KEY_RIGHT,
+	"left": KEY_LEFT, "right": KEY_RIGHT, "q": KEY_Q, "x": KEY_X, "3": KEY_3, "4": KEY_4, "5": KEY_5, "6": KEY_6,
 }
 const BUTTON_NAMES := {"lmb": MOUSE_BUTTON_LEFT, "rmb": MOUSE_BUTTON_RIGHT, "wheelup": MOUSE_BUTTON_WHEEL_UP, "wheeldown": MOUSE_BUTTON_WHEEL_DOWN}
 const FILM := Vector2i(480, 270)
@@ -20,8 +20,14 @@ var _pictures := PackedStringArray()
 
 func _run() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	player.scripted = false
 	Settings.put(&"render_scale", 1.0)
+	for argument in OS.get_cmdline_user_args():
+		if argument == "--open=menu":
+			main.open_start_screen()
+		elif argument == "--open=match":
+			var setup := MatchSetup.new()
+			setup.side = Teams.LANTERN
+			await main.start_match(setup)
 	await _seconds(1.0)
 	var number := 0
 	await _answer(number)
@@ -42,6 +48,11 @@ func _run() -> void:
 				return
 			await _do(line.strip_edges())
 		await _answer(number)
+
+
+## Whoever is playing now. In the menus there is nobody.
+func _me() -> Player:
+	return main.player if is_instance_valid(main.player) else null
 
 
 func _do(line: String) -> void:
@@ -93,8 +104,9 @@ func _do(line: String) -> void:
 			_press("lmb", false)
 			await _seconds(0.1)
 		"warp":
-			player.teleport(Transform3D(Basis(Vector3.UP, deg_to_rad(float(words[4]) if words.size() > 4 else 0.0)),
-					Vector3(float(words[1]), float(words[2]), float(words[3]))))
+			if _me():
+				_me().teleport(Transform3D(Basis(Vector3.UP, deg_to_rad(float(words[4]) if words.size() > 4 else 0.0)),
+						Vector3(float(words[1]), float(words[2]), float(words[3]))))
 			await _seconds(0.4)
 		"shot":
 			await _picture(words[1] if words.size() > 1 else "shot")
@@ -142,7 +154,8 @@ func _point(at: Vector2, mask: int) -> void:
 func _look(degrees: Vector2, seconds: float) -> void:
 	var steps := maxi(int(seconds * 60.0), 1)
 	for i in steps:
-		player.look(degrees / steps)
+		if _me():
+			_me().look(degrees / steps)
 		await get_tree().process_frame
 
 
@@ -182,19 +195,32 @@ func _film(length: float, rate: int, meanwhile: String) -> void:
 
 func _answer(number: int) -> void:
 	await _picture("%04d" % number)
-	var gun := player.weapon
 	var state := {
-		"at": [snappedf(player.global_position.x, 0.01), snappedf(player.global_position.y, 0.01), snappedf(player.global_position.z, 0.01)],
-		"heading": snappedf(player.yaw, 0.1), "pitch": snappedf(player.pitch, 0.1), "speed": snappedf(Vector2(player.velocity.x, player.velocity.z).length(), 0.1),
-		"on_ground": player.on_ground, "stance": ["standing", "crouched", "lying"][clampi(roundi(player.level), 0, 2)],
-		"gun": gun.data.display_name, "rounds": gun.ammo, "spare": gun.reserve, "gun_state": Weapon.State.keys()[gun.state], "aim": snappedf(player.aim, 0.01),
-		"health": player.health.current,
 		"paused_menu": get_tree().paused, "holding": _held.keys(), "pictures": _pictures, "notes": _notes,
 		"fps": Engine.get_frames_per_second(), "draw_calls": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 	}
+	if _me():
+		state.merge(_about(_me()))
+	var game: Match = main.game
+	if is_instance_valid(game):
+		state.match = {"phase": Match.Phase.keys()[game.phase], "lantern": game.scores[Teams.LANTERN], "corvane": game.scores[Teams.CORVANE],
+			"seconds_left": roundi(game.time_left()), "you": "%d kills, %d deaths" % [game.player.kills, game.player.deaths],
+			"standing": [game.fighters.filter(func(f: Fighter) -> bool: return not f.down and f.team == Teams.LANTERN).size(),
+					game.fighters.filter(func(f: Fighter) -> bool: return not f.down and f.team == Teams.CORVANE).size()]}
 	_pictures = PackedStringArray()
 	_notes = PackedStringArray()
 	var file := FileAccess.open(out.path_join("%04d.tmp" % number), FileAccess.WRITE)
 	file.store_string(JSON.stringify(state))
 	file.close()
 	DirAccess.rename_absolute(out.path_join("%04d.tmp" % number), out.path_join("%04d.json" % number))
+
+
+func _about(player: Player) -> Dictionary:
+	var gun := player.weapon
+	return {
+		"at": [snappedf(player.global_position.x, 0.01), snappedf(player.global_position.y, 0.01), snappedf(player.global_position.z, 0.01)],
+		"heading": snappedf(player.yaw, 0.1), "pitch": snappedf(player.pitch, 0.1), "speed": snappedf(Vector2(player.velocity.x, player.velocity.z).length(), 0.1),
+		"on_ground": player.on_ground, "stance": ["standing", "crouched", "lying"][clampi(roundi(player.level), 0, 2)],
+		"gun": gun.data.display_name, "rounds": gun.ammo, "spare": gun.reserve, "gun_state": Weapon.State.keys()[gun.state], "aim": snappedf(player.aim, 0.01),
+		"health": player.health.current, "down": player.down,
+	}

@@ -44,7 +44,17 @@ function tidy(sounds, accent) {
 }
 
 /// Words with sounds of their own are cut out and put in as they are; what is between goes through the converter.
+/// Besides the words in names.json, a line can write sounds itself between slashes, for that place only: I /ɹˈɛd/ it.
 async function plain(text, accent) {
+	const written = text.split(/\/([^/]+)\//);
+	if (written.length > 1) {
+		const all = [];
+		for (let i = 0; i < written.length; i++) {
+			if (i % 2) all.push(written[i]);
+			else if (written[i].trim()) all.push(await plain(written[i], accent));
+		}
+		return all.join(" ");
+	}
 	const known = Object.keys(NAMES).sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
 	const parts = text.split(new RegExp(`(?<![A-Za-z])(${known.join("|")})('s)?(?![A-Za-z])`));
 	let out = [];

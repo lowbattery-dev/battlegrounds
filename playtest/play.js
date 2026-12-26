@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Play Battlegrounds from the command line, one move at a time. The game stands still between moves.
 //
-//   node playtest/play.js start [folder]        open the game off screen; answers with the first picture
+//   node playtest/play.js start [folder] [range|menu|match]   open the game off screen; answers with the first picture
 //   node playtest/play.js do "hold w 2" "look 30 0" "press r" ...
 //   node playtest/play.js log                   errors and warnings the game has printed so far
 //   node playtest/play.js stop
 //
 // Commands for "do" (each its own argument, played in order; afterwards one picture and the state come back):
-//   hold w,shift 2        hold keys for so many seconds. Keys: w a s d shift space c z r f v g 1 2 b t esc f1 f3 enter tab,
+//   hold w,shift 2        hold keys for so many seconds. Keys: w a s d shift space c z r f v g q x 1 to 6 b t esc f1 f3 enter tab,
 //                         arrows up down left right, mouse lmb rmb wheelup wheeldown
 //   press r               tap keys            down rmb / up rmb     press and keep, release later
 //   look 30 -5 0.4        turn 30 degrees right and 5 down over 0.4 s
@@ -41,7 +41,7 @@ async function answer(info, number, seconds) {
     const log = fs.openSync(path.join(folder, "game.log"), "w");
     const godot = path.join(root, "tools", "godot", "Godot_v4.8-stable_win64.exe");
     const game = process.env.GAME ? path.resolve(process.env.GAME) : path.join(root, "game");
-    const child = cp.spawn(godot, ["--fixed-fps", "60", "--resolution", "1280x720", "--position", "4000,4000", "--path", game, "--", "--test=play", "--out=" + folder.replace(/\\/g, "/")],
+    const child = cp.spawn(godot, ["--fixed-fps", "60", "--resolution", "1280x720", "--position", "4000,4000", "--path", game, "--", "--test=play", "--open=" + (rest[1] || "range"), "--out=" + folder.replace(/\\/g, "/")],
       { detached: true, stdio: ["ignore", log, log] });
     child.unref();
     const info = { folder, pid: child.pid, number: 0 };
