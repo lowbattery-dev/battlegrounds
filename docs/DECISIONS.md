@@ -5,6 +5,9 @@ Newest first.
 
 | Date | Question | Decision | Why |
 |---|---|---|---|
+| 27 Dec | What do you carry until there is a page to choose it? | Your two guns, two frag grenades, two flashes, two tripwire mines, and three perks that do not change how guns feel: ammunition from the fallen, bullets that go through more, less trouble from flash and gas | So that you can try the gear at once, while every gun still feels as it was tuned |
+| 27 Dec | How high are the mountains behind the range, and what colour is the grass? | Two thirds of the first height; greyish straw and olive | Higher they looked like the Alps, not like a coast. The low sun turns the grass golden by itself |
+| 27 Dec | How do silenced guns differ? | Quiet to everyone further than about 30 metres, no mark on the enemy's map, a little less reach | A silencer has to be worth its place |
 | 27 Dec | Who talks to you during a match? | Your sergeant, Marrow, if you fight for Lantern. Vesk, the polite villain, if you fight for Corvane | You already chose their voices, and it ties the matches to the story |
 | 27 Dec | Where are the bomb sites on Drydock? | Both on the east side. The defenders start there, also after the sides swap | Otherwise one site would lie on the attackers' doorstep |
 | 27 Dec | How do soldiers move? | Every step is worked out by our own code, not taken from the animation packs you allowed | Feet stay planted, and any gun fits their hands. The packs are not used; they can be deleted |

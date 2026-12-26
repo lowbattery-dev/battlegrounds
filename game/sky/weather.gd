@@ -48,8 +48,8 @@ var streak := 1.0
 ## The range: fair broken cloud with a late sun.
 static func fair() -> SkyWeather:
 	var w := SkyWeather.new()
-	# Opens in sunshine; the first cloud shadow comes across after three quarters of a minute.
-	w.start = Vector2(8100.0, 4950.0)
+	# Opens in sunshine; the first cloud comes over the sun after about fifty seconds.
+	w.start = Vector2(2250.0, 4050.0)
 	return w
 
 

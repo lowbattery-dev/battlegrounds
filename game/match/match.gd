@@ -288,7 +288,10 @@ func _enter(next: Phase) -> void:
 
 # ---------------------------------------------------------------- dying
 
-func _on_shot(shooter: Node, origin: Vector3, _loudness: float) -> void:
+func _on_shot(shooter: Node, origin: Vector3, loudness: float) -> void:
+	# A silencer keeps the shooter off the map.
+	if loudness < 0.5:
+		return
 	var entry := card(shooter as Fighter)
 	# The bolt and the blade make no noise worth a mark.
 	if entry and entry.fighter.weapon.data.group != WeaponData.Group.SPECIAL:

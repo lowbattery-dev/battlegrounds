@@ -1,7 +1,7 @@
 # What you asked for, and what you get
 
 Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really does. Checked by looking at the running game, at every milestone.
-**Yes** means it is in and was looked at. **Partly** and **not yet** mean what they say. Last gone through: 27 December 2026, 02:40, in the middle of milestones 3 and 4.
+**Yes** means it is in and was looked at. **Partly** and **not yet** mean what they say. Last gone through: 27 December 2026, 03:45, in the middle of milestones 3 and 4.
 
 ## The game
 
@@ -14,9 +14,9 @@ Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really d
 | Modes: Team Deathmatch, Bomb, Zone, Story | **Partly.** Team Deathmatch | Bomb and Zone are planned in detail, Story is written |
 | At least 3 maps | **Partly.** Drydock, and a firing range | Switchyard and Relay |
 | Choose mode, map, difficulty, team size, match length | **Yes** | More modes and maps to choose from |
-| 4 or 5 story levels with objectives, voices and subtitles | **Partly.** Five levels written, 314 lines, the voices you chose are being recorded | The levels themselves |
+| 4 or 5 story levels with objectives, voices and subtitles | **Partly.** Five levels written, all 314 lines spoken by the voices you chose, the engine for missions begun | The levels themselves |
 | Shooting that feels right: recoil, flash, hit markers, reloading, aiming, a sound for every shot, impact and step | **Yes, as far as I can judge** | Only you can judge the feel and the sounds. Please try the range |
-| Killstreaks, perks, ranks, kill replays | **Partly.** Kill replays work | Perks are being built, killstreaks and ranks come after |
+| Killstreaks, perks, ranks, kill replays | **Partly.** Kill replays work, and all 15 perks do | A page to choose perks; killstreaks and ranks |
 
 ## The guns
 
@@ -25,17 +25,17 @@ Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really d
 | All the guns of Black Ops, with their magazines and numbers | **Yes.** All 43, plus the M4A1; numbers from the wiki, about 470 checks pass | |
 | Real names | **Yes** | |
 | Also SCAR, Kar98 and others | **Yes.** SCAR-H, Kar98k, Barrett, Intervention, MP40 | 32 more are prepared for later, as you decided |
-| "Identical" handling: attachments, grenades of all kinds, gadgets | **Partly.** Frag and knife work | Attachments, gear and perks are being built right now |
+| "Identical" handling: attachments, grenades of all kinds, gadgets | **Partly.** 14 attachments, 8 thrown things, 4 gadgets and 15 perks are in the game | A page to choose them: until then you carry a frag, a flash and a tripwire mine. The red dot vanishes over painted targets |
 
 ## The look
 
 | You asked for | You get today | What is missing |
 |---|---|---|
 | Not "vibe coded", as good as Call of Duty or better | **Partly.** Guns, hands, range, menus, sky and effects hold up well next to the original | Drydock's walls, ground, ship and far background do not yet. Soldiers' faces and vests are too plain |
-| No fake tree, no fake water in the background | **No, not yet.** Flat hills and box houses behind Drydock; the sea mirrored things that are not there; birds are two triangles | Being fixed for Drydock and the sea. Real terrain, plants and a town come with the graphics list |
+| No fake tree, no fake water in the background | **On the range: much better.** Real weathered mountains, dry grass, no smeared banks. **On Drydock: no, not yet.** Flat hills, box houses, birds of two triangles, a sea that mirrored things that are not there | Drydock and the sea were being repaired when work stopped |
 | Physically based materials | **Yes** | |
-| Ridged fractal terrain | **Not yet** | Next session |
-| Procedural foliage | **Partly.** Grass | Shrubs, trees that sway |
+| Ridged fractal terrain | **Yes, behind the range** | Drydock and the other maps |
+| Procedural foliage | **Partly.** New dry grass and low scrub | Reeds, bushes, wind-bent trees |
 | Particle simulation | **Yes, being refined** | |
 | Procedural city | **Not yet** | Next session |
 | Screen-space reflections | **Yes, being refined** | Too costly at the sea |
@@ -56,4 +56,4 @@ Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really d
 | Commits on a public GitHub, regularly | **Yes** | |
 | A log of the work | **Yes**, `LOG.md` | |
 | No unnecessary files | **Partly** | A few old files of the first look go once the attachments are in |
-| Play it from A to Z, then a new agent plays it and reports | **Not yet.** I played the first minutes of a match | Once the bots, soldiers and Drydock are finished |
+| Play it from A to Z, then a new agent plays it and reports | **Not yet.** I played the first minute of a match, and died twice | Once the bots, soldiers and Drydock are finished |

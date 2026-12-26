@@ -119,7 +119,7 @@ func paint(on: Control) -> void:
 		var words := ("%s  %d:%02d" % [mission.stage.clock_label(), left / 60, left % 60]).strip_edges()
 		HudStyle.text(on, Vector2(size.x * 0.5, 70.0), words, 34, HudStyle.RED if left <= 15 else HudStyle.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Type.number())
 	if mission.radio_channel > 0:
-		_paint_radio(on, Vector2(size.x * 0.5, size.y - 210.0))
+		_paint_radio(on, Vector2(size.x * 0.5, size.y * 0.5 + 74.0))
 	if compass:
 		_paint_compass(on, Vector2(size.x - 130.0, size.y - 230.0))
 	if _page_title != "":
@@ -189,10 +189,10 @@ func _paint_compass(on: Control, centre: Vector2) -> void:
 
 
 func _paint_page(on: Control) -> void:
-	var sheet := Rect2(on.size.x * 0.5 - 270.0, 90.0, 540.0, on.size.y - 200.0)
+	var sheet := Rect2(on.size.x * 0.5 - 270.0, 60.0, 540.0, on.size.y - 260.0)
 	on.draw_rect(Rect2(Vector2.ZERO, on.size), Color(0, 0, 0, 0.55))
 	on.draw_rect(sheet, Color("e4ddc8"))
 	var ink := Color("26231c")
 	on.draw_string(Type.caps(), sheet.position + Vector2(36, 50), _page_title, HORIZONTAL_ALIGNMENT_LEFT, sheet.size.x - 72, 19, ink)
 	on.draw_multiline_string(Type.label(), sheet.position + Vector2(36, 100), _page_body, HORIZONTAL_ALIGNMENT_LEFT, sheet.size.x - 72, 19, 16, ink)
-	HudStyle.text(on, Vector2(on.size.x * 0.5, sheet.end.y + 34.0), "%s  Put it down" % InputSetup.key_name(&"interact"), 15, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	HudStyle.text(on, Vector2(on.size.x * 0.5, sheet.end.y + 24.0), "%s  Put it down" % InputSetup.key_name(&"interact"), 15, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_CENTER)

@@ -78,7 +78,8 @@ float cloud_at(vec3 p, float fine) {
 	// Bend the look-up a little with a slower copy of itself, so that no edge stays round.
 	at += (textureLod(noise, at * 1.9 + vec3(0.7, 0.2, 0.4), 0.0).gr - 0.5).xyx * vec3(0.09, 0.05, -0.09);
 	vec2 grain = textureLod(noise, at, 0.0).rg;
-	float d = clamp((body - (1.0 - grain.r) * 0.8) * 2.6, 0.0, 1.0);
+	// The last, smaller cut drops the thinnest scraps, which read as dirt on the blue.
+	float d = clamp((body - (1.0 - grain.r) * 0.8 - 0.07) * 2.9, 0.0, 1.0);
 	if (fine > 0.01 && d > 0.0 && d < 0.95) {
 		float e = textureLod(noise, at * 3.7 + vec3(0.31, 0.17, 0.53), 0.0).g;
 		d = clamp(d - (1.0 - mix(0.6, e, fine)) * 0.85 * (1.0 - d), 0.0, 1.0);
@@ -167,7 +168,7 @@ void fragment() {
 	float hidden = (1.0 - through) * fade;
 
 	// The sun's glow in the air, dimmed by cloud in front.
-	col += glow * glow_power * (pow(near, 6.0) * 0.07 + pow(near, 90.0) * 0.22) * (1.0 - 0.65 * hidden);
+	col += glow * glow_power * (pow(near, 6.0) * 0.05 + pow(near, 90.0) * 0.14) * (1.0 - 0.65 * hidden);
 
 	if (hidden > 0.002) {
 		vec3 lit = cloud_dark * hidden + (cloud_light - cloud_dark) * skylight * fade

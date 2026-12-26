@@ -51,7 +51,6 @@ func _exit_tree() -> void:
 ## Sunlight as usual: for when the clouds are switched off or the map goes away.
 static func clear_shadows() -> void:
 	RenderingServer.global_shader_parameter_set(&"cloud_shade_at", Vector4.ZERO)
-	RenderingServer.global_shader_parameter_set(&"cloud_sun", 1.0)
 
 
 func textures() -> Array[Texture2D]:
@@ -145,9 +144,6 @@ func _publish() -> void:
 	RenderingServer.global_shader_parameter_set(&"cloud_shade_at", Vector4(moved.x, moved.y, 1.0 / MAP_METRES, weather.shade))
 	RenderingServer.global_shader_parameter_set(&"cloud_shade_sun",
 			Vector4(slope.x, slope.y, _shade_height(), 1.0 - weather.cover))
-	var camera := get_viewport().get_camera_3d()
-	if camera != null:
-		RenderingServer.global_shader_parameter_set(&"cloud_sun", sun_at(camera.global_position))
 
 
 func _add_view() -> void:

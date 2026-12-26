@@ -27,6 +27,8 @@ static func build(stage: StoryStage, keep: Node3D) -> Node3D:
 	for x: float in [-30.4, -26.8]:
 		var side := stage.box(Vector3(x, 1.4, 0.3), Vector3(0.4, 2.8, 13.0), STONE, true, keep) as StaticBody3D
 		side.collision_layer = 1 << (PLAYER_ONLY - 1)
+		# Waist high to the eye, so the landmarks show; higher to the body, so nobody climbs out.
+		_cut_down(side, 2.8, 1.1)
 	stage.box(Vector3(-28.6, 1.9, CHAIN_Z), Vector3(3.2, 1.9, 0.5), IRON, true, keep)
 	stage.box(Vector3(-28.6, 0.65, LEDGE_Z), Vector3(3.2, 1.3, 1.6), STONE, true, keep)
 	for y: float in [0.3, 0.6, 0.9, 1.2]:
@@ -48,7 +50,12 @@ static func build(stage: StoryStage, keep: Node3D) -> Node3D:
 	stage.box(DESK + Vector3(-0.2, -0.06, 0.0), Vector3(0.3, 0.05, 0.22), Color("27405a"), false, keep)
 	for x: float in [2.6, 4.0]:
 		stage.box(Vector3(x, 0.012, 2.0), Vector3(0.25, 0.004, 7.0), Color(0.07, 0.06, 0.05), false, keep)
-	return stage.box(GATE, Vector3(3.2, 2.6, 0.2), IRON, true, keep)
+	# The gate is bars, to see through.
+	var gate := stage.box(GATE, Vector3(3.2, 2.6, 0.2), IRON, true, keep)
+	_cut_down(gate, 2.6, 0.08)
+	for x: float in [-1.5, -0.75, 0.0, 0.75, 1.5]:
+		stage.box(Vector3(x, -0.6, 0.0), Vector3(0.08, 1.4, 0.08), IRON, false, gate)
+	return gate
 
 
 static func _glow(thing: Node3D, colour: Color) -> void:
@@ -56,3 +63,10 @@ static func _glow(thing: Node3D, colour: Color) -> void:
 	paint.emission_enabled = true
 	paint.emission = colour
 	paint.emission_energy_multiplier = 3.0
+
+
+## Show only the bottom of a solid box "tall" high; it stays as solid as before.
+static func _cut_down(thing: Node3D, tall: float, shown: float) -> void:
+	var mesh := thing.get_child(0) as MeshInstance3D
+	(mesh.mesh as BoxMesh).size.y = shown
+	mesh.position.y = (shown - tall) * 0.5

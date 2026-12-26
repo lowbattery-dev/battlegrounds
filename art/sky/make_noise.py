@@ -76,9 +76,14 @@ vol = np.stack([shape, detail], axis=-1)
 # ---- the map seen from above
 M = 512
 groups = perlin(M, 4, 2) * 0.5 + perlin(M, 7, 2) * 0.35
-single = worley(M, 11, 2) * 0.55 + worley(M, 23, 2) * 0.35
-ragged = perlin(M, 24, 2) * 0.22 + perlin(M, 48, 2) * 0.12 + perlin(M, 96, 2) * 0.06
-cover = groups * 0.9 + single * 0.85 + ragged
+# Heaps of different sizes: large ones in some stretches of sky, small ones in others, and
+# broad banks with broad clear gaps between, or the sky looks like one puff stamped all over.
+large = stretch01(perlin(M, 3, 2), 15, 85)
+single = (worley(M, 11, 2) * 0.3 + worley(M, 6, 2) * 0.75 * large
+          + (worley(M, 16, 2) * 0.5 + 0.12) * (1.0 - large))
+banks = perlin(M, 2, 2) * 0.3
+ragged = perlin(M, 24, 2) * 0.2 + perlin(M, 48, 2) * 0.08 + perlin(M, 96, 2) * 0.02
+cover = groups * 0.75 + banks + single * 0.85 + ragged
 order = np.argsort(cover, axis=None)
 even = np.empty(cover.size)
 even[order] = np.linspace(0.0, 1.0, cover.size)

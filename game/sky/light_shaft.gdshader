@@ -5,8 +5,6 @@
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
-#include "res://sky/cloud_shade.gdshaderinc"
-
 uniform sampler3D noise : filter_linear, repeat_enable;
 uniform vec3 colour : source_color = vec3(1.0, 0.86, 0.62);
 uniform float strength = 0.55;
@@ -18,13 +16,12 @@ uniform vec2 lean = vec2(0.0, -0.4);
 
 varying vec3 here;
 varying flat vec3 eye;
-varying flat float sunlit;
+// How much of the sun gets through the clouds, set by light_shaft.gd.
+uniform float sunlit = 1.0;
 
 void vertex() {
 	here = VERTEX;
 	eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
-	// A cloud over the sun puts the beam out.
-	sunlit = cloud_light((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz).g;
 }
 
 // The leaning box straightened into a plain one: x and y from -0.5 to 0.5, z from 0 to 1.

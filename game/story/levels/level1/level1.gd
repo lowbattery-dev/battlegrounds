@@ -78,7 +78,7 @@ func _slip() -> void:
 	await say(&"l1_110")
 	screen.compass = false
 	stage.open_door(gate)
-	objective("Follow Marrow", WAIT[&"marrow"])
+	objective("Follow Marrow", company[&"marrow"])
 	company[&"marrow"].go(WAIT[&"marrow"])
 	await reached(WAIT[&"marrow"], false, 4.0)
 

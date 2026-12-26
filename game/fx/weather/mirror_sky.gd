@@ -10,7 +10,9 @@ static func feed(material: ShaderMaterial, atmosphere: Node, height: SkyHeight, 
 		material.set_shader_parameter(&"mirror_heights", height.coarse)
 		material.set_shader_parameter(&"mirror_area", height.rect())
 	var air := atmosphere as MapAtmosphere
-	if air == null:
+	# A map may keep its photograph and have no weather of its own.
+	if air == null or air.weather == null:
+		material.set_shader_parameter(&"mirror_domes", 0.0)
 		return
 	var weather := air.weather
 	material.set_shader_parameter(&"mirror_zenith", weather.zenith)

@@ -59,6 +59,12 @@ func _run() -> void:
 	if what == "weather":
 		await _weather()
 		return
+	if what == "shade":
+		await _shade()
+		return
+	if what == "drydock":
+		await _drydock()
+		return
 	if what == "film":
 		await _film()
 		return
@@ -304,6 +310,18 @@ func _shaft() -> void:
 	await place_at(Vector3(25.3, 0.02, 4.3), -122.0, 16.0)
 	await ticks(30)
 	await snap("shaft_inside")
+	# Where the beam lands, seen from under the window.
+	var camera := Camera3D.new()
+	camera.fov = 75.0
+	add_child(camera)
+	camera.look_at_from_position(Vector3(27.4, 2.6, 6.4), Vector3(21.0, 0.2, 2.6))
+	camera.make_current()
+	await ticks(20)
+	await snap("shaft_pool")
+	_seek((get_tree().get_first_node_in_group(&"atmosphere") as MapAtmosphere).dome(), false)
+	await ticks(180)
+	await snap("shaft_pool_cloud")
+	camera.queue_free()
 
 
 # ---------------------------------------------------------------- lens
@@ -379,6 +397,65 @@ func _weather() -> void:
 		await place_at(Vector3(0.0, 0.0, 2.6), 0.0, 6.0)
 		await ticks(40)
 		await snap(preset + "_line")
+
+
+# ---------------------------------------------------------------- cloud over the sun
+
+## The same places in sunshine and with a cloud over the sun.
+func _shade() -> void:
+	var places := [["line", Vector3(0.0, 0.0, 2.6), 0.0, 2.0], ["room", Vector3(23.5, 0.02, 11.8), 0.0, 4.0],
+			["yard", Vector3(2.0, 0.0, 22.0), -112.0, 4.0]]
+	var atmosphere := get_tree().get_first_node_in_group(&"atmosphere") as MapAtmosphere
+	for place: Array in places:
+		await place_at(place[1], place[2], place[3])
+		for lit: bool in [true, false]:
+			_seek(atmosphere.dome(), lit)
+			await ticks(180)
+			print("probe %s sun %.2f" % [place[0], atmosphere.dome().sun_at(player.global_position)])
+			await snap("%s_%s" % [place[0], "sun" if lit else "cloud"])
+
+
+## Blow the clouds on until the sun at the player is clear, or shut.
+func _seek(dome: SkyDome, lit: bool) -> void:
+	var start := dome.weather.start
+	for second in 600:
+		dome.weather.start = start + dome.weather.wind * second
+		var through := dome.sun_at(player.global_position)
+		if (through > 0.98) if lit else (through < 0.03):
+			break
+	dome.skip(0.0)
+
+
+# ---------------------------------------------------------------- the match map
+
+## Drydock with its own photograph (as shipped) and with the dawn weather.
+func _drydock() -> void:
+	var yard: Node
+	for dawn: bool in [false, true]:
+		main.map.queue_free()
+		await get_tree().process_frame
+		yard = (load("res://maps/drydock/drydock.tscn") as PackedScene).instantiate()
+		main.add_child(yard)
+		main.map = yard
+		await ticks(5)
+		var air := get_tree().get_nodes_in_group(&"atmosphere").back() as MapAtmosphere
+		if dawn:
+			air.weather = SkyWeather.dawn()
+			air.call(&"_show_clouds")
+		Events.player_spawned.emit(player)
+		var label := "dawn" if dawn else "photo"
+		# Places of tests/drydock.gd, looking a little higher to take in the sky.
+		for view: Array in [["start", Vector3(-28.6, 0.05, -10.0), -90.0, 9.0], ["quay", Vector3(-9.0, 0.05, -15.0), -68.0, 14.0],
+				["dock", Vector3(-9.5, 0.05, -8.6), -135.0, 6.0], ["east", Vector3(28.6, 0.05, -4.0), 90.0, 10.0]]:
+			await place_at(view[1], view[2], view[3])
+			await ticks(20)
+			await snap("%s_%s" % [label, view[0]])
+			# And with a cloud over the sun: gun and yard must go down together.
+			if air.dome() != null and view[0] == "east":
+				_seek(air.dome(), false)
+				await ticks(180)
+				await snap("dawn_east_cloud")
+				_seek(air.dome(), true)
 
 
 # ---------------------------------------------------------------- film

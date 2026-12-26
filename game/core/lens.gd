@@ -14,6 +14,9 @@ const SLOTS := 4
 const FLASH_SECONDS := 0.16
 const BAR_SECONDS := 0.55
 const GLINT := preload("res://sky/lens_glint.gdshader")
+## Where to look for the sun, off its middle (across, up), in sun-distance units.
+const SUN_RAYS: Array[Vector2] = [Vector2(0, 0), Vector2(0.005, 0), Vector2(-0.005, 0), Vector2(0.012, 0),
+		Vector2(-0.012, 0), Vector2(0.022, 0), Vector2(-0.022, 0), Vector2(0, 0.012), Vector2(0, -0.012)]
 ## The sun's ghosts, on the line from it through the middle: how far along, size (a share of
 ## the screen's height), colour.
 const GHOSTS := [[1.45, 0.05, Color(0.22, 0.6, 0.5)], [1.75, 0.095, Color(0.18, 0.25, 0.6)], [0.62, 0.024, Color(0.55, 0.36, 0.8)]]
@@ -27,6 +30,8 @@ var _film := 0.0
 var _sun_shown := 0.0
 var _open := 0.0
 var _atmosphere: MapAtmosphere
+## Lens strengths for a map that keeps a photograph for its sky.
+var _plain := SkyWeather.new()
 var _streaks: Array[ColorRect] = []
 var _ghosts: Array[ColorRect] = []
 ## Frames left of drawing every piece unseen, so the graphics driver prepares them while the
@@ -155,15 +160,16 @@ func _clear_to(camera: Camera3D, to: Vector3) -> bool:
 	return camera.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
-## Five rays to the sun's middle and rim, so that it goes behind an edge little by little.
+## Rays to the sun's middle and round it, so that it goes behind an edge little by little. Most
+## lie in a row across, since what stands thin in front of it is mostly upright: posts, masts.
 func _sun_open(camera: Camera3D, way: Vector3) -> float:
-	var right := way.cross(Vector3.UP).normalized() * 0.012
-	var up := right.cross(way).normalized() * 0.012
+	var right := way.cross(Vector3.UP).normalized()
+	var up := right.cross(way).normalized()
 	var open := 0.0
-	for off: Vector3 in [Vector3.ZERO, right, -right, up, -up]:
-		if _clear_to(camera, camera.global_position + (way + off) * 250.0):
-			open += 0.2
-	return open
+	for off: Vector2 in SUN_RAYS:
+		if _clear_to(camera, camera.global_position + (way + right * off.x + up * off.y) * 250.0):
+			open += 1.0
+	return open / SUN_RAYS.size()
 
 
 func _sun(camera: Camera3D, delta: float, lens_on: bool, rays_on: bool) -> void:
@@ -179,7 +185,7 @@ func _sun(camera: Camera3D, delta: float, lens_on: bool, rays_on: bool) -> void:
 			_open = lerpf(_open, _sun_open(camera, way), 1.0 - exp(-delta * 8.0))
 			var through := _atmosphere.sun_through(camera.global_position)
 			_sun_shown = lerpf(_sun_shown, _open * through * through, 1.0 - exp(-delta * 9.0))
-			var weather := _atmosphere.weather
+			var weather := _atmosphere.weather if _atmosphere.weather != null else _plain
 			if lens_on and outside < 0.02:
 				var near_edge := 1.0 - smoothstep(-0.04, 0.02, outside)
 				# The gun in hand can cover the sun too; no ray finds that.
@@ -195,6 +201,8 @@ func _sun(camera: Camera3D, delta: float, lens_on: bool, rays_on: bool) -> void:
 		else:
 			_sun_shown = 0.0
 	_material.set_shader_parameter(&"rays", rays)
+	if rays.z > 0.0:
+		_material.set_shader_parameter(&"gun", _gun_on_screen(camera))
 	_streak(_streaks[SLOTS], at, strength, reach, Color(1.0, 0.86, 0.66))
 	var screen := get_viewport().get_visible_rect().size
 	for i in GHOSTS.size():
@@ -255,6 +263,14 @@ func _lights(camera: Camera3D, delta: float, lens_on: bool) -> void:
 			_streak(_streaks[i], one[1], one[0] * (1.0 + _film * 0.35), one[3], one[2])
 		else:
 			_streaks[i].visible = false
+
+
+## The muzzle of the gun in hand and whether there is one to keep the beams off.
+func _gun_on_screen(camera: Camera3D) -> Vector3:
+	if not is_instance_valid(player) or not player.viewmodel.is_visible_in_tree():
+		return Vector3.ZERO
+	var at := _muzzle_on_screen(camera)
+	return Vector3(at.x, at.y, 1.0) if _outside(at) < 0.3 else Vector3.ZERO
 
 
 ## The gun is drawn with its own, narrower field of view, so its muzzle is worked out by hand.

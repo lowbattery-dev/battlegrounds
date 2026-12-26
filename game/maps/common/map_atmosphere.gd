@@ -5,12 +5,19 @@ extends Node3D
 ## off it is a photograph, turned so that its sun stands where the sun light comes from. The
 ## sky also lights the shade and is what wet and metal things reflect. Set the values before
 ## adding it.
+##
+## A cloud over the sun dims the sun light itself, judged at the camera: cast shadows fade,
+## everything that stands in the sun darkens alike, and what is under a roof is left alone.
+
+const RANGE_PICTURE := "res://art/world/sky.hdr"
 
 ## The photograph, and how far round it its sun is (a share of the whole turn).
-var sky_picture: String = "res://art/world/sky.hdr"
+var sky_picture: String = RANGE_PICTURE
 var picture_sun_at: float = 0.5
-## Clouds, sky colours and haze when clouds are on. The range's: fair broken cloud.
-var weather: SkyWeather = SkyWeather.fair()
+## Clouds, sky colours and haze when clouds are on. A map with a photograph of its own keeps
+## it unless it sets this, so that sky, sun and fog go on agreeing; the range's photograph
+## gives way to fair broken cloud.
+var weather: SkyWeather = null
 ## How high the sun stands, and degrees round the compass (0 puts it behind a player facing -z).
 var sun_height: float = 19.0
 var sun_turn: float = 58.0
@@ -27,6 +34,8 @@ var _sun := DirectionalLight3D.new()
 var _environment := Environment.new()
 var _photo := ShaderMaterial.new()
 var _dome: SkyDome
+## How much of the sun is getting through at the camera, eased.
+var _through := 1.0
 
 
 ## Towards the sun.
@@ -39,12 +48,20 @@ func sun_through(place: Vector3) -> float:
 	return _dome.sun_at(place) if _dome != null else 1.0
 
 
+## The photograph's material, for a map that wants to tune it (shown with clouds off, or on
+## a map without weather).
+func photo() -> ShaderMaterial:
+	return _photo
+
+
 ## The cloud pictures, or null with clouds off.
 func dome() -> SkyDome:
 	return _dome
 
 
 func _ready() -> void:
+	if weather == null and sky_picture == RANGE_PICTURE:
+		weather = SkyWeather.fair()
 	# Where on the compass the sun light comes from.
 	var toward := Basis.from_euler(Vector3(deg_to_rad(-sun_height), deg_to_rad(sun_turn), 0.0)).z
 	var bearing := atan2(toward.x, -toward.z)
@@ -106,9 +123,26 @@ func _on_setting(key: StringName) -> void:
 		_show_clouds()
 
 
+func _process(delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if _dome == null or camera == null:
+		return
+	# A second or so to come and go, as a cloud's edge does.
+	_light_sun(lerpf(_through, _dome.sun_at(camera.global_position), 1.0 - exp(-delta * 1.6)))
+
+
+## The sun light for so much of the sun getting through: less of it, and a little cooler,
+## since what is left has come round through the cloud.
+func _light_sun(through: float) -> void:
+	_through = through
+	var lost := (1.0 - through) * (weather.shade if weather != null else 0.0)
+	_sun.light_energy = sun_energy * maxf(1.0 - lost * SHADE_DEPTH, 0.25)
+	_sun.light_color = sun_color * Color.WHITE.lerp(Color(0.8, 0.9, 1.0), minf(lost * 2.0, 1.0))
+
+
 ## Living clouds or the photograph.
 func _show_clouds() -> void:
-	var on: bool = Settings.values.get(&"clouds", true)
+	var on: bool = Settings.values.get(&"clouds", true) and weather != null
 	if on == (_dome != null):
 		return
 	if not on:
@@ -117,9 +151,12 @@ func _show_clouds() -> void:
 		_dome = null
 		_environment.sky.sky_material = _photo
 		_environment.fog_light_color = fog_color
+		_light_sun(1.0)
 		return
 	_dome = SkyDome.new(weather, sun_way())
 	add_child(_dome)
+	var camera := get_viewport().get_camera_3d()
+	_light_sun(_dome.sun_at(camera.global_position) if camera != null else 1.0)
 	var material := ShaderMaterial.new()
 	material.shader = load("res://sky/sky.gdshader")
 	var pictures := _dome.textures()
@@ -133,6 +170,9 @@ func _show_clouds() -> void:
 	_environment.sky.sky_material = material
 	_environment.fog_light_color = weather.fog
 
+
+## How much of the sun light a thick cloud takes, for each part of weather.shade.
+const SHADE_DEPTH := 1.7
 
 ## Soft cloud noise for the sea.
 static func noise() -> ImageTexture:
