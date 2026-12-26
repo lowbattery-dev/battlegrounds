@@ -20,6 +20,7 @@ func _run() -> void:
 	await _shooting()
 	await _handling()
 	await _hands()
+	await _using()
 	_recoil_rate()
 	await _healing()
 	print("\n%d passed, %d failed" % [_passed, _failed])
@@ -294,6 +295,55 @@ func _hands() -> void:
 	target.queue_free()
 	await ticks(30)
 	check("gun is back after a throw", float(player.hands_busy()), 0, 0)
+
+
+## Holding the use key on a thing, and in a place.
+func _using() -> void:
+	await fresh_gun()
+	await place(Vector3(0, 0.05, 0))
+	var counts := {"used": 0, "stopped": 0}
+	var crate := Usable.new()
+	crate.seconds = 0.5
+	crate.used.connect(func(_by: Fighter) -> void: counts.used += 1)
+	crate.stopped.connect(func(_by: Fighter) -> void: counts.stopped += 1)
+	add_child(crate)
+	crate.global_position = player.eyes() + Vector3(0.0, -0.1, -1.4)
+	await ticks(2)
+	check("a thing in reach is offered", float(player.usable == crate), 1, 1)
+	hold([&"interact"])
+	await ticks(15)
+	check("the gun waits meanwhile", float(player.hands_busy()), 1, 1)
+	check("half done after a quarter second", crate.progress, 0.35, 0.6)
+	hold([])
+	await ticks(3)
+	check("letting go gives up", counts.stopped, 1, 1)
+	hold([&"interact"])
+	var frames := await _frames_until(func() -> bool: return counts.used > 0, 60)
+	check("done in half a second", frames / 60.0, 0.45, 0.56, "s")
+	await ticks(40)
+	check("one press uses it once", counts.used, 1, 1)
+	hold([])
+	crate.allowed = func(_who: Fighter) -> bool: return false
+	await ticks(3)
+	check("not offered to those it is not for", float(player.usable == null), 1, 1)
+	crate.allowed = Callable()
+	crate.global_position.z -= 3.0
+	await ticks(3)
+	check("nor from too far away", float(player.usable == null), 1, 1)
+	crate.global_position = player.global_position
+	crate.area = Vector3(4, 2, 4)
+	crate.kneel = true
+	crate.seconds = 1.0
+	await ticks(3)
+	hold([&"interact"], Vector2(0, 1))
+	await ticks(40)
+	check("a place to stand in works wherever you look", crate.progress, 0.5, 0.75)
+	check("kneeling for it", player.level, 0.99, 1.01)
+	check("and staying put", _speed(), 0, 0.3, "m/s")
+	hold([])
+	crate.queue_free()
+	await ticks(40)
+	check("hands are free afterwards", float(player.hands_busy()), 0, 0)
 
 
 ## The same shots must move the view the same way at any frame rate.

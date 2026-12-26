@@ -44,6 +44,23 @@ static func apply() -> void:
 		InputMap.action_add_event(action, event)
 
 
+## What to call the first key or button of an action on screen.
+static func key_name(action: StringName) -> String:
+	for event in InputMap.action_get_events(action):
+		var key := event as InputEventKey
+		if key:
+			if key.physical_keycode == KEY_NONE:
+				return OS.get_keycode_string(key.keycode)
+			# The letter printed on this keyboard at that place. Test runs without a screen have no keyboard to ask.
+			if DisplayServer.get_name() == "headless":
+				return OS.get_keycode_string(key.physical_keycode)
+			return OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(key.physical_keycode))
+		var button := event as InputEventMouseButton
+		if button:
+			return {MOUSE_BUTTON_LEFT: "Left click", MOUSE_BUTTON_RIGHT: "Right click", MOUSE_BUTTON_MIDDLE: "Middle click"}.get(button.button_index, "Mouse %d" % button.button_index)
+	return "?"
+
+
 static func _action(action: StringName) -> void:
 	if InputMap.has_action(action):
 		InputMap.action_erase_events(action)

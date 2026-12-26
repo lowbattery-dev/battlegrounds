@@ -397,7 +397,7 @@ static func _break(rest: Rest, data: WeaponData, seconds: float) -> Action:
 	a.part_turn(&"handle", 2.56, Vector3(0.0, -28.0, 0.0))
 	a.part_turn(&"handle", 2.68, Vector3.ZERO, E.IN)
 	for side: float in [-1.0, 1.0]:
-		a.casing(0.55, mouth + Vector3(side * 0.012, 0.0, 0.0), back * 1.5 + Vector3(side * 0.35, 0.7, 0.0), model.brass)
+		a.casing(0.55, mouth + turned * model.barrel_gap * side * 0.5, back * 1.5 + Vector3(side * 0.35, 0.7, 0.0), model.brass)
 
 	a.hand(L, 1.02, Hands.wrist(S.PINCH, breech + Vector3(-0.13, -0.2, 0.11)), S.PINCH, Vector3(20, 0, 30))
 	a.hand(L, 1.5, Hands.wrist(S.PINCH, mouth + back * 0.11 + Vector3(-0.01, 0.0, 0.0)), S.PINCH, Vector3(open.x * 0.5, 0.0, 0.0), E.OUT)
@@ -410,7 +410,7 @@ static func _break(rest: Rest, data: WeaponData, seconds: float) -> Action:
 	rest.home(a, L, 2.82)
 	var shells: Array[StringName] = [&"round", &"round2"]
 	for i in 2:
-		var across := Vector3((i - 0.5) * 0.024, 0.0, 0.0)
+		var across := turned * model.barrel_gap * (i - 0.5)
 		a.show_part(shells[i], 0.0, false)
 		a.show_part(shells[i], 1.04, true)
 		a.show_part(shells[i], 1.99, false)

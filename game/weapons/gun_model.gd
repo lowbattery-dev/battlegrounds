@@ -30,7 +30,7 @@ enum Feed {
 	BLADE,     ## new blade pushed in at the front
 }
 ## The last thing the hands do after loading from empty.
-enum Chamber { NONE, HANDLE_LEFT, HANDLE_RIGHT, HANDLE_TOP, CATCH, SLIDE, BOLT, PUMP }
+enum Chamber { NONE, HANDLE_LEFT, HANDLE_RIGHT, HANDLE_TOP, CATCH, SLIDE, BOLT, PUMP, THUMB }
 
 ## "body" is needed. Others are drawn and moved when present: magazine, bolt (goes back with each
 ## shot: carrier or slide), handle, trigger, hammer, pump, cylinder, cover, belt, barrels,
@@ -99,6 +99,8 @@ var _world_skin: Material
 @export var pump_travel: float = 0.09
 ## The bolt or slide stays back when the gun is empty.
 @export var locks_open: bool = true
+## From one barrel to the other on a gun that breaks open.
+@export var barrel_gap := Vector3(0.024, 0.0, 0.0)
 ## Pivots and places, by name: barrels, cover, crane, cylinder, hammer, lever, bolt, magazine, tray,
 ## nock, nock_rest, limb_tip. See docs/GUNS.md.
 @export var hinges: Dictionary[StringName, Vector3] = {}

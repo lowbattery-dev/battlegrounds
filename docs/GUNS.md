@@ -132,7 +132,8 @@ Pistols and other small guns use 1024. Directions are in gun space too.
 | `guard_half` | half the fore-end's width where the left hand is; for `FOREGRIP` the grip's radius |
 | `hold` | `GUARD`, `FOREGRIP`, `PUMP`, `PISTOL` (both hands on the grip), `MAGAZINE`, `TUBE`, `NONE` |
 | `feed` | `BOX`, `GRIP` (up through the grip), `SHELLS`, `BREAK`, `BELT`, `CYLINDER`, `MUZZLE` (rocket pushed in), `SWAP`, `STRING` (crossbow), `BLADE` |
-| `chamber` | the last step from empty: `NONE`, `HANDLE_LEFT`, `HANDLE_RIGHT`, `HANDLE_TOP`, `CATCH` (`handle` is then the bolt catch), `SLIDE`, `BOLT`, `PUMP` |
+| `barrel_gap` | from one barrel to the other on a gun that breaks open, for example `(0, 0, 0.03)` for one over the other |
+| `chamber` | the last step from empty: `NONE`, `HANDLE_LEFT`, `HANDLE_RIGHT`, `HANDLE_TOP`, `CATCH` (`handle` is then the bolt catch), `SLIDE` (pulled by the left hand), `THUMB` (a slide that stays open: the right thumb lets it go), `BOLT`, `PUMP` |
 | `handle_pull` | how the handle moves, e.g. `(0, -0.07, 0)` |
 | `handle_turn` | degrees the handle turns instead of sliding, about `hinge_lever` (the G11's dial) |
 | `handle_by_left` | a right-side handle that the left hand reaches over to |

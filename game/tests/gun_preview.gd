@@ -2,6 +2,7 @@ extends TestDriver
 ## Takes pictures of one gun in every pose and tiles them into sheets, so a modeller can check
 ## the work in one go. Run (add --full to also keep every picture at full size):
 ## godot --fixed-fps 60 --position 4000,4000 --path game -- --test=gun_preview --gun=m4a1 --out=C:/some/folder
+## Several guns after each other: --gun=m4a1,ak47. A quick look at each in one small sheet: --only=row.
 
 const GunView := preload("res://weapons/viewmodel/gun_view.gd")
 const Arms := preload("res://weapons/viewmodel/arms.gd")
@@ -14,20 +15,20 @@ var _cells: Array[Image] = []
 var _label := Label.new()
 var _id: StringName = &"m4a1"
 var _full := false
-## Which sheets to make, from --only=model,part,empty,moves.
+## Which sheets to make, from --only=model,part,empty,moves,row.
 var _only := PackedStringArray(["model", "part", "empty", "moves"])
 
 
 func _run() -> void:
+	var ids := PackedStringArray([_id])
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--gun="):
-			_id = StringName(argument.trim_prefix("--gun="))
+			ids = argument.trim_prefix("--gun=").split(",")
 		elif argument == "--full":
 			_full = true
 		elif argument.begins_with("--only="):
 			_only = argument.trim_prefix("--only=").split(",")
 	Settings.put(&"render_scale", 1.0)
-	var data := Arsenal.data(_id)
 	for child in main.get_children():
 		if child is CanvasLayer:
 			(child as CanvasLayer).visible = false
@@ -39,7 +40,12 @@ func _run() -> void:
 	_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
 	_label.add_theme_constant_override(&"outline_size", 10)
 	layer.add_child(_label)
+	for id in ids:
+		_id = StringName(id)
+		await _gun(Arsenal.data(_id))
 
+
+func _gun(data: WeaponData) -> void:
 	var other := 0 if Arsenal.is_secondary(data) else 1
 	player.give(1 - other, data)
 	player.switch_to(1 - other)
@@ -48,6 +54,9 @@ func _run() -> void:
 	player.infinite_grenades = true
 	await ticks(90)
 
+	if "row" in _only:
+		await _row(data)
+		_sheet("row")
 	if "model" in _only:
 		await _outside(data)
 		await _held(data)
@@ -190,6 +199,41 @@ func _held(data: WeaponData) -> void:
 	hold([])
 	await ticks(30)
 	_back()
+
+
+## The moments that show whether hands, sights and reload are right, in two rows of four.
+func _row(data: WeaponData) -> void:
+	hold([])
+	_back()
+	await ticks(20)
+	await _cell("%s hip" % _id)
+	hold([&"sprint"], Vector2(0, 1))
+	await ticks(24)
+	await _cell("sprint")
+	hold([&"aim"])
+	await ticks(50)
+	await _cell("aimed")
+	player.weapon.refill()
+	player.weapon.pull_trigger()
+	await ticks(1)
+	await _cell("aimed firing")
+	hold([])
+	await ticks(80)
+	var weapon := player.weapon
+	if data.reserve <= 0:
+		return
+	weapon.cancel_reload()
+	weapon.ammo = 0
+	await ticks(10)
+	weapon.start_reload()
+	var whole := weapon.reload_length if data.reload_style == WeaponData.Reload.MAGAZINE else data.first_round_time + data.next_round_time
+	var began := Engine.get_physics_frames()
+	for share: float in [0.22, 0.42, 0.62, 0.84]:
+		while weapon.state == Weapon.State.RELOADING and Engine.get_physics_frames() - began < share * whole * 60.0:
+			await ticks(1)
+		await _cell("reload %.0f%%" % (share * 100.0))
+	weapon.cancel_reload()
+	await ticks(20)
 
 
 func _back() -> void:

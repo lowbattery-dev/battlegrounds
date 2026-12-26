@@ -158,5 +158,5 @@ for name, at in {"sight_rear": (0, -0.0490, SIGHT), "sight_front": (0, 0.1180, S
                  "handle": (0, -0.040, 0.040), "grip": (0, -0.050, -0.036), "guard": (0, -0.033, -0.045), "load_point": (0, -0.0678, -0.097),
                  "trigger_pivot": (0, -0.003, 0.012), "hinge_hammer": (0, -0.0628, 0.0130)}.items():
     g.point(name, at)
-g.finish(1024, hold="PISTOL", feed="GRIP", chamber="SLIDE", handle_pull=(0, -0.048, 0), load_way=(0, -0.309, -0.951),
+g.finish(1024, hold="PISTOL", feed="GRIP", chamber="THUMB", handle_pull=(0, -0.048, 0), load_way=(0, -0.309, -0.951),
          bolt_travel=0.046, locks_open=True, eye_relief=0.33, grip_lean=18, guard_half=0.0155, flash=0.55, brass=1)

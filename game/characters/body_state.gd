@@ -24,6 +24,8 @@ var gun_state: int = Weapon.State.READY
 ## How far a reload is, 0 to 1.
 var reload: float = 0.0
 var cooking: bool = false
+## Both hands at work on something in front: arming a bomb, opening a crate.
+var using: bool = false
 var shots: int = 0
 var stabs: int = 0
 var throws: int = 0
@@ -50,6 +52,7 @@ func copy_from(other: BodyState) -> void:
 	gun_state = other.gun_state
 	reload = other.reload
 	cooking = other.cooking
+	using = other.using
 	shots = other.shots
 	stabs = other.stabs
 	throws = other.throws

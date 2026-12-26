@@ -2,6 +2,8 @@
 
 Each smaller copy of the picture (mip level) is blurred the way a rougher surface would blur it, so the game gets
 true-looking reflections from one cheap texture read. Level 0 is for polished steel, level 5 for flat paint.
+The photograph gets the same calming as in game/art/world/sky.gdshader, or steel would mirror a sky bluer than the
+one the player sees.
 
 blender -b --factory-startup -t 4 -P art/guns/surroundings.py -- <sky.hdr> <name> <ground r,g,b> <turn degrees>
 """
@@ -12,6 +14,10 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sky_path, name, ground, turn = sys.argv[sys.argv.index("--") + 1:][:4]
 ground = np.array([float(v) for v in ground.split(",")], np.float32)
 ROUGH = [0.04, 0.2, 0.4, 0.6, 0.8]
+# Taken from the blue on top of what the visible sky loses: gunmetal should look grey, not navy.
+BLUE_TAKEN = 0.32
+# The average brightness of a finished picture.
+MEAN = 0.32
 SIZES = [(512, 256), (256, 128), (128, 64), (64, 32), (32, 16), (16, 8)]
 
 
@@ -40,13 +46,28 @@ def directions(w, h):
     return d.astype(np.float32), (np.sin(v) * (math.tau / w) * (math.pi / h)).astype(np.float32)
 
 
+def calmed(sky, look):
+    """The sky the way the game shows it: less blue, its glare rolled off, warm haze along the horizon."""
+    haze, glow = np.array([0.571, 0.604, 0.604], np.float32), np.array([1.0, 0.71, 0.393], np.float32)
+    brightest = (sky.sum(-1) >= np.quantile(sky.sum(-1), 0.9998))[..., None]
+    sun = (look * brightest).sum((0, 1))
+    sun = np.array([sun[0], np.hypot(sun[0], sun[2]) * 0.6, sun[2]], np.float32)
+    near = np.clip(look @ (sun / np.linalg.norm(sun)), 0, 1)[..., None]
+    light = (sky @ np.array([0.25, 0.6, 0.15], np.float32))[..., None]
+    sky = (sky + (light - sky) * (0.28 + BLUE_TAKEN)) / (1 + np.maximum(light - 0.6, 0) * 0.75)
+    band = haze + (glow - haze) * near ** 3
+    sky = sky + (band - sky) * np.exp(-np.maximum(look[..., 1:2], 0) * 9) * 0.78
+    return sky + glow * near ** 12 * 0.25
+
+
 sky = load(sky_path)
 sky = np.roll(sky, int(round(float(turn) / 360 * sky.shape[1])), axis=1)
 sky = shrink(sky, 512, 256)
+look, solid = directions(512, 256)
+sky = calmed(sky, look)
 # The sun is a lamp of its own in the game, so here it is only a bright patch.
 bright = sky.max(-1, keepdims=True)
 sky = sky * np.minimum(1.0, 9.0 / np.maximum(bright, 1e-6))
-look, solid = directions(512, 256)
 up = look[..., 1]
 above = up > 0
 light_on_ground = (sky * (up * solid * above)[..., None]).sum((0, 1)) / math.pi
@@ -62,6 +83,8 @@ elevation = np.arcsin(np.clip(up, -1, 1))
 walls = (elevation < height[None, :]) & (elevation > -0.05)
 scene = np.where(above[..., None], sky, floor[None, None] * (0.55 + 0.45 * np.clip(-elevation / 0.9, 0, 1))[..., None])
 scene = np.where(walls[..., None], floor[None, None] * shade[None, :, None], scene).astype(np.float32)
+# Every map starts from the same brightness, so MapAtmosphere.hands_light means the same everywhere.
+scene *= MEAN / float((scene.mean(-1) * solid).sum() / solid.sum())
 
 levels = [scene]
 # The first blur is so slight that the eight neighbours are enough.

@@ -28,6 +28,7 @@ const PARTS: Array[GDScript] = [
 	preload("res://ui/hit_marker.gd"),
 	preload("res://ui/score_popup.gd"),
 	preload("res://ui/ammo_prompt.gd"),
+	preload("res://ui/use_prompt.gd"),
 	preload("res://ui/ammo_counter.gd"),
 	preload("res://ui/equipment.gd"),
 	RangePanel,

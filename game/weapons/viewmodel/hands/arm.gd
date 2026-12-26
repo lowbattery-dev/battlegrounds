@@ -11,6 +11,10 @@ const SHADER := preload("res://weapons/viewmodel/skin.gdshader")
 const DELAYS := {"index": 0.0, "thumb": 0.012, "middle": 0.024, "ring": 0.048, "pinky": 0.072}
 ## No change of pose is quicker than this, so fingers never jump.
 const QUICKEST := 0.05
+## How long the sleeve is from wrist to elbow. It stretches to reach an elbow further off, or its
+## open end would show when a hand goes far forward.
+const SLEEVE := 0.42
+const MOST_STRETCH := 1.7
 
 static var _table: Dictionary = {}
 static var _materials: Dictionary = {}
@@ -172,6 +176,7 @@ func _point_forearm() -> void:
 	var swing := Basis(Quaternion(Vector3.BACK, to.normalized()))
 	var wanted := _forearm_parent * swing * _forearm_rest
 	_skeleton.set_bone_pose_rotation(_forearm, wanted.get_rotation_quaternion())
+	_skeleton.set_bone_pose_scale(_forearm, Vector3(1.0, clampf((to.length() - 0.06) / SLEEVE, 1.0, MOST_STRETCH), 1.0))
 
 
 func _angles_now(entry: Dictionary) -> PackedFloat32Array:

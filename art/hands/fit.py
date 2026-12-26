@@ -195,6 +195,8 @@ def right_hand(trees, gun):
             if field(ahead + np.array([[x, 0.0, 0.0] for x in (-0.012, 0.0, 0.012)])).min() > 0.0095:
                 break
             middle = middle + np.array([0.0, -0.002, 0.002 * slope])
+    # On a pistol the thumb starts out curled round the grip. Left to itself it can end up standing beside the sights.
+    thumb = [18, 45, -25, 55, 35] if gun.get("hold") == "PISTOL" else [10, 25, 10, 25, 25]
     R = turned(S.AS_GRIP.T, -(lean - raked) * 0.8, (1, 0, 0))
     held = seat(Held(field, R, middle - R @ at), 0.014, 0.018)
     out = {}
@@ -204,7 +206,7 @@ def right_hand(trees, gun):
                  "thumb": {"touch": {1: 0.7, 2: 1.0}, "stiff": 0.6}}
         for finger in ("middle", "ring", "pinky"):
             rules[finger] = {"touch": {0: 0.6, 1: 1.0, 2: 1.0}, "stiff": 0.9}
-        angles = wrap(held, rules, prefer, [10, 25, 10, 25, 25])
+        angles = wrap(held, rules, prefer, thumb)
         if name == "trigger_pulled":
             # Only the first finger moves.
             angles = {**out["trigger"][1], **{b: v for b, v in angles.items() if b.startswith("index")}}
@@ -243,14 +245,16 @@ def left_under(trees, gun, kind):
     return held, wrap(held, rules, prefer, [-6, 8, 0, 6, 8], ("index", "middle", "ring", "pinky", "thumb"))
 
 
-def left_upright(trees, gun, point, lean=0.0, half=0.015, cloud=None):
-    """Round something upright: a front grip, a magazine, or the right hand on a pistol."""
+def left_upright(trees, gun, point, lean=0.0, half=0.015, cloud=None, thumb_to=None):
+    """Round something upright: a front grip, a magazine, or the right hand on a pistol. thumb_to: where the thumb lies."""
     at = np.array((-0.010, S.PALM - half, -0.068))
     R = turned(S.AS_GRIP.T, -lean, (1, 0, 0))
     middle = np.array(point, float) * MIRROR
     held = seat(Held(Field(trees, middle, cloud=cloud), R, middle - R @ at), 0.022)
     prefer = [[-3, 45, 66, 40], [0, 50, 70, 42], [1, 54, 72, 44], [4, 56, 70, 40]]
     rules = {"thumb": {"touch": {1: 0.4, 2: 1.0}, "stiff": 0.5}}
+    if thumb_to is not None:
+        rules["thumb"] = {"target": held.local(np.array(thumb_to, float) * MIRROR), "pull": 2e4, "touch": {2: 1.0}, "stiff": 0.3}
     return held, wrap(held, rules, prefer, [-4, 14, 4, 14, 14], ("index", "middle", "ring", "pinky", "thumb"))
 
 
@@ -283,7 +287,9 @@ def fit(name):
         tree.balance()
         lean = gun.get("grip_lean", 14.0)
         middle = np.array(points["grip"], float) + np.array([0.0, -0.004, -0.010])
-        left = left_upright(still, gun, middle, lean - 10, 0.030, tree)
+        # The thumb lies forward along the frame, under the slide, where it hides neither slide nor sights.
+        along = (-0.0225, min(points["muzzle"][1] - 0.026, 0.006), -0.032)
+        left = left_upright(still, gun, middle, lean - 10, 0.030, tree, along)
     if left:
         report("hold", *left)
         out["hold"] = saved(*left, left=True)

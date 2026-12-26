@@ -112,6 +112,9 @@ var stride: float = 0.0
 ## Seconds since the knife came out, or since the grenade pin was pulled. Negative when not doing it.
 var melee_time: float = -1.0
 var cook_time: float = -1.0
+## What the use key would work here, and what it is working on now.
+var usable: Usable
+var using: Usable
 ## True while a menu is open or a match has not begun. Letting go also clears click-to-aim, click-to-crouch
 ## and lying down.
 var frozen: bool = false:
@@ -303,7 +306,7 @@ func _draw(to_slot: int) -> void:
 
 ## Hands are doing something else, so the gun has to wait.
 func hands_busy() -> bool:
-	return melee_time >= 0.0 or cook_time >= 0.0 or _throw_left > 0.0 or diving or _dive_recover > 0.0 or mantling
+	return melee_time >= 0.0 or cook_time >= 0.0 or _throw_left > 0.0 or diving or _dive_recover > 0.0 or mantling or using != null
 
 
 func _on_fired(shot: int, end_point: Vector3) -> void:
@@ -328,7 +331,8 @@ func _physics_process(delta: float) -> void:
 		_note_state()
 		return
 	_think(delta)
-	var stick := _stick()
+	_tick_use(delta)
+	var stick := Vector2.ZERO if using and using.kneel else _stick()
 	_tick_recoil(delta)
 	_tick_hands(delta)
 	_tick_stance(delta, stick)
@@ -360,6 +364,7 @@ func _note_state() -> void:
 	state.gun_state = weapon.state
 	state.reload = weapon.reload_elapsed / maxf(weapon.reload_length, 0.01) if weapon.state == Weapon.State.RELOADING else 0.0
 	state.cooking = cook_time >= 0.0
+	state.using = using != null
 
 
 func _tick_stance(delta: float, stick: Vector2) -> void:
@@ -380,7 +385,8 @@ func _tick_stance(delta: float, stick: Vector2) -> void:
 
 	_tick_sprint(delta, stick, want_crouch)
 
-	var target := 2.0 if _lie_down else (1.0 if want_crouch else 0.0)
+	var kneeling := using != null and using.kneel
+	var target := 1.0 if kneeling else (2.0 if _lie_down else (1.0 if want_crouch else 0.0))
 	var rate := 1.0 / (PRONE_SECONDS if level > 1.0 or target > 1.0 and level >= 1.0 else CROUCH_SECONDS)
 	if diving:
 		rate = 1.0 / 0.16
@@ -559,6 +565,34 @@ func _tick_weapon() -> void:
 	weapon.moving = clampf(Vector2(velocity.x, velocity.z).length() / WALK_SPEED, 0.0, 1.3)
 	if just_pressed(&"reload") and not hands_busy():
 		weapon.start_reload()
+
+
+# ---------------------------------------------------------------- using things
+
+func _tick_use(delta: float) -> void:
+	if using:
+		if not is_instance_valid(using):
+			using = null
+		elif not pressed(&"interact") or not using.open_to(self) or using.suits(self) < 0.0:
+			_stop_using()
+		elif using.advance(delta):
+			var done := using
+			using = null
+			done.finish()
+		return
+	# Bots look only when they press the key; for the player there is a prompt to show.
+	usable = Usable.best_for(self) if (own_ears or pressed(&"interact")) and not hands_busy() else null
+	if usable and (just_pressed(&"interact") or not own_ears):
+		using = usable
+		usable = null
+		weapon.cancel_reload()
+		using.begin(self)
+
+
+func _stop_using() -> void:
+	if is_instance_valid(using):
+		using.give_up()
+	using = null
 
 
 # ---------------------------------------------------------------- knife and grenades
@@ -855,6 +889,8 @@ func _on_died(hit: HitInfo) -> void:
 	weapon.trigger = false
 	weapon.blocked = true
 	weapon.cancel_reload()
+	_stop_using()
+	usable = null
 	if cook_time >= 0.0:
 		# The hand lets go of a live grenade.
 		_let_go(false)

@@ -27,6 +27,9 @@ const RIGHT_ELBOW := Vector3(0.27, -0.5, -0.02)
 const RIGHT_ELBOW_AIMED := Vector3(0.22, -0.42, 0.06)
 const LEFT_ELBOW := Vector3(-0.25, -0.46, -0.12)
 const LEFT_ELBOW_AIMED := Vector3(-0.26, -0.4, -0.22)
+## An old-style stock has the right hand on top, right before the eye when aiming. It sinks into the wood then.
+const STOCK_LEAN := 45.0
+const SINK := Vector3(0.012, -0.042, 0.0)
 
 
 ## What one arm is doing: how it holds now, how it held before, and how far it is between them.
@@ -95,6 +98,8 @@ func pose(side: int, gun: Transform3D, wrist: Vector3, turn: Quaternion, shape: 
 	var at := _wrist(side, now, shape)
 	if doing.share < 1.0:
 		at = _wrist(side, now, doing.before).interpolate_with(at, smoothstep(0.0, 1.0, doing.share))
+	if side == 1 and _model.grip_lean > STOCK_LEAN and (shape == S.TRIGGER or shape == S.STOCK):
+		at.origin += SINK * smoothstep(0.55, 1.0, aim)
 	at = gun * at
 	arm.set_pose(_pose_name(side, shape, pull), 0.05 if shape == S.TRIGGER and doing.share >= 1.0 else CHANGE)
 	arm.place_wrist(at)

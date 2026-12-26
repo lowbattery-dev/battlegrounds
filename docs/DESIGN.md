@@ -94,7 +94,7 @@ Two approaches appear in the series. The older one spawns you near teammates and
 | Crouch / lie down | Ctrl or C / Z |
 | Dive to the ground | Crouch or lie down while sprinting |
 | Fire / aim | Left mouse / right mouse |
-| Reload / interact (plant, defuse) | R / F |
+| Reload / use something: hold (plant, defuse, open, pick up) | R / F |
 | Switch weapon | 1, 2 or mouse wheel |
 | Knife / grenade (hold to cook) | V / G |
 | Armoury (on the range) | B |

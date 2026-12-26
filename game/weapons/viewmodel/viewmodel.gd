@@ -454,7 +454,7 @@ func _tick_raise(delta: float) -> void:
 		_motion.clear()
 		Sfx.play(&"raise")
 	_was_raising = raising
-	if weapon.state == Weapon.State.LOWERING or weapon.state == Weapon.State.STOWED:
+	if weapon.state == Weapon.State.LOWERING or weapon.state == Weapon.State.STOWED or player.using:
 		_down = move_toward(_down, 1.0, delta / weapon.data.lower_time)
 		_fresh_draw = false
 	else:

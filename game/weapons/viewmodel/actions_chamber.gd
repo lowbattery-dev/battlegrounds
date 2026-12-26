@@ -18,6 +18,7 @@ static func length(kind: GunModel.Chamber) -> float:
 		GunModel.Chamber.SLIDE: return 0.72
 		GunModel.Chamber.BOLT: return 0.8
 		GunModel.Chamber.PUMP: return 0.55
+		GunModel.Chamber.THUMB: return 0.36
 		GunModel.Chamber.NONE: return 0.0
 	return 0.78
 
@@ -43,6 +44,8 @@ static func add(a: Action, rest: Rest, t: float) -> void:
 			bolt(a, rest, t, false)
 		GunModel.Chamber.PUMP:
 			pump(a, rest, t, false)
+		GunModel.Chamber.THUMB:
+			_thumb(a, rest, t)
 
 
 ## The part the hand takes hold of, and how far back it sits before being pulled.
@@ -149,6 +152,20 @@ static func _slide(a: Action, rest: Rest, t: float) -> void:
 	a.gun(t + 0.46, Vector3(-0.035, 0.033, -0.032), Vector3(5, 7, -12), E.OUT)
 	a.gun(t + 0.56, Vector3(-0.03, 0.04, -0.06), Vector3(12, 5, -16), E.OUT)
 	a.sound(t + 0.36, &"reload_bolt", &"reload_bolt")
+
+
+## The slide is held back by its catch. The right thumb flicks it and the slide snaps shut, its weight
+## tipping the pistol, while the left hand is already on its way back to the grip.
+static func _thumb(a: Action, rest: Rest, t: float) -> void:
+	var found := _locked(a, rest)
+	var shut := t + 0.24
+	rest.home(a, L, t + 0.3, Vector3.ZERO, E.OUT)
+	_release(a, found[0], found[1], shut)
+	a.gun(t + 0.14, Vector3(-0.026, 0.034, -0.012), Vector3(10, 9, -15), E.OUT)
+	a.gun(shut, Vector3(-0.026, 0.035, -0.01), Vector3(11, 9, -14))
+	a.gun(shut + 0.05, Vector3(-0.022, 0.026, -0.034), Vector3(2, 7, -10), E.OUT)
+	a.gun(shut + 0.17, Vector3(-0.014, 0.022, -0.014), Vector3(6, 4, -7), E.OUT)
+	a.sound(shut, &"slide_home", &"reload_bolt")
 
 
 ## A turn bolt, worked by the right hand: lift, back, forward, down.
