@@ -34,7 +34,24 @@ How far the game has come, and where to pick it up. Newest entry first.
 | Put it all together, fix, frame rate test | Not started | |
 | Your playtest | Waiting | |
 
-The four parts still being built are saved in `downloads/m2-parts/` on this PC only. That folder is not on GitHub.
+The four parts still being built are saved in `downloads/m2-parts/` on this PC only, refreshed every two minutes. That folder is not on GitHub.
+
+### Next steps, in order
+
+1. Finish the four parts. If the PC was switched off midway, start from the copies in `downloads/m2-parts/`. `BRIEF.md` there holds the shared rules, and the `.js` file holds each part's full instructions.
+2. Copy each finished part into `game/`, then make the changes each builder asked for.
+3. Move the rifle closer to the camera. It sits too far forward and shows its whole stock.
+4. Run the mechanics check (39 checks) and the frame rate test, and look at screenshots of every area.
+5. Have the code reviewed for bugs, and fix what is found.
+6. Fill in `CREDITS.md`, then delete `downloads/` and other leftovers.
+7. You playtest. Double-click `Play Battlegrounds.bat`, press F1 to adjust how it feels, and say what is wrong.
+
+### Commands
+
+```
+tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path game -- --test=mechanics
+tools\godot\Godot_v4.8-stable_win64_console.exe --path game -- --test=perf
+```
 
 ## Entries
 
@@ -43,6 +60,6 @@ The four parts still being built are saved in `downloads/m2-parts/` on this PC o
 - Studied the original game and wrote the design. You approved it and asked for killstreaks, perks, ranks and kill replays, so they are now in the plan.
 - Downloaded Godot 4.8 (checked against its official checksum) and the CC0 gun sound library.
 - Tested the graphics chip: about 250 fps with shadows and more triangles than our budget, so there is room for good looks.
-- Wrote movement, the rifle's rules, recoil, damage and health. An automatic check drives the player like a robot: 37 of 37 checks pass.
-- Fixed a bump when walking down stairs.
+- Wrote movement, the rifle's rules, recoil, damage and health. An automatic check drives the player like a robot: 39 of 39 checks pass.
+- Fixed a bump when walking down stairs, quick trigger taps getting lost, and click-to-aim sticking after a menu closes.
 - Built the screen display, tuning panel and pause menu.
