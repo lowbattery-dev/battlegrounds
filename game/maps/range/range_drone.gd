@@ -46,8 +46,7 @@ func _ready() -> void:
 	_build()
 	_build_pieces()
 	reset()
-	if Sfx.has_method(&"follow"):
-		Sfx.call(&"follow", &"drone_hum", craft)
+	Sfx.follow.call_deferred(&"drone_fly", craft)
 
 
 ## Back at the start of its loop, whole.
@@ -92,6 +91,8 @@ func _revive() -> void:
 	health.reset()
 	craft.visible = true
 	_set_solid(true)
+	if is_node_ready():
+		Sfx.follow(&"drone_fly", craft)
 
 
 func _set_solid(solid: bool) -> void:
@@ -102,6 +103,7 @@ func _set_solid(solid: bool) -> void:
 func _on_died(_hit: HitInfo) -> void:
 	_down = 0.0
 	craft.visible = false
+	Sfx.unfollow(craft)
 	_set_solid.call_deferred(false)
 	var at := craft.global_position
 	Fx.explosion(at, 3.5)

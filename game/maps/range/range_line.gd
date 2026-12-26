@@ -9,9 +9,6 @@ const RAIL_TOP := 0.12
 const LANE_X: Array[float] = [-4.8, -2.4, 0.0, 2.4, 4.8]
 const DISTANCES: Array[int] = [10, 25, 50, 75, 100]
 const LANE_EDGES: Array[float] = [-6.0, -3.6, -1.2, 1.2, 3.6, 6.0]
-const SIGN_DARK := Color("2b3238")
-const SIGN_TEXT := Color("e9e4d2")
-const SIGN_NUMBER := Color("ffd23c")
 ## Board heights, chosen so that from the line no board sits in front of another.
 const SIGN_HEIGHTS: Array[float] = [2.25, 2.6, 3.0, 3.1, 4.7]
 
@@ -28,8 +25,12 @@ static func build(kit: MapKit) -> void:
 
 static func _shelter(kit: MapKit) -> void:
 	# Concrete floor with a yellow line you shoot from behind.
-	kit.box(Vector3(0, -0.23, 1.7), Vector3(14.4, 0.5, 6.8), Props.CONCRETE, &"concrete", 0.0, 0.02)
-	_paint(kit, Vector3(0, 0.022, -0.95), Vector2(13.0, 0.12), Props.ORANGE.lightened(0.15))
+	kit.box(Vector3(0, -0.23, 1.7), Vector3(14.4, 0.5, 6.8), Color("8a8983"), &"concrete", 0.0, 0.02)
+	_paint(kit, Vector3(0, 0.022, -0.95), Vector2(13.0, 0.12), Color("b8993f"))
+	# Saw-cut joints between the slabs.
+	for x: float in [-4.8, -1.2, 2.4, 6.0]:
+		_paint(kit, Vector3(x, 0.012, 1.7), Vector2(0.02, 6.6), Color("4a4842"))
+	_paint(kit, Vector3(0, 0.012, 2.1), Vector2(14.2, 0.02), Color("4a4842"))
 	for spot: Vector2 in [Vector2(-6.6, -0.75), Vector2(6.6, -0.75), Vector2(-6.6, 4.2), Vector2(-2.4, 4.2), Vector2(2.4, 4.2), Vector2(6.6, 4.2)]:
 			var x := spot.x
 			var z := spot.y
@@ -41,7 +42,10 @@ static func _shelter(kit: MapKit) -> void:
 	var slope := Basis(Vector3.RIGHT, atan2(-0.35, 4.95))
 	for x: float in [-6.6, -3.6, -1.2, 1.2, 3.6, 6.6]:
 		kit.box_xf(Transform3D(slope, Vector3(x, 3.17, 1.72)), Vector3(0.1, 0.14, 6.0), Props.WOOD, &"", 0.015)
-	Props.corrugated(kit, Transform3D(slope, Vector3(0, 3.26, 1.72)), 14.4, 6.2, Color("6d7f87"))
+	Props.corrugated(kit, Transform3D(slope, Vector3(0, 3.26, 1.72)), 14.4, 6.2, Color("7d8684"))
+	# Purlins under the sheets, across the rafters.
+	for along: float in [-2.0, -0.4, 1.2, 2.5]:
+		kit.box_xf(Transform3D(slope, Vector3(0, 3.17, 1.72)).translated_local(Vector3(0, 0.055, along)), Vector3(14.0, 0.05, 0.09), Props.WOOD, &"", 0.0)
 	# Back wall of timber boards along the ends, and a bench of kit at each side.
 	for x: float in [-6.6, 6.6]:
 		for i in 4:
@@ -53,23 +57,20 @@ static func _shelter(kit: MapKit) -> void:
 			kit.box(Vector3(x, 0.37, z), Vector3(0.74, 0.74, 0.08), Props.STEEL, &"metal", 0.0, 0.015, MapMaterials.Kind.METAL)
 		for i in 3:
 			kit.box(Vector3(x + (i % 2) * 0.12 - 0.06, 0.93, 2.65 + i * 0.5), Vector3(0.34, 0.22, 0.2), Props.OLIVE, &"", i * 17.0 - 12.0, 0.03)
-	# Lane boards hanging from the front beam.
+	# Lane boards hanging from the front beam on two short chains.
 	for i in 5:
 		var x := LANE_X[i]
-		kit.box(Vector3(x, 2.68, -0.74), Vector3(1.04, 0.28, 0.05), SIGN_DARK, &"", 0.0, 0.012)
-		var face := Transform3D(Basis.IDENTITY, Vector3(x, 2.68, -0.71))
-		# The lane number sits on its own orange plate, so it cannot be read as part of the distance.
-		kit.box(Vector3(x - 0.37, 2.68, -0.712), Vector3(0.24, 0.24, 0.01), Props.ORANGE, &"", 0.0, 0.0)
-		kit.text(face.translated(Vector3(-0.37, 0, 0.004)), str(i + 1), 0.17, SIGN_DARK, 0.2)
-		kit.text(face.translated(Vector3(0.13, 0, 0)), "%dM" % DISTANCES[i], 0.155, SIGN_NUMBER)
+		kit.board("lane%d" % (i + 1), Transform3D(Basis.IDENTITY, Vector3(x, 2.64, -0.72)), 0.3, Color("2a2723"), &"", 0.04)
+		for side: float in [-0.4, 0.4]:
+			kit.box(Vector3(x + side, 2.82, -0.72), Vector3(0.012, 0.08, 0.012), Props.STEEL, &"", 0.0, 0.0, MapMaterials.Kind.METAL)
 
 
 static func _lanes(kit: MapKit) -> void:
 	var flat := Basis(Vector3.RIGHT, -PI * 0.5)
 	for i in 5:
 		var x := LANE_X[i]
-		kit.text(Transform3D(flat, Vector3(x, 0.024, -0.3)), str(i + 1), 0.7, SIGN_TEXT, 0.2)
-		kit.text(Transform3D(flat, Vector3(x, 0.014, -3.2)), str(i + 1), 1.4, SIGN_TEXT.darkened(0.15), 0.2)
+		kit.hang("n%d" % (i + 1), Transform3D(flat, Vector3(x, 0.02, -0.33)), 0.62)
+		kit.hang("n%d" % (i + 1), Transform3D(flat, Vector3(x, 0.01, -3.2)), 1.3, Color(0.85, 0.82, 0.74))
 		# Sandbags to rest behind, with room to walk round them.
 		Props.sandbags(kit, Vector3(x - 0.75, 0, -1.9), Vector3(x + 0.75, 0, -1.9), 3)
 	for edge: float in LANE_EDGES:
@@ -85,8 +86,9 @@ static func _lanes(kit: MapKit) -> void:
 			kit.box(Vector3(edge, 0.06, z - 1.9), Vector3(0.18, 0.12, 3.6), Props.DARK_WOOD.lightened(0.05), &"wood", 0.0, 0.025)
 			z -= 4.0
 		for d: int in [10, 25, 50, 75]:
-			kit.box(Vector3(edge, 0.3, -d), Vector3(0.12, 0.6, 0.12), Props.WHITE, &"", 0.0, 0.02)
-			kit.box(Vector3(edge, 0.66, -d), Vector3(0.13, 0.12, 0.13), Props.ORANGE, &"", 0.0, 0.02)
+			kit.box(Vector3(edge, 0.33, -d), Vector3(0.11, 0.66, 0.11), Props.WHITE, &"", 0.0, 0.015)
+			kit.box(Vector3(edge, 0.69, -d), Vector3(0.125, 0.06, 0.125), Props.DARK_CONCRETE, &"", 0.0, 0.01)
+			kit.hang("post%d" % d, Transform3D(Basis.IDENTITY, Vector3(edge, 0.54, -d + 0.056)), 0.105)
 
 
 ## A board above and behind each target, bigger the further away it is.
@@ -94,16 +96,13 @@ static func _signs(kit: MapKit) -> void:
 	for i in 5:
 		var distance := DISTANCES[i]
 		var x := LANE_X[i]
-		var height := 0.2 + distance * 0.0085
-		var words := str(distance)
-		var width := height * (words.length() * 0.94 + 0.3)
+		var height := (0.2 + distance * 0.0085) * 1.4
+		var width := MapSigns.width_of("dist%d" % distance, height)
 		var z := -distance - 0.7
 		var y: float = SIGN_HEIGHTS[i]
 		for side: float in [-1.0, 1.0]:
-			kit.box(Vector3(x + side * (width * 0.5 - 0.06), y * 0.5, z - 0.06), Vector3(0.09, y, 0.09), Props.STEEL, &"metal", 0.0, 0.015, MapMaterials.Kind.METAL)
-		kit.box(Vector3(x, y, z), Vector3(width, height * 1.4, 0.06), SIGN_DARK, &"metal", 0.0, 0.015)
-		kit.box(Vector3(x, y - height * 0.66, z + 0.035), Vector3(width, height * 0.09, 0.01), Props.ORANGE, &"", 0.0, 0.0)
-		kit.text(Transform3D(Basis.IDENTITY, Vector3(x, y + height * 0.03, z + 0.04)), words, height, SIGN_NUMBER, 0.19)
+			kit.box(Vector3(x + side * (width * 0.5 - 0.06), y * 0.5, z - 0.06), Vector3(0.07, y, 0.07), Props.STEEL, &"metal", 0.0, 0.0, MapMaterials.Kind.METAL)
+		kit.board("dist%d" % distance, Transform3D(Basis.IDENTITY, Vector3(x, y, z)), height, Color("26282a"), &"metal", 0.05)
 
 
 static func _berms(kit: MapKit) -> void:
@@ -217,17 +216,17 @@ static func _pattern_wall(kit: MapKit) -> void:
 		kit.paint(Transform3D(front, face + Vector3(step, 0, 0)), Vector2(0.015, 0.14), ink.lightened(0.25))
 	for step: float in [-1.5, -1.0, 1.0, 1.5, 2.0]:
 		kit.paint(Transform3D(front, face + Vector3(0, step, 0)), Vector2(0.14, 0.015), ink.lightened(0.25))
-	kit.text(Transform3D(Basis.IDENTITY, face + Vector3(-1.25, 1.95, 0)), "PATTERN 15M", 0.2, ink)
+	kit.hang("pattern", Transform3D(Basis.IDENTITY, face + Vector3(-1.2, 1.9, 0)), 0.22)
 	# Where to stand.
 	_paint(kit, Vector3(10.6, 0.02, 0.0), Vector2(1.6, 0.14), Props.ORANGE)
-	kit.text(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(10.6, 0.022, 0.55)), "15M", 0.5, SIGN_TEXT)
+	kit.hang("m15", Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(10.6, 0.018, 0.55)), 0.45)
 
 
 ## Five blocks of different stuff side by side, to compare sounds and marks.
 static func _samples(kit: MapKit) -> void:
 	const X := -10.4
 	var side := Basis(Vector3.UP, PI * 0.5)
-	var names: Array[String] = ["CONCRETE", "METAL", "WOOD", "DIRT", "GEL"]
+	var names: Array[String] = ["s_concrete", "s_metal", "s_wood", "s_dirt", "s_gel"]
 	for i in 5:
 		var z := 0.4 + i * 1.7
 		kit.box(Vector3(X, 0.11, z), Vector3(1.0, 0.22, 1.35), Props.DARK_CONCRETE, &"concrete", 0.0, 0.035)
@@ -249,9 +248,8 @@ static func _samples(kit: MapKit) -> void:
 			4:
 				kit.box(Vector3(X, 0.42, z), Vector3(0.5, 0.4, 0.9), Props.STEEL, &"metal", 0.0, 0.03, MapMaterials.Kind.METAL)
 				kit.box(Vector3(X, 1.12, z), Vector3(0.44, 1.0, 0.8), Color("c4705a"), &"flesh", 0.0, 0.09)
-		kit.box(Vector3(X + 0.54, 0.12, z), Vector3(0.05, 0.2, 1.2), SIGN_DARK, &"", 0.0, 0.01)
-		kit.text(Transform3D(side, Vector3(X + 0.57, 0.12, z)), names[i], 0.11, SIGN_TEXT)
-	kit.text(Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, -PI * 0.5), Vector3(-8.8, 0.02, 3.8)), "SURFACES", 0.4, SIGN_TEXT)
+		kit.board(names[i], Transform3D(side, Vector3(X + 0.52, 0.12, z)), 0.15, Color("8a877c"), &"", 0.02)
+	kit.hang("surfaces", Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, -PI * 0.5), Vector3(-8.8, 0.012, 3.8)), 0.4)
 
 
 static func _rails(kit: MapKit) -> void:
@@ -266,8 +264,7 @@ static func _rails(kit: MapKit) -> void:
 	var y := 2.6
 	for x: float in [-19.3, -18.1]:
 		kit.box(Vector3(x, y * 0.5, -33.6), Vector3(0.09, y, 0.09), Props.STEEL, &"metal", 0.0, 0.015, MapMaterials.Kind.METAL)
-	kit.box(Vector3(-18.7, y, -33.5), Vector3(1.7, 0.8, 0.06), SIGN_DARK, &"metal", 0.0, 0.015)
-	kit.text(Transform3D(Basis.IDENTITY, Vector3(-18.7, y, -33.46)), "30M", 0.45, SIGN_NUMBER, 0.19)
+	kit.board("rails", Transform3D(Basis.IDENTITY, Vector3(-18.7, y, -33.52)), 0.8, Color("26282a"), &"metal", 0.05)
 
 
 static func _paint(kit: MapKit, at: Vector3, size: Vector2, color: Color) -> void:

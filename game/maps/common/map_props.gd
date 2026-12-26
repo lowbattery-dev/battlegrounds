@@ -6,9 +6,9 @@ const CONCRETE := Color("8b9296")
 const DARK_CONCRETE := Color("5f666b")
 const STEEL := Color("4a5258")
 const BLUE := Color("3f6f8f")
-const ORANGE := Color("d9782d")
-const WOOD := Color("9a7a54")
-const DARK_WOOD := Color("6f573d")
+const ORANGE := Color("a96c39")
+const WOOD := Color("8e7b5e")
+const DARK_WOOD := Color("665849")
 const DIRT := Color("7d6e58")
 const GRASS := Color("6d7a4c")
 const GUN_BLACK := Color("24282b")
@@ -32,6 +32,7 @@ static func container(kit: MapKit, at: Vector3, yaw: float, color: Color, length
 	for i in ribs:
 		var x := -length * 0.5 + 0.38 + i * 0.42
 		for side: float in [-1.0, 1.0]:
+			# Thinner than the middle size that casts a shadow, on purpose.
 			kit.box_xf(xf.translated_local(Vector3(x, 1.3, side * 1.17)), Vector3(0.18, 2.28, 0.07), color.lightened(0.04), &"", 0.0, Kind.METAL)
 	# Corner posts and top and bottom rails.
 	for x: float in [-1.0, 1.0]:
@@ -45,7 +46,7 @@ static func container(kit: MapKit, at: Vector3, yaw: float, color: Color, length
 	# Doors with locking bars at one end.
 	var end := length * 0.5
 	for z: float in [-0.75, -0.3, 0.3, 0.75]:
-		kit.cylinder(xf.translated_local(Vector3(end + 0.005, 1.3, z)), 0.025, 2.4, STEEL, &"", 8, Kind.METAL)
+		kit.cylinder(xf.translated_local(Vector3(end + 0.005, 1.3, z)), 0.025, 2.4, STEEL, &"", 6, Kind.METAL)
 		for y: float in [0.22, 0.95, 2.4]:
 			kit.box_xf(xf.translated_local(Vector3(end - 0.02, y, z)), Vector3(0.07, 0.07, 0.13), frame, &"", 0.0, Kind.METAL)
 		kit.box_xf(xf.translated_local(Vector3(end + 0.035, 1.12, z + 0.11 * signf(z))), Vector3(0.03, 0.04, 0.26), GUN_BLACK, &"", 0.0, Kind.METAL)
@@ -53,19 +54,18 @@ static func container(kit: MapKit, at: Vector3, yaw: float, color: Color, length
 	kit.box_xf(xf.translated_local(Vector3(end - 0.055, 1.3, 0)), Vector3(0.02, 2.32, 0.035), GUN_BLACK, &"", 0.0, Kind.METAL)
 	for z: float in [-1.06, 1.06]:
 		for y: float in [0.45, 1.1, 1.75, 2.3]:
-			kit.cylinder(xf.translated_local(Vector3(end - 0.03, y, z)), 0.03, 0.16, frame, &"", 8, Kind.METAL)
+			kit.box_xf(xf.translated_local(Vector3(end - 0.03, y, z)), Vector3(0.055, 0.16, 0.055), frame, &"", 0.0, Kind.METAL)
 	# Corner castings.
 	for x: float in [-1.0, 1.0]:
 		for z: float in [-1.0, 1.0]:
 			for y: float in [0.08, 2.53]:
 				kit.box_xf(xf.translated_local(Vector3(x * (end - 0.07), y, z * 1.16)), Vector3(0.18, 0.17, 0.15), STEEL, &"", 0.02, Kind.METAL)
 	# Stencilled owner and number.
-	var ink := Color("cfcabb")
 	var face := xf.basis
-	var code := "BGU %04d %d" % [absi(int(at.x * 131.0 + at.z * 57.0)) % 10000, absi(int(at.x + at.z)) % 9]
-	kit.text(Transform3D(face, xf * Vector3(length * 0.22, 2.12, 1.215)), code, 0.15, ink, 0.17)
-	kit.text(Transform3D(face * Basis(Vector3.UP, PI), xf * Vector3(-length * 0.22, 2.12, -1.215)), code, 0.15, ink, 0.17)
-	kit.text(Transform3D(face * Basis(Vector3.UP, PI * 0.5), xf * Vector3(end + 0.045, 2.05, -0.52)), "MAX 24T", 0.09, ink, 0.17)
+	var code: String = ["box_a", "box_b", "box_c"][absi(int(at.x * 131.0 + at.z * 57.0)) % 3]
+	kit.hang(code, Transform3D(face, xf * Vector3(length * 0.22, 2.12, 1.209)), 0.19)
+	kit.hang(code, Transform3D(face * Basis(Vector3.UP, PI), xf * Vector3(-length * 0.22, 2.12, -1.209)), 0.19)
+	kit.hang("max24", Transform3D(face * Basis(Vector3.UP, PI * 0.5), xf * Vector3(end + 0.04, 2.05, -0.52)), 0.1)
 
 
 ## Military crates stacked to fill a space. at is the middle of the underside.
@@ -119,103 +119,57 @@ static func sandbags(kit: MapKit, from: Vector3, to: Vector3, rows: int = 4) -> 
 	var length := run.length()
 	var yaw := atan2(-run.z, run.x)
 	var basis := Basis(Vector3.UP, yaw)
-	var count := maxi(1, roundi(length / 0.62))
+	var count := maxi(1, roundi(length / 0.52))
 	var step := length / count
 	var along := run / length
 	for row in rows:
 		var shift := 0.5 if row % 2 == 1 else 0.0
 		for i in count - (row % 2):
-			var at := from + along * (step * (i + 0.5 + shift)) + Vector3.UP * (row * 0.2 + 0.11)
-			var tilt := Basis(Vector3.UP, sin(i * 12.9 + row * 4.1) * 0.09) * Basis(Vector3.RIGHT, sin(i * 5.1 + row) * 0.05)
-			var tone := Color("c4b48c").lerp(Color("a2987a"), absf(sin(i * 3.7 + row * 9.3 + from.x)))
-			kit.pillow(Transform3D(basis * tilt, at), Vector3(step * 1.08, 0.245, 0.43), tone)
+			var at := from + along * (step * (i + 0.5 + shift)) + Vector3.UP * (row * 0.195 + 0.11)
+			at += basis.z * sin(i * 8.3 + row * 2.9) * 0.022
+			var tilt := Basis(Vector3.UP, sin(i * 12.9 + row * 4.1) * 0.13) * Basis(Vector3.RIGHT, sin(i * 5.1 + row) * 0.09) * Basis(Vector3.FORWARD, sin(i * 3.3 + row * 7.0) * 0.045)
+			# Some bags are newer, some faded, some dark with damp.
+			var mix := absf(sin(i * 3.7 + row * 9.3 + from.x + from.z * 0.7))
+			var tone := Color("cdb98c").lerp(Color("9a9270"), mix)
+			if int(mix * 17.0) % 5 == 0:
+				tone = Color("8a7a58")
+			# Mouths turn outward at both ends of the wall.
+			var flip := Basis(Vector3.UP, PI if i == 0 else 0.0)
+			kit.pillow(Transform3D(basis * tilt * flip, at), Vector3(step * 1.1, 0.255, 0.44), tone)
 	var height := rows * 0.2 + 0.03
 	var middle := (from + to) * 0.5
+	kit.shadow_box(Transform3D(basis, middle + Vector3.UP * (height - 0.07) * 0.5), Vector3(length * 0.97, height - 0.07, 0.34))
 	kit.collide_box(Transform3D(basis, middle + Vector3.UP * height * 0.5), Vector3(length, height, 0.4), &"dirt")
 	kit.contact(middle, Vector2(length, 0.42), yaw, 0.45, 0.35)
 
 
-## A parked cargo truck facing along -x before turning.
+## A parked six-wheel army truck, its nose along -x before turning. The model is made by
+## art/world/build_truck.py; the colliders are here.
 static func truck(kit: MapKit, at: Vector3, yaw: float) -> void:
 	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), at)
-	var body := OLIVE.lightened(0.08)
-	var part := func(p: Vector3, size: Vector3, color: Color, chamfer: float = 0.05, kind: MapMaterials.Kind = Kind.MATTE) -> void:
-		kit.box_xf(xf.translated_local(p), size, color, &"", chamfer, kind)
-	part.call(Vector3(0.3, 0.85, 0), Vector3(5.6, 0.22, 1.1), GUN_BLACK)
-	# Cab, bonnet and glass.
-	part.call(Vector3(-1.75, 1.6, 0), Vector3(1.5, 1.5, 2.3), body, 0.18)
-	part.call(Vector3(-2.95, 1.27, 0), Vector3(1.0, 0.82, 1.7), body, 0.2)
-	part.call(Vector3(-2.46, 2.0, 0), Vector3(0.1, 0.55, 1.95), Color("26333d"), 0.02, Kind.METAL)
-	for z: float in [-1.16, 1.16]:
-		part.call(Vector3(-1.8, 2.0, z), Vector3(0.95, 0.5, 0.04), Color("26333d"), 0.01, Kind.METAL)
-		part.call(Vector3(-2.5, 1.9, z * 1.12), Vector3(0.08, 0.34, 0.18), GUN_BLACK, 0.02)
-		part.call(Vector3(-2.9, 1.0, z * 0.9), Vector3(0.95, 0.12, 0.34), body.darkened(0.2))
-	part.call(Vector3(-3.48, 1.25, 0), Vector3(0.08, 0.55, 1.1), STEEL.darkened(0.3))
-	part.call(Vector3(-3.55, 0.82, 0), Vector3(0.22, 0.24, 2.2), STEEL, 0.05, Kind.METAL)
-	for z: float in [-0.65, 0.65]:
-		kit.box_xf(xf.translated_local(Vector3(-3.47, 1.32, z)), Vector3(0.06, 0.18, 0.2), Color("e8dfc0"), &"", 0.02)
-	# Cargo bed with a canvas cover on hoops.
-	part.call(Vector3(1.3, 1.15, 0), Vector3(3.7, 0.2, 2.34), body.darkened(0.15))
-	for z: float in [-1.14, 1.14]:
-		part.call(Vector3(1.3, 1.45, z), Vector3(3.7, 0.5, 0.08), body)
-	part.call(Vector3(3.14, 1.45, 0), Vector3(0.08, 0.5, 2.34), body)
-	var cover := PackedVector2Array([Vector2(-1.16, 0), Vector2(1.16, 0), Vector2(1.14, 0.75), Vector2(0.75, 1.1), Vector2(-0.75, 1.1), Vector2(-1.14, 0.75)])
-	var across := xf.basis * Basis(Vector3.UP, PI * 0.5)
-	kit.surf = MapSurf.SMOOTH
-	kit.extrude(Transform3D(across, xf * Vector3(1.3, 1.68, 0)), cover, 3.62, TAN.darkened(0.08), &"", Kind.MATTE, 0.04)
-	var hoop := PackedVector2Array()
-	for p in cover:
-		hoop.append(p * 1.025)
-	for x: float in [-0.45, 0.72, 1.9, 3.07]:
-		kit.extrude(Transform3D(across, xf * Vector3(x, 1.68, 0)), hoop, 0.08, TAN.darkened(0.2))
-	kit.surf = -1
-	# Doors, handles, mirrors, lamps, grille, exhaust, tank and flaps.
-	for side: float in [-1.0, 1.0]:
-		for dx: float in [-2.28, -1.22]:
-			part.call(Vector3(dx, 1.45, side * 1.152), Vector3(0.025, 1.0, 0.012), GUN_BLACK, 0.0)
-		part.call(Vector3(-1.75, 0.96, side * 1.152), Vector3(1.07, 0.025, 0.012), GUN_BLACK, 0.0)
-		part.call(Vector3(-1.38, 1.55, side * 1.17), Vector3(0.14, 0.035, 0.03), GUN_BLACK, 0.0, Kind.METAL)
-		for y: float in [1.15, 1.75]:
-			part.call(Vector3(-2.25, y, side * 1.17), Vector3(0.05, 0.14, 0.03), STEEL, 0.0, Kind.METAL)
-		part.call(Vector3(-2.52, 2.02, side * 1.3), Vector3(0.03, 0.03, 0.24), STEEL, 0.0, Kind.METAL)
-		part.call(Vector3(-1.75, 0.72, side * 1.12), Vector3(0.7, 0.09, 0.26), STEEL, 0.015, Kind.METAL)
-		part.call(Vector3(3.12, 0.6, side * 1.02), Vector3(0.04, 0.55, 0.42), Color("22252a"), 0.0)
-		part.call(Vector3(3.19, 1.14, side * 0.9), Vector3(0.05, 0.12, 0.22), Color("7a2a20"), 0.01)
-		for i in 7:
-			part.call(Vector3(-0.35 + i * 0.55, 1.45, side * 1.19), Vector3(0.07, 0.56, 0.035), body.darkened(0.22), 0.0, Kind.METAL)
-		var lamp_at := xf * Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(-3.48, 1.3, side * 0.7))
-		kit.cylinder(lamp_at, 0.13, 0.1, STEEL, &"", 14, Kind.METAL)
-		kit.cylinder(lamp_at.translated_local(Vector3(0, 0.055, 0)), 0.095, 0.02, Color("cfd4c8"), &"", 14, Kind.METAL)
-	for i in 6:
-		part.call(Vector3(-3.53, 1.08 + i * 0.075, 0), Vector3(0.025, 0.028, 0.86), STEEL.darkened(0.15), 0.0, Kind.METAL)
-	kit.cylinder(xf * Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.FORWARD, PI * 0.5), Vector3(-0.35, 0.82, 0.92)), 0.26, 0.85, STEEL, &"", 16, Kind.METAL)
-	kit.cylinder(xf.translated_local(Vector3(-0.82, 1.9, -1.0)), 0.07, 1.6, Color("3a332d"), &"", 10, Kind.METAL)
+	var paint := Color("555c41")
+	var paints := {
+		"paint": [paint, MapSurf.PAINT_CHIPPED], "paint_dark": [paint.darkened(0.28), MapSurf.PAINT_CHIPPED],
+		"chassis": [Color("2a2b28"), MapSurf.STEEL], "steel": [Color("6a6c68"), MapSurf.STEEL],
+		"rim": [paint.darkened(0.1), MapSurf.PAINT], "rubber": [Color("262625"), MapSurf.ASPHALT],
+		"glass": [Color("1c252b"), MapSurf.SMOOTH], "seal": [Color("161715"), MapSurf.SMOOTH],
+		"lens": [Color("c9cbbd"), MapSurf.SMOOTH], "amber": [Color("b0731f"), MapSurf.SMOOTH], "red": [Color("7e2a20"), MapSurf.SMOOTH],
+		"rust": [Color("5e4433"), MapSurf.RUST], "canvas": [Color("77725a"), MapSurf.SACK],
+		"canvas_dark": [Color("59553f"), MapSurf.SACK], "strap": [Color("3d3a2c"), MapSurf.SACK],
+	}
+	kit.solid_model("res://art/world/props/truck.glb", xf, paints, 1.05)
 	var jerry := MapModels.size("jerrycan")
-	kit.model("jerrycan", xf * Transform3D(Basis.from_scale(Vector3.ONE * (0.46 / jerry.y)), Vector3(0.35, 0.78, -1.1)))
+	kit.model("jerrycan", xf * Transform3D(Basis.from_scale(Vector3.ONE * (0.46 / jerry.y)), Vector3(0.42, 0.66, -1.12)))
 	for side: float in [-1.0, 1.0]:
 		var flat := Basis(Vector3.UP, 0.0 if side > 0.0 else PI)
-		kit.text(Transform3D(xf.basis * flat, xf * Vector3(-1.75, 1.35, side * 1.158)), "BG-047", 0.13, Color("d5d0c0"), 0.18)
-	kit.text(Transform3D(xf.basis * Basis(Vector3.UP, PI * 0.5), xf * Vector3(3.19, 1.45, 0)), "BG 7", 0.2, Color("d5d0c0"), 0.18)
-	# Wheels.
-	var axle := Basis(Vector3.RIGHT, PI * 0.5)
-	for x: float in [-2.55, 1.2, 2.45]:
-		for z: float in [-1.02, 1.02]:
-			var hub := xf * Transform3D(axle, Vector3(x, 0.55, z))
-			var rubber := Color("232426")
-			kit.surf = MapSurf.ASPHALT
-			kit.cylinder(hub, 0.52, 0.36, rubber, &"", 24)
-			# Tread blocks round the tyre, two rows staggered.
-			for i in 24:
-				for row: float in [-0.09, 0.09]:
-					var a := TAU * (i + (0.5 if row > 0.0 else 0.0)) / 24.0
-					var spot := Basis(Vector3.UP, -a)
-					kit.box_xf(hub * Transform3D(spot, spot * Vector3(0.525, row, 0)), Vector3(0.055, 0.15, 0.085), rubber, &"", 0.0)
-			kit.surf = -1
-			kit.cylinder(hub, 0.31, 0.375, body.darkened(0.15), &"", 24, Kind.METAL)
-			kit.cylinder(hub, 0.2, 0.41, body.darkened(0.3), &"", 16, Kind.METAL)
-			kit.cylinder(hub, 0.1, 0.46, STEEL, &"", 12, Kind.METAL)
-			for i in 8:
-				kit.cylinder(hub * Transform3D(Basis.IDENTITY, Vector3(cos(TAU * i / 8.0) * 0.15, 0, sin(TAU * i / 8.0) * 0.15)), 0.018, 0.43, STEEL, &"", 6, Kind.METAL)
+		kit.hang("truck_no", Transform3D(xf.basis * flat, xf * Vector3(-1.75, 1.42, side * 1.148)), 0.15)
+	kit.hang("truck_no", Transform3D(xf.basis * Basis(Vector3.UP, PI * 0.5), xf * Vector3(3.19, 1.44, 0.63)), 0.13)
+	# Its shadow, from a few plain blocks: cab, bonnet, load and wheels.
+	for part: Array in [[Vector3(-1.75, 1.67, 0), Vector3(1.45, 1.45, 2.2)], [Vector3(-3.0, 1.35, 0), Vector3(0.9, 0.7, 1.4)],
+			[Vector3(1.3, 1.95, 0), Vector3(3.6, 1.6, 2.28)], [Vector3(1.82, 0.5, -1.0), Vector3(2.2, 0.85, 0.34)],
+			[Vector3(1.82, 0.5, 1.0), Vector3(2.2, 0.85, 0.34)], [Vector3(-2.55, 0.5, -1.0), Vector3(0.9, 0.85, 0.34)],
+			[Vector3(-2.55, 0.5, 1.0), Vector3(0.9, 0.85, 0.34)]]:
+		kit.shadow_box(xf.translated_local(part[0]), part[1])
 	# Cab, bonnet, load and rear wheels, each its own size, so shots over the nose fly on.
 	kit.collide_box(xf.translated_local(Vector3(-1.75, 1.35, 0)), Vector3(1.5, 2.0, 2.3), &"metal")
 	kit.collide_box(xf.translated_local(Vector3(-3.0, 1.02, 0)), Vector3(1.1, 1.34, 1.9), &"metal")
@@ -285,7 +239,11 @@ static func corrugated(kit: MapKit, xf: Transform3D, width: float, depth: float,
 			var face := PackedVector3Array([xf * Vector3(a.x, a.y, -depth * 0.5), xf * Vector3(b.x, b.y, -depth * 0.5),
 				xf * Vector3(b.x, b.y, depth * 0.5), xf * Vector3(a.x, a.y, depth * 0.5)])
 			kit.polygon(face.duplicate(), xf * Vector3((a.x + b.x) * 0.5, -1.0, 0), tone, Kind.METAL)
-			kit.polygon(face, xf * Vector3((a.x + b.x) * 0.5, 1.0, 0), tone.darkened(0.15), Kind.METAL)
+			# The underside is dull zinc: smooth, and pale enough to be read in the shade.
+			var outside := kit.surf
+			kit.surf = MapSurf.PAINT
+			kit.polygon(face, xf * Vector3((a.x + b.x) * 0.5, 1.0, 0), Color("9a9c94").darkened(0.12 * absf(sin(i * 3.1))), Kind.MATTE)
+			kit.surf = outside
 	# A nail head on every ridge near each edge.
 	for i in count:
 		for z: float in [-0.46, 0.0, 0.46]:
@@ -362,16 +320,6 @@ static func junction(kit: MapKit, xf: Transform3D) -> void:
 		kit.cylinder(xf.translated_local(Vector3(x, -0.18, 0)), 0.02, 0.05, GUN_BLACK, &"", 8)
 
 
-## A painted tin sign with our own words, bolted up and facing the z axis of xf.
-static func sign_board(kit: MapKit, xf: Transform3D, lines: Array, width: float, height: float, back: Color = Color("8e2f22")) -> void:
-	var pale := Color("ded8c6")
-	kit.box_xf(xf, Vector3(width, height, 0.025), pale, &"", 0.0, Kind.METAL)
-	kit.box_xf(xf.translated_local(Vector3(0, 0, 0.011)), Vector3(width - 0.06, height - 0.06, 0.008), back, &"", 0.0, Kind.METAL)
-	var row := (height - 0.14) / lines.size()
-	for i in lines.size():
-		var line: String = lines[i]
-		var tall := minf(row * (0.72 if i == 0 else 0.55), (width - 0.14) / maxf(line.length() * 0.93, 1.0))
-		kit.text(xf.translated_local(Vector3(0, height * 0.5 - 0.07 - row * (i + 0.5), 0.02)), line, tall, pale, 0.18)
-	for x: float in [-1.0, 1.0]:
-		for y: float in [-1.0, 1.0]:
-			kit.box_xf(xf.translated_local(Vector3(x * (width * 0.5 - 0.035), y * (height * 0.5 - 0.035), 0.02)), Vector3(0.022, 0.022, 0.012), STEEL, &"", 0.0, Kind.METAL)
+## A printed tin sign from MapSigns, bolted up and facing the z axis of xf.
+static func sign_board(kit: MapKit, xf: Transform3D, name: String, height: float) -> void:
+	kit.board(name, xf, height, Color("8a877c"), &"", 0.02)

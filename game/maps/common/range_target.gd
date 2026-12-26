@@ -16,8 +16,10 @@ const DOWN_SECONDS := 2.5
 const FORGET_SECONDS := 4.0
 ## It can be shot once it leans less than this on the way up.
 const UPRIGHT := 0.4
-const PLATE := Color("d3cdb8")
-const ARM := Color("5b7385")
+## The painted face of the steel: the sheet's "target" picture covers this much of the figure.
+const FACE := Rect2(-0.4, 0.42, 0.8, 1.4)
+const PLATE := Color("5a564e")
+const ARM := Color("5a564e")
 ## Zone, surface, colour, then the outline of the part as x, y pairs.
 const PARTS := [
 	[&"head", &"metal", PLATE, [-0.07, 1.5, 0.07, 1.5, 0.14, 1.59, 0.14, 1.71, 0.07, 1.8, -0.07, 1.8, -0.14, 1.71, -0.14, 1.59]],
@@ -89,9 +91,10 @@ func reset() -> void:
 	_pose()
 
 
-## For targets where a shadow is not worth drawing.
-func without_shadow() -> void:
-	_view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+## For a RangeTargetCrowd to draw: where the figure stands now. It stops drawing itself.
+func hand_over() -> Node3D:
+	_view.visible = false
+	return _view
 
 
 ## Bring a pop-up into view.
@@ -230,6 +233,7 @@ func _build() -> void:
 	if rail_speed > 0.0:
 		# A mover takes its stand with it. Others have theirs merged into the map.
 		var stand := MeshInstance3D.new()
+		stand.name = "Carriage"
 		stand.mesh = _carriage
 		add_child(stand)
 	elif not popup:
@@ -281,62 +285,54 @@ static func _make_meshes() -> void:
 	var kit := MapKit.new()
 	for part: Array in PARTS:
 		var steel: bool = part[1] == &"metal"
-		kit.surf = MapSurf.PAINT_CHIPPED if steel else MapSurf.PLYWOOD
-		kit.extrude(Transform3D.IDENTITY, _outline(part[3]), THICKNESS, part[2], &"", MapMaterials.Kind.MATTE, 0.012)
-	kit.surf = MapSurf.SMOOTH
-	# Scoring marks on the front, and the straps and pins that hold it together.
-	var front := Transform3D(Basis.IDENTITY, Vector3(0, 0, THICKNESS * 0.5 + 0.002))
-	for ring: Array in [[1.3, 0.13, MapProps.ORANGE], [1.3, 0.085, PLATE], [1.3, 0.042, MapProps.ORANGE], [1.66, 0.05, MapProps.ORANGE]]:
-		var circle := PackedVector2Array()
-		for i in 12:
-			circle.append(Vector2(cos(TAU * i / 12.0) * ring[1], ring[0] + sin(TAU * i / 12.0) * ring[1]))
-		front = front.translated(Vector3(0, 0, 0.001))
-		var flat := PackedVector3Array()
-		for p in circle:
-			flat.append(front * Vector3(p.x, p.y, 0))
-		kit.polygon(flat, front.origin - Vector3.BACK, ring[2], MapMaterials.Kind.MATTE)
-	_scars(kit)
-	# Welded brackets behind the joints, with a bead of weld and two bolts each.
+		var outline := _outline(part[3])
+		kit.surf = MapSurf.RUST if steel else MapSurf.PLYWOOD
+		kit.extrude(Transform3D.IDENTITY, outline, THICKNESS, part[2] if steel else Color("76613f"), &"", MapMaterials.Kind.MATTE, 0.0)
+		if not steel:
+			continue
+		# White paint on both faces, chipped to the metal where rounds have struck.
+		var centre := Vector2.ZERO
+		for p in outline:
+			centre += p / outline.size()
+		for side: float in [1.0, -1.0]:
+			var face := PackedVector3Array()
+			for p in outline:
+				var q := p.move_toward(centre, 0.006)
+				face.append(Vector3(q.x, q.y, side * (THICKNESS * 0.5 + 0.0015)))
+			kit.printed("target", face, Vector3(0, 0, side), FACE)
+	# A welded spine behind, gussets and the bar the legs are bolted to.
 	kit.surf = MapSurf.RUST
-	for at: Vector3 in [Vector3(0, 1.46, -0.045), Vector3(0, 1.13, -0.064), Vector3(-0.27, 1.37, -0.047), Vector3(0.27, 1.37, -0.047)]:
-		kit.box(at, Vector3(0.11, 0.1, 0.016), MapProps.RUST, &"", 0.0, 0.0)
-		for x: float in [-0.03, 0.03]:
-			kit.box(at + Vector3(x, 0, -0.012), Vector3(0.022, 0.022, 0.012), MapProps.STEEL, &"", 0.0, 0.0)
-	kit.surf = -1
-	kit.box(Vector3(0, 1.13, -0.045), Vector3(0.07, 0.8, 0.03), MapProps.STEEL, &"", 0.0, 0.008)
-	kit.box(Vector3(0, 0.87, 0), Vector3(0.38, 0.05, 0.08), MapProps.STEEL, &"", 0.0, 0.012)
+	kit.box(Vector3(0, 1.17, -0.045), Vector3(0.06, 0.74, 0.03), Color("4a3a2e"), &"", 0.0, 0.0)
+	kit.box(Vector3(0, 0.87, 0), Vector3(0.4, 0.055, 0.085), Color("4a4640"), &"", 0.0, 0.012)
 	for x: float in [-0.23, 0.23]:
-		kit.box(Vector3(x, 1.37, -0.02), Vector3(0.12, 0.05, 0.035), MapProps.STEEL, &"", 0.0, 0.008)
-	kit.box(Vector3(0, HINGE + 0.04, 0), Vector3(0.5, 0.09, 0.08), MapProps.DARK_WOOD, &"", 0.0, 0.015)
+		kit.box(Vector3(x, 1.37, -0.036), Vector3(0.13, 0.05, 0.02), Color("4a3a2e"), &"", 0.0, 0.0)
+	for x: float in [-0.13, -0.05, 0.05, 0.13]:
+		kit.box(Vector3(x, 0.87, 0.046), Vector3(0.022, 0.022, 0.01), Color("8a877e"), &"", 0.0, 0.0)
+	kit.box(Vector3(0, HINGE + 0.04, 0), Vector3(0.5, 0.075, 0.075), Color("4a4640"), &"", 0.0, 0.012)
+	kit.surf = -1
 	_figure = kit.take_mesh()
 	add_stand(kit, Transform3D.IDENTITY)
 	_carriage = kit.take_mesh()
 	kit.free()
 
 
-## Where rounds have struck: a dark dent in a ring of bare bright steel, on both faces.
-static func _scars(kit: MapKit) -> void:
-	var random := RandomNumberGenerator.new()
-	random.seed = 12
-	for i in 34:
-		var at := Vector2(random.randfn(0.0, 0.09), random.randfn(1.34, 0.12))
-		if i % 6 == 0:
-			at = Vector2(random.randfn(0.0, 0.04), random.randfn(1.65, 0.05))
-		if absf(at.x) > (0.11 if at.y > 1.49 else 0.17) or at.y < 0.9 or at.y > 1.76:
-			continue
-		var size := random.randf_range(0.009, 0.018)
-		var face := 1.0 if i % 5 != 0 else -1.0
-		for ring: Array in [[1.0, Color("8d8a82"), 0.0062], [0.5, Color("2c2a28"), 0.0068]]:
-			var circle := PackedVector3Array()
-			for k in 7:
-				var a := TAU * k / 7.0 + i
-				var reach: float = size * ring[0] * (1.0 + 0.3 * sin(k * 5.0 + i))
-				circle.append(Vector3(at.x + cos(a) * reach, at.y + sin(a) * reach, face * (THICKNESS * 0.5 + ring[2])))
-			kit.polygon(circle, Vector3(at.x, at.y, 0), ring[1], MapMaterials.Kind.MATTE)
+static func figure_mesh() -> ArrayMesh:
+	if _figure == null:
+		_make_meshes()
+	return _figure
 
 
-## The part that stays put: a skid and the hinge cheeks.
+## The part that stays put: a steel skid, spiked down, with the hinge cheeks.
 static func add_stand(kit: MapKit, xf: Transform3D) -> void:
-	kit.box_xf(xf.translated_local(Vector3(0, 0.04, 0)), Vector3(0.86, 0.08, 0.3), MapProps.DARK_WOOD)
+	var steel := Color("44423c")
+	var before := kit.surf
+	kit.surf = MapSurf.RUST
+	for z: float in [-0.14, 0.14]:
+		kit.box_xf(xf.translated_local(Vector3(0, 0.03, z)), Vector3(0.9, 0.05, 0.075), steel, &"", 0.0)
 	for x: float in [-0.3, 0.3]:
-		kit.box_xf(xf.translated_local(Vector3(x, HINGE, 0)), Vector3(0.06, 0.14, 0.14), MapProps.STEEL)
+		kit.box_xf(xf.translated_local(Vector3(x, 0.065, 0)), Vector3(0.075, 0.03, 0.4), steel.darkened(0.15), &"", 0.0)
+		kit.box_xf(xf.translated_local(Vector3(x, HINGE, 0)), Vector3(0.045, 0.13, 0.12), steel, &"", 0.0)
+		kit.box_xf(xf.translated_local(Vector3(x * 1.1, HINGE + 0.005, 0)), Vector3(0.025, 0.045, 0.045), Color("8a877e"), &"", 0.0)
+		for z: float in [-0.19, 0.19]:
+			kit.box_xf(xf.translated_local(Vector3(x, 0.09, z)), Vector3(0.022, 0.06, 0.022), Color("6a5a48"), &"", 0.0)
+	kit.surf = before

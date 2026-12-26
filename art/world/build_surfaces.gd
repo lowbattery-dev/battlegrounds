@@ -240,7 +240,7 @@ func _wire() -> void:
 
 
 func _sky() -> void:
-	DirAccess.copy_absolute(_src + "/polyhaven/skies/kloofendal_38d_partly_cloudy_puresky.hdr",
+	DirAccess.copy_absolute(_src + "/polyhaven/skies/kloppenheim_06_puresky.hdr",
 			ProjectSettings.globalize_path(OUT + "sky.hdr"))
 
 

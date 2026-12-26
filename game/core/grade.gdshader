@@ -7,14 +7,14 @@ render_mode unshaded, blend_disabled;
 
 uniform sampler2D screen : hint_screen_texture, repeat_disable, filter_linear;
 uniform float aim = 0.0;
-uniform float contrast = 1.06;
-uniform float curve = 0.14;
+uniform float contrast = 1.03;
+uniform float curve = 0.1;
 uniform float saturation = 0.93;
-uniform vec3 shadow_tint = vec3(0.97, 1.0, 1.04);
-uniform vec3 light_tint = vec3(1.02, 1.0, 0.96);
-uniform float lift = 0.022;
-uniform float vignette = 0.22;
-uniform float grain = 0.028;
+uniform vec3 shadow_tint = vec3(0.98, 1.0, 1.025);
+uniform vec3 light_tint = vec3(1.008, 1.0, 0.988);
+uniform float lift = 0.026;
+uniform float vignette = 0.17;
+uniform float grain = 0.018;
 
 void fragment() {
 	vec2 uv = SCREEN_UV;

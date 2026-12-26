@@ -37,18 +37,18 @@ void fragment() {
 	float rut = (1.0 - smoothstep(0.14, 0.34, abs(road - 1.05))) * smoothstep(13.0, 19.0, spot.z);
 	float tread = 0.5 + 0.5 * step(0.5, fract(spot.z * 4.5 + road * 2.0));
 
-	// Cold morning: the photographs' own colour is mostly taken out, then pale gold put back.
+	// Late afternoon: dry earth and stone, little colour of their own.
 	turf = mix(vec3(dot(turf, vec3(0.33))), turf, 0.6);
 	earth = mix(vec3(dot(earth, vec3(0.33))), earth, 0.35);
 	stones = mix(vec3(1.0), stones, 0.72);
 	stones = mix(vec3(dot(stones, vec3(0.33))), stones, 0.3);
-	vec3 col = turf * vec3(0.52, 0.5, 0.36) * w.x + earth * vec3(0.6, 0.565, 0.49) * w.y
-			+ stones * vec3(0.6, 0.585, 0.54) * w.z;
+	vec3 col = turf * vec3(0.56, 0.52, 0.4) * w.x + earth * vec3(0.57, 0.53, 0.47) * w.y
+			+ stones * vec3(0.57, 0.55, 0.52) * w.z;
 	col *= 0.78 + patches.r * 0.46;
-	col = mix(col, col * vec3(1.14, 1.08, 0.9), smoothstep(0.5, 0.75, patches.g));
+	col = mix(col, col * vec3(1.08, 1.04, 0.95), smoothstep(0.5, 0.75, patches.g));
 	col *= 1.0 - rut * (0.14 + 0.12 * tread);
-	float damp = smoothstep(0.6, 0.7, patches.b + rut * 0.07) * (1.0 - w.x);
-	col *= 1.0 - damp * 0.3;
+	float damp = smoothstep(0.6, 0.8, patches.b + rut * 0.07) * (1.0 - w.x);
+	col *= 1.0 - damp * 0.18;
 
 	float layer = w.x >= w.y && w.x >= w.z ? TURF : (w.y >= w.z ? EARTH : STONES);
 	float scale = layer == TURF ? 1.13 : (layer == EARTH ? 0.71 : 1.0);

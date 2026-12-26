@@ -145,14 +145,16 @@ static func _plate_mesh() -> ArrayMesh:
 	for i in 8:
 		var a := TAU * (i + 0.5) / 8.0
 		outline.append(Vector2(cos(a), sin(a)) * 0.54)
-	kit.extrude(Transform3D.IDENTITY, outline, 0.09, Color("d3cdb8"))
-	for ring: Array in [[0.3, MapProps.ORANGE, 0.047], [0.17, Color("d3cdb8"), 0.048], [0.08, MapProps.ORANGE, 0.049]]:
-		var circle := PackedVector3Array()
-		for i in 10:
-			circle.append(Vector3(cos(TAU * i / 10.0) * ring[0], sin(TAU * i / 10.0) * ring[0], ring[2]))
-		kit.polygon(circle, Vector3.ZERO, ring[1], MapMaterials.Kind.MATTE)
+	kit.surf = MapSurf.RUST
+	kit.extrude(Transform3D.IDENTITY, outline, 0.09, Color("55503f"))
+	for side: float in [1.0, -1.0]:
+		var face := PackedVector3Array()
+		for p in outline:
+			face.append(Vector3(p.x * 0.97, p.y * 0.97, side * 0.047))
+		kit.printed("gong", face, Vector3(0, 0, side), Rect2(-0.54, -0.54, 1.08, 1.08))
 	for x: float in [-0.24, 0.24]:
-		kit.box(Vector3(x, 0.6, 0), Vector3(0.07, 0.3, 0.05), MapProps.STEEL, &"", 0.0, 0.0)
+		kit.box(Vector3(x, 0.6, 0), Vector3(0.05, 0.3, 0.03), Color("3a3833"), &"", 0.0, 0.0)
+	kit.surf = -1
 	var mesh := kit.take_mesh()
 	kit.free()
 	return mesh

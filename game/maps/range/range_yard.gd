@@ -148,11 +148,10 @@ static func _details(kit: MapKit) -> void:
 		for i in 4:
 			kit.box(along.origin + Vector3(-0.06, 0, -3.6 + i * 2.4), Vector3(0.2, 0.18, 0.08), Props.STEEL, &"", 0.0, 0.01)
 	# Big stencilled numbers on the wall you face as you come into each room.
-	var ink := Color("e3ded0")
-	kit.text(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(18.86, 1.9, 9.6)), "01", 0.7, ink, 0.18)
-	kit.text(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(27.86, 2.5, 5.4)), "02", 0.6, ink, 0.18)
-	kit.text(Transform3D(Basis.IDENTITY, Vector3(21.6, 1.9, 23.11 - 0.01)) * Transform3D(Basis(Vector3.UP, PI)), "03", 0.7, ink, 0.18)
-	kit.text(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(10.14, 2.55, 15.0)), "04", 0.6, ink, 0.18)
+	kit.hang("room1", Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(18.875, 1.9, 9.6)), 0.7)
+	kit.hang("room2", Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(27.875, 2.5, 5.4)), 0.6)
+	kit.hang("room3", Transform3D(Basis(Vector3.UP, PI), Vector3(21.6, 1.9, 23.125)), 0.7)
+	kit.hang("room4", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(10.125, 2.55, 15.0)), 0.6)
 
 
 static func _marks(kit: MapKit) -> void:
@@ -160,14 +159,16 @@ static func _marks(kit: MapKit) -> void:
 	# The start pad, raised a little and ringed.
 	kit.box(Vector3(PAD.x, 0.03, PAD.z), Vector3(1.3, 0.04, 1.3), Props.ORANGE, &"metal", 0.0, 0.012)
 	kit.box(Vector3(PAD.x, 0.043, PAD.z), Vector3(1.0, 0.02, 1.0), Color("2b3238"), &"", 0.0, 0.0)
-	kit.text(Transform3D(Basis(Vector3.UP, -PI * 0.5) * down, Vector3(PAD.x, 0.056, PAD.z)), "START", 0.22, Color("ffd23c"))
+	kit.hang("start", Transform3D(Basis(Vector3.UP, -PI * 0.5) * down, Vector3(PAD.x, 0.052, PAD.z)), 0.26)
 	# Sign over the way in, seen from the firing line side.
 	var facing := Basis(Vector3.UP, -PI * 0.5)
-	kit.box(Vector3(9.84, 2.72, 7.7), Vector3(0.06, 0.5, 2.0), Color("2b3238"), &"", 0.0, 0.012)
-	kit.text(Transform3D(facing, Vector3(9.8, 2.72, 7.7)), "YARD", 0.32, Color("ffd23c"))
+	kit.board("yard", Transform3D(facing, Vector3(9.84, 2.72, 7.7)), 0.52, Color("3b332a"), &"", 0.05)
 	for z: float in [10.4, 16.5]:
-		kit.box(Vector3(9.87, 1.9, z), Vector3(0.02, 0.9, 1.5), Color("2b3238"), &"", 0.0, 0.0)
-		kit.box(Vector3(10.13, 1.9, z), Vector3(0.02, 0.9, 1.5), Color("2b3238"), &"", 0.0, 0.0)
+		# Blackboards in timber frames for the times, chalked by the yard run.
+		for x: float in [9.87, 10.13]:
+			kit.box(Vector3(x, 1.9, z), Vector3(0.02, 0.9, 1.5), Color("24282b"), &"", 0.0, 0.0)
+			kit.box(Vector3(x, 2.37, z), Vector3(0.04, 0.05, 1.58), Props.DARK_WOOD, &"", 0.0, 0.0)
+			kit.box(Vector3(x, 1.43, z), Vector3(0.06, 0.05, 1.58), Props.DARK_WOOD, &"", 0.0, 0.0)
 	# Arrows on the floor show the way round.
 	for arrow: Array in [[16.0, 7.0, -90.0], [21.5, 6.0, -90.0], [25.1, 11.0, 180.0], [23.5, 20.5, 90.0], [16.0, 19.6, 90.0]]:
 		var turn := Basis(Vector3.UP, deg_to_rad(arrow[2]))

@@ -11,7 +11,6 @@ const CRAWL_HEIGHT := 0.75
 const CRAWL := Vector3(-22.3, 0.0, 11.7)
 const CRAWL_SIZE := Vector2(2.2, 3.0)
 const DIVE_MAT := Vector3(-21.7, 0.0, 18.8)
-const TEXT := Color("e9e4d2")
 
 
 static func build(kit: MapKit) -> void:
@@ -23,17 +22,17 @@ static func build(kit: MapKit) -> void:
 
 ## Three heights to climb, one after another, walking towards -z.
 static func _crates(kit: MapKit) -> void:
-	var steps := [[14.0, 0.9, "0.9"], [9.5, 1.2, "1.2"], [5.0, 1.6, "1.6"]]
+	var steps := [[14.0, 0.9, "h09"], [9.5, 1.2, "h12"], [5.0, 1.6, "h16"]]
 	for step: Array in steps:
 		var z: float = step[0]
 		var height: float = step[1]
 		Props.crate(kit, Vector3(-17.6, 0, z), Vector3(1.4, height, 1.5), 0.0)
 		Props.crate(kit, Vector3(-16.2, 0, z), Vector3(1.4, height, 1.5), 0.0, Props.TAN)
-		kit.text(Transform3D(Basis.IDENTITY, Vector3(-17.6, height * 0.5, z + 0.79)), str(step[2]), 0.3, TEXT, 0.18)
+		kit.hang(step[2], Transform3D(Basis.IDENTITY, Vector3(-17.6, height * 0.5, z + 0.755)), 0.24)
 		# Posts at the ends make this the way to go.
 		for x: float in [-18.55, -15.25]:
 			kit.box(Vector3(x, 0.8, z), Vector3(0.18, 1.6, 0.18), Props.ORANGE, &"metal", 0.0, 0.03)
-	_floor_word(kit, Vector3(-16.9, 0, 16.6), "CLIMB")
+	_floor_word(kit, Vector3(-16.9, 0, 16.6), "climb")
 
 
 static func _crouch_gap(kit: MapKit) -> void:
@@ -46,8 +45,8 @@ static func _crouch_gap(kit: MapKit) -> void:
 		var stripe := Color("23262a") if i % 2 == 0 else Props.ORANGE.lightened(0.1)
 		for face: float in [-1.215, 1.215]:
 			kit.box(Vector3(x - 1.0 + i * 0.4, GAP_HEIGHT + 0.08, z + face), Vector3(0.4, 0.14, 0.02), stripe, &"", 0.0, 0.0)
-	kit.text(Transform3D(Basis.IDENTITY, Vector3(x, GAP_HEIGHT + 0.52, z + 1.215)), "CROUCH", 0.3, TEXT)
-	kit.text(Transform3D(Basis(Vector3.UP, PI), Vector3(x, GAP_HEIGHT + 0.52, z - 1.215)), "CROUCH", 0.3, TEXT)
+	kit.hang("crouch", Transform3D(Basis.IDENTITY, Vector3(x, GAP_HEIGHT + 0.52, z + 1.201)), 0.34)
+	kit.hang("crouch", Transform3D(Basis(Vector3.UP, PI), Vector3(x, GAP_HEIGHT + 0.52, z - 1.201)), 0.34)
 
 
 ## A low net of wire on posts. It stops people, and lets bullets through as wire does.
@@ -66,7 +65,7 @@ static func crawl_wire(kit: MapKit) -> void:
 	# Up to above a jump, so nobody walks over the top.
 	var tall := 2.0 - CRAWL_HEIGHT
 	kit.collide_people(Transform3D(Basis.IDENTITY, CRAWL + Vector3.UP * (CRAWL_HEIGHT + tall * 0.5)), Vector3(CRAWL_SIZE.x, tall, CRAWL_SIZE.y))
-	_floor_word(kit, CRAWL + Vector3(0, 0, half.y + 0.75), "CRAWL")
+	_floor_word(kit, CRAWL + Vector3(0, 0, half.y + 0.75), "crawl")
 
 
 ## Loose sand held in by boards, just before the wire: run at it and dive.
@@ -76,7 +75,7 @@ static func dive_mat(kit: MapKit) -> void:
 		kit.box(DIVE_MAT + Vector3(side, 0.035, 0), Vector3(0.12, 0.07, 3.1), Props.WOOD, &"", 0.0, 0.0)
 	for end: float in [-1.56, 1.56]:
 		kit.box(DIVE_MAT + Vector3(0, 0.035, end), Vector3(2.24, 0.07, 0.12), Props.WOOD, &"", 0.0, 0.0)
-	kit.text(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), DIVE_MAT + Vector3.UP * 0.026), "DIVE", 0.55, Color("2b3238"), 0.2)
+	kit.hang("dive", Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), DIVE_MAT + Vector3.UP * 0.022), 0.55)
 
 
 ## Stairs climbing south, a deck along the fence, and a ramp down at the far end.
@@ -102,7 +101,7 @@ static func _walkway(kit: MapKit) -> void:
 			kit.box(Vector3(x + side, DECK + y, middle), Vector3(0.06, 0.06, end - start - 0.14), Props.ORANGE, &"metal", 0.0, 0.012, MapMaterials.Kind.METAL)
 		kit.collide_people(Transform3D(Basis.IDENTITY, Vector3(x + side, DECK + 0.52, middle)), Vector3(0.07, 1.04, end - start))
 	Props.ramp(kit, Vector3(x, 0, end + 5.0), 0.0, 1.9, 5.0, DECK, Color("59646c"), &"metal")
-	_floor_word(kit, Vector3(x, 0, 3.8), "STAIRS")
+	_floor_word(kit, Vector3(x, 0, 3.8), "stairs")
 
 
 static func _dressing(kit: MapKit) -> void:
@@ -116,10 +115,10 @@ static func _dressing(kit: MapKit) -> void:
 	# A board at the start of the course.
 	for x: float in [-15.1, -13.1]:
 		kit.box(Vector3(x, 1.0, 17.5), Vector3(0.11, 2.0, 0.11), Props.DARK_WOOD, &"wood", 0.0, 0.02)
-	kit.box(Vector3(-14.1, 1.85, 17.55), Vector3(2.5, 0.7, 0.08), Color("2b3238"), &"wood", 0.0, 0.015)
-	kit.text(Transform3D(Basis.IDENTITY, Vector3(-14.1, 1.85, 17.6)), "COURSE", 0.34, Color("ffd23c"))
-	kit.text(Transform3D(Basis(Vector3.UP, PI), Vector3(-14.1, 1.85, 17.5)), "COURSE", 0.34, Color("ffd23c"))
+	kit.box(Vector3(-14.1, 1.85, 17.55), Vector3(2.4, 0.65, 0.05), Color("2b3b2e"), &"wood", 0.0, 0.0)
+	kit.hang("course", Transform3D(Basis.IDENTITY, Vector3(-14.1, 1.85, 17.576)), 0.65)
+	kit.hang("course", Transform3D(Basis(Vector3.UP, PI), Vector3(-14.1, 1.85, 17.524)), 0.65)
 
 
 static func _floor_word(kit: MapKit, at: Vector3, word: String) -> void:
-	kit.text(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), at + Vector3.UP * 0.02), word, 0.45, TEXT)
+	kit.hang(word, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), at + Vector3.UP * 0.014), 0.45)

@@ -27,10 +27,12 @@ static func build(map: Node3D, kit: MapKit) -> void:
 	var low := MapKit.new()
 	low.casts_shadows = false
 	map.add_child(low)
+	low.cached("coast")
 	_coast(low)
 	low.finish()
 	_sea(map)
 	_far(map)
+	RangeLandmarks.build(map)
 	_boundaries(map)
 	_yard_side(kit)
 	_behind(kit)
@@ -184,6 +186,7 @@ static func _far(map: Node3D) -> void:
 	kit.casts_shadows = false
 	kit.variation = 0.07
 	map.add_child(kit)
+	kit.cached("far")
 	var random := RandomNumberGenerator.new()
 	random.seed = 21
 	# A near headland to the north east, a taller one behind it and hills inland.
@@ -205,7 +208,7 @@ static func _stack(map: Node3D, random: RandomNumberGenerator, at: Vector3, radi
 	const RISE := 12
 	var noise := FastNoiseLite.new()
 	noise.seed = int(at.x)
-	noise.frequency = 0.22
+	noise.frequency = 0.13
 	noise.fractal_octaves = 4
 	var rows: Array[PackedVector3Array] = []
 	for r in RISE + 1:
@@ -216,7 +219,7 @@ static func _stack(map: Node3D, random: RandomNumberGenerator, at: Vector3, radi
 			var a := TAU * (i % ROUND) / ROUND
 			var out := Vector3(cos(a), 0, sin(a))
 			var p := at + out * wide + Vector3.UP * height * t
-			p += out * noise.get_noise_3dv(p * 1.4) * radius * 0.7 + Vector3.UP * noise.get_noise_3dv(p * 2.0 + Vector3.ONE * 30.0) * height * 0.12
+			p += out * noise.get_noise_3dv(p * 1.4) * radius * 0.45 + Vector3.UP * noise.get_noise_3dv(p * 2.0 + Vector3.ONE * 30.0) * height * 0.05
 			row.append(p)
 		rows.append(row)
 	_terrain(map, rows, at + Vector3.UP * height * 0.4, random)

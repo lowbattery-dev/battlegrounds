@@ -12,11 +12,11 @@ enum {
 const DIR := "res://art/world/"
 ## Colours the maps have always used, and what they are made of.
 const BY_COLOR := [
-	["8b9296", CONCRETE], ["5f666b", CONCRETE_DIRTY], ["4a5258", STEEL], ["9a7a54", WOOD],
-	["6f573d", PLANKS], ["a39072", PLYWOOD], ["93968e", CINDER], ["8a8983", CONCRETE_FLOOR],
+	["8b9296", CONCRETE], ["5f666b", CONCRETE_DIRTY], ["4a5258", STEEL], ["8e7b5e", WOOD],
+	["665849", PLANKS], ["a39072", PLYWOOD], ["93968e", CINDER], ["8a8983", CONCRETE_FLOOR],
 	["24282b", SMOOTH], ["8a7a5e", PAINT_CHIPPED], ["4b5344", PAINT_CHIPPED], ["8a4f36", RUST],
 	["d8d6cc", PAINT_CHIPPED], ["8f8262", SACK], ["7d6e58", DIRT], ["6d7a4c", GRASS],
-	["3f6f8f", PAINT_CHIPPED], ["d9782d", PAINT_CHIPPED], ["2b3238", SMOOTH], ["52565a", ROCK],
+	["3f6f8f", PAINT_CHIPPED], ["a96c39", PAINT_CHIPPED], ["2b3238", SMOOTH], ["52565a", ROCK],
 	["cfccc0", SMOOTH], ["8c8f7e", BOARDS], ["e8e6dd", PLASTER], ["a8432f", PAINT],
 ]
 ## How metallic each layer is; the rest are not at all.
@@ -42,6 +42,15 @@ static func noise() -> Texture2D:
 
 
 static var _wire: ShaderMaterial
+static var _picture: Image
+
+
+## The noise as a picture, for colouring vertices.
+static func noise_picture() -> Image:
+	if _picture == null:
+		_picture = (noise() as Texture2D).get_image()
+		_picture.decompress()
+	return _picture
 
 
 static func wire() -> ShaderMaterial:

@@ -36,7 +36,7 @@ void fragment() {
 	float tone = dot(detail, vec3(0.3, 0.59, 0.11));
 	vec3 col = COLOR.rgb * detail;
 	col *= 0.86 + patches.r * 0.3;
-	col *= mix(vec3(1.05, 1.0, 0.92), vec3(0.94, 1.0, 1.05), patches.g);
+	col *= mix(vec3(1.025, 1.0, 0.965), vec3(0.965, 1.0, 1.03), patches.g);
 
 	float upright = 1.0 - abs(facing.y);
 	float below = max(info.y - spot.y, 0.0);

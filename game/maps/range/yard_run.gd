@@ -28,8 +28,11 @@ func _ready() -> void:
 		label.transform = spot
 		label.font_size = 72
 		label.pixel_size = 0.0032
+		label.font = Type.number()
 		label.outline_size = 0
-		label.modulate = Color("ffd23c")
+		# Chalk on a board: lit like everything else, so it never glows.
+		label.modulate = Color("d6d2c2")
+		label.shaded = true
 		label.double_sided = false
 		add_child(label)
 		_board.append(label)

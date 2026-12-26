@@ -4,9 +4,7 @@ extends Object
 ## explosives, the two long shots for the snipers and the armoury table.
 
 const Props := preload("res://maps/common/map_props.gd")
-const TEXT := Color("e9e4d2")
 const DARK := Color("2b3238")
-const YELLOW := Color("ffd23c")
 
 ## The penetration bay: each wall's middle x, and the z of walls, plates and shooter.
 const BAY_X: Array[float] = [-13.9, -12.5, -11.1, -9.7]
@@ -24,31 +22,28 @@ const LONG_SHOTS := [[150, Vector3(24.0, 8.0, -148.0), 1.0], [200, Vector3(-44.0
 static func build(map: Node3D, kit: MapKit) -> RangePlates:
 	var plates := RangePlates.new()
 	map.add_child(plates)
-	# Signs and small things cast no shadow and go into one mesh, to stay cheap.
+	# Signs and small things cast no shadow and go into a few big pieces, to stay cheap.
 	var detail := MapKit.new()
 	detail.casts_shadows = false
+	detail.chunk = 400.0
 	map.add_child(detail)
+	detail.cached("detail")
 	_bay(kit, detail, plates)
 	_pit(kit, detail)
 	_long_shots(detail, plates)
-	_armoury(detail)
+	RangeArmoury.build(map, detail)
 	# The course's wire and mat: too thin and flat for their shadows to be seen.
 	RangeCourse.crawl_wire(detail)
 	RangeCourse.dive_mat(detail)
 	RangeDressing.build(map, kit, detail)
 	plates.finish()
-	var view := MeshInstance3D.new()
-	view.mesh = detail.take_mesh()
-	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	detail.add_child(view)
 	detail.finish()
 	return plates
 
 
 ## Four walls of different strength with the same plate behind each.
 static func _bay(kit: MapKit, detail: MapKit, plates: RangePlates) -> void:
-	var names: Array[String] = ["PLYWOOD", "THIN STEEL", "BRICK", "CONCRETE"]
-	var thick: Array[String] = ["3 CM", "2.5 CM", "10 CM", "25 CM"]
+	var names: Array[String] = ["plywood", "thinsteel", "brick", "concretew"]
 	for i in 4:
 		var x := BAY_X[i]
 		var front := BAY_WALL_Z
@@ -78,9 +73,7 @@ static func _bay(kit: MapKit, detail: MapKit, plates: RangePlates) -> void:
 		# Where to aim: the plate seen through the wall from the standing line.
 		var share := (BAY_STAND_Z - front) / (BAY_STAND_Z - BAY_PLATE_Z)
 		_cross(detail, Vector3(x, lerpf(1.62, BAY_PLATE_Y, share), front + 0.006))
-		detail.box(Vector3(x, 0.46, front + 0.012), Vector3(0.94, 0.34, 0.012), DARK, &"", 0.0, 0.0)
-		detail.text(Transform3D(Basis.IDENTITY, Vector3(x, 0.54, front + 0.022)), names[i], 0.095, YELLOW)
-		detail.text(Transform3D(Basis.IDENTITY, Vector3(x, 0.38, front + 0.022)), thick[i], 0.095, TEXT)
+		detail.board(names[i], Transform3D(Basis.IDENTITY, Vector3(x, 0.46, front + 0.008)), 0.27, Color("8a877c"), &"", 0.012)
 		plates.add(Vector3(x, BAY_PLATE_Y, BAY_PLATE_Z), 0.4, 0.0, 0.8)
 		# The plate's gallows, and the stalk its lamp stands on.
 		for side: float in [-0.32, 0.32]:
@@ -91,11 +84,10 @@ static func _bay(kit: MapKit, detail: MapKit, plates: RangePlates) -> void:
 	# Where to stand, and the name over it all.
 	var middle := (BAY_X[0] + BAY_X[3]) * 0.5
 	detail.paint(Transform3D(Basis.IDENTITY, Vector3(middle, 0.021, BAY_STAND_Z)), Vector2(5.2, 0.12), Props.ORANGE)
-	detail.text(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(middle, 0.022, BAY_STAND_Z + 0.55)), "SHOOT THROUGH", 0.4, TEXT)
+	detail.hang("through", Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(middle, 0.014, BAY_STAND_Z + 0.55)), 0.4)
 	for x: float in [-14.7, -8.9]:
 		detail.box(Vector3(x, 1.2, -10.4), Vector3(0.1, 2.4, 0.1), Props.DARK_WOOD, &"wood", 0.0, 0.02)
-	detail.box(Vector3(middle, 2.3, -10.4), Vector3(3.2, 0.42, 0.06), DARK, &"wood", 0.0, 0.0)
-	detail.text(Transform3D(Basis.IDENTITY, Vector3(middle, 2.3, -10.36)), "PENETRATION", 0.24, YELLOW)
+	detail.board("penetration", Transform3D(Basis.IDENTITY, Vector3(middle, 2.3, -10.38)), 0.46, Color("3b332a"), &"wood", 0.05)
 
 
 ## Posts at the edges that hold a thin sheet up.
@@ -120,8 +112,7 @@ static func _pit(kit: MapKit, detail: MapKit) -> void:
 	kit.paint(Transform3D(Basis.IDENTITY, Vector3(10.0, 0.016, -30.5)), Vector2(4.8, 4.8), Props.DIRT.darkened(0.25))
 	for x: float in [8.6, 11.4]:
 		detail.box(Vector3(x, 1.3, -34.0), Vector3(0.1, 2.6, 0.1), Props.DARK_WOOD, &"", 0.0, 0.02)
-	detail.box(Vector3(10.0, 2.55, -33.95), Vector3(3.2, 0.62, 0.07), DARK, &"wood", 0.0, 0.0)
-	detail.text(Transform3D(Basis.IDENTITY, Vector3(10.0, 2.55, -33.9)), "BLAST PIT", 0.34, YELLOW)
+	detail.board("blast", Transform3D(Basis.IDENTITY, Vector3(10.0, 2.45, -33.93)), 0.82, Color("3b332a"), &"wood", 0.05)
 
 
 ## Plates on rocks in the sea, far past anywhere anyone can walk.
@@ -148,68 +139,9 @@ static func _long_shots(kit: MapKit, plates: RangePlates) -> void:
 					Vector3(0.14, rail - top, 0.14), Props.DARK_WOOD, &"wood", rad_to_deg(turn), 0.0)
 		kit.box(Vector3(at.x, rail, at.z), Vector3(size * 1.7, 0.14, 0.14), Props.DARK_WOOD, &"", rad_to_deg(turn), 0.0)
 		# The board stands above, big enough to read through a sight.
-		var height := int(shot[0]) * 0.011
+		var height := int(shot[0]) * 0.014
 		var board := Vector3(at.x, rail + height * 0.5 + 0.7, at.z)
-		kit.box(board, Vector3(height * 3.6, height * 1.3, 0.12), DARK, &"metal", rad_to_deg(turn), 0.0)
-		kit.box(board + face * Vector3(0, -height * 0.58, 0.07), Vector3(height * 3.6, height * 0.09, 0.02), Props.ORANGE, &"", rad_to_deg(turn), 0.0)
-		kit.text(Transform3D(face, board + face * Vector3(0, height * 0.02, 0.08)), "%dM" % shot[0], height * 0.85, YELLOW, 0.19)
+		kit.board("dist%d" % shot[0], Transform3D(face, board), height, Color("26282a"), &"metal", 0.12)
 		kit.box(Vector3(at.x, rail + 0.35, at.z), Vector3(0.14, 0.7, 0.14), Props.DARK_WOOD, &"", rad_to_deg(turn), 0.0)
 
 
-## A table and a rack of gun shapes under the roof: there is more to try.
-static func _armoury(kit: MapKit) -> void:
-	const X := 3.9
-	const Z := 3.5
-	# A heavy scanned table. Its cupboards fill the space under the top.
-	var real := MapModels.size("table")
-	kit.model("table", Transform3D(Basis.from_scale(Vector3(2.0 / real.x, 0.895 / real.y, 0.72 / real.z)), Vector3(X, 0.0, Z)))
-	kit.collide_box(Transform3D(Basis.IDENTITY, Vector3(X, 0.86, Z)), Vector3(2.0, 0.07, 0.72), &"wood")
-	kit.collide_box(Transform3D(Basis.IDENTITY, Vector3(X, 0.42, Z)), Vector3(1.96, 0.82, 0.66), &"wood")
-	kit.contact(Vector3(X, 0, Z), Vector2(2.0, 0.7), 0.0, 0.45, 0.3)
-	# Two pistols, a box of rounds and a launcher tube lying on top.
-	for spot: Array in [[-0.65, 18.0], [-0.3, -24.0]]:
-		var turn := Basis(Vector3.UP, deg_to_rad(spot[1]))
-		var at := Vector3(X + spot[0], 0.92, Z - 0.06)
-		kit.box(at, Vector3(0.22, 0.04, 0.05), Props.GUN_BLACK, &"", spot[1], 0.0)
-		kit.box(at + turn * Vector3(0.07, -0.002, 0.07), Vector3(0.05, 0.035, 0.11), Props.GUN_BLACK, &"", spot[1], 0.0)
-	kit.box(Vector3(X + 0.05, 0.95, Z + 0.1), Vector3(0.18, 0.12, 0.14), Props.OLIVE, &"", 12.0, 0.0)
-	kit.cylinder(Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(X + 0.55, 0.96, Z)), 0.065, 0.8, Props.OLIVE, &"", 8)
-	# The rack behind, with long guns lying across it one above another.
-	for x: float in [-1.05, 0.0, 1.05]:
-		kit.box(Vector3(X + x, 0.95, 4.14), Vector3(0.07, 1.9, 0.07), Props.DARK_WOOD, &"wood", 0.0, 0.0)
-	for i in 6:
-		_long_gun(kit, Vector3(X - 0.52 + (i % 2) * 1.04, 1.12 + (i / 2) * 0.3, 4.06), i)
-	kit.collide_box(Transform3D(Basis.IDENTITY, Vector3(X, 0.95, 4.12)), Vector3(2.1, 1.9, 0.12), &"wood")
-	# Nobody climbs the rack towards the roof.
-	kit.collide_people(Transform3D(Basis.IDENTITY, Vector3(X, 2.45, 4.1)), Vector3(2.2, 1.1, 0.3))
-	var facing := Basis(Vector3.UP, PI)
-	kit.box(Vector3(X, 2.2, 4.12), Vector3(2.1, 0.44, 0.05), DARK, &"", 0.0, 0.0)
-	kit.text(Transform3D(facing, Vector3(X, 2.2, 4.09)), "ARMOURY  B", 0.19, YELLOW)
-	# And a board on the front beam that is seen from the spot the range starts at.
-	kit.box(Vector3(5.95, 2.68, -0.74), Vector3(1.18, 0.28, 0.05), DARK, &"", 0.0, 0.0)
-	kit.text(Transform3D(Basis.IDENTITY, Vector3(5.95, 2.68, -0.71)), "ARMOURY B", 0.12, YELLOW)
-
-
-## One gun lying level on the rack: a shaped stock, receiver, barrel, fore-end, grip,
-## magazine and sights, each a little different.
-static func _long_gun(kit: MapKit, at: Vector3, kind: int) -> void:
-	var tone: Color = [Props.GUN_BLACK, Props.TAN, Props.STEEL, Props.OLIVE, Props.GUN_BLACK, Props.STEEL.darkened(0.3)][kind]
-	var wood := Props.WOOD.darkened(0.15) if kind % 2 == 0 else tone
-	var metal := MapMaterials.Kind.METAL
-	var barrel := 0.2 + 0.05 * ((kind * 3) % 5)
-	var here := Transform3D(Basis.IDENTITY, at)
-	kit.extrude(here, PackedVector2Array([Vector2(-0.47, -0.085), Vector2(-0.45, 0.038), Vector2(-0.23, 0.035), Vector2(-0.23, -0.02)]), 0.04, wood)
-	kit.box(at + Vector3(-0.08, 0.005, 0), Vector3(0.3, 0.075, 0.05), tone, &"", 0.0, 0.015, metal)
-	kit.box(at + Vector3(0.14, 0.0, 0), Vector3(0.15, 0.055, 0.048), wood, &"", 0.0, 0.015)
-	Props.tube(kit, at + Vector3(0.2, 0.015, 0), at + Vector3(0.22 + barrel, 0.015, 0), 0.011, Props.GUN_BLACK, 10)
-	Props.tube(kit, at + Vector3(0.2 + barrel, 0.015, 0), at + Vector3(0.25 + barrel, 0.015, 0), 0.017, Props.GUN_BLACK, 10)
-	kit.box(at + Vector3(0.19 + barrel, 0.045, 0), Vector3(0.012, 0.035, 0.01), Props.GUN_BLACK, &"", 0.0, 0.0, metal)
-	var lean := 0.022 * (kind % 3)
-	kit.extrude(here, PackedVector2Array([Vector2(-0.01, -0.03), Vector2(0.055, -0.03), Vector2(0.055 + lean, -0.15 - lean), Vector2(-0.01 + lean, -0.145 - lean)]), 0.028, Props.GUN_BLACK)
-	kit.extrude(here, PackedVector2Array([Vector2(-0.19, -0.03), Vector2(-0.14, -0.03), Vector2(-0.175, -0.115), Vector2(-0.22, -0.11)]), 0.032, Props.GUN_BLACK)
-	if kind == 3:
-		Props.tube(kit, at + Vector3(-0.17, 0.085, 0), at + Vector3(0.08, 0.085, 0), 0.025, Props.GUN_BLACK, 12)
-		for x: float in [-0.1, 0.02]:
-			kit.box(at + Vector3(x, 0.05, 0), Vector3(0.025, 0.035, 0.02), Props.GUN_BLACK, &"", 0.0, 0.0, metal)
-	else:
-		kit.box(at + Vector3(-0.19, 0.055, 0), Vector3(0.03, 0.025, 0.035), Props.GUN_BLACK, &"", 0.0, 0.0, metal)

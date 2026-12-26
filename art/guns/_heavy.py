@@ -41,16 +41,6 @@ def scroll(y, z, r, turns, x, start=0.0, way=1, grow=0.00035):
     return line(pts, x, grow, 5)
 
 
-def both(half, make):
-    """make(x, s) for the left and right walls."""
-    return [make(s * half, s) for s in (-1, 1)]
-
-
-def band(y0, y1, half, top, bottom, power=2.0, n=32, x=0.0):
-    """A short band round a tube or a fore-end."""
-    return bevel(slices([(y0, half, top, bottom, power), (y1, half, top, bottom, power)], n, x), 0.0006, 2, 40)
-
-
 def round_band(y0, y1, z, r, x=0.0, n=36, edge=0.0008):
     """A collar round a barrel or a launcher tube."""
     return bevel(rod((x, y0, z), (x, y1, z), r, n=n), edge, 2, 40)

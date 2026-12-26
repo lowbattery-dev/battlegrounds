@@ -17,10 +17,11 @@ var _drone := RangeDrone.new()
 func _ready() -> void:
 	var atmosphere := MapAtmosphere.new()
 	add_child(atmosphere)
-	# The grade: cold shade against pale gold light.
-	add_child(Grade.new({&"contrast": 1.03, &"saturation": 0.9}))
+	# The grade: a little cool in the shade, warm in the sun, nothing crushed.
+	add_child(Grade.new({&"saturation": 0.93}))
 	var kit := MapKit.new()
 	add_child(kit)
+	kit.cached("main")
 	RangeScenery.build(self, kit)
 	RangeLine.build(kit)
 	RangeCourse.build(kit)
@@ -32,6 +33,7 @@ func _ready() -> void:
 	add_child(stats)
 	_place_targets()
 	_build_yard_run()
+	_gather_targets()
 	for target in targets:
 		if target.rail_speed <= 0.0:
 			RangeTarget.add_stand(kit, target.transform)
@@ -80,8 +82,7 @@ func _place_targets() -> void:
 	var far := _target(Vector3(-9.0, RangeLine.RAIL_TOP, -32.0), 0.0, false, Vector3(-18.0, RangeLine.RAIL_TOP, -32.0), 3.4)
 	far.name = "MoverFar"
 	for spot in RangeArsenal.PIT_SPOTS:
-		# Without shadows of their own: four more would cost more than they show in a pit.
-		_target(Vector3(spot.x, 0.0, spot.y)).without_shadow()
+		_target(Vector3(spot.x, 0.0, spot.y))
 
 
 func _target(at: Vector3, turn: float = 0.0, popup: bool = false, rail_to: Vector3 = Vector3.ZERO, rail_speed: float = 0.0) -> RangeTarget:
@@ -95,6 +96,15 @@ func _target(at: Vector3, turn: float = 0.0, popup: bool = false, rail_to: Vecto
 	targets.append(target)
 	target.killed.connect(stats.on_killed)
 	return target
+
+
+## Targets are drawn by the handful: the lanes, the pit (too sunk for shadows to show) and the yard.
+func _gather_targets() -> void:
+	var lanes := RangeLine.LANE_X.size() + 2
+	var pit := lanes + RangeArsenal.PIT_SPOTS.size()
+	add_child(RangeTargetCrowd.new(targets.slice(0, lanes)))
+	add_child(RangeTargetCrowd.new(targets.slice(lanes, pit), false))
+	add_child(RangeTargetCrowd.new(targets.slice(pit)))
 
 
 func _build_yard_run() -> void:

@@ -56,7 +56,7 @@ for y in (0.178, 0.190):
 g.add("body", "white_paint", text("BG 4721", (-TUBE - 0.00005, -0.100, BORE), 0.0060, (-1, 0, 0), (0, -1, 0), 0.00005))
 # End cap with a knurled rim and its button.
 g.add("body", "steel", knob((0, BACK - 0.0110, BORE), (0, BACK + 0.001, BORE), 0.0180, 24, 0.0009))
-g.add("body", "steel_grey", lathe((0, BACK - 0.0170, BORE), (0, BACK - 0.010, BORE), [(0, 0.0052), (0.002, 0.0070), (0.007, 0.0070)], 20))
+g.add("body", "steel", lathe((0, BACK - 0.0170, BORE), (0, BACK - 0.010, BORE), [(0, 0.0052), (0.002, 0.0070), (0.007, 0.0070)], 20))
 
 # ---------------------------------------------------------------- bolt in the port, and the cocking handle on the left
 bolt = lathe((0, 0.060, BORE), (0, 0.194, BORE), [(0, 0.0134), (0.064, 0.0134), (0.066, 0.0118), (0.074, 0.0118), (0.076, 0.0134), (0.134, 0.0134)], 28)
@@ -99,7 +99,6 @@ for s in (-1, 1):
 g.add("body", "steel_grey", notch(REAR_Y, SIGHT, half=0.0072, gap=0.0070, deep=0.0070, height=SIGHT - 0.0835, thick=0.0030))
 g.add("body", "steel_grey", soft(box((0, REAR_Y + 0.0150, 0.0862), (0.0130, 0.0200, 0.0024)), 0.0006))
 g.add("body", "steel_grey", rod((-0.0100, REAR_Y + 0.0050, 0.0858), (0.0100, REAR_Y + 0.0050, 0.0858), 0.0022, n=12))
-g.add("body", "white_paint", text("100", (0, REAR_Y - 0.0016, SIGHT - 0.0125), 0.0040, (0, -1, 0), (1, 0, 0), 0.00005))
 
 # ---------------------------------------------------------------- bakelite frame under the tube
 frame = prism([(-0.152, 0.0400), (0.108, 0.0400), (0.108, 0.0180), (0.096, 0.0120), (0.066, 0.0090), (0.046, 0.0010), (-0.028, -0.0010),
@@ -225,4 +224,4 @@ for name, at in {"sight_rear": (0, REAR_Y, SIGHT), "sight_front": (0, FRONT_Y, S
                  "trigger_pivot": (0, 0.001, 0.008)}.items():
     g.point(name, at)
 g.finish(2048, hold="MAGAZINE", feed="BOX", chamber="HANDLE_LEFT", handle_pull=(0, -0.070, 0), load_way=(0, 0, -1),
-         bolt_travel=0.070, locks_open=False, eye_relief=0.27, grip_lean=16, guard_half=0.0150, flash=0.6, brass=1)
+         bolt_travel=0.070, locks_open=False, eye_relief=0.25, grip_lean=16, guard_half=0.0150, flash=0.6, brass=1)
