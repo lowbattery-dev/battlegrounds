@@ -137,7 +137,10 @@ static func truck(kit: MapKit, at: Vector3, yaw: float) -> void:
 	# Cab, bonnet, load and rear wheels, each its own size, so shots over the nose fly on.
 	kit.collide_box(xf.translated_local(Vector3(-1.75, 1.35, 0)), Vector3(1.5, 2.0, 2.3), &"metal")
 	kit.collide_box(xf.translated_local(Vector3(-3.0, 1.02, 0)), Vector3(1.1, 1.34, 1.9), &"metal")
+	kit.collide_box(xf.translated_local(Vector3(-2.55, 0.55, 0)), Vector3(1.0, 1.1, 2.3), &"metal")
 	kit.collide_box(xf.translated_local(Vector3(1.8, 0.55, 0)), Vector3(2.4, 1.1, 2.3), &"metal")
+	# Nobody stands on the bonnet, which would be a step up to the roof. Bullets pass.
+	kit.collide_people(xf.translated_local(Vector3(-3.0, 2.4, 0)), Vector3(1.2, 2.6, 2.3))
 	kit.collide_box(xf.translated_local(Vector3(1.3, 1.85, 0)), Vector3(3.8, 2.0, 2.36), &"metal")
 	kit.contact(xf * Vector3(0.1, 0, 0), Vector2(6.4, 2.1), deg_to_rad(yaw), 0.5, 0.6)
 

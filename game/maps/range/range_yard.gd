@@ -72,6 +72,8 @@ static func _wall(kit: MapKit, from: Vector2, to: Vector2, color: Color) -> void
 	var surface := &"wood" if color == PLY else &"concrete"
 	kit.box(Vector3(middle.x, WALL * 0.5, middle.y), Vector3(length, WALL, THICK), color, surface, yaw, 0.02)
 	kit.box(Vector3(middle.x, WALL + 0.04, middle.y), Vector3(length + 0.04, 0.09, THICK + 0.1), color.darkened(0.3), &"", yaw, 0.02)
+	# The top is out of bounds: from up there the whole course would lie open.
+	kit.collide_people(Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), Vector3(middle.x, WALL + 0.8, middle.y)), Vector3(length + 0.3, 1.6, THICK + 0.3))
 	# A painted lower band, the colour of the room's trim.
 	var band := Color("7a6444") if color == PLY else Color("646c64")
 	kit.box(Vector3(middle.x, 0.5, middle.y), Vector3(length + 0.01, 1.0, THICK + 0.02), band, &"", yaw, 0.0)
