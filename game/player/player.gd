@@ -147,6 +147,7 @@ func _on_fired(shot: int, end_point: Vector3) -> void:
 
 
 func _on_damaged(hit: HitInfo) -> void:
+	super(hit)
 	var from: Vector3 = (hit.shooter as Node3D).global_position if hit.shooter is Node3D else global_position - hit.direction
 	Events.player_hurt.emit(hit.damage, from)
 

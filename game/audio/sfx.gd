@@ -166,6 +166,11 @@ const GUNS := {
 	&"chinalake": [&"smg", -5.1],
 	&"crossbow": [&"", -7.1],
 	&"ballistic_knife": [&"", -7.5],
+	&"scarh": [&"heavy", -0.8],
+	&"mp40": [&"smg", -3.3],
+	&"intervention": [&"sniper", 0.0],
+	&"barrett": [&"sniper", -0.5],
+	&"kar98k": [&"sniper", 0.0],
 }
 ## Guns that have their own version of a handling sound, in files named sound_gun_n.
 const OWN := {&"chinalake": [&"shell_in", &"pump_back", &"pump_home"]}

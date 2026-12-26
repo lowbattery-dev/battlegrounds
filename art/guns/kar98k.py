@@ -189,8 +189,8 @@ cartridge(g, "round", (0, 0, 0), "7.92x57")
 
 lift(g, UP)
 for name, at in {"sight_rear": (0, 0.2015, SIGHT), "sight_front": (0, FY, SIGHT), "muzzle": (0, MUZZLE, BORE), "port": (0.018, 0.070, BORE + 0.012),
-                 "handle": KNOB, "grip": (0, -0.095, -0.016), "guard": (0, 0.335, 0.0120), "load_point": (0, 0.078, BORE + 0.016),
+                 "handle": KNOB, "grip": (0, -0.095, -0.016), "guard": (0, 0.292, 0.0040), "load_point": (0, 0.055, BORE + 0.016),
                  "trigger_pivot": (0, 0.002, 0.004), "hinge_bolt": (0, HANDLE_Y, BORE)}.items():
     g.point(name, (at[0], at[1], at[2] + UP))
-g.finish(2048, hold="GUARD", feed="SHELLS", chamber="BOLT", handle_pull=(0, -0.092, 0), load_way=(0, 0, 1), bolt_travel=0.092,
+g.finish(2048, hold="GUARD", feed="SHELLS", chamber="BOLT", handle_pull=(0, -0.112, 0), load_way=(0, 0, 1), bolt_travel=0.112,
          bolt_lift=82, locks_open=False, eye_relief=0.29, grip_lean=62, guard_half=0.0216)

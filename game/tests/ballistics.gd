@@ -137,6 +137,9 @@ func _hurt_through(id: StringName, thick: float, surface: StringName, distance: 
 
 
 func _ready_gun(id: StringName) -> void:
+	# The blasts of the checks before may have killed the player.
+	if player.down:
+		player.revive(Transform3D(Basis.IDENTITY, SITE))
 	var gun := Arsenal.data(id)
 	var slot := int(Arsenal.is_secondary(gun))
 	player.slot = slot

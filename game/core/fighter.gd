@@ -129,6 +129,9 @@ var script_move := Vector2.ZERO
 var script_buttons := {}
 var _script_last := {}
 
+## What can be seen of them from outside, brought up to date at the end of every tick.
+var state := BodyState.new()
+
 ## Steps and shots sound close and full to the one whose ears these are.
 var own_ears: bool = false
 
@@ -306,6 +309,7 @@ func hands_busy() -> bool:
 func _on_fired(shot: int, end_point: Vector3) -> void:
 	recoil.kick(weapon.data)
 	Sfx.shot(weapon.data.id, eyes(), own_ears)
+	state.shots += 1
 	fired.emit(shot, end_point)
 
 
@@ -321,6 +325,7 @@ func _physics_process(delta: float) -> void:
 	_prev_position = global_position
 	if down:
 		_tick_down(delta)
+		_note_state()
 		return
 	_think(delta)
 	var stick := _stick()
@@ -336,6 +341,25 @@ func _physics_process(delta: float) -> void:
 	_just_thawed = false
 	if scripted:
 		_script_last = script_buttons.duplicate()
+	_note_state()
+
+
+func _note_state() -> void:
+	state.at = global_position
+	state.velocity = velocity
+	state.yaw = yaw
+	state.pitch = pitch
+	state.level = level
+	state.aim = aim
+	state.sprinting = sprinting
+	state.on_ground = on_ground
+	state.mantling = mantling
+	state.diving = diving
+	state.down = down
+	state.gun = weapon.data.id if weapon.data else &""
+	state.gun_state = weapon.state
+	state.reload = weapon.reload_elapsed / maxf(weapon.reload_length, 0.01) if weapon.state == Weapon.State.RELOADING else 0.0
+	state.cooking = cook_time >= 0.0
 
 
 func _tick_stance(delta: float, stick: Vector2) -> void:
@@ -552,6 +576,7 @@ func _tick_hands(delta: float) -> void:
 	elif just_pressed(&"melee") and not hands_busy():
 		melee_time = 0.0
 		_melee_done = false
+		state.stabs += 1
 		weapon.cancel_reload()
 		_lunge()
 		melee_started.emit()
@@ -639,6 +664,7 @@ func _let_go(too_late: bool) -> void:
 	get_parent().add_child(thing)
 	cook_time = -1.0
 	_throw_left = GRENADE_RECOVER
+	state.throws += 1
 	grenade_thrown.emit()
 	Sfx.play(&"grenade_throw")
 
@@ -809,8 +835,11 @@ func _on_landed() -> void:
 
 # ---------------------------------------------------------------- hurt, dead and back
 
-func _on_damaged(_hit: HitInfo) -> void:
-	pass
+func _on_damaged(hit: HitInfo) -> void:
+	state.hurts += 1
+	state.hit_way = hit.direction
+	state.hit_zone = hit.zone
+	state.hit_force = clampf(hit.damage / 50.0, 0.4, 3.0)
 
 
 func _on_died(hit: HitInfo) -> void:

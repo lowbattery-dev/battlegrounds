@@ -110,3 +110,33 @@ def toothed_rail(y0, y1, z, half=0.0100, high=0.0062):
 
 
 parts.screw = screw
+
+
+# ---------------------------------------------------------------- bake the loose round in clear air
+# The round is modelled at the origin, which is inside the receiver, so the kit baked it black with "corner dirt".
+# Hold it half a metre under the gun while the textures are made, and put it back before the model is written.
+AWAY = 0.5
+
+
+def _shift_round(gun, mesh, by):
+    if "round" not in gun.names:
+        return
+    index, part = gun.names.index("round"), mesh.attributes["part"].data
+    for v in mesh.vertices:
+        if part[v.index].value == index:
+            v.co.z += by
+    mesh.update()
+
+
+def _unwrap_apart(gun, whole):
+    _plain_unwrap(gun, whole)
+    _shift_round(gun, whole.data, -AWAY)
+
+
+def _export_together(gun, whole, about):
+    _shift_round(gun, whole.data, AWAY)
+    _plain_export(gun, whole, about)
+
+
+_plain_unwrap, _plain_export = Gun._unwrap, Gun._export
+Gun._unwrap, Gun._export = _unwrap_apart, _export_together

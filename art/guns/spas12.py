@@ -21,7 +21,7 @@ for f in flats:
     bevel(f, 0.006, 3)
 cut(body, port, feed_port, *flats)
 # A rounded roof and soft corners, as the alloy casting has.
-keep(body, slices([(y, HALF + 0.0004, TOP + 0.0006, -0.040, 3.4) for y in (-0.090, 0.180)], 48))
+keep(body, slices([(y, HALF + 0.0004, TOP + 0.0006, -0.040, 3.4) for y in (-0.090, 0.180)], 28))
 g.add("body", "paint_black", bevel(body, 0.0022, 3))
 g.add("body", "dark", box((0.0090, 0.066, 0.0560), (0.020, 0.092, 0.025)), box((0, 0.070, 0.0140), (0.026, 0.098, 0.012)))
 g.add("body", "steel_grey", bevel(box((0, 0.064, 0.0055), (0.0180, 0.076, 0.0030), (-3, 0, 0)), 0.0008, 2))
@@ -34,8 +34,8 @@ rim = [(HALF + 0.0001, y, z) for y, z in ((0.019, 0.042), (0.113, 0.042), (0.114
 g.add("body", "steel", sweep(rim, round_section(0.0012, 8)))
 for s in (-1, 1):
     g.add("body", "dark", line([(-0.064, 0.0455), (0.016, 0.0455)], s * HALF, 0.0004), line([(0.118, 0.0455), (0.168, 0.0455)], s * HALF, 0.0004))
-g.add("body", "white_paint", text("SPECIAL PURPOSE 12 GA", (-HALF - 0.0001, 0.064, 0.0600), 0.0060, (-1, 0, 0), (0, -1, 0), 0.0001),
-      text("SP12 04417", (-HALF - 0.0001, 0.110, 0.0500), 0.0048, (-1, 0, 0), (0, -1, 0), 0.0001))
+g.add("body", "white_paint", text("SPECIAL PURPOSE 12 GA", (-HALF + 0.0007, 0.012, 0.0330), 0.0060, (-1, 0, 0), (0, -1, 0), 0.0001),
+      text("SP12 04417", (-HALF + 0.0007, 0.012, 0.0220), 0.0048, (-1, 0, 0), (0, -1, 0), 0.0001))
 # The selector for pump or self-loading, on the left, with its marks.
 g.add("body", "steel", bevel(prism([(0.126, 0.014), (0.152, 0.016), (0.158, 0.024), (0.152, 0.031), (0.126, 0.030), (0.120, 0.022)], 0.0022, -HALF - 0.0016), 0.0008, 2))
 g.add("body", "steel_grey", screw((-HALF - 0.0038, 0.146, 0.0235), (-1, 0, 0), 0.0034, 0.0008))
@@ -65,10 +65,10 @@ openings = []
 for i in range(7):
     y = 0.202 + i * 0.0435
     for angle in (-50, 0, 50):
-        slot = bevel(box((0, y, BORE + SHIELD), (0.0115, 0.030, 0.016)), 0.0054, 3)
+        slot = bevel(box((0, y, BORE + SHIELD), (0.0115, 0.030, 0.016)), 0.0054, 2)
         openings.append(turn(slot, angle, "Y", (0, 0, BORE)))
 cut(shield, *openings)
-g.add("body", "paint_black", bevel(shield, 0.0005, 1))
+g.add("body", "paint_black", shield)
 for y in (0.171, 0.496):
     g.add("body", "steel", ears((0, y, BORE), SHIELD + 0.0004, 0.0016, 0.007, -6, 186, 24))
     for s in (-1, 1):
@@ -94,7 +94,7 @@ for s in (-1, 1):
 # ---------------------------------------------------------------- the stock, folded forward over the top
 ARM = 0.0255
 for s in (-1, 1):
-    path = [(s * ARM, y, z) for y, z in smooth_path([(-0.066, 0.064), (-0.072, 0.082), (-0.058, 0.093), (0.000, 0.0945), (0.150, 0.0945), (0.214, 0.0935), (0.240, 0.0860)], 6)]
+    path = [(s * ARM, y, z) for y, z in smooth_path([(-0.066, 0.064), (-0.072, 0.082), (-0.058, 0.093), (0.000, 0.0945), (0.150, 0.0945), (0.214, 0.0935), (0.240, 0.0860)], 4)]
     g.add("body", "steel", bevel(sweep(path, flat_section(0.0062, 0.0090), up=(1, 0, 0)), 0.0012, 2))
     g.add("body", "steel_grey", screw((s * (ARM + 0.0030), -0.065, 0.064), (s, 0, 0), 0.0068, 0.0016, "hex"))
     g.add("body", "steel", bevel(box((s * (HALF + 0.0012), -0.062, 0.062), (0.0045, 0.024, 0.026)), 0.0016, 2))
@@ -105,19 +105,19 @@ g.add("body", "paint_black", bevel(butt, 0.0028, 3))
 g.add("body", "rubber_ribs", bevel(box((0, 0.2575, 0.0840), (0.052, 0.0040, 0.0200)), 0.0012, 2))
 # The forearm hook, swung back along the left arm.
 hook = [(x, y, z) for x, y, z in smooth_path([(-0.0300, 0.238, 0.086), (-0.0360, 0.214, 0.086), (-0.0370, 0.150, 0.088), (-0.0365, 0.116, 0.084), (-0.0355, 0.108, 0.070),
-    (-0.0345, 0.118, 0.059), (-0.0340, 0.140, 0.058)], 6)]
+    (-0.0345, 0.118, 0.059), (-0.0340, 0.140, 0.058)], 4)]
 g.add("body", "steel", sweep(hook, round_section(0.0040, 10), up=(1, 0, 0)))
 g.add("body", "steel_grey", knob((-0.030, 0.236, 0.086), (-0.041, 0.236, 0.086), 0.0062, 16))
 
 # ---------------------------------------------------------------- the thick ribbed fore-end
 rows = [(0.172, 0.0240, 0.0360, -0.0090, 3.0), (0.186, 0.0292, 0.0390, -0.0180, 3.0), (0.210, 0.0296, 0.0395, -0.0215, 2.8),
         (0.340, 0.0286, 0.0395, -0.0205, 2.8), (0.366, 0.0280, 0.0390, -0.0180, 2.8), (0.384, 0.0225, 0.0365, -0.0080, 2.8)]
-fore = slices(rows, 40)
-grooves = [lathe((0, y - 0.0036, 0.0140), (0, y + 0.0036, 0.0140), [(0, 0.052), (0.0036, 0.0262), (0.0072, 0.052), (0.0072, 0.070), (0, 0.070), (0, 0.052)], 30)
+fore = slices(rows, 28)
+grooves = [lathe((0, y - 0.0036, 0.0140), (0, y + 0.0036, 0.0140), [(0, 0.052), (0.0036, 0.0262), (0.0072, 0.052), (0.0072, 0.070), (0, 0.070), (0, 0.052)], 18)
            for y in (0.214 + i * 0.0165 for i in range(9))]
 cut(fore, *grooves)
 cut(fore, rod((0, 0.14, BORE), (0, 0.42, BORE), 0.0145, n=28))
-g.add("body", "polymer", bevel(fore, 0.0010, 2, 45))
+g.add("body", "polymer", bevel(fore, 0.0010, 1, 45))
 g.add("body", "steel", round_band(0.3835, 0.3900, TUBE, 0.0162))
 
 # ---------------------------------------------------------------- grip, guard, safety, trigger

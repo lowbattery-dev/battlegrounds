@@ -115,7 +115,7 @@ g.add("body", "steel_grey", sling_loop((0, -0.285, -0.0755), 0.026, 0.016, 0.002
 
 # ---------------------------------------------------------------- sights: rear notch, tall folding leaf, front bead
 g.add("body", "steel", bevel(prism([(REAR_Y - 0.020, TOP - 0.002), (REAR_Y + 0.024, TOP - 0.002), (REAR_Y + 0.008, SIGHT - 0.012), (REAR_Y - 0.008, SIGHT - 0.012)], 0.0080), 0.0014, 2))
-blade = box((0, REAR_Y, SIGHT - 0.0065), (0.0210, 0.0050, 0.0130))
+blade = box((0, REAR_Y, SIGHT - 0.0065), (0.0180, 0.0050, 0.0130))
 cut(blade, box((0, REAR_Y, SIGHT + 0.0010), (0.0058, 0.02, 0.0080)))
 g.add("body", "steel", bevel(blade, 0.0006, 2))
 # The leaf: a clamp on the barrel, a hinge, two graduated posts and a sliding bar below the line.

@@ -29,10 +29,9 @@ g.add("body", "dark", box((0, MAG_Y, MAG_TOP + 0.012), (MAG_HALF * 2 + 0.001, MA
 for s in (-1, 1):
     g.add("body", "steel", bevel(prism([(0.044, -0.018), (0.182, -0.018), (0.190, -0.002), (0.190, 0.008), (0.044, 0.008)], 0.0016, s * 0.0236), 0.0010, 1))
     g.add("body", "dark", box((s * 0.0233, 0.075, 0.0455), (0.0006, 0.300, 0.0009)))
-    for y, z in ((-0.086, 0.014), (-0.014, 0.004), (0.026, 0.040), (0.058, -0.008), (0.168, -0.008), (0.214, 0.032)):
+    for y, z in ((-0.086, 0.014), (0.026, 0.040), (0.058, -0.008), (0.168, -0.008)):
         g.add("body", "steel_grey", screw((s * 0.0250 if 0.044 < y < 0.19 else s * 0.0230, y, z), (s, 0, 0), 0.0042, 0.0010, "plain"))
 g.add("body", "white_paint", text("M200", (-0.02535, 0.115, 0.0010), 0.0075, (-1, 0, 0), (0, -1, 0), 0.00005))
-g.add("body", "white_paint", text("0417", (-0.02325, 0.213, 0.0200), 0.0065, (-1, 0, 0), (0, -1, 0), 0.00005))
 
 # ---------------------------------------------------------------- the action: a heavy round receiver with its port
 action = turned(0, BORE, BACK, [(BACK, 0.0235), (BACK + 0.005, ACTION_R), (0.196, ACTION_R), (0.200, ACTION_R + 0.0028), (FRONT, ACTION_R + 0.0028)], 28)
@@ -67,7 +66,7 @@ ball = turned(KNOB[0], KNOB[2], KNOB[1] - 0.0190, [(KNOB[1] - 0.0190, 0.0040), (
 g.add("bolt", "steel_checker", ball)
 
 # ---------------------------------------------------------------- grip, guard, trigger, magazine catch
-g.add("body", "polymer_stipple", grip((-0.050, 0.004), lean=19, length=0.108, width=0.0160, depth=0.0235, fingers=3))
+g.add("body", "polymer_stipple", grip((-0.050, 0.004), lean=19, length=0.108, width=0.0160, depth=0.0235, ))
 g.add("body", "polymer", bevel(prism([(-0.082, -0.004), (-0.020, -0.004), (-0.024, -0.018), (-0.074, -0.022), (-0.096, -0.004)], 0.0150), 0.0030, 1))
 g.add("body", "steel_grey", screw((0, -0.085, -0.104), (0, 0, -1), 0.0060, 0.0014, "hex"))
 g.add("body", "paint_black", trigger_guard(-0.028, 0.046, -0.006, drop=0.036, width=0.0130, thick=0.0030))
@@ -75,19 +74,19 @@ g.add("trigger", "steel_grey", trigger(top=0.000, bottom=-0.0280, half=0.0036))
 g.add("body", "steel_grey", bevel(prism([(0.038, -0.012), (0.046, -0.012), (0.044, -0.034), (0.036, -0.038), (0.033, -0.033), (0.038, -0.028)], 0.0060), 0.0012, 1))
 
 # ---------------------------------------------------------------- the barrel shroud: a slotted tube ahead of the action
-tube = turned(0, BORE, FRONT, [(FRONT, SHROUD_R - 0.0040), (FRONT + 0.004, SHROUD_R), (SHROUD_END - 0.004, SHROUD_R), (SHROUD_END, SHROUD_R - 0.0040)], 28)
+tube = turned(0, BORE, FRONT, [(FRONT, SHROUD_R - 0.0040), (FRONT + 0.004, SHROUD_R), (SHROUD_END - 0.004, SHROUD_R), (SHROUD_END, SHROUD_R - 0.0040)], 24)
 cut(tube, rod((0, FRONT + 0.006, BORE), (0, SHROUD_END + 0.01, BORE), SHROUD_R - 0.0046, n=24))
 vents = []
-for angle in (0, 180, 225):
-    for y in (0.285, 0.365, 0.445):
-        c = bevel(box((SHROUD_R, y, BORE), (0.022, 0.058, 0.0130)), 0.0060, 3, 60)
+for angle in (180, 225, 0):
+    for y in ((0.285, 0.365, 0.445) if angle else (0.305, 0.425)):
+        c = bevel(box((SHROUD_R, y, BORE), (0.022, 0.058, 0.0130)), 0.0060, 1, 60)
         vents.append(turn(c, angle, "Y", (0, 0, BORE)))
 cut(tube, *vents)
 g.add("body", "paint_black", bevel(tube, 0.0007, 1, 40))
 for y, long in ((FRONT + 0.012, 0.018), (SHROUD_END - 0.016, 0.022)):
     g.add("body", "steel_grey", pipe((0, y - long / 2, BORE), (0, y + long / 2, BORE), SHROUD_R + 0.0018, SHROUD_R - 0.001, n=24, depth=long))
     for s in (-1, 1):
-        g.add("body", "steel_grey", screw((s * (SHROUD_R + 0.0012), y, BORE + 0.010), (s, 0, 0.30), 0.0042, 0.0014, "hex"))
+        g.add("body", "steel_grey", rod((s * (SHROUD_R - 0.001), y, BORE + 0.010), (s * (SHROUD_R + 0.0028), y, BORE + 0.010), 0.0042, n=10))
 # Short rail along the top of the shroud.
 g.add("body", "steel", toothed_rail(FRONT + 0.024, 0.300, BORE + SHROUD_R - 0.0010, half=0.0095))
 
@@ -97,7 +96,7 @@ for y in (0.322, 0.452):
     g.add("body", "paint_black", bevel(box((0, y, TOP + 0.002), (0.028, 0.022, 0.012)), 0.0030, 1))
     g.add("body", "steel_grey", screw((-0.0138, y, TOP + 0.002), (-1, 0, 0), 0.0046, 0.0012, "slot"))
 path = smooth_path([(0, 0.322, TOP + 0.004), (0, 0.330, TOP + 0.028), (0, 0.346, TOP + 0.036), (0, 0.430, TOP + 0.036), (0, 0.446, TOP + 0.028), (0, 0.452, TOP + 0.004)], 5)
-g.add("body", "steel", sweep(path, round_section(0.0058, 10), up=(1, 0, 0)))
+g.add("body", "steel", sweep(path, round_section(0.0058, 8), up=(1, 0, 0)))
 g.add("body", "rubber_ribs", bevel(rod((0, 0.350, TOP + 0.036), (0, 0.426, TOP + 0.036), 0.0098, n=16), 0.0024, 1))
 
 # ---------------------------------------------------------------- barrel: heavy at the breech, fluted, with the big brake
@@ -105,14 +104,11 @@ barrel = turned(0, BORE, 0.200, [(0.200, 0.0205), (0.500, 0.0200), (0.520, 0.018
 fluted(barrel, BORE, 0.0184, 0.530, 0.800, 6, 0.0046, 0.0030, 0.5)
 g.add("body", "steel", bevel(barrel, 0.0006, 1, 40))
 g.add("body", "steel_grey", knob((0, 0.822, BORE), (0, 0.842, BORE), 0.0196, 12))
-brake = turned(0, BORE, 0.840, [(0.840, 0.0200), (0.845, 0.0258), (MUZZLE - 0.006, 0.0258), (MUZZLE, 0.0225), (MUZZLE, 0.0075), (MUZZLE - 0.012, 0.0062), (MUZZLE - 0.03, 0.0062)], 24)
+brake = turned(0, BORE, 0.840, [(0.840, 0.0200), (0.845, 0.0258), (MUZZLE - 0.006, 0.0258), (MUZZLE, 0.0225), (MUZZLE, 0.0075), (MUZZLE - 0.012, 0.0062), (MUZZLE - 0.03, 0.0062)], 20)
 ports = [bevel(box((0, y, BORE), (0.070, 0.0130, 0.0270)), 0.0050, 2, 60) for y in (0.862, 0.885, 0.908)]
 cut(brake, *ports)
 g.add("body", "steel", bevel(brake, 0.0010, 1, 40))
 g.add("body", "dark", rod((0, 0.852, BORE), (0, 0.918, BORE), 0.0105, n=16))
-for y in (0.862, 0.885, 0.908):
-    for s in (-1, 1):
-        g.add("body", "steel_grey", screw((0, y + 0.0115, BORE + s * 0.0255), (0, 0, s), 0.0030, 0.0008, "hex"))
 
 # ---------------------------------------------------------------- bipod under the shroud, folded forward
 folded_bipod(g, 0.470, 0.000, BORE - SHROUD_R + 0.002, half=0.033, length=0.285)
@@ -120,8 +116,8 @@ folded_bipod(g, 0.470, 0.000, BORE - SHROUD_R + 0.002, half=0.033, length=0.285)
 # ---------------------------------------------------------------- the stock: two tubes out of the chassis, skeleton butt
 g.add("body", "paint_black", bevel(box((0, -0.106, 0.022), (0.064, 0.030, 0.040)), 0.0060, 2))
 for s in (-1, 1):
-    g.add("body", "steel_grey", rod((s * ROD_X, -0.122, ROD_Z), (s * ROD_X, -0.385, ROD_Z), 0.0076, n=18))
-    g.add("body", "steel", knob((s * ROD_X, -0.136, ROD_Z), (s * ROD_X, -0.118, ROD_Z), 0.0102, 14))
+    g.add("body", "steel_grey", rod((s * ROD_X, -0.122, ROD_Z), (s * ROD_X, -0.385, ROD_Z), 0.0076, n=14))
+    g.add("body", "steel", knob((s * ROD_X, -0.136, ROD_Z), (s * ROD_X, -0.118, ROD_Z), 0.0102, 10))
     for y in (-0.170, -0.190, -0.210):
         g.add("body", "dark", box((s * (ROD_X + 0.0072), y, ROD_Z), (0.0014, 0.0050, 0.0050)))
     g.add("body", "steel_grey", screw((s * 0.0318, -0.106, 0.022), (s, 0, 0), 0.0055, 0.0014, "hex"))
@@ -135,7 +131,7 @@ pad = loft([section(y, w, t, b, 4.0) for y, w, t, b in ((-0.400, 0.0290, 0.098, 
 g.add("body", "rubber_ribs", bevel(pad, 0.0012, 1))
 for z in (0.052, -0.020, -0.072):
     for s in (-1, 1):
-        g.add("body", "steel_grey", screw((s * 0.0268, -0.386, z), (s, 0, 0), 0.0050, 0.0012, "hex"))
+        g.add("body", "steel_grey", screw((s * 0.0268, -0.386, z), (s, 0, 0), 0.0050, 0.0012, "plain"))
 # Cheek rest on two posts, adjusted by its wheel.
 cheek = stock_of([(-0.300, 0.0175, 0.098, 0.080), (-0.286, 0.0235, 0.103, 0.078), (-0.190, 0.0235, 0.103, 0.078), (-0.170, 0.0180, 0.096, 0.080)], 3.2)
 g.add("body", "polymer_stipple", bevel(cheek, 0.0016, 1, 40))
@@ -143,11 +139,11 @@ g.add("body", "paint_black", bevel(box((0, -0.237, 0.0780), (0.040, 0.112, 0.006
 for y in (-0.275, -0.200):
     g.add("body", "steel", rod((0, y, ROD_Z), (0, y, 0.078), 0.0064, n=14))
     g.add("body", "paint_black", bevel(box((0, y, ROD_Z), (ROD_X * 2 + 0.022, 0.024, 0.022)), 0.0050, 2))
-g.add("body", "steel_grey", knob((0.0180, -0.237, 0.066), (0.0300, -0.237, 0.066), 0.0110, 16))
+g.add("body", "steel_grey", knob((0.0180, -0.237, 0.066), (0.0300, -0.237, 0.066), 0.0110, 10))
 g.add("body", "steel", rod((0, -0.237, 0.066), (0.018, -0.237, 0.066), 0.0050, n=10))
 monopod(g, -0.322, -0.012, -0.108)
 # Sling loops on the left.
-for y, z, x in ((-0.368, 0.052, -0.027), (0.250, 0.040, -0.031)):
+for y, z, x in ((-0.368, 0.052, -0.027),):
     g.add("body", "steel_grey", rod((x + 0.002, y, z), (x - 0.006, y, z), 0.0064, n=12))
     g.add("body", "steel_grey", sling_loop((x - 0.004, y, z), 0.026, 0.012, 0.0018, side=True))
 

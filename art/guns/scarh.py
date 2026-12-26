@@ -84,8 +84,8 @@ for s in (-1, 1):
 g.add("body", "white_paint", text("S", (-0.01515, -0.052, 0.0215), 0.0050, (-1, 0, 0), (0, -1, 0), 0.00006),
       text("1", (-0.01515, -0.030, 0.0062), 0.0050, (-1, 0, 0), (0, -1, 0), 0.00006))
 g.add("body", "red_paint", text("A", (-0.01515, -0.013, 0.0098), 0.0052, (-1, 0, 0), (0, -1, 0), 0.00006), screw((-0.0150, -0.0225, 0.0225), (-1, 0, 0), 0.0013, 0.0002, "plain"))
-g.add("body", "dark", text("CAL 7.62x51", (-0.01880, 0.081, 0.0150), 0.0055, (-1, 0, 0), (0, -1, 0), 0.00008),
-      text("BG H-20417", (-0.01880, 0.081, 0.0068), 0.0050, (-1, 0, 0), (0, -1, 0), 0.00008))
+g.add("body", "dark", text("7.62x51", (-0.01880, 0.081, 0.0150), 0.0055, (-1, 0, 0), (0, -1, 0), 0.00008),
+      text("H-20417", (-0.01880, 0.081, 0.0068), 0.0050, (-1, 0, 0), (0, -1, 0), 0.00008))
 # Bolt release paddle on the left, above the magazine well.
 paddle = prism([(0.036, 0.0180), (0.050, 0.0165), (0.052, 0.0300), (0.046, 0.0330), (0.038, 0.0320)], 0.0016, -0.0188)
 g.add("body", "steel", soft(paddle, 0.0008))
@@ -132,8 +132,8 @@ g.add("body", "steel", soft(hider, 0.0006))
 g.add("body", "dark", rod((0, 0.530, BORE), (0, 0.533, BORE), 0.0058, n=16))
 
 # ---------------------------------------------------------------- sights
-rear_sight(g, -0.070, TOP + 0.0088, SIGHT, BLACK)
-front_sight(g, 0.3170, 0.0885, SIGHT, BLACK)
+rear_sight(g, -0.070, TOP + 0.0088, SIGHT, BLACK, hole=0.0052, wing=0.0118, high=0.0005)
+front_sight(g, 0.3170, 0.0885, SIGHT, BLACK, post=0.0021)
 
 # ---------------------------------------------------------------- sling sockets
 for at in ((-0.019, -0.088, 0.0560), (-0.0192, 0.280, 0.0560)):
@@ -186,4 +186,4 @@ for name, at in {"sight_rear": (0, -0.070, SIGHT), "sight_front": (0, 0.317, SIG
                  "handle": (-0.040, 0.170, 0.056), "grip": grip_at, "guard": (0, 0.205, 0.0135), "load_point": (0, 0.080, -0.072), "trigger_pivot": (0, 0.002, 0.016)}.items():
     g.point(name, at)
 g.finish(2048, hold="GUARD", feed="BOX", chamber="HANDLE_LEFT", handle_pull=(0, -0.085, 0), load_rock=8,
-         bolt_travel=0.085, locks_open=True, eye_relief=0.205, grip_lean=25, guard_half=0.022)
+         bolt_travel=0.085, locks_open=True, eye_relief=0.22, grip_lean=25, guard_half=0.022)

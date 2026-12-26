@@ -1,0 +1,59 @@
+class_name BodyState
+extends RefCounted
+## Everything about a fighter that can be seen from outside, at one moment. The body on screen is drawn from
+## this and nothing else, so a kill replay can feed it the past just as a fighter feeds it the present.
+## Things that happen (shots, stabs, throws, hits) are counters: one more than before means it just happened.
+
+var at := Vector3.ZERO
+var velocity := Vector3.ZERO
+## Degrees. Pitch is up.
+var yaw: float = 0.0
+var pitch: float = 0.0
+## 0 standing, 1 crouched, 2 lying down.
+var level: float = 0.0
+## 0 from the hip, 1 aimed.
+var aim: float = 0.0
+var sprinting: bool = false
+var on_ground: bool = true
+var mantling: bool = false
+var diving: bool = false
+var down: bool = false
+## The gun in hand, and what is being done with it (Weapon.State).
+var gun: StringName = &"m4a1"
+var gun_state: int = Weapon.State.READY
+## How far a reload is, 0 to 1.
+var reload: float = 0.0
+var cooking: bool = false
+var shots: int = 0
+var stabs: int = 0
+var throws: int = 0
+var hurts: int = 0
+## The last thing that hit them: which way it was going, where on the body, and how hard.
+var hit_way := Vector3.FORWARD
+var hit_zone: StringName = &"chest"
+var hit_force: float = 1.0
+
+
+func copy_from(other: BodyState) -> void:
+	at = other.at
+	velocity = other.velocity
+	yaw = other.yaw
+	pitch = other.pitch
+	level = other.level
+	aim = other.aim
+	sprinting = other.sprinting
+	on_ground = other.on_ground
+	mantling = other.mantling
+	diving = other.diving
+	down = other.down
+	gun = other.gun
+	gun_state = other.gun_state
+	reload = other.reload
+	cooking = other.cooking
+	shots = other.shots
+	stabs = other.stabs
+	throws = other.throws
+	hurts = other.hurts
+	hit_way = other.hit_way
+	hit_zone = other.hit_zone
+	hit_force = other.hit_force
