@@ -38,6 +38,17 @@ func _on_hit(result: int, hit: HitInfo) -> void:
 	queue_redraw()
 
 
+func rehearse(step: int) -> void:
+	_kind = step % Kind.size() as Kind
+	_age = 0.0
+	queue_redraw()
+
+
+func end_rehearsal() -> void:
+	_age = 99.0
+	queue_redraw()
+
+
 func _process(delta: float) -> void:
 	if _age > LIFE[_kind]:
 		return

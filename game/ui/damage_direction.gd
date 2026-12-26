@@ -31,6 +31,15 @@ func _on_hurt(_amount: float, from: Vector3) -> void:
 	_marks.append({"from": from, "age": 0.0})
 
 
+func rehearse(_step: int) -> void:
+	_on_hurt(1.0, player.global_position + Vector3.RIGHT * 5.0)
+
+
+func end_rehearsal() -> void:
+	_marks.clear()
+	queue_redraw()
+
+
 func _process(delta: float) -> void:
 	if _marks.is_empty():
 		return

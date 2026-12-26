@@ -129,11 +129,3 @@ func _show(on: bool) -> void:
 		star.visible = on
 	_plume.visible = on
 
-
-## Draw everything once, unseen, so the first real shot does not stall while shaders compile.
-func warm_up() -> void:
-	_age = 0.0
-	_fresh = true
-	_strength = 0.002
-	_puff(0.0)
-	_puff_fade[_next - 1] = 0.002

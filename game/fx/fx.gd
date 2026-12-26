@@ -14,9 +14,6 @@ const TRACERS := 48
 const TRACER_SPEED := 300.0
 const TRACER_LENGTH := 7.0
 const TRACER_MIN_DISTANCE := 8.0
-## Frames with a camera during which every material is drawn once, too small to see,
-## so the first real shot does not stall while shaders compile.
-const WARM_UP_FRAMES := 4
 
 var puffs: Particles
 var chips: Particles
@@ -29,7 +26,6 @@ var now: float = 0.0
 var _impacts: Impacts
 var _flash: OmniLight3D
 var _flash_left: float = 0.0
-var _warm: int = WARM_UP_FRAMES
 
 
 func _ready() -> void:
@@ -59,12 +55,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	now += delta
-	if _warm > 0:
-		_warm_up()
-	var warming := _warm > 0
-	puffs.advance(now, warming)
-	chips.advance(now, warming)
-	tracers.advance(now, warming)
+	puffs.advance(now)
+	chips.advance(now)
+	tracers.advance(now)
 	marks.follow()
 	casings.advance(delta)
 	if _flash_left > 0.0:
@@ -112,6 +105,23 @@ func explosion(at: Vector3, radius: float) -> void:
 	_flash_left = 0.3
 
 
+## Play one of everything in front of the camera, for the loading cover. Call clear() after.
+## Materials are prepared separately for plain light and for being lit by a flash: do both.
+func rehearse(camera: Camera3D, lit: bool) -> void:
+	var view := camera.global_transform
+	var ahead := view.origin - view.basis.z * 3.0
+	for surface in Surface.ALL:
+		impact(ahead, view.basis.z, surface, -view.basis.z, null)
+	tracer(view.origin + view.basis.x * 0.3, ahead - view.basis.z * 40.0)
+	casing(Transform3D(view.basis, ahead), Vector3.ZERO)
+	_impacts.explosion(ahead, 5.0)
+	if lit:
+		_flash.position = view.origin
+		# Far enough to touch everything in sight.
+		_flash.omni_range = 200.0
+		_flash_left = 0.3
+
+
 ## Remove marks, cases and puffs.
 func clear() -> void:
 	puffs.clear()
@@ -151,29 +161,3 @@ func _chip_mesh() -> ArrayMesh:
 			tool.set_normal(normal)
 			tool.add_vertex(point)
 	return tool.commit()
-
-
-## Draw one of everything, a fraction of a millimetre wide, right in front of the camera.
-func _warm_up() -> void:
-	var camera := get_viewport().get_camera_3d()
-	if camera == null:
-		return
-	_warm -= 1
-	var view := camera.global_transform
-	var at := view.origin - view.basis.z
-	if _warm > 0:
-		puffs.emit(now, at, Vector3.ZERO, 0.1, 0.0, 0.0, 0.0001, 0.0001, Color.WHITE, Color(0, 0, 0, 0))
-		chips.emit(now, at, Vector3.ZERO, 0.1, 0.0, 0.0, 0.0001, 0.0001, Color.WHITE, Color(1, 0, 0, 10))
-		tracers.emit(now, at, view.basis.x, 0.1, 0.001, 0.001, 0.0001, 0.0001, Color.WHITE, Color.BLACK)
-		marks.add(at, view.basis.z, view.basis.x, 0.0001, 0, 0.0, null)
-		casings.multimesh.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), at))
-		casings.visible = true
-		# A lamp that reaches everything in sight, so lit variants are built too.
-		_flash.position = view.origin
-		_flash.omni_range = 200.0
-		_flash.light_energy = 0.001
-		_flash.visible = true
-	else:
-		marks.clear()
-		casings.clear()
-		_flash.visible = false

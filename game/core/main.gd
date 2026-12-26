@@ -9,13 +9,25 @@ var player: Player
 
 
 func _ready() -> void:
-	add_child(HUD.instantiate())
+	var seen := DisplayServer.get_name() != "headless"
+	var cover := LoadingCover.new()
+	add_child(cover)
+	if seen:
+		# Let the cover reach the screen before the slow part starts.
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+	var hud := HUD.instantiate()
+	add_child(hud)
 	map = (load("res://maps/range/range.tscn") as PackedScene).instantiate()
 	add_child(map)
 	player = PLAYER.instantiate()
 	add_child(player)
 	player.teleport((map.get_node("PlayerSpawn") as Node3D).global_transform)
 	player.weapon.infinite_reserve = true
+	if seen:
+		await cover.rehearse(player, hud)
+	cover.lift()
+	player.weapon.raise()
 	var testing := false
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--test="):

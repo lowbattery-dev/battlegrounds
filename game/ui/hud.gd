@@ -57,6 +57,16 @@ func _on_player_spawned(new_player: Player) -> void:
 		part.bind(new_player)
 
 
+func rehearse(step: int) -> void:
+	for part in _parts:
+		part.rehearse(step)
+
+
+func end_rehearsal() -> void:
+	for part in _parts:
+		part.end_rehearsal()
+
+
 ## The range figures and key card would sit under the panel, so they step aside.
 func _on_menu_changed(view: Menu.View) -> void:
 	for part in _parts:

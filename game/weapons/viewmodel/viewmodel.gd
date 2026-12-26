@@ -150,7 +150,6 @@ func _connect() -> void:
 	weapon.dry_fired.connect(_on_dry_fired)
 	player.landed.connect(_motion.land)
 	player.jumped.connect(_motion.jump)
-	_muzzle.warm_up()
 
 
 ## Called by the player on every shot. end_point is where the bullet landed.
@@ -164,6 +163,11 @@ func on_fired(shot: int, end_point: Vector3) -> void:
 	Fx.casing(Transform3D(camera.global_basis * _gun.basis, port), throw + player.velocity)
 	if shot % 3 == 0:
 		Fx.tracer(camera.global_transform * to_world_view(_gun.transform * L.MUZZLE), end_point)
+
+
+## Show the flash without a shot, for the loading cover.
+func rehearse() -> void:
+	_muzzle.fire(0.0)
 
 
 ## The point in camera space that the world's field of view draws where the weapon's draws "at".

@@ -23,6 +23,15 @@ func _on_points(points: int, reason: String) -> void:
 	queue_redraw()
 
 
+func rehearse(_step: int) -> void:
+	_on_points(100, "Headshot")
+
+
+func end_rehearsal() -> void:
+	_age = 99.0
+	queue_redraw()
+
+
 func _process(delta: float) -> void:
 	if _age > LIFE:
 		return

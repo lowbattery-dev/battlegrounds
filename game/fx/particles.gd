@@ -40,8 +40,8 @@ func emit(now: float, at: Vector3, velocity: Vector3, life: float, gravity: floa
 
 
 ## Hides the whole ring while nothing in it is alive, which saves its draw call.
-func advance(now: float, keep_visible: bool) -> void:
-	visible = keep_visible or now < _last_death
+func advance(now: float) -> void:
+	visible = now < _last_death
 	if visible:
 		material.set_shader_parameter(&"now", now)
 

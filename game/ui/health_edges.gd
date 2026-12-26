@@ -25,6 +25,16 @@ func bind(new_player: Player) -> void:
 	_hurt = 0.0
 
 
+func rehearse(_step: int) -> void:
+	_hurt = 0.8
+	visible = true
+
+
+func end_rehearsal() -> void:
+	_hurt = 0.0
+	visible = false
+
+
 func _process(delta: float) -> void:
 	var target := 0.0
 	if has_player():
