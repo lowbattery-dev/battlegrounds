@@ -37,7 +37,7 @@ g.add("body", "white_paint", text("M200", (-0.02535, 0.115, 0.0010), 0.0075, (-1
 action = turned(0, BORE, BACK, [(BACK, 0.0235), (BACK + 0.005, ACTION_R), (0.196, ACTION_R), (0.200, ACTION_R + 0.0028), (FRONT, ACTION_R + 0.0028)], 28)
 cut(action, bevel(box((0.0260, 0.105, BORE + 0.0090), (0.034, 0.124, 0.0250)), 0.0085, 2),
     rod((0, BACK - 0.01, BORE), (0, FRONT - 0.050, BORE), 0.0162, n=24))
-g.add("body", "steel", bevel(action, 0.0008, 1, 40))
+g.add("body", "steel_grey", bevel(action, 0.0008, 1, 40))
 g.add("body", "dark", rod((-0.006, 0.030, BORE), (-0.006, 0.180, BORE), 0.0150, n=20))
 for s in (-1, 1):
     # Milled flat along each side of the action.
@@ -107,7 +107,7 @@ g.add("body", "steel_grey", knob((0, 0.822, BORE), (0, 0.842, BORE), 0.0196, 12)
 brake = turned(0, BORE, 0.840, [(0.840, 0.0200), (0.845, 0.0258), (MUZZLE - 0.006, 0.0258), (MUZZLE, 0.0225), (MUZZLE, 0.0075), (MUZZLE - 0.012, 0.0062), (MUZZLE - 0.03, 0.0062)], 20)
 ports = [bevel(box((0, y, BORE), (0.070, 0.0130, 0.0270)), 0.0050, 2, 60) for y in (0.862, 0.885, 0.908)]
 cut(brake, *ports)
-g.add("body", "steel", bevel(brake, 0.0010, 1, 40))
+g.add("body", "steel_grey", bevel(brake, 0.0010, 1, 40))
 g.add("body", "dark", rod((0, 0.852, BORE), (0, 0.918, BORE), 0.0105, n=16))
 
 # ---------------------------------------------------------------- bipod under the shroud, folded forward
@@ -165,4 +165,4 @@ for name, at in {"sight_rear": (0, EYE, SCOPE_Z), "sight_front": (0, EYE + GLASS
                  "trigger_pivot": (0, 0.001, 0.004), "hinge_bolt": (0, KNOB[1], BORE)}.items():
     g.point(name, at)
 g.finish(2048, hold="GUARD", feed="BOX", chamber="BOLT", handle_pull=(0, -0.122, 0), bolt_travel=0.122, bolt_lift=62,
-         locks_open=False, eye_relief=0.09, grip_lean=19, guard_half=0.033, flash=1.4)
+         locks_open=False, eye_relief=0.09, grip_lean=19, guard_half=0.033, flash=1.4, hip_offset=(0.008, 0.015, -0.024))

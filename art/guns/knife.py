@@ -12,7 +12,7 @@ THICK = 0.0025         # half thickness at the spine
 
 g = Gun("knife")
 SURFACES["blade_park"] = dict(SURFACES["steel"], base=(0.082, 0.086, 0.088), rough=(0.40, 0.60), metal=0.85, wear=0.5, worn=(0.42, 0.42, 0.42))
-SURFACES["edge"] = dict(SURFACES["bright"], base=(0.56, 0.57, 0.58), rough=(0.16, 0.32), wear=0.3)
+SURFACES["edge"] = dict(SURFACES["bright"], base=(0.72, 0.73, 0.74), metal=0.45, rough=(0.22, 0.36), wear=0.2)
 SURFACES["leather"] = dict(SURFACES["bakelite"], base=(0.105, 0.052, 0.024), rough=(0.48, 0.70), worn=(0.24, 0.13, 0.06), wear=0.8, bump=0.8)
 
 # ---------------------------------------------------------------- blade
@@ -34,7 +34,7 @@ g.add("body", "edge", wedge)
 for s in (-1, 1):
     g.add("body", "edge", loft([[(s * h * 1.02, y, spine - drop), (s * h * 0.25, y, spine + 0.0002), (s * h * 0.20, y, spine - 0.0004)]
                                 for y, spine, drop, h in ((0.1680, 0.01520, 0.0006, THICK), (0.1950, 0.0098, 0.0034, THICK * 0.80), (0.2210, 0.0090, 0.0026, THICK * 0.40))]))
-g.add("body", "steel_grey", mark("MK 2  KA", (-THICK - 0.00005, 0.0780, 0.0030), 0.0044))
+g.add("body", "steel_grey", mark("MK 2  KA", (-THICK - 0.00005, 0.0780, -0.0012), 0.0044))
 
 # ---------------------------------------------------------------- guard: a cross piece, the lower arm curled forward
 cross = prism([(HILT, 0.0235), (ROOT_Y, 0.0235), (ROOT_Y + 0.0008, 0.0180), (ROOT_Y, -0.0185), (ROOT_Y + 0.0055, -0.0285), (ROOT_Y + 0.0020, -0.0305),

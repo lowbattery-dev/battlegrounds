@@ -45,6 +45,9 @@ for s in (-1, 1):
     g.add("body", "polymer_ribs", bevel(box((s * (HALF - 0.0014), -0.205, 0.016), (0.0040, 0.076, 0.020)), 0.0016, 2))
 g.add("body", "white_paint", text("HS 10-B  12 GA", (-HALF + 0.0016, 0.078, 0.052), 0.0072, (-1, 0, 0), (0, -1, 0), 0.0001))
 g.add("body", "white_paint", text("A 002617", (-HALF - 0.0001, -0.140, 0.026), 0.0055, (-1, 0, 0), (0, -1, 0), 0.0001))
+    # Stiffening ribs moulded along the belly and over the action.
+    for pts in ([(-0.100, 0.018), (-0.075, 0.008), (0.090, 0.008), (0.120, 0.022)], [(-0.250, 0.0785), (0.150, 0.0785)], [(-0.262, -0.022), (-0.190, -0.008), (-0.120, 0.004)]):
+        g.add("body", "polymer", line(pts, x, 0.0022, 8))
 # Bolt release on the left.
 g.add("body", "steel_grey", bevel(box((-HALF - 0.0022, -0.072, 0.050), (0.0058, 0.024, 0.012)), 0.0020, 2))
 g.add("body", "steel_grey", bevel(box((-HALF - 0.0050, -0.072, 0.050), (0.0018, 0.015, 0.0080)), 0.0006, 1))
