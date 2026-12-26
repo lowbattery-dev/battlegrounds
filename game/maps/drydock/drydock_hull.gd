@@ -13,21 +13,29 @@ const NORTH := -4.0
 const SOUTH := 2.0
 const STERN := -10.0
 const BOW := 9.0
-const RED := Color("a8432f")
+## Weathered anti-fouling, grey primer and black topsides outside; grey-green paint within.
+const RED := Color("7c4a3e")
 const PLATE := Color("4a5258")
-const PRIMER := Color("8a4f36")
-const RIB := Color("6b3a2a")
+const PRIMER := Color("77726a")
+const WHEELHOUSE := Color("9c4434")
+const LINING := Color("747a75")
+const RIB := Color("555c59")
+const RUSTY := Color("6e4c38")
 
 
 static func build(map: Drydock, kit: DrydockKit) -> void:
 	_keel(kit.fine)
 	_floor(kit)
 	# Doorways: [x, width, sill, head] in metres of height above the inner floor.
+	# Painted steel throughout: rust is put where water sits, not sprinkled by the photograph.
+	kit.surf = MapSurf.SMOOTH
 	_side(kit, NORTH, -1.0, [[-6.5, 1.8, 0.0, 2.3], [-1.6, 1.3, 1.1, 1.9], [3.5, 1.8, 0.0, 2.3], [7.2, 1.2, 1.1, 1.9]])
 	_side(kit, SOUTH, 1.0, [[-7.0, 1.2, 1.1, 1.9], [-3.5, 1.8, 0.0, 2.3], [2.0, 1.3, 1.1, 1.9], [6.2, 1.8, 0.0, 2.3]])
 	_bow(kit)
 	_deck(kit)
+	kit.surf = -1
 	_inside(map, kit.fine)
+	_engine(kit)
 	_top(kit)
 	_stern(kit)
 	_stages(kit)
@@ -83,8 +91,30 @@ static func _plates(kit: DrydockKit, from: float, to: float, low: float, high: f
 			var tone: Color = band[2]
 			if fposmod(x * 7.3 + a * 3.1, 5.0) < 1.0 and a > -0.2:
 				tone = Color("93968e")
-			kit.box(Vector3(x + wide * 0.5, (a + b) * 0.5, z), Vector3(wide - 0.015, b - a - 0.012, 0.09), tone, &"metal", 0.0, 0.015, M)
+			kit.surf = MapSurf.SMOOTH
+			var seed := fposmod(x * 3.7 + a * 1.9, 1.0)
+			kit.box(Vector3(x + wide * 0.5, (a + b) * 0.5, z), Vector3(wide - 0.015, b - a - 0.012, 0.09), tone.darkened(seed * 0.1), &"metal", 0.0, 0.015, M)
 		x += wide
+	_lining(kit, from, to, low, high, z)
+
+
+## The inside face of a stretch of plating: grey-green paint, rust creeping up from the floor and
+## along the welds, and the weld seams themselves.
+static func _lining(kit: DrydockKit, from: float, to: float, low: float, high: float, z: float) -> void:
+	var inner := z + (0.052 if z < -1.0 else -0.052)
+	var long := to - from
+	var middle := (from + to) * 0.5
+	kit.surf = MapSurf.SMOOTH
+	var foot := FLOOR + 0.28
+	if low < foot:
+		var top := minf(high, foot)
+		kit.box(Vector3(middle, (low + top) * 0.5, inner), Vector3(long, top - low, 0.012), RUSTY.lerp(LINING, 0.25), &"", 0.0, 0.0)
+	if high > foot:
+		var bottom := maxf(low, foot)
+		kit.box(Vector3(middle, (bottom + high) * 0.5, inner), Vector3(long, high - bottom, 0.012), LINING, &"", 0.0, 0.0)
+	for y: float in [FLOOR + 1.0, FLOOR + 2.3]:
+		if y > low + 0.03 and y < high - 0.03:
+			kit.box(Vector3(middle, y, inner), Vector3(long, 0.022, 0.024), RIB.darkened(0.2), &"", 0.0, 0.0)
 
 
 static func _rim(kit: DrydockKit, hole: Array, z: float) -> void:
@@ -158,30 +188,38 @@ static func _deck(kit: DrydockKit) -> void:
 
 ## Ribs, deck beams, the old engine and a few things the fitters left.
 static func _inside(map: Drydock, kit: DrydockKit) -> void:
+	kit.surf = MapSurf.SMOOTH
 	for i in 10:
 		var x := STERN + 0.15 + i * 2.1
 		for z: float in [NORTH + 0.11, SOUTH - 0.11]:
 			if not _in_door(x, z):
-				kit.box(Vector3(x, (FLOOR + DECK) * 0.5, z), Vector3(0.09, DECK - FLOOR, 0.13), RIB, &"", 0.0, 0.0, M)
-		kit.box(Vector3(x, DECK - 0.08, -1.0), Vector3(0.1, 0.16, 5.9), RIB, &"", 0.0, 0.0, M)
-	# The engine: tall cover that cuts the long view down her length.
-	kit.box(Vector3(-0.8, FLOOR + 0.45, -1.0), Vector3(2.4, 0.9, 1.7), Color("4b5344"), &"metal", 0.0, 0.08, M)
-	kit.box(Vector3(-0.8, FLOOR + 1.3, -1.0), Vector3(2.0, 0.8, 1.2), Color("4b5344"), &"metal", 0.0, 0.1, M)
-	for k in 4:
-		var x := -1.55 + k * 0.5
-		kit.cylinder(Transform3D(Basis.IDENTITY, Vector3(x, FLOOR + 1.85, -1.0)), 0.2, 0.34, Color("4a5258"), &"", 12, M)
-		Props.tube(kit, Vector3(x, FLOOR + 1.95, -0.8), Vector3(x, FLOOR + 1.45, -0.3), 0.05, Color("8a4f36"), 8)
-	Props.pipe(kit, [Vector3(0.4, FLOOR + 1.2, -1.0), Vector3(1.4, FLOOR + 1.2, -1.0), Vector3(1.4, DECK, -1.0)], 0.12, Color("8a4f36"))
+				var inward := 1.0 if z < -1.0 else -1.0
+				kit.box(Vector3(x, (FLOOR + DECK) * 0.5, z), Vector3(0.05, DECK - FLOOR, 0.14), RIB, &"", 0.0, 0.0, M)
+				kit.box(Vector3(x, (FLOOR + DECK) * 0.5, z + inward * 0.075), Vector3(0.13, DECK - FLOOR, 0.022), RIB.lightened(0.08), &"", 0.0, 0.0, M)
+				# The bracket where the frame meets the deck beam.
+				kit.extrude(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(x, DECK - 0.16, z + inward * 0.09)),
+						PackedVector2Array([Vector2(0, 0), Vector2(0, -0.32), Vector2(-0.32 * inward, 0)]), 0.03, RIB, &"", M)
+		kit.box(Vector3(x, DECK - 0.06, -1.0), Vector3(0.05, 0.12, 5.9), RIB, &"", 0.0, 0.0, M)
+		kit.box(Vector3(x, DECK - 0.13, -1.0), Vector3(0.13, 0.022, 5.9), RIB.lightened(0.08), &"", 0.0, 0.0, M)
 	Props.pipe(kit, [Vector3(STERN, DECK - 0.35, -3.6), Vector3(BOW, DECK - 0.35, -3.6)], 0.07, Color("93968e"))
-	Props.pipe(kit, [Vector3(STERN, DECK - 0.5, 1.6), Vector3(BOW, DECK - 0.5, 1.6)], 0.05, Color("d9782d"))
+	Props.pipe(kit, [Vector3(STERN, DECK - 0.5, 1.6), Vector3(BOW, DECK - 0.5, 1.6)], 0.05, Color("8a7048"))
 	kit.crate_stack(Vector3(-7.9, FLOOR, -1.6), Vector3(1.1, 0.95, 1.4))
 	kit.crate_stack(Vector3(5.0, FLOOR, 0.2), Vector3(1.4, 0.95, 1.0))
 	kit.drum(Vector3(7.6, FLOOR, -2.6), Color("d9782d"))
 	kit.drum(Vector3(8.0, FLOOR, -1.9), Color("4a5258"))
 	for lamp_x: float in [-8.5, -0.8, 7.0]:
-		kit.lamp(Vector3(lamp_x, DECK - 0.25, -2.2), Color("ffb868"), 6.5, 1.5)
+		kit.lamp(Vector3(lamp_x, DECK - 0.25, -2.2), Color("ffd4a0"), 6.0, 1.0)
 		Props.cable(kit, Vector3(lamp_x, DECK - 0.15, -2.2), Vector3(lamp_x + 2.0, DECK - 0.1, -3.5), 0.15)
 	map.lamps.append([Vector3(-5.5, FLOOR + 0.3, -1.0), Color("ffa050"), 3.0, 0.35])
+	# A cable tray along the south side and the ladder up to the after hatch.
+	kit.box(Vector3(-0.5, DECK - 0.28, SOUTH - 0.3), Vector3(18.0, 0.02, 0.26), Color("8c8f7e"), &"", 0.0, 0.0, M)
+	for k in 3:
+		Props.tube(kit, Vector3(-9.5, DECK - 0.25, SOUTH - 0.38 + k * 0.08), Vector3(8.5, DECK - 0.25, SOUTH - 0.38 + k * 0.08), 0.018, Color("24282b"), 5)
+	for x: float in [-4.24, -4.66]:
+		Props.tube(kit, Vector3(x, FLOOR, -2.55), Vector3(x, DECK + 0.9, -2.62), 0.025, Color("c08a2a"), 8)
+	for i in 10:
+		Props.tube(kit, Vector3(-4.66, FLOOR + 0.3 + i * 0.3, -2.56), Vector3(-4.24, FLOOR + 0.3 + i * 0.3, -2.56), 0.015, Color("8c8f7e"), 6)
+	kit.surf = -1
 
 
 static func _in_door(x: float, z: float) -> bool:
@@ -192,38 +230,159 @@ static func _in_door(x: float, z: float) -> bool:
 ## The red wheelhouse, funnel and masts: seen from everywhere in the yard.
 static func _top(kit: DrydockKit) -> void:
 	var top := DECK + 0.1
-	kit.box(Vector3(-8.2, top + 1.1, -1.0), Vector3(2.8, 2.2, 3.8), RED, &"metal", 0.0, 0.08, M)
+	kit.keep = true
+	kit.box(Vector3(-8.2, top + 1.1, -1.0), Vector3(2.8, 2.2, 3.8), WHEELHOUSE, &"metal", 0.0, 0.08, M)
 	kit.box(Vector3(-8.2, top + 2.3, -1.0), Vector3(3.2, 0.14, 4.2), Color("d8d6cc"), &"", 0.0, 0.03, M)
 	for z: float in [-2.2, -1.0, 0.2]:
 		kit.box(Vector3(-6.78, top + 1.5, z), Vector3(0.05, 0.6, 0.85), Color("26333d"), &"", 0.0, 0.0, M)
 	for x: float in [-9.0, -7.6]:
 		for z: float in [-2.92, 0.92]:
 			kit.box(Vector3(x, top + 1.5, z), Vector3(0.9, 0.6, 0.05), Color("26333d"), &"", 0.0, 0.0, M)
-	kit.cylinder(Transform3D(Basis(Vector3.FORWARD, -0.12), Vector3(-5.2, top + 1.6, -1.0)), 0.75, 3.2, RED, &"", 16, M, 0.62)
+	kit.cylinder(Transform3D(Basis(Vector3.FORWARD, -0.12), Vector3(-5.2, top + 1.6, -1.0)), 0.75, 3.2, WHEELHOUSE, &"", 16, M, 0.62)
 	kit.cylinder(Transform3D(Basis(Vector3.FORWARD, -0.12), Vector3(-5.0, top + 3.0, -1.0)), 0.66, 0.4, Color("24282b"), &"", 16, M)
 	for mast: Array in [[7.0, 5.2], [-8.6, 6.0]]:
 		Props.tube(kit, Vector3(mast[0], DECK, -1.0), Vector3(mast[0], DECK + mast[1], -1.0), 0.08, Color("d8d6cc"), 8)
 		Props.tube(kit, Vector3(mast[0], DECK + mast[1] - 0.8, -2.0), Vector3(mast[0], DECK + mast[1] - 0.8, 0.0), 0.03, Color("d8d6cc"), 6)
 		Props.cable(kit, Vector3(mast[0], DECK + mast[1], -1.0), Vector3(mast[0] - 0.3, DECK + 0.6, -4.0), 0.0, 0.008)
 		Props.cable(kit, Vector3(mast[0], DECK + mast[1], -1.0), Vector3(mast[0] - 0.3, DECK + 0.6, 2.0), 0.0, 0.008)
+	kit.keep = false
 
 
-## The propeller on its shaft and the rudder behind it.
+## The counter stern, the sternpost and its boss, the propeller, and the rudder hung on its stock
+## with a heel under it.
 static func _stern(kit: DrydockKit) -> void:
-	var bronze := Color("8a7a5e")
-	var hub := Vector3(-10.55, -0.45, -1.0)
-	Props.tube(kit, Vector3(STERN, hub.y, -1.0), hub, 0.13, Color("4a5258"))
-	kit.cylinder(Transform3D(Basis(Vector3.FORWARD, PI * 0.5), hub), 0.19, 0.3, bronze, &"", 16, M, 0.08)
-	var outline := PackedVector2Array([Vector2(0.05, 0.1), Vector2(0.27, 0.34), Vector2(0.3, 0.62), Vector2(0.12, 0.84),
-			Vector2(-0.14, 0.78), Vector2(-0.2, 0.45), Vector2(-0.08, 0.12)])
+	_counter(kit)
+	# Below the counter the hull closes in a flat transom with the bilge turned at its foot.
+	kit.surf = MapSurf.SMOOTH
+	kit.box(Vector3(STERN - 0.02, -0.36, -1.0), Vector3(0.09, 1.02, 5.96), RED, &"metal", 0.0, 0.0, M)
+	kit.box(Vector3(STERN - 0.02, -1.08, -1.0), Vector3(0.09, 0.44, 4.9), RED.darkened(0.15), &"metal", 0.0, 0.0, M)
+	# Sternpost down to the keel, and the boss the shaft comes out of.
+	kit.box(Vector3(STERN - 0.14, -0.55, -1.0), Vector3(0.18, 1.6, 0.3), PLATE, &"metal", 0.0, 0.0, M)
+	var lie := Basis(Vector3.FORWARD, PI * 0.5)
+	kit.cylinder(Transform3D(lie, Vector3(-10.27, -0.45, -1.0)), 0.25, 0.2, PLATE, &"", 16, M, 0.19)
+	Props.tube(kit, Vector3(-10.2, -0.45, -1.0), Vector3(-10.65, -0.45, -1.0), 0.09, Color("8c8f7e"))
+	var bronze := Color("8f7a4e")
+	var hub := Vector3(-10.62, -0.45, -1.0)
+	kit.cylinder(Transform3D(lie, hub), 0.17, 0.3, bronze, &"", 16, M)
+	kit.cylinder(Transform3D(lie, hub + Vector3(-0.22, 0, 0)), 0.17, 0.16, bronze, &"", 16, M, 0.03)
 	for k in 4:
-		var turn := Basis(Vector3.RIGHT, TAU * k / 4.0 + 0.5)
-		var face := turn * Basis(Vector3.UP, PI * 0.5 + 0.42)
-		kit.extrude(Transform3D(face, hub), outline, 0.035, bronze, &"", M, 0.01)
-	var rudder := PackedVector2Array([Vector2(-0.45, -0.95), Vector2(0.28, -0.95), Vector2(0.28, 1.0), Vector2(-0.3, 1.0), Vector2(-0.5, 0.3)])
-	kit.extrude(Transform3D(Basis.IDENTITY, Vector3(-11.05, -0.45, -1.0)), rudder, 0.12, RED, &"metal", M, 0.03)
-	Props.tube(kit, Vector3(-10.85, 0.5, -1.0), Vector3(-10.7, DECK, -1.0), 0.07, Color("4a5258"), 10)
-	kit.collide_box(Transform3D(Basis.IDENTITY, Vector3(-10.55, -0.6, -1.0)), Vector3(0.5, 1.6, 0.9), &"metal")
+		_blade(kit, hub, TAU * k / 4.0 + 0.5, bronze)
+	kit.surf = MapSurf.SMOOTH
+	var rudder := PackedVector2Array([Vector2(-0.42, -0.95), Vector2(0.16, -0.95), Vector2(0.2, 0.2), Vector2(0.14, 0.95),
+			Vector2(-0.2, 0.95), Vector2(-0.46, 0.55), Vector2(-0.52, -0.3)])
+	kit.extrude(Transform3D(Basis.IDENTITY, Vector3(-11.1, -0.45, -1.0)), rudder, 0.11, RED, &"metal", M, 0.03)
+	for y: float in [-0.95, -0.1, 0.3]:
+		kit.box(Vector3(-11.3, y, -1.0), Vector3(0.62, 0.05, 0.135), RED.darkened(0.3), &"", 0.0, 0.0, M)
+	# The stock up into the counter, and the heel that carries the rudder from the keel.
+	Props.tube(kit, Vector3(-11.02, 0.45, -1.0), Vector3(-11.02, 1.15, -1.0), 0.075, Color("8c8f7e"), 10)
+	kit.box(Vector3(-10.62, -1.46, -1.0), Vector3(1.2, 0.11, 0.16), PLATE, &"metal", 0.0, 0.0, M)
+	Props.tube(kit, Vector3(-11.07, -1.45, -1.0), Vector3(-11.07, -1.34, -1.0), 0.06, Color("8c8f7e"), 10)
+	kit.surf = -1
+	kit.text(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-11.56, 1.45, -1.0)), "KITTIWAKE", 0.26, Color("d8d6cc"))
+	kit.collide_box(Transform3D(Basis.IDENTITY, Vector3(-10.75, -0.6, -1.0)), Vector3(0.9, 1.7, 0.6), &"metal")
+
+
+## The curved plating that overhangs the propeller: half ellipses, reaching further aft the higher.
+static func _counter(kit: DrydockKit) -> void:
+	var levels := [[0.15, 0.02, RED], [0.55, 0.82, PRIMER], [1.15, 1.34, PLATE], [DECK + 0.1, 1.5, PLATE], [DECK + 0.5, 1.52, PLATE]]
+	const STEPS := 14
+	var rings: Array[PackedVector3Array] = []
+	for level: Array in levels:
+		var ring := PackedVector3Array()
+		for i in STEPS + 1:
+			var t := PI * i / STEPS
+			ring.append(Vector3(STERN - level[1] * pow(sin(t), 0.6), level[0], -1.0 - 3.0 * cos(t)))
+		rings.append(ring)
+	kit._layer = MapSurf.SMOOTH
+	for j in rings.size() - 1:
+		for i in STEPS:
+			var quad := PackedVector3Array([rings[j][i], rings[j][i + 1], rings[j + 1][i + 1], rings[j + 1][i]])
+			var inside := Vector3(STERN + 1.0, (levels[j][0] + levels[j + 1][0]) * 0.5 + 0.4, -1.0)
+			var tone: Color = levels[j][2]
+			kit.polygon(quad.duplicate(), inside, tone.darkened(0.07 * float(i % 3)), M)
+			# The inside of the bulwark, above the deck.
+			if j >= 3:
+				var out := (quad[0] + quad[2]) * 0.5
+				kit.polygon(quad, out + (out - inside) , PLATE.lightened(0.08), M)
+	kit.polygon(rings[3].duplicate(), Vector3(STERN - 0.6, DECK - 1.0, -1.0), PLATE, M)
+	for i in STEPS:
+		Props.tube(kit, rings[-1][i], rings[-1][i + 1], 0.07, Color("24282b"), 6)
+		Props.tube(kit, rings[2][i], rings[2][i + 1], 0.045, Color("24282b"), 5)
+	var solid := PackedVector3Array()
+	for ring in rings:
+		for i in range(0, STEPS + 1, 2):
+			solid.append(ring[i])
+	kit.collide_convex(solid, &"metal")
+
+
+## One twisted blade: steep at the root, flat towards the tip, rounded at the end.
+static func _blade(kit: DrydockKit, hub: Vector3, round_to: float, color: Color) -> void:
+	var turn := Basis(Vector3.RIGHT, round_to)
+	# Distance out, half the chord, how far it is pitched, how far it is swept.
+	var sections := [[0.13, 0.1, 1.0, 0.0], [0.3, 0.2, 0.85, 0.01], [0.48, 0.24, 0.68, 0.04], [0.66, 0.21, 0.54, 0.08],
+			[0.78, 0.13, 0.46, 0.12], [0.84, 0.03, 0.42, 0.15]]
+	var lead := PackedVector3Array()
+	var trail := PackedVector3Array()
+	var middle := PackedVector3Array()
+	for s: Array in sections:
+		var chord := Vector3(sin(s[2]), 0.0, cos(s[2])) * float(s[1])
+		var at := Vector3(0.0, s[0], s[3])
+		lead.append(hub + turn * (at + chord))
+		trail.append(hub + turn * (at - chord))
+		middle.append(hub + turn * (at + Vector3(cos(s[2]), 0.0, -sin(s[2])) * 0.028 * (1.0 - float(s[0]))))
+	kit._layer = MapSurf.SMOOTH
+	for i in sections.size() - 1:
+		for edge: Array in [[lead[i], lead[i + 1]], [trail[i], trail[i + 1]]]:
+			var back := turn * Vector3(1, 0, 0)
+			var face := PackedVector3Array([edge[0], edge[1], middle[i + 1], middle[i]])
+			var centre := (face[0] + face[1] + face[2] + face[3]) * 0.25
+			kit.polygon(face.duplicate(), centre - back, color, M)
+			var flat := PackedVector3Array([lead[i], lead[i + 1], trail[i + 1], trail[i]])
+			kit.polygon(flat, (flat[0] + flat[2]) * 0.5 + back, color.darkened(0.15), M)
+
+
+## The engine: bedplate, crankcase with its doors, four cylinders with rocker covers, exhaust and
+## water manifolds, the flywheel, and the walkway rail beside it. Tall enough to cut the long view.
+static func _engine(kit: DrydockKit) -> void:
+	var paint := Color("5f6b58")
+	var dark := Color("34393b")
+	var steel := Color("8c8f7e")
+	kit.collide_box(Transform3D(Basis.IDENTITY, Vector3(-0.8, FLOOR + 0.45, -1.0)), Vector3(2.4, 0.9, 1.7), &"metal")
+	kit.collide_box(Transform3D(Basis.IDENTITY, Vector3(-0.8, FLOOR + 1.3, -1.0)), Vector3(2.0, 0.8, 1.2), &"metal")
+	kit.surf = MapSurf.SMOOTH
+	kit.box(Vector3(-0.8, FLOOR + 0.09, -1.0), Vector3(2.5, 0.18, 1.6), dark, &"", 0.0, 0.0, M)
+	kit.box(Vector3(-0.8, FLOOR + 0.52, -1.0), Vector3(2.3, 0.7, 1.25), paint.darkened(0.12), &"", 0.0, 0.14, M)
+	kit.box(Vector3(-0.8, FLOOR + 1.22, -1.0), Vector3(2.1, 0.72, 0.82), paint, &"", 0.0, 0.08, M)
+	for k in 4:
+		var x := -1.55 + k * 0.5
+		for side: float in [-1.0, 1.0]:
+			# Crankcase doors with their nuts.
+			kit.box(Vector3(x, FLOOR + 0.55, -1.0 + side * 0.63), Vector3(0.34, 0.36, 0.035), paint.lightened(0.06), &"", 0.0, 0.0, M)
+			for nut: Array in [[-0.13, -0.14], [0.13, -0.14], [-0.13, 0.14], [0.13, 0.14]]:
+				kit.box(Vector3(x + nut[0], FLOOR + 0.55 + nut[1], -1.0 + side * 0.655), Vector3(0.035, 0.035, 0.02), steel, &"", 0.0, 0.0, M)
+		# Head, rocker cover and injector pipe.
+		kit.box(Vector3(x, FLOOR + 1.68, -1.0), Vector3(0.42, 0.22, 0.66), paint.darkened(0.2), &"", 0.0, 0.0, M)
+		kit.box(Vector3(x, FLOOR + 1.86, -1.0), Vector3(0.34, 0.16, 0.44), Color("8a4436"), &"", 0.0, 0.0, M)
+		kit.cylinder(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(x, FLOOR + 1.9, -1.0)), 0.085, 0.46, Color("8a4436"), &"", 12, M)
+		for off: float in [-0.14, 0.14]:
+			kit.cylinder(Transform3D(Basis.IDENTITY, Vector3(x + off, FLOOR + 1.8, -0.74)), 0.022, 0.07, steel, &"", 6, M)
+		Props.tube(kit, Vector3(x, FLOOR + 1.66, -0.66), Vector3(x, FLOOR + 1.46, -0.42), 0.06, Color("6e5444"), 8)
+		Props.tube(kit, Vector3(x, FLOOR + 1.62, -1.32), Vector3(x, FLOOR + 1.3, -1.5), 0.035, steel, 6)
+	Props.pipe(kit, [Vector3(-1.75, FLOOR + 1.45, -0.42), Vector3(0.25, FLOOR + 1.45, -0.42), Vector3(1.4, FLOOR + 1.45, -0.55), Vector3(1.4, DECK, -0.55)], 0.11, Color("6e5444"))
+	Props.pipe(kit, [Vector3(-1.75, FLOOR + 1.3, -1.52), Vector3(0.3, FLOOR + 1.3, -1.52), Vector3(0.3, FLOOR, -1.52)], 0.06, Color("3f6f8f"))
+	# The flywheel on the after end, and the gearbox forward.
+	var lie := Basis(Vector3.FORWARD, PI * 0.5)
+	kit.cylinder(Transform3D(lie, Vector3(-2.12, FLOOR + 0.66, -1.0)), 0.62, 0.14, dark, &"", 28, M)
+	kit.cylinder(Transform3D(lie, Vector3(-2.2, FLOOR + 0.66, -1.0)), 0.48, 0.04, steel, &"", 28, M)
+	kit.cylinder(Transform3D(lie, Vector3(-2.24, FLOOR + 0.66, -1.0)), 0.13, 0.1, dark, &"", 12, M)
+	kit.box(Vector3(0.62, FLOOR + 0.6, -1.0), Vector3(0.55, 0.85, 1.0), paint.darkened(0.25), &"", 0.0, 0.1, M)
+	# Walkway plate and hand rail along her south side.
+	kit.box(Vector3(-0.8, FLOOR + 0.02, 0.05), Vector3(2.9, 0.03, 0.42), steel.darkened(0.25), &"", 0.0, 0.0, M)
+	for i in 4:
+		Props.tube(kit, Vector3(-2.0 + i * 0.8, FLOOR, -0.08), Vector3(-2.0 + i * 0.8, FLOOR + 0.98, -0.08), 0.018, Color("c08a2a"), 6)
+	Props.tube(kit, Vector3(-2.0, FLOOR + 0.98, -0.08), Vector3(0.4, FLOOR + 0.98, -0.08), 0.022, Color("c08a2a"), 8)
+	Props.valve(kit, Transform3D(Basis.IDENTITY, Vector3(0.62, FLOOR + 0.9, -0.46)), 0.14)
+	kit.surf = -1
 
 
 ## Welding stages against her sides, with their gear.

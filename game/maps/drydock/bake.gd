@@ -6,9 +6,6 @@ extends SceneTree
 ## (mirror needs first: blender -b -P art/guns/surroundings.py -- <sky> drydock 0.24,0.21,0.2 0)
 
 const DIR := "res://maps/drydock/"
-## Where a fighter certainly stands: everything walkable is found from here.
-const HOME := Vector3(-28.0, 0.0, -4.0)
-
 
 func _init() -> void:
 	_run.call_deferred()
@@ -110,7 +107,19 @@ func _keep_reachable(mesh: NavigationMesh, climbs: Array) -> void:
 		var b: int = nearest.call(climb[1])
 		if a >= 0 and b >= 0:
 			group[find.call(a)] = find.call(b)
-	var home: int = find.call(nearest.call(HOME))
+	# The yard is the piece with the most ground in it; everything cut off from it is dropped.
+	var ground := {}
+	for p in polygons.size():
+		var corners := polygons[p]
+		var size := 0.0
+		for i in range(1, corners.size() - 1):
+			size += (points[corners[i]] - points[corners[0]]).cross(points[corners[i + 1]] - points[corners[0]]).length() * 0.5
+		var piece: int = find.call(p)
+		ground[piece] = float(ground.get(piece, 0.0)) + size
+	var home := -1
+	for piece: int in ground:
+		if home < 0 or ground[piece] > ground[home]:
+			home = piece
 	mesh.clear_polygons()
 	var dropped := 0
 	for p in polygons.size():

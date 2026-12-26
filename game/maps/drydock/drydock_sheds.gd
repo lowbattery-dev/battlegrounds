@@ -6,10 +6,9 @@ extends Object
 const Props := preload("res://maps/common/map_props.gd")
 const M := MapMaterials.Kind.METAL
 const G := MapMaterials.Kind.GLOW
-const WHITE := Color("b4b2a8")
+const WHITE := Color("aeada5")
 const BLOCK := Color("93968e")
-const PLY := Color("a39072")
-const DARK := Color("6f573d")
+const DARK := Color("5c5044")
 const STEEL := Color("4a5258")
 const FRONT := 10.0
 const BACK := 21.0
@@ -25,14 +24,19 @@ static func build(map: Drydock, kit: DrydockKit) -> void:
 
 static func _paint_shed(map: Drydock, kit: DrydockKit) -> void:
 	# x -20..-8.
+	_painted(kit, Vector3(-14, 0, 15.5), Color("5d7468"))
 	kit.wall(Vector3(-20, 0, FRONT), Vector3(-8, 0, FRONT), 3.2, 0.25,
 			[[2.6, 1.8, 0.0, 2.3], [6.0, 1.8, 1.0, 2.2], [9.4, 1.8, 0.0, 2.3]], BLOCK)
 	kit.wall(Vector3(-20, 0, BACK), Vector3(-8, 0, BACK), 3.2, 0.25, [], BLOCK)
 	kit.wall(Vector3(-20, 0, FRONT), Vector3(-20, 0, BACK), 3.2, 0.25, [[5.0, 1.8, 0.0, 2.3]], BLOCK)
 	kit.wall(Vector3(-8, 0, FRONT), Vector3(-8, 0, BACK), 3.2, 0.25, [[3.0, 1.6, 0.0, 2.3], [8.0, 1.2, 1.0, 2.1]], BLOCK)
-	_roof(kit, -20.0, -8.0, 3.25, Color("9a6a58"), [[-16.0, 13.5], [-12.0, 17.0]])
+	_painted(kit, Vector3.ZERO, Color(0, 0, 0, 0))
+	_roof(kit, -20.0, -8.0, 3.25, Color("7d7f7c"), [[-16.0, 13.5], [-12.0, 17.0]])
+	_spray_bay(kit)
 	# A spray screen across the middle, drums, shelves and splashes.
-	kit.wall(Vector3(-14.0, 0, 13.4), Vector3(-14.0, 0, BACK), 2.4, 0.08, [[4.6, 1.5, 0.0, 2.2]], PLY, &"wood")
+	kit.surf = MapSurf.SMOOTH
+	kit.wall(Vector3(-14.0, 0, 13.4), Vector3(-14.0, 0, BACK), 2.4, 0.08, [[4.6, 1.5, 0.0, 2.2]], Color("7d8684"), &"wood")
+	kit.surf = -1
 	for spot: Array in [[-19.3, 19.8, "d9782d"], [-18.6, 20.3, "3f6f8f"], [-19.3, 18.9, "4a5258"], [-9.0, 20.2, "d9782d"],
 			[-9.7, 20.4, "3f6f8f"], [-13.3, 11.0, "4a5258"]]:
 		kit.drum(Vector3(spot[0], 0, spot[1]), Color(spot[2] as String))
@@ -48,12 +52,15 @@ static func _paint_shed(map: Drydock, kit: DrydockKit) -> void:
 		kit.paint(Transform3D(Basis(Vector3.UP, random.randf() * TAU), at), Vector2(size, size * 0.7), paints[i % 4])
 	kit.text(Transform3D(Basis(Vector3.UP, PI), Vector3(-14.0, 2.75, FRONT - 0.14)), "PAINT SHED  2", 0.36, Color("24282b"), 0.17)
 	kit.sign_board(Transform3D(Basis(Vector3.UP, PI), Vector3(-19.0, 1.7, FRONT - 0.15)), ["NO NAKED", "FLAMES"], 0.8, 0.65)
-	kit.lamp(Vector3(-17.0, 2.8, 16.0), Color("ffc47a"), 6.5, 0.9)
-	kit.lamp(Vector3(-11.0, 2.8, 16.0), Color("cfe0ff"), 6.0, 0.7)
+	kit.lamp(Vector3(-17.0, 2.8, 16.0), Color("ffd4a4"), 7.0, 1.0)
+	kit.lamp(Vector3(-11.0, 2.8, 16.0), Color("cfe0ff"), 6.5, 0.85)
+	kit.lamp(Vector3(-17.0, 2.8, 11.5), Color("ffd09a"), 5.0, 0.8)
 
 
 static func _office(map: Drydock, kit: DrydockKit) -> void:
-	# x -6..8, two floors, white.
+	# x -6..8, two floors, painted white with a green dado inside.
+	kit.surf = MapSurf.SMOOTH
+	_painted(kit, Vector3(1, 0, 15.5), Color("566a5c"))
 	kit.wall(Vector3(-6, 0, FRONT), Vector3(8, 0, FRONT), UPPER, 0.25,
 			[[2.6, 1.4, 1.0, 2.2], [7.0, 1.9, 0.0, 2.4], [11.6, 1.4, 1.0, 2.2]], WHITE)
 	kit.wall(Vector3(-6, UPPER, FRONT), Vector3(8, UPPER, FRONT), 3.0, 0.25,
@@ -64,8 +71,11 @@ static func _office(map: Drydock, kit: DrydockKit) -> void:
 	kit.wall(Vector3(8, 0, FRONT), Vector3(8, 0, BACK), UPPER, 0.25, [[2.8, 1.6, 0.0, 2.3]], WHITE)
 	# Upper door out to the iron stair.
 	kit.wall(Vector3(8, UPPER, FRONT), Vector3(8, UPPER, BACK), 3.0, 0.25, [[3.0, 1.4, 0.95, 2.25], [6.4, 1.4, 0.0, 2.3]], WHITE)
+	_painted(kit, Vector3.ZERO, Color(0, 0, 0, 0))
+	kit.surf = -1
 	_upper_floor(kit)
-	_roof(kit, -6.0, 8.0, 6.05, Color("6d7f87"), [])
+	_roof(kit, -6.0, 8.0, 6.05, Color("737b80"), [])
+	_office_things(kit)
 	# The clock, the name, and the dark painted base.
 	_clock(kit, Vector3(1.0, 5.35, FRONT - 0.14))
 	kit.text(Transform3D(Basis(Vector3.UP, PI), Vector3(1.0, 2.72, FRONT - 0.14)), "YARD OFFICE", 0.34, Color("26333d"), 0.17)
@@ -74,9 +84,15 @@ static func _office(map: Drydock, kit: DrydockKit) -> void:
 		kit.box(Vector3(x, 0.45, FRONT), Vector3(5.4 if x < 0.0 else 5.4, 0.9, 0.27), Color("646c64"), &"", 0.0, 0.0)
 	kit.surf = -1
 	# Inside: a partition, inner stair, desks and charts.
-	kit.wall(Vector3(0.8, 0, FRONT + 0.1), Vector3(0.8, 0, BACK), 2.85, 0.12, [[1.6, 1.5, 0.0, 2.2], [7.8, 1.5, 0.0, 2.2]], PLY, &"wood")
+	kit.surf = MapSurf.SMOOTH
+	kit.wall(Vector3(0.8, 0, FRONT + 0.1), Vector3(0.8, 0, BACK), 2.85, 0.12, [[1.6, 1.5, 0.0, 2.2], [7.8, 1.5, 0.0, 2.2]], Color("8d9288"), &"wood")
+	kit.surf = -1
 	Props.stairs(kit, Vector3(-5.1, 0, 20.1), -90.0, 1.3, 12, 0.25, 0.3, DARK, &"wood")
 	Props.tube(kit, Vector3(-5.1, 1.0, 19.42), Vector3(-1.5, 4.0, 19.42), 0.03, STEEL, 8)
+	for i in 4:
+		var t := i / 3.0
+		var rail := Vector3(-5.1, 1.0, 19.42).lerp(Vector3(-1.5, 4.0, 19.42), t)
+		Props.tube(kit, rail - Vector3.UP * 1.0, rail, 0.022, STEEL, 6)
 	_desk(kit.fine, Vector3(-3.0, 0, 12.0), 0.0)
 	_desk(kit.fine, Vector3(4.6, 0, 17.6), 90.0)
 	_cabinet(kit.fine, Vector3(7.5, 0, 19.8), -90.0)
@@ -90,7 +106,7 @@ static func _office(map: Drydock, kit: DrydockKit) -> void:
 	kit.crate_stack(Vector3(1.4, UPPER, 16.4), Vector3(1.6, 1.0, 0.8), 0.0)
 	_chart(kit.fine, Transform3D(Basis(Vector3.UP, PI), Vector3(2.0, UPPER + 1.7, BACK - 0.14)))
 	for spot: Array in [[-3.0, 2.7, 13.0], [4.0, 2.7, 15.0], [-3.0, 2.7, 18.4], [-2.0, 5.7, 14.0], [4.0, 5.7, 17.0]]:
-		kit.lamp(Vector3(spot[0], spot[1], spot[2]), Color("ffb868"), 6.0, 0.85)
+		kit.lamp(Vector3(spot[0], spot[1], spot[2]), Color("ffd2a0"), 6.0, 0.8)
 	# The iron stair up the east side, in the wide alley.
 	Props.stairs(kit, Vector3(8.85, 0, 20.4), 0.0, 1.2, 12, 0.25, 0.3, STEEL, &"metal")
 	kit.box(Vector3(8.85, UPPER - 0.06, 16.0), Vector3(1.25, 0.12, 1.6), STEEL, &"metal", 0.0, 0.015, M)
@@ -109,7 +125,17 @@ static func _upper_floor(kit: DrydockKit) -> void:
 				Vector3(piece[1] - piece[0], 0.16, piece[3] - piece[2]), Color("8c8f7e"), &"wood", 0.0, 0.0)
 	for x: float in [-3.5, 0.8, 4.5]:
 		kit.box(Vector3(x, UPPER - 0.24, 14.7), Vector3(0.16, 0.16, 9.2), DARK, &"", 0.0, 0.015)
-	kit.box(Vector3(-3.3, UPPER + 0.95, 19.35), Vector3(3.6, 0.06, 0.06), DARK, &"", 0.0, 0.0)
+	for y: float in [0.5, 0.98]:
+		kit.box(Vector3(-3.3, UPPER + y, 19.35), Vector3(3.66, 0.06, 0.06), DARK, &"", 0.0, 0.0)
+	for i in 5:
+		kit.box(Vector3(-5.1 + i * 0.9, UPPER + 0.49, 19.35), Vector3(0.07, 1.0, 0.07), DARK, &"", 0.0, 0.0)
+	# A pale boarded ceiling under the floor above.
+	var was := kit.surf
+	kit.surf = MapSurf.SMOOTH
+	for piece: Array in [[-5.85, 7.85, FRONT + 0.15, 19.38], [-1.45, 7.85, 19.38, BACK - 0.15]]:
+		kit.box(Vector3((piece[0] + piece[1]) * 0.5, UPPER - 0.17, (piece[2] + piece[3]) * 0.5),
+				Vector3(piece[1] - piece[0], 0.02, piece[3] - piece[2]), Color("a6a49a"), &"", 0.0, 0.0)
+	kit.surf = was
 	kit.collide_people(Transform3D(Basis.IDENTITY, Vector3(-3.3, UPPER + 0.5, 19.35)), Vector3(3.6, 1.0, 0.05))
 
 
@@ -128,12 +154,15 @@ static func _clock(kit: DrydockKit, at: Vector3) -> void:
 
 static func _tool_store(map: Drydock, kit: DrydockKit) -> void:
 	# x 10.5..21.
+	_painted(kit, Vector3(15.75, 0, 15.5), Color("667079"))
 	kit.wall(Vector3(10.5, 0, FRONT), Vector3(21, 0, FRONT), 3.2, 0.25,
 			[[2.4, 1.8, 0.0, 2.3], [5.4, 1.6, 1.0, 2.2], [8.2, 1.8, 0.0, 2.3]], BLOCK)
 	kit.wall(Vector3(10.5, 0, BACK), Vector3(21, 0, BACK), 3.2, 0.25, [], BLOCK)
 	kit.wall(Vector3(10.5, 0, FRONT), Vector3(10.5, 0, BACK), 3.2, 0.25, [[2.2, 1.6, 0.0, 2.3], [7.0, 1.2, 1.0, 2.1]], BLOCK)
 	kit.wall(Vector3(21, 0, FRONT), Vector3(21, 0, BACK), 3.2, 0.25, [[6.0, 1.8, 0.0, 2.3]], BLOCK)
-	_roof(kit, 10.5, 21.0, 3.25, Color("6d7f87"), [[14.0, 15.0], [18.0, 13.0]])
+	_painted(kit, Vector3.ZERO, Color(0, 0, 0, 0))
+	_roof(kit, 10.5, 21.0, 3.25, Color("737b80"), [[14.0, 15.0], [18.0, 13.0]])
+	_store_things(kit)
 	_shelves(kit.fine, Vector3(13.0, 0, 15.4), 0.0, 3.0)
 	_shelves(kit.fine, Vector3(18.0, 0, 18.0), 90.0, 3.4)
 	_shelves(kit.fine, Vector3(14.0, 0, 20.6), 0.0, 4.0)
@@ -150,8 +179,9 @@ static func _tool_store(map: Drydock, kit: DrydockKit) -> void:
 	Props.tube(kit, Vector3(14.6, 1.5, 13.6), Vector3(14.6, 1.32, 13.68), 0.025, Color("24282b"), 8)
 	kit.text(Transform3D(Basis(Vector3.UP, PI), Vector3(15.7, 2.75, FRONT - 0.14)), "TOOL STORE  3", 0.36, Color("24282b"), 0.17)
 	kit.sign_board(Transform3D(Basis(Vector3.UP, PI), Vector3(20.3, 1.7, FRONT - 0.15)), ["SIGN OUT", "EVERY TOOL"], 0.9, 0.65, Color("26455a"))
-	kit.lamp(Vector3(13.0, 2.8, 12.6), Color("ffc47a"), 6.0, 0.9)
-	kit.lamp(Vector3(18.0, 2.8, 17.0), Color("ffc47a"), 6.0, 0.8)
+	kit.lamp(Vector3(13.0, 2.8, 12.6), Color("ffd4a4"), 6.5, 1.0)
+	kit.lamp(Vector3(18.0, 2.8, 17.0), Color("ffd4a4"), 6.5, 0.9)
+	kit.lamp(Vector3(13.0, 2.8, 18.5), Color("ffd09a"), 5.5, 0.9)
 
 
 static func _alleys(kit: DrydockKit) -> void:
@@ -185,21 +215,193 @@ static func _roof(kit: DrydockKit, x0: float, x1: float, y: float, color: Color,
 	for z: float in [12.0, 15.5, 19.0]:
 		kit.box(Vector3((x0 + x1) * 0.5, y - 0.12, z), Vector3(wide, 0.14, 0.14), DARK, &"", 0.0, 0.015)
 	kit.fence_off(Vector3((x0 + x1) * 0.5, y + 2.6, (FRONT + BACK) * 0.5), Vector3(wide + 0.3, 5.0, BACK - FRONT + 0.3))
+	# The closure strip: no daylight between the head of a wall and the sheets above it.
+	var was := kit.surf
+	kit.surf = MapSurf.SMOOTH
+	for z: float in [FRONT, BACK]:
+		kit.box(Vector3((x0 + x1) * 0.5, y + 0.035, z), Vector3(wide + 0.25, 0.2, 0.27), Color("3f4448"), &"", 0.0, 0.0)
+	for x: float in [x0, x1]:
+		kit.box(Vector3(x, y + 0.035, (FRONT + BACK) * 0.5), Vector3(0.27, 0.2, BACK - FRONT - 0.25), Color("3f4448"), &"", 0.0, 0.0)
+	kit.surf = was
 
 
+## Open steel racking: each board and each thing on it stops its own bullets, so what can be seen
+## through can be shot through.
 static func _shelves(kit: DrydockKit, at: Vector3, yaw: float, length: float) -> void:
 	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), at)
+	var random := RandomNumberGenerator.new()
+	random.seed = int(at.x * 13.0 + at.z * 7.0) + 900
 	for y: float in [0.45, 1.1, 1.75]:
-		kit.box_xf(xf.translated_local(Vector3(0, y, 0)), Vector3(length, 0.05, 0.6), STEEL, &"", 0.0, M)
-		for i in int(length / 0.62):
-			if fposmod(i * 2.7 + y * 4.0, 3.0) < 2.2:
-				var tall := 0.22 + fposmod(i * 0.37 + y, 0.2)
-				kit.box_xf(xf.translated_local(Vector3(-length * 0.5 + 0.4 + i * 0.62, y + tall * 0.5 + 0.03, 0)),
-						Vector3(0.46, tall, 0.45), [Color("4b5344"), Color("8a7a5e"), Color("3f6f8f")][(i + int(y * 3.0)) % 3], &"", 0.02)
+		kit.box_xf(xf.translated_local(Vector3(0, y, 0)), Vector3(length, 0.05, 0.6), STEEL, &"metal", 0.0, M)
+		kit.box_xf(xf.translated_local(Vector3(0, y - 0.04, 0.29)), Vector3(length, 0.035, 0.025), Color("b36a2a"), &"", 0.0, M)
+		var x := -length * 0.5 + 0.12
+		while x < length * 0.5 - 0.35:
+			var wide := _shelf_thing(kit, xf.translated_local(Vector3(x, y + 0.025, random.randf_range(-0.07, 0.07))), random)
+			x += wide + random.randf_range(0.04, 0.2)
 	for x: float in [-length * 0.5, 0.0, length * 0.5]:
-		kit.box_xf(xf.translated_local(Vector3(x, 1.0, 0)), Vector3(0.06, 2.0, 0.62), STEEL, &"", 0.0, M)
-	kit.collide_box(xf.translated_local(Vector3(0, 1.0, 0)), Vector3(length, 2.0, 0.62), &"wood")
+		for z: float in [-0.29, 0.29]:
+			kit.box_xf(xf.translated_local(Vector3(x, 1.0, z)), Vector3(0.045, 2.0, 0.045), STEEL, &"metal", 0.0, M)
+		Props.tube(kit, xf * Vector3(x, 0.1, -0.29), xf * Vector3(x, 1.8, 0.29), 0.012, STEEL, 4)
+	# Nobody climbs in among it.
+	kit.collide_people(xf.translated_local(Vector3(0, 1.0, 0)), Vector3(length, 2.0, 0.62))
 	kit.contact(at, Vector2(length, 0.62), deg_to_rad(yaw))
+
+
+## One thing on a shelf, standing from x = 0 of xf: tins, a case, a coil or a jerrycan.
+## Returns how much of the shelf it takes.
+static func _shelf_thing(kit: DrydockKit, xf: Transform3D, random: RandomNumberGenerator) -> float:
+	var tones := [Color("4b5344"), Color("8a7a5e"), Color("3f6f8f"), Color("8c8f7e"), Color("a39072")]
+	var tone: Color = tones[random.randi() % tones.size()]
+	match random.randi() % 5:
+		0:
+			var tall := random.randf_range(0.2, 0.3)
+			for i in 3:
+				var spot := xf.translated_local(Vector3(0.09 + i * 0.17, tall * 0.5, random.randf_range(-0.05, 0.05)))
+				kit.cylinder(spot, 0.075, tall, [Color("a8432f"), Color("d8d6cc"), Color("26455a"), Color("c08a2a")][random.randi() % 4], &"metal", 10, M)
+				kit.cylinder(spot.translated_local(Vector3(0, tall * 0.5 + 0.008, 0)), 0.078, 0.016, Color("8c8f7e"), &"", 10, M)
+			return 0.52
+		1:
+			var size := Vector3(random.randf_range(0.4, 0.62), random.randf_range(0.16, 0.34), random.randf_range(0.3, 0.45))
+			var box := xf.translated_local(Vector3(size.x * 0.5, size.y * 0.5, 0))
+			kit.box_xf(box, size, tone, &"wood", 0.02)
+			kit.box_xf(box.translated_local(Vector3(0, size.y * 0.3, 0)), size + Vector3(0.012, -size.y + 0.035, 0.012), tone.darkened(0.35), &"", 0.0)
+			kit.box_xf(box.translated_local(Vector3(0, 0, size.z * 0.5 + 0.004)), Vector3(0.14, 0.07, 0.006), Color("cfccc0"), &"", 0.0)
+			return size.x
+		2:
+			for i in 12:
+				var a := TAU * i / 12.0
+				var b := TAU * (i + 1) / 12.0
+				for r: Array in [[0.19, 0.03], [0.17, 0.085]]:
+					Props.tube(kit, xf * Vector3(0.21 + cos(a) * r[0], r[1], sin(a) * r[0]), xf * Vector3(0.21 + cos(b) * r[0], r[1], sin(b) * r[0]),
+							0.028, Color("24282b") if tone.g > 0.35 else Color("a39072"), 5)
+			return 0.44
+		3:
+			var can := xf.translated_local(Vector3(0.17, 0.19, 0))
+			kit.box_xf(can, Vector3(0.33, 0.38, 0.14), Color("4b5344"), &"metal", 0.04, M)
+			kit.box_xf(can.translated_local(Vector3(-0.04, 0.215, 0)), Vector3(0.18, 0.045, 0.045), Color("39402f"), &"", 0.0, M)
+			kit.cylinder(can.translated_local(Vector3(0.11, 0.215, 0)), 0.03, 0.06, Color("24282b"), &"", 8, M)
+			return 0.36
+	for i in 3:
+		kit.cylinder(Transform3D(xf.basis * Basis(Vector3.RIGHT, PI * 0.5), xf * Vector3(0.06 + i * 0.11, 0.05, 0)), 0.048, 0.46,
+				Color("8c8f7e"), &"metal", 8, M)
+	return 0.36
+
+
+## Wall paint for the lower half of the walls built next, on the side towards "inside".
+static func _painted(kit: DrydockKit, inside: Vector3, color: Color) -> void:
+	kit.room = inside
+	kit.dado = color
+
+
+## The paint shed's spray bay: a sheeted booth frame, extractor duct, air hose, gun and tins.
+static func _spray_bay(kit: DrydockKit) -> void:
+	for x: float in [-19.7, -14.2]:
+		for z: float in [17.0, 20.8]:
+			Props.tube(kit, Vector3(x, 0, z), Vector3(x, 2.5, z), 0.035, STEEL, 6)
+		Props.tube(kit, Vector3(x, 2.5, 17.0), Vector3(x, 2.5, 20.8), 0.03, STEEL, 6)
+	for z: float in [17.0, 20.8]:
+		Props.tube(kit, Vector3(-19.7, 2.5, z), Vector3(-14.2, 2.5, z), 0.03, STEEL, 6)
+	Props.pipe(kit, [Vector3(-16.5, 3.2, 19.2), Vector3(-16.5, 2.75, 19.2), Vector3(-16.5, 2.75, 20.85)], 0.2, Color("8c8f7e"))
+	# The extractor grille on the back wall.
+	kit.box(Vector3(-16.9, 1.7, BACK - 0.16), Vector3(2.4, 1.0, 0.05), Color("2b3238"), &"", 0.0, 0.0, M)
+	for i in 9:
+		kit.box(Vector3(-16.9, 1.28 + i * 0.105, BACK - 0.2), Vector3(2.3, 0.025, 0.04), Color("93968e"), &"", 0.0, 0.0, M)
+	# Overspray on the wall round it.
+	for blot: Array in [[-18.6, 1.3, "a8432f", 0.9], [-15.5, 1.9, "3f6f8f", 0.7], [-18.0, 2.3, "d9782d", 0.5]]:
+		kit.paint(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(blot[0], blot[1], BACK - 0.14)), Vector2(blot[3], blot[3] * 0.6), Color(blot[2] as String))
+	# Air line: a reel on the wall, the hose trailing over the floor to the gun.
+	kit.cylinder(Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(-19.75, 1.5, 15.2)), 0.26, 0.16, Color("a8432f"), &"", 16, M)
+	Props.cable(kit, Vector3(-19.7, 1.3, 15.2), Vector3(-18.9, 0.02, 15.8), 0.05, 0.018)
+	var run := [Vector3(-18.9, 0.02, 15.8), Vector3(-17.9, 0.02, 15.4), Vector3(-17.1, 0.02, 16.3), Vector3(-17.6, 0.02, 17.6), Vector3(-16.6, 0.02, 18.4)]
+	for i in run.size() - 1:
+		Props.tube(kit, run[i], run[i + 1], 0.026, Color("9a6a2c"), 6)
+	# Paint tins in a clutter, lids off.
+	var random := RandomNumberGenerator.new()
+	random.seed = 8
+	var paints := [Color("a8432f"), Color("3f6f8f"), Color("d9782d"), Color("cfccc0"), Color("4b5344")]
+	for spot: Vector2 in [Vector2(-19.3, 17.5), Vector2(-19.0, 17.8), Vector2(-19.35, 18.1), Vector2(-14.6, 20.3), Vector2(-14.9, 20.5),
+			Vector2(-14.5, 19.9), Vector2(-9.0, 12.0), Vector2(-9.3, 12.3), Vector2(-12.6, 20.4)]:
+		var tall := random.randf_range(0.2, 0.34)
+		var paint: Color = paints[random.randi() % paints.size()]
+		var at := Transform3D(Basis.IDENTITY, Vector3(spot.x, tall * 0.5, spot.y))
+		kit.cylinder(at, 0.11, tall, Color("8c8f7e"), &"metal", 12, M)
+		kit.cylinder(at, 0.113, tall * 0.5, paint, &"", 12, M)
+		kit.cylinder(at.translated_local(Vector3(0, tall * 0.5 + 0.004, 0)), 0.095, 0.008, paint, &"", 12)
+	kit.sign_board(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-19.84, 2.1, 19.0)), ["SPRAY BAY", "MASKS ON"], 1.0, 0.6, Color("26455a"))
+	_conduit(kit, Vector3(-19.8, 2.75, 10.3), Vector3(-19.8, 2.75, 20.7), 0.0)
+	_notices(kit, Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-8.15, 1.65, 17.8)))
+
+
+## The office: notices, pigeon holes, a key board and conduit.
+static func _office_things(kit: DrydockKit) -> void:
+	_notices(kit, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-5.84, 1.65, 16.5)))
+	_notices(kit, Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(7.84, 1.65, 16.4)))
+	_notices(kit, Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(7.84, UPPER + 1.65, 14.6)))
+	for y: float in [0.0, UPPER]:
+		_conduit(kit, Vector3(-5.8, y + 2.55, 10.25), Vector3(-5.8, y + 2.55, 20.7), y)
+		_conduit(kit, Vector3(-5.8, y + 2.55, 20.8), Vector3(7.8, y + 2.55, 20.8), y)
+
+
+## The tool store: a pegboard of tools over the bench, more notices and conduit.
+static func _store_things(kit: DrydockKit) -> void:
+	_pegboard(kit, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(10.66, 1.65, 19.0)))
+	_pegboard(kit, Transform3D(Basis(Vector3.UP, PI), Vector3(17.6, 1.65, BACK - 0.16)))
+	_notices(kit, Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(20.85, 1.65, 13.0)))
+	_conduit(kit, Vector3(10.7, 2.6, 10.3), Vector3(10.7, 2.6, 20.7), 0.0)
+	_conduit(kit, Vector3(10.7, 2.6, 20.8), Vector3(20.8, 2.6, 20.8), 0.0)
+
+
+## A cork board with papers pinned at all angles, facing the z axis of xf.
+static func _notices(kit: DrydockKit, xf: Transform3D) -> void:
+	kit.box_xf(xf, Vector3(1.3, 0.85, 0.02), DARK, &"", 0.0)
+	kit.box_xf(xf.translated_local(Vector3(0, 0, 0.012)), Vector3(1.22, 0.77, 0.006), Color("8a7a5e"), &"", 0.0)
+	var random := RandomNumberGenerator.new()
+	random.seed = int(xf.origin.x * 5.0 + xf.origin.z * 3.0 + xf.origin.y) + 50
+	for i in 9:
+		var at := Vector3(-0.46 + (i % 4) * 0.3 + random.randf_range(-0.04, 0.04), 0.2 - (i / 4) * 0.23, 0.018 + i * 0.0006)
+		var turn := Transform3D(Basis(Vector3(0, 0, 1), random.randf_range(-0.12, 0.12)), at)
+		var size := Vector3(random.randf_range(0.16, 0.25), random.randf_range(0.18, 0.27), 0.002)
+		kit.box_xf(xf * turn, size, [Color("d8d6cc"), Color("cfccc0"), Color("c8b878"), Color("a8c0c8")][random.randi() % 4], &"", 0.0)
+		for line in 4:
+			kit.box_xf(xf * turn.translated_local(Vector3(-0.01, size.y * 0.25 - line * 0.04, 0.002)),
+					Vector3(size.x * random.randf_range(0.45, 0.75), 0.008, 0.001), Color("4a5258"), &"", 0.0)
+
+
+## Spanners, saws, hammers and coils hung in rows on a board.
+static func _pegboard(kit: DrydockKit, xf: Transform3D) -> void:
+	kit.box_xf(xf, Vector3(2.2, 1.1, 0.03), Color("a39072"), &"", 0.0)
+	var steel := Color("8c8f7e")
+	for i in 8:
+		var long := 0.42 - i * 0.028
+		var at := Vector3(-0.95 + i * 0.11, 0.42 - long * 0.5, 0.035)
+		kit.box_xf(xf.translated_local(at), Vector3(0.035, long, 0.014), steel, &"", 0.0, M)
+		for end: float in [-0.5, 0.5]:
+			kit.cylinder(xf * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), at + Vector3(0, long * end, 0)), 0.038, 0.016, steel, &"", 8, M)
+	for i in 3:
+		var at := Vector3(0.1 + i * 0.22, 0.14, 0.04)
+		kit.box_xf(xf.translated_local(at), Vector3(0.04, 0.36, 0.028), DARK, &"", 0.0)
+		kit.box_xf(xf.translated_local(at + Vector3(0, 0.19, 0)), Vector3(0.15, 0.065, 0.045), Color("3a3d3e"), &"", 0.0, M)
+	kit.box_xf(xf * Transform3D(Basis(Vector3(0, 0, 1), 0.5), Vector3(0.82, 0.14, 0.035)), Vector3(0.5, 0.13, 0.008), steel, &"", 0.0, M)
+	kit.box_xf(xf * Transform3D(Basis(Vector3(0, 0, 1), 0.5), Vector3(0.56, 0.0, 0.04)), Vector3(0.14, 0.16, 0.035), Color("a8432f"), &"", 0.0)
+	for coil: Array in [[-0.75, -0.3, "d9782d"], [-0.2, -0.32, "24282b"], [0.4, -0.3, "a39072"]]:
+		for i in 10:
+			var a := TAU * i / 10.0
+			var b := TAU * (i + 1) / 10.0
+			Props.tube(kit, xf * Vector3(coil[0] + cos(a) * 0.16, coil[1] + sin(a) * 0.14, 0.05),
+					xf * Vector3(coil[0] + cos(b) * 0.16, coil[1] + sin(b) * 0.14, 0.05), 0.022, Color(coil[2] as String), 5)
+
+
+## Two runs of conduit along a wall, with a box every few metres and a drop to a switch.
+static func _conduit(kit: DrydockKit, from: Vector3, to: Vector3, floor_y: float) -> void:
+	for off: float in [0.0, -0.07]:
+		Props.tube(kit, from + Vector3.UP * off, to + Vector3.UP * off, 0.016, Color("93968e"), 6)
+	var count := int(from.distance_to(to) / 3.4)
+	for i in count:
+		var at := from.lerp(to, (i + 0.5) / count)
+		kit.box(at + Vector3.DOWN * 0.035, Vector3(0.16, 0.18, 0.1), Color("646c64"), &"", 0.0, 0.0, M)
+		if i % 2 == 0:
+			Props.tube(kit, at + Vector3.DOWN * 0.1, Vector3(at.x, floor_y + 1.4, at.z), 0.014, Color("93968e"), 5)
+			kit.box(Vector3(at.x, floor_y + 1.33, at.z), Vector3(0.11, 0.15, 0.09), Color("646c64"), &"", 0.0, 0.0, M)
 
 
 static func _bench(kit: DrydockKit, at: Vector3, yaw: float) -> void:

@@ -39,6 +39,7 @@ func _ready() -> void:
 			RangeTarget.add_stand(kit, target.transform)
 			kit.contact(target.position, Vector2(0.8, 0.25), target.rotation.y, 0.45, 0.25)
 	kit.finish()
+	add_child(preload("res://fx/weather/range_set.gd").new())
 	Events.player_spawned.connect(_on_player_spawned)
 
 

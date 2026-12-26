@@ -23,6 +23,9 @@ uniform vec3 glow : source_color;
 uniform float glow_power = 1.0;
 uniform float disc_power = 14.0;
 uniform float sky_power = 1.0;
+// Rain or snow: a low grey lid over everything.
+uniform float overcast = 0.0;
+uniform vec3 lid : source_color = vec3(0.56, 0.59, 0.63);
 
 const float PLANET = 400000.0;
 const float BRIGHTEST = 2.5;
@@ -65,6 +68,11 @@ void sky() {
 		float clear = 1.0 - seen.a;
 		col += glow * glow_power * pow(near, 900.0) * 0.8 * clear * clear;
 		col += mix(glow, vec3(1.0), 0.6) * smoothstep(0.99988, 0.99995, dot(way, sun_way)) * disc_power * clear * clear * clear;
+	}
+	if (overcast > 0.0) {
+		// What is left of the clouds shows as lighter and darker patches in the lid.
+		vec3 grey = lid * mix(1.1, 0.62, up) * (0.82 + 0.36 * min(dot(seen.rgb, vec3(0.333)), 1.0));
+		col = mix(col, grey, overcast);
 	}
 	col = mix(col, vec3(0.16, 0.145, 0.12), smoothstep(0.0, -0.09, way.y));
 	COLOR = col;

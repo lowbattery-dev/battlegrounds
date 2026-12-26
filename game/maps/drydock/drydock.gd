@@ -52,12 +52,15 @@ func _ready() -> void:
 		for view: Node in kit.fine.get_children():
 			if view is GeometryInstance3D:
 				(view as GeometryInstance3D).visibility_range_end = 27.0
+				(view as GeometryInstance3D).visibility_range_end_margin = 3.0
 	if rebuild:
 		print("drawing ", error_string(DrydockBaked.keep([kit, kit.fine])))
 	words = kit.words
 	DrydockSigns.hang(self, words)
 	DrydockLight.apply(self, DIR + "light.res")
 	DrydockScenery.build(self)
+	DrydockWater.build(self)
+	DrydockSound.build(self)
 	DrydockData.fill(self)
 	_navigation()
 	_plan_picture()
@@ -65,6 +68,8 @@ func _ready() -> void:
 
 func _sky_and_sun() -> void:
 	var air := MapAtmosphere.new()
+	# Living cloud when it is switched on, the photograph when not: both a burning dawn.
+	air.weather = _dawn()
 	air.sky_picture = DIR + "sky.hdr"
 	# The photograph's sun is this far round it; the light stands a little higher than it looks,
 	# or the whole yard would lie in shade.
@@ -87,13 +92,21 @@ func _sky_and_sun() -> void:
 			environment.fog_sun_scatter = 0.25
 			environment.fog_aerial_perspective = 0.6
 			var sky := environment.sky.sky_material as ShaderMaterial
-			sky.set_shader_parameter(&"haze", Color("d9a68c"))
-			sky.set_shader_parameter(&"sun_glow", Color("ffab62"))
+			if not Settings.values.get(&"clouds", true):
+				sky.set_shader_parameter(&"haze", Color("d9a68c"))
+				sky.set_shader_parameter(&"sun_glow", Color("ffab62"))
 		elif child is DirectionalLight3D:
-			(child as DirectionalLight3D).directional_shadow_max_distance = 32.0
+			(child as DirectionalLight3D).directional_shadow_max_distance = 28.0
 	if ResourceLoader.exists(DIR + "surroundings.res"):
 		RenderingServer.global_shader_parameter_set(&"surroundings", load(DIR + "surroundings.res"))
 	add_child(Grade.new({&"contrast": 1.05, &"saturation": 0.95}))
+
+
+## The shared dawn, opened on a clear sun with broken cloud round it.
+func _dawn() -> SkyWeather:
+	var weather := SkyWeather.dawn()
+	weather.start = Vector2(8100.0, 4950.0)
+	return weather
 
 
 func _exit_tree() -> void:

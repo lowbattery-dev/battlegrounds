@@ -14,6 +14,7 @@ uniform float metal_of[26];
 // Layer, height of the top of the thing, height of its foot, what the face is (0 flat,
 // 1 bevelled edge, 2 paint on a surface).
 #include "res://sky/cloud_shade.gdshaderinc"
+#include "res://fx/weather/surfaces.gdshaderinc"
 
 varying flat vec4 info;
 varying vec3 spot;
@@ -82,4 +83,11 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.5;
 	NORMAL_MAP = vec3(bump.a, bump.g, 1.0);
 	NORMAL_MAP_DEPTH = 0.8;
+	vec3 wettable = ALBEDO;
+	float wet_rough = ROUGHNESS;
+	float wet_specular = SPECULAR;
+	weather_surface(spot, facing.y, patches.b, wettable, wet_rough, wet_specular);
+	ALBEDO = wettable;
+	ROUGHNESS = wet_rough;
+	SPECULAR = wet_specular;
 }

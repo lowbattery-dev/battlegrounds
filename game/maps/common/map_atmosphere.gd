@@ -36,6 +36,30 @@ var _photo := ShaderMaterial.new()
 var _dome: SkyDome
 ## How much of the sun is getting through at the camera, eased.
 var _through := 1.0
+## How far rain or snow has closed the sky, and the cloud shadow strength to come back to.
+var _overcast := 0.0
+var _cloud_shade := -1.0
+
+
+## Rain or snow: 0 the map's own sky, 1 a low grey lid with a weak sun and thicker air.
+func overcast(amount: float) -> void:
+	_overcast = clampf(amount, 0.0, 1.0)
+	if weather != null:
+		if _cloud_shade < 0.0:
+			_cloud_shade = weather.shade
+		weather.shade = _cloud_shade * (1.0 - _overcast)
+	_light_sun(_through)
+	_sun.shadow_opacity = lerpf(1.0, 0.3, _overcast)
+	_environment.ambient_light_color = Color("aeb8c6").lerp(Color("b6b7b7"), _overcast)
+	_environment.fog_density = fog_density + 0.012 * _overcast * _overcast * _overcast
+	_environment.fog_sun_scatter = 0.12 * (1.0 - _overcast)
+	var haze := weather.fog if _dome != null else fog_color
+	_environment.fog_light_color = haze.lerp(Color("848c94"), _overcast)
+	RenderingServer.global_shader_parameter_set(&"surroundings_strength", hands_light * lerpf(1.0, 0.65, _overcast))
+	_photo.set_shader_parameter(&"energy", sky_energy * lerpf(1.0, 0.55, _overcast))
+	var sky := _environment.sky.sky_material as ShaderMaterial
+	if sky != _photo:
+		sky.set_shader_parameter(&"overcast", _overcast)
 
 
 ## Towards the sun.
@@ -45,7 +69,7 @@ func sun_way() -> Vector3:
 
 ## How much of the sun gets through the clouds to a place, 0 to 1.
 func sun_through(place: Vector3) -> float:
-	return _dome.sun_at(place) if _dome != null else 1.0
+	return (_dome.sun_at(place) if _dome != null else 1.0) * (1.0 - _overcast)
 
 
 ## The photograph's material, for a map that wants to tune it (shown with clouds off, or on
@@ -138,6 +162,8 @@ func _light_sun(through: float) -> void:
 	var lost := (1.0 - through) * (weather.shade if weather != null else 0.0)
 	_sun.light_energy = sun_energy * maxf(1.0 - lost * SHADE_DEPTH, 0.25)
 	_sun.light_color = sun_color * Color.WHITE.lerp(Color(0.8, 0.9, 1.0), minf(lost * 2.0, 1.0))
+	_sun.light_energy *= lerpf(1.0, 0.2, _overcast)
+	_sun.light_color = _sun.light_color.lerp(Color("c6ced8"), _overcast)
 
 
 ## Living clouds or the photograph.
@@ -169,6 +195,8 @@ func _show_clouds() -> void:
 		material.set_shader_parameter(key, weather.get(key))
 	_environment.sky.sky_material = material
 	_environment.fog_light_color = weather.fog
+	if _overcast > 0.0:
+		overcast(_overcast)
 
 
 ## How much of the sun light a thick cloud takes, for each part of weather.shade.

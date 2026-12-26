@@ -21,6 +21,7 @@ static func build(map: Drydock, kit: DrydockKit) -> void:
 
 ## A portal crane on rails, taller than anything else: the yard's landmark.
 static func _crane(kit: DrydockKit) -> void:
+	kit.keep = true
 	for z: float in [-19.6, -11.2]:
 		for off: float in [-0.12, 0.12]:
 			kit.box(Vector3(0, 0.04, z + off), Vector3(44.0, 0.08, 0.07), Color("4a5258"), &"", 0.0, 0.0, M)
@@ -58,6 +59,7 @@ static func _crane(kit: DrydockKit) -> void:
 	Props.cable(kit, tip, tip + Vector3(0, -9.0, 0), 0.0, 0.02)
 	kit.box(tip + Vector3(0, -9.4, 0), Vector3(0.45, 0.8, 0.3), YELLOW, &"", 0.0, 0.1, M)
 	Props.tube(kit, tip + Vector3(0, -9.8, 0), tip + Vector3(0.2, -10.3, 0), 0.06, Color("24282b"), 8)
+	kit.keep = false
 
 
 static func _stacks(kit: DrydockKit) -> void:
@@ -70,12 +72,34 @@ static func _stacks(kit: DrydockKit) -> void:
 
 
 static func _fuel_hut(map: Drydock, kit: DrydockKit) -> void:
-	var tin := Color("8c8f7e")
+	# Galvanised sheet all round, not boards.
+	var tin := Color("80858a")
+	kit.surf = MapSurf.SMOOTH
 	kit.wall(Vector3(21.5, 0, -18.0), Vector3(26.5, 0, -18.0), 2.7, 0.1, [[2.6, 1.3, 0.0, 2.2]], tin, &"metal")
 	kit.wall(Vector3(26.5, 0, -18.0), Vector3(26.5, 0, -21.0), 2.7, 0.1, [], tin, &"metal")
 	kit.wall(Vector3(26.5, 0, -21.0), Vector3(21.5, 0, -21.0), 2.7, 0.1, [], tin, &"metal")
 	kit.wall(Vector3(21.5, 0, -21.0), Vector3(21.5, 0, -18.0), 2.7, 0.1, [[1.5, 1.1, 1.0, 1.9]], tin, &"metal")
-	kit.sheet_roof(Vector3(24.0, 2.76, -19.5), 5.4, 3.5, Color("9a6a58"))
+	# The ridges of the sheets, standing proud outside.
+	for i in 19:
+		var x := 21.65 + i * 0.262
+		kit.box(Vector3(x, 1.35, -21.06), Vector3(0.07, 2.68, 0.03), tin.lightened(0.07), &"", 0.0, 0.0, M)
+		if absf(x - 24.1) > 0.72:
+			kit.box(Vector3(x, 1.35, -17.94), Vector3(0.07, 2.68, 0.03), tin.lightened(0.07), &"", 0.0, 0.0, M)
+	for i in 11:
+		var z := -20.85 + i * 0.27
+		kit.box(Vector3(26.56, 1.35, z), Vector3(0.03, 2.68, 0.07), tin.lightened(0.07), &"", 0.0, 0.0, M)
+		if absf(z + 19.5) > 0.62:
+			kit.box(Vector3(21.44, 1.35, z), Vector3(0.03, 2.68, 0.07), tin.lightened(0.07), &"", 0.0, 0.0, M)
+	kit.surf = -1
+	kit.sheet_roof(Vector3(24.0, 2.76, -19.5), 5.4, 3.5, Color("7d7f7c"))
+	# Corner flashing and the closure under the sheets.
+	for x: float in [21.5, 26.5]:
+		for z: float in [-18.0, -21.0]:
+			kit.box(Vector3(x, 1.38, z), Vector3(0.16, 2.76, 0.16), Color("4a5258"), &"", 0.0, 0.0, M)
+	for z: float in [-18.0, -21.0]:
+		kit.box(Vector3(24.0, 2.74, z), Vector3(5.1, 0.12, 0.13), Color("4a5258"), &"", 0.0, 0.0, M)
+	for x: float in [21.5, 26.5]:
+		kit.box(Vector3(x, 2.74, -19.5), Vector3(0.13, 0.12, 3.0), Color("4a5258"), &"", 0.0, 0.0, M)
 	kit.fence_off(Vector3(24.0, 5.2, -19.5), Vector3(5.6, 4.6, 3.4))
 	for x: float in [25.2, 25.9]:
 		kit.drum(Vector3(x, 0, -20.5), Color("d9782d"))
@@ -100,6 +124,10 @@ static func _cover(kit: DrydockKit) -> void:
 	kit.crate_stack(Vector3(27.0, 0, -14.6), Vector3(1.4, 1.1, 1.4), -20.0)
 	for at: Array in [[-2.0, -9.4], [-1.3, -9.9], [12.6, -9.6], [-19.0, -19.6], [19.6, -13.8], [-25.0, -12.0]]:
 		kit.drum(Vector3(at[0], 0, at[1]), [Color("d9782d"), Color("4a5258"), BLUE][absi(int(at[0])) % 3])
+	# Tall stacks that break the long diagonals from one end yard into the other.
+	for side: float in [-1.0, 1.0]:
+		kit.crate_stack(Vector3(side * 23.6, 0, -18.0), Vector3(1.4, 2.2, 2.8), 4.0 * side)
+		kit.crate_stack(Vector3(side * 23.8, 0, -5.8), Vector3(1.3, 2.2, 2.4), -5.0 * side, OLIVE)
 	# A winch and a coil of hawser by the edge.
 	kit.box(Vector3(-20.0, 0.25, -16.8), Vector3(1.8, 0.5, 1.0), Color("24282b"), &"metal", 0.0, 0.05, M)
 	kit.cylinder(Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(-20.0, 0.85, -16.8)), 0.4, 1.2, RUST, &"metal", 18, M)

@@ -42,9 +42,9 @@ static func _pit(map: Drydock, kit: DrydockKit) -> void:
 		kit.box(Vector3(0, -0.8, z), Vector3(31.9, 0.12, 0.14), COPING, &"", 0.0, 0.0)
 	for side: float in [-1.0, 1.0]:
 		for z: float in [-7.3, 5.3]:
-			Props.stairs(kit, Vector3(side * 13.9, PIT_FLOOR, z), -90.0 * side, 1.4, 6, 1.6 / 6.0, 0.35, COPING, &"concrete")
-	Props.stairs(kit, Vector3(0, PIT_FLOOR, -5.9), 0.0, 2.2, 6, 1.6 / 6.0, 0.35, COPING, &"concrete")
-	Props.stairs(kit, Vector3(0, PIT_FLOOR, 3.9), 180.0, 2.2, 6, 1.6 / 6.0, 0.35, COPING, &"concrete")
+			_stone_stairs(kit, Vector3(side * 13.9, PIT_FLOOR, z), -90.0 * side, 1.4)
+	_stone_stairs(kit, Vector3(0, PIT_FLOOR, -5.9), 0.0, 2.2)
+	_stone_stairs(kit, Vector3(0, PIT_FLOOR, 3.9), 180.0, 2.2)
 	# Climbs up the dock wall, for bots (people can mantle the wall anywhere).
 	for x: float in [-8.0, 8.0]:
 		map.climbs.append([Vector3(x, PIT_FLOOR + 0.05, -7.4), Vector3(x, 0.05, -8.6)])
@@ -52,6 +52,18 @@ static func _pit(map: Drydock, kit: DrydockKit) -> void:
 	# Old timber shores lying against the walls.
 	for x: float in [-9.5, -4.5, 7.5]:
 		kit.box(Vector3(x, PIT_FLOOR + 0.1, -7.6), Vector3(2.6, 0.2, 0.24), Color("6f573d"), &"wood", 2.0, 0.03)
+
+
+## Cast concrete steps, solid to the floor, each with a worn steel nosing.
+static func _stone_stairs(kit: DrydockKit, foot: Vector3, yaw: float, width: float) -> void:
+	var was := kit.surf
+	kit.surf = MapSurf.CONCRETE
+	Props.stairs(kit, foot, yaw, width, 6, 1.6 / 6.0, 0.35, COPING.darkened(0.12), &"concrete")
+	kit.surf = was
+	var turn := Basis(Vector3.UP, deg_to_rad(yaw))
+	for i in 6:
+		var edge := foot + turn * Vector3(0.0, (i + 1) * 1.6 / 6.0 + 0.004, -i * 0.35 - 0.03)
+		kit.box(edge, Vector3(width, 0.012, 0.06), Color("6d6a62"), &"", yaw, 0.0, MapMaterials.Kind.METAL)
 
 
 ## Two plank bridges across the dock, a step up from the quay so the dock floor passes under them.

@@ -13,6 +13,7 @@ const float STONES = 16.0;
 const float TURF = 19.0;
 
 #include "res://sky/cloud_shade.gdshaderinc"
+#include "res://fx/weather/surfaces.gdshaderinc"
 
 varying vec3 spot;
 varying vec3 weights;
@@ -69,4 +70,11 @@ void fragment() {
 	NORMAL_MAP_DEPTH = mix(0.9, 0.3, damp) * (1.0 - upright);
 	AO = bump.b;
 	AO_LIGHT_AFFECT = 0.4;
+	vec3 albedo = ALBEDO;
+	float rough = ROUGHNESS;
+	float specular = SPECULAR;
+	weather_surface(spot, 1.0, patches.b, albedo, rough, specular);
+	ALBEDO = albedo;
+	ROUGHNESS = rough;
+	SPECULAR = specular;
 }

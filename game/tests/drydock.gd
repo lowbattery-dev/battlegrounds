@@ -155,6 +155,7 @@ func _ways() -> void:
 		if near.distance_to(area.at) > 1.5:
 			print("area %s is off the walkable ground: nearest %s" % [area.title, near])
 	_sight(yard.get_world_3d().direct_space_state)
+	_openings(yard.get_world_3d().direct_space_state)
 	for route: Array in [["quay", Vector3(0, 0, -16)], ["hull", Vector3(1.5, -1.2, -1)], ["sheds", Vector3(-2, 0, 14)]]:
 		for index: int in [1, 9]:
 			var path := NavigationServer3D.map_get_path(nav, yard.spawns[index].at.origin, route[1], true)
@@ -162,6 +163,36 @@ func _ways() -> void:
 			for i in path.size() - 1:
 				length += path[i].distance_to(path[i + 1])
 			print("route %s from spawn %d: %.0f m, %.1f s at a run" % [route[0], index, length, length / RUN_SPEED])
+
+
+## Every start looks down some depth, and no one far across the yard can watch a start.
+func _openings(space: PhysicsDirectSpaceState3D) -> void:
+	var nav := yard.region.get_navigation_map()
+	var points: Array[Vector3] = []
+	for i in 3000:
+		points.append(NavigationServer3D.map_get_random_point(nav, 1, true) + Vector3.UP * 1.6)
+	var blank := 0
+	var watched := 0
+	for i in yard.spawns.size():
+		var spawn := yard.spawns[i]
+		var eye := spawn.at.origin + Vector3.UP * 1.62
+		var ahead := PhysicsRayQueryParameters3D.create(eye, eye - spawn.at.basis.z * 60.0, 0b10001)
+		var hit := space.intersect_ray(ahead)
+		var depth: float = 60.0 if hit.is_empty() else eye.distance_to(hit.position)
+		if depth < 8.0:
+			blank += 1
+			print("spawn %d %s looks at something %.1f m off" % [i, spawn.at.origin, depth])
+		if spawn.side == Teams.NONE:
+			continue
+		var seen := 0
+		for from in points:
+			# Only places in the other half count: a team may watch its own end.
+			if from.x * eye.x < 0.0 and from.distance_to(eye) > 30.0 and space.intersect_ray(PhysicsRayQueryParameters3D.create(from, eye + Vector3.DOWN * 0.3, 1)).is_empty():
+				seen += 1
+		watched += seen
+		if seen > 15:
+			print("spawn %d %s is watched from %d far spots" % [i, spawn.at.origin, seen])
+	print("spawns facing a wall: %d; spots in the other half that see a team start: %d" % [blank, watched])
 
 
 ## Which starting places can see one another, and how long the views down the yard are.

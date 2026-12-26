@@ -6,8 +6,10 @@ render_mode cull_disabled, specular_disabled, diffuse_lambert;
 uniform sampler2D blades : filter_linear_mipmap, repeat_disable;
 
 #include "res://sky/cloud_shade.gdshaderinc"
+#include "res://fx/weather/surfaces.gdshaderinc"
 
 varying flat vec3 shade;
+varying vec3 spot;
 
 void vertex() {
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -22,6 +24,7 @@ void vertex() {
 	VERTEX.y -= gust * 0.08 * tip * tip;
 	UV.x = (UV.x + floor(COLOR.a * 4.0)) * 0.25;
 	shade = cloud_light(at);
+	spot = at;
 }
 
 void fragment() {
@@ -36,4 +39,11 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	BACKLIGHT = ALBEDO * 0.15;
 	ROUGHNESS = 1.0;
+	vec3 albedo = ALBEDO;
+	float rough = ROUGHNESS;
+	float specular = 0.0;
+	// Blades catch less than flat ground, their tips most.
+	weather_surface(spot, mix(0.75, 0.98, 1.0 - UV.y), 0.62 - UV.y * 0.2, albedo, rough, specular);
+	ALBEDO = albedo;
+	BACKLIGHT = albedo * 0.15;
 }
