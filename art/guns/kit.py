@@ -535,6 +535,15 @@ def material(name):
 
 # ------------------------------------------------------------------ a gun
 
+def _flat(things):
+    """Lists inside lists of shapes, laid out in one row."""
+    for thing in things:
+        if isinstance(thing, (list, tuple)):
+            yield from _flat(thing)
+        else:
+            yield thing
+
+
 class Gun:
     def __init__(self, name):
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -544,7 +553,7 @@ class Gun:
 
     def add(self, part, surface, *objects):
         """Give shapes a surface and put them in a part."""
-        for obj in objects:
+        for obj in _flat(objects):
             obj.data.materials.clear()
             obj.data.materials.append(material(surface))
             self.parts.setdefault(part, []).append(obj)

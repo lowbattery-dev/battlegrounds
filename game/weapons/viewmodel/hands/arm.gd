@@ -69,6 +69,7 @@ func _ready() -> void:
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = materials()[1 if mesh.name.begins_with("Sleeve") else 0]
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mesh.layers = 2
 		# Drawn with its own field of view, so the camera must not cull it by the world's.
 		mesh.extra_cull_margin = 2.0
 	_forearm = _skeleton.find_bone("forearm")

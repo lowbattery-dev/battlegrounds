@@ -133,6 +133,7 @@ func _mesh(mesh: Mesh) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.material_override = _material
+	node.layers = GunView.HELD_LAYER
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.extra_cull_margin = 2.0
 	node.visible = false

@@ -8,8 +8,8 @@ from _heavy import *
 g = Gun("olympia")
 UNDER, OVER = 0.0400, 0.0642
 BREECH, MUZZLE = 0.064, 0.770
-SIGHT = 0.0935
-RIB = 0.0838
+SIGHT = 0.1010
+RIB = 0.0880
 HALF = 0.0205
 
 # ---------------------------------------------------------------- the action: silver, with our own scrolls
@@ -79,10 +79,10 @@ rib = prism([(BREECH + 0.0006, RIB), (MUZZLE - 0.002, RIB), (MUZZLE - 0.002, RIB
 g.add("barrels", "steel_stipple", bevel(rib, 0.0006, 2))
 for s in (-1, 1):
     g.add("barrels", "steel", line([(BREECH + 0.004, RIB - 0.0001), (MUZZLE - 0.006, RIB - 0.0001)], s * 0.0031, 0.00035))
-g.add("barrels", "steel", bevel(prism([(BREECH + 0.0006, 0.0745), (0.112, 0.0750), (0.120, RIB - 0.002), (BREECH + 0.0006, RIB - 0.002)], 0.0042), 0.0006, 1))
+g.add("barrels", "steel", bevel(prism([(BREECH + 0.0006, 0.0745), (0.090, 0.0750), (0.120, RIB - 0.002), (BREECH + 0.0006, RIB - 0.002)], 0.0042), 0.0006, 1))
 for i in range(13):
     y = 0.150 + i * 0.0498
-    g.add("barrels", "steel", bevel(box((0, y, 0.0785), (0.0072, 0.0095, 0.0068)), 0.0012, 2))
+    g.add("barrels", "steel", bevel(box((0, y, 0.0815), (0.0072, 0.0095, 0.0094)), 0.0012, 2))
 # The bead on its short stalk.
 g.add("barrels", "steel_grey", rod((0, MUZZLE - 0.008, RIB - 0.001), (0, MUZZLE - 0.008, SIGHT - 0.0030), 0.0015, n=12))
 g.add("barrels", "brass", lathe((0, MUZZLE - 0.008, SIGHT - 0.0052), (0, MUZZLE - 0.008, SIGHT + 1), [(0, 0.0006), (0.0008, 0.0022), (0.0026, 0.0029), (0.0044, 0.0023), (0.0053, 0.0004)], 16))
@@ -123,4 +123,4 @@ for name, at in {"sight_rear": (0, BREECH + 0.006, SIGHT), "sight_front": (0, MU
                  "handle": (0, -0.052, 0.087), "trigger_pivot": (0, 0.002, 0.013), "hinge_barrels": (0, 0.100, 0.0150), "hinge_lever": (0, -0.009, 0.082)}.items():
     g.point(name, at)
 g.finish(2048, hold="GUARD", feed="BREAK", chamber="NONE", locks_open=False, brass=2, flash=1.3,
-    eye_relief=0.21, grip_lean=60, stock_wrist=True, guard_half=0.0245)
+    eye_relief=0.26, grip_lean=60, stock_wrist=True, guard_half=0.0245)

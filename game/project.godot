@@ -63,6 +63,14 @@ surroundings={
 "type": "sampler2D",
 "value": "res://weapons/viewmodel/surroundings_day.res"
 }
+muzzle_at={
+"type": "vec3",
+"value": Vector3(0, 0, -1)
+}
+muzzle_glow={
+"type": "float",
+"value": 0.0
+}
 surroundings_level={
 "type": "float",
 "value": 1.0

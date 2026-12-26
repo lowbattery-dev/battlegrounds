@@ -132,13 +132,14 @@ Pistols and other small guns use 1024. Directions are in gun space too.
 | `guard_half` | half the fore-end's width where the left hand is; for `FOREGRIP` the grip's radius |
 | `hold` | `GUARD`, `FOREGRIP`, `PUMP`, `PISTOL` (both hands on the grip), `MAGAZINE`, `TUBE`, `NONE` |
 | `feed` | `BOX`, `GRIP` (up through the grip), `SHELLS`, `BREAK`, `BELT`, `CYLINDER`, `MUZZLE` (rocket pushed in), `SWAP`, `STRING` (crossbow), `BLADE` |
-| `chamber` | the last step from empty: `NONE`, `HANDLE_LEFT`, `HANDLE_RIGHT`, `HANDLE_TOP`, `CATCH`, `SLIDE`, `BOLT`, `PUMP` |
+| `chamber` | the last step from empty: `NONE`, `HANDLE_LEFT`, `HANDLE_RIGHT`, `HANDLE_TOP`, `CATCH` (`handle` is then the bolt catch), `SLIDE`, `BOLT`, `PUMP` |
 | `handle_pull` | how the handle moves, e.g. `(0, -0.07, 0)` |
 | `handle_by_left` | a right-side handle that the left hand reaches over to |
 | `load_way`, `load_rock` | the way the magazine leaves, e.g. `(0, 0, -1)`; degrees it rocks forward first (AK type 15 to 25) |
 | `bolt_travel`, `pump_travel`, `bolt_lift` | how far these go back with each shot; degrees a turn-bolt lifts |
 | `locks_open` | the bolt stays back when empty (false for AK and MP5 types, pumps and bolt-actions) |
 | `eye_relief` | eye to rear sight when aiming. Rifles 0.18 to 0.25, SMGs 0.2 to 0.28, pistols 0.33, scopes 0.09 |
+| `hip_offset`, `hip_turn` | moves and turns the whole gun at the hip, if it sits badly (bullpups, long stocks) |
 | `flash`, `brass` | flash size next to a rifle's; 0 rifle case, 1 pistol case, 2 shotgun shell |
 
 ## What makes it look real
@@ -162,7 +163,8 @@ Pistols and other small guns use 1024. Directions are in gun space too.
 
 ## Budget
 
-12,000 to 28,000 triangles for a long gun, 6,000 to 14,000 for a pistol. Parts that only show from the far side get fewer.
+12,000 to 28,000 triangles for a long gun (32,000 at most, for the machine guns), 6,000 to 16,000 for a pistol. `text()` and
+curved magazines cost the most: keep marks short, and pass `steps=10`. Parts that only show from the far side get fewer.
 Rods of 24 to 32 sides near the eye, 12 to 16 elsewhere.
 
 ## Before you call it done

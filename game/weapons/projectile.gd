@@ -67,9 +67,11 @@ func _show() -> void:
 	var view := MeshInstance3D.new()
 	view.mesh = mesh
 	view.material_override = model.world_skin()
-	# It was modelled in its place on the gun; here it turns about its own middle.
+	# It was modelled in its place on the gun. Here its axis runs through this node, its nose a few
+	# centimetres ahead, so that a bolt or blade sticks into what it hits.
 	if not thrown:
-		view.position = -mesh.get_aabb().get_center()
+		var box := mesh.get_aabb()
+		view.position = -Vector3(box.get_center().x, box.get_center().y, box.position.z + 0.04)
 	add_child(view)
 
 

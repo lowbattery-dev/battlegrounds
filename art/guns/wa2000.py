@@ -49,7 +49,7 @@ g.add("body", "steel_grey", screw((-HALF - 0.0002, -0.044, 0.027), (-1, 0, 0), 0
 g.add("body", "steel_grey", bevel(prism([(-0.070, 0.014), (-0.060, 0.014), (-0.062, -0.020), (-0.068, -0.022)], 0.0055), 0.0012, 2))
 
 # ---------------------------------------------------------------- the fluted barrel and its brake
-barrel = turned(0, BORE, FRONT - 0.004, [(FRONT - 0.004, 0.0185), (0.095, 0.0185), (0.105, 0.0158), (0.392, 0.0145), (0.398, 0.0118), (0.412, 0.0118)], 32)
+barrel = turned(0, BORE, FRONT - 0.004, [(FRONT - 0.004, 0.0185), (0.095, 0.0185), (0.105, 0.0158), (0.392, 0.0145), (0.398, 0.0118), (0.412, 0.0118)], 24)
 flutes = []
 for i in range(8):
     a = math.tau * (i + 0.5) / 8
@@ -67,7 +67,7 @@ g.add("body", "steel_grey", knob((0, 0.092, BORE), (0, 0.106, BORE), 0.0198, 18,
 bridge = prism([(BACK + 0.040, RAIL_Z), (RAIL_END, RAIL_Z), (RAIL_END, RAIL_Z + 0.008), (RAIL_END - 0.008, RAIL_Z + 0.012), (BACK + 0.048, RAIL_Z + 0.012), (BACK + 0.040, RAIL_Z + 0.006)], 0.0132)
 cut(bridge, *[bevel(box((0, y, RAIL_Z + 0.006), (0.05, 0.036, 0.0054)), 0.0026, 2) for y in (0.170, 0.222, 0.274, 0.326)])
 g.add("body", "paint_black", bevel(bridge, 0.0012, 2))
-g.add("body", "steel", *rail(-0.200, 0.150, RAIL_Z + 0.011, scale=0.95))
+g.add("body", "steel", *toothed_rail(-0.200, 0.150, RAIL_Z + 0.011))
 # The front bearing: a clamp that ties the bridge to the barrel.
 clamp = prism([(0.358, BORE), (0.386, BORE), (0.386, RAIL_Z + 0.002), (0.358, RAIL_Z + 0.002)], 0.0120)
 g.add("body", "paint_black", bevel(clamp, 0.0028, 2))
@@ -84,7 +84,7 @@ for s in (-1, 1):
     g.add("body", "rubber_ribs", rod((x, 0.152, RAIL_Z + 0.002), (x, 0.128, RAIL_Z + 0.002), 0.0062, n=14))
     g.add("body", "steel_grey", knob((x, 0.224, RAIL_Z + 0.002), (x, 0.214, RAIL_Z + 0.002), 0.0068, 12))
     g.add("body", "steel_grey", screw((s * 0.0268, 0.372, RAIL_Z + 0.005), (s, 0, 0), 0.0040, 0.0012, "slot"))
-g.add("body", "steel_grey", spring((-0.018, 0.362, RAIL_Z - 0.001), (0.018, 0.362, RAIL_Z - 0.001), 0.0030, 0.0008, 9))
+g.add("body", "steel_grey", spring((-0.018, 0.362, RAIL_Z - 0.001), (0.018, 0.362, RAIL_Z - 0.001), 0.0030, 0.0008, 6))
 
 # ---------------------------------------------------------------- lower frame and the walnut fore-end
 spar = prism([(FRONT - 0.010, 0.017), (0.300, 0.021), (0.300, 0.032), (0.080, 0.036), (FRONT - 0.004, 0.044)], 0.0140)
@@ -105,7 +105,7 @@ g.add("body", "steel_grey", sling_loop((0, 0.215, -0.035), 0.022, 0.014, 0.0017)
 
 # ---------------------------------------------------------------- pistol grip, guard and trigger
 g.add("body", "wood", bevel(stock_of([(-0.066, 0.0200, 0.018, 0.002), (-0.050, 0.0230, 0.018, -0.008), (-0.020, 0.0215, 0.018, 0.002)], 3.4, 28), 0.0012, 2, 40))
-hold = grip((-0.040, 0.012), lean=17, length=0.108, width=0.0175, depth=0.0250, swell=1.12, fingers=3)
+hold = grip((-0.040, 0.012), lean=17, length=0.108, width=0.0175, depth=0.0250, swell=1.12, fingers=2)
 g.add("body", "wood_grip", hold)
 for s in (-1, 1):
     patch = loft([oval((s * x, y, z), 0.0012, d, n=24, tilt=-17) for x, y, z, d in ((0.0180, -0.047, -0.020, 0.012), (0.0186, -0.055, -0.046, 0.015), (0.0182, -0.063, -0.072, 0.014))])
@@ -142,17 +142,17 @@ wire_loop(g, [(-0.019, -0.368, -0.054), (-0.027, -0.368, -0.058), (-0.029, -0.36
 
 # ---------------------------------------------------------------- 2.5-10x56 telescope on two rings
 body = turned(SIDE, SCOPE_Z, EYE, [(EYE, 0.0196), (EYE + 0.001, 0.0218), (EYE + 0.062, 0.0218), (EYE + 0.076, 0.0196), (EYE + 0.100, 0.0150), (0.028, 0.0150),
-              (0.060, 0.0200), (0.082, 0.0296), (0.086, 0.0312), (OBJECTIVE - 0.001, 0.0316), (OBJECTIVE, 0.0304)], 40)
+              (0.060, 0.0200), (0.082, 0.0296), (0.086, 0.0312), (OBJECTIVE - 0.001, 0.0316), (OBJECTIVE, 0.0304)], 28)
 open_ends(body, SCOPE_Z, EYE, OBJECTIVE, 0.0180, 0.0282, SIDE, deep=0.030)
 g.add("body", "paint_black", bevel(body, 0.0006, 1, 40))
 lenses(g, SCOPE_Z, EYE, OBJECTIVE, 0.0180, 0.0282, SIDE, deep=0.022)
 g.add("body", "rubber", bevel(pipe((0, EYE + 0.006, SCOPE_Z), (0, EYE - 0.008, SCOPE_Z), 0.0228, 0.0186, depth=0.012), 0.0012, 2))
-g.add("body", "rubber_ribs", turned(SIDE, SCOPE_Z, EYE + 0.032, [(EYE + 0.032, 0.0218), (EYE + 0.034, 0.0238), (EYE + 0.052, 0.0238), (EYE + 0.054, 0.0218)], 40))
+g.add("body", "rubber_ribs", turned(SIDE, SCOPE_Z, EYE + 0.032, [(EYE + 0.032, 0.0218), (EYE + 0.034, 0.0238), (EYE + 0.052, 0.0238), (EYE + 0.054, 0.0218)], 28))
 g.add("body", "steel", turned(SIDE, SCOPE_Z, 0.100, [(0.100, 0.0314), (0.101, 0.0324), (0.105, 0.0324), (0.106, 0.0314)], 32))
 g.add("body", "paint_black", bevel(box((0, -0.048, SCOPE_Z), (0.0325, 0.038, 0.0325)), 0.0070, 3))
-turret(g, (0, -0.048, SCOPE_Z), (0, 0, 1), 0.0148, 0.0138, 0.0150, "3579", 22)
-turret(g, (0, -0.048, SCOPE_Z), (1, 0, 0), 0.0148, 0.0122, 0.0130, "024", 18)
-turret(g, (0, -0.048, SCOPE_Z), (-1, 0, 0), 0.0148, 0.0110, 0.0080, "", 18)
+turret(g, (0, -0.048, SCOPE_Z), (0, 0, 1), 0.0148, 0.0138, 0.0150, "3579", 18)
+turret(g, (0, -0.048, SCOPE_Z), (1, 0, 0), 0.0148, 0.0122, 0.0130, "024", 14)
+turret(g, (0, -0.048, SCOPE_Z), (-1, 0, 0), 0.0148, 0.0110, 0.0080, "", 12)
 for y in (-0.100, 0.010):
     ring_mount(g, y, SCOPE_Z, RAIL_Z + 0.017, 0.0150, wide=0.018)
 

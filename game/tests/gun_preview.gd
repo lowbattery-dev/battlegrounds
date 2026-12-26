@@ -170,6 +170,7 @@ func _held(data: WeaponData) -> void:
 	await _cell("recoil")
 	hold([])
 	await ticks(90)
+	player.weapon.refill()
 	hold([&"aim"])
 	var at := Time.get_ticks_msec()
 	while player.aim < 0.8 and Time.get_ticks_msec() - at < 3000:

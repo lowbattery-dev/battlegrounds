@@ -2,6 +2,8 @@ extends Node3D
 ## One gun on screen: its parts, all placed in gun space.
 
 const Rest := preload("res://weapons/viewmodel/rest.gd")
+## See fx/muzzle_flash.gd: things in the hands are on a layer that the flash's lamp skips.
+const HELD_LAYER := 2
 ## Parts that are not simply drawn where they were modelled.
 const SPECIAL_PARTS: Array[StringName] = [&"round"]
 
@@ -32,6 +34,7 @@ func _mesh(mesh: Mesh, parent: Node3D, skin: Material = _material) -> MeshInstan
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.material_override = skin
+	node.layers = HELD_LAYER
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Drawn with its own field of view, so the camera must not cull it by the world's.
 	node.extra_cull_margin = 2.0

@@ -213,6 +213,23 @@ def right_hand(trees, gun):
     return out
 
 
+def right_on_knife(trees, gun):
+    """A closed fist round a handle that points along the blade, with the forearm coming from behind, below and right."""
+    grip = np.array(gun["points"]["grip"], float)
+    ahead = C.unit(np.array(gun["points"]["muzzle"], float) - grip)
+    elbow = np.array([0.55, -0.62, 0.45])
+    elbow = C.unit(elbow - ahead * (elbow @ ahead))
+    lying = np.array([np.cross(elbow, -ahead), elbow, -ahead]).T
+    r = gun.get("guard_half", 0.0145)
+    at = np.array((-0.008, S.PALM - r, -0.068))
+    R = lying @ S.AS_BLADE.T
+    held = seat(Held(Field(trees, grip), R, grip - R @ at), 0.02)
+    rules = {"thumb": {"touch": {1: 0.4, 2: 1.0}, "stiff": 0.4}}
+    angles = wrap(held, rules, S.FIST, [18, 30, 15, 30, 35], ("index", "middle", "ring", "pinky", "thumb"))
+    report("trigger", held, angles)
+    return {"trigger": (held, angles)}
+
+
 def left_under(trees, gun, kind):
     """Cradling a fore-end, pump or tube from below, with the hand turned a little along the barrel."""
     point, half = np.array(gun["points"]["guard"], float) * MIRROR, gun.get("guard_half", 0.026)
@@ -246,7 +263,7 @@ def fit(name):
     print("HANDS", name)
     plain, mirrored = load(folder)
     steady = [t for n, t in plain.items() if n not in ("trigger",)]
-    right = right_hand(steady, gun)
+    right = right_on_knife(steady, gun) if gun.get("feed") == "BLADE" else right_hand(steady, gun)
     out = {n: saved(h, a) for n, (h, a) in right.items()}
     hold = gun.get("hold", "GUARD")
     still = [t for n, t in mirrored.items() if n != "trigger"]

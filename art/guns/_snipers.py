@@ -78,3 +78,35 @@ def ring_mount(g, y, z, base, r, wide=0.016, x=0.0, foot=0.0100, surface="paint_
 
 def wire_loop(g, path, r=0.0013):
     g.add("body", "steel_grey", sweep(smooth_path(path, 5), round_section(r), up=(0, 1, 0)))
+
+
+# ---------------------------------------------------------------- lighter versions of the shared details
+def screw(at, facing, r=0.003, head=0.0012, kind="slot"):
+    """The shared screw head with 12 sides instead of 18: these rifles carry dozens."""
+    a, f = Vector(at), Vector(facing).normalized()
+    top = lathe(a - f * 0.001, a + f * 0.01, [(0, r), (0.001 + head * 0.75, r), (0.001 + head, r * 0.80), (0.001 + head, 0)], 12)
+    if kind == "plain":
+        return top
+    if kind == "hex":
+        return cut(top, rod(a + f * (head * 0.35), a + f * (head + 0.002), r * 0.55, n=6))
+    u = f.orthogonal().normalized()
+    v = f.cross(u)
+    way, side = u * math.cos(0.5) + v * math.sin(0.5), v * math.cos(0.5) - u * math.sin(0.5)
+    bar = box((0, 0, 0), (r * 2.4, r * 0.34, head * 1.1))
+    bar.data.transform(Matrix.Translation(a + f * (head * 0.95)) @ Matrix((way, side, way.cross(side))).transposed().to_4x4())
+    return cut(top, bar)
+
+
+def toothed_rail(y0, y1, z, half=0.0100, high=0.0062):
+    """An accessory rail with chamfered teeth, much lighter than parts.rail. z is the surface it sits on."""
+    out = [prism([(y0, z), (y1, z), (y1, z + high * 0.45), (y0, z + high * 0.45)], half * 0.75)]
+    count = int((y1 - y0 + 0.0047) / 0.0100)
+    first = (y0 + y1) / 2 - (count - 1) * 0.0050
+    section_at = [(-half * 0.75, z + high * 0.4), (half * 0.75, z + high * 0.4), (half, z + high * 0.68), (half * 0.72, z + high), (-half * 0.72, z + high), (-half, z + high * 0.68)]
+    for i in range(count):
+        y = first + i * 0.0100
+        out.append(loft([[(x, y + d, h) for x, h in section_at] for d in (-0.0028, 0.0028)]))
+    return out
+
+
+parts.screw = screw

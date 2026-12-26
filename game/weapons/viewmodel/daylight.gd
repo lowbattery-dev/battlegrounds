@@ -4,7 +4,7 @@ extends Node
 
 const FAR := 30.0
 ## The least that is left deep indoors.
-const INDOORS := 0.55
+const INDOORS := 0.75
 ## Ways to look for the sky: straight up first, then all round at a slant.
 const WAYS: Array[Vector3] = [
 	Vector3(0.0, 1.0, 0.0), Vector3(0.7, 0.7, 0.0), Vector3(-0.35, 0.7, 0.6), Vector3(-0.35, 0.7, -0.6),

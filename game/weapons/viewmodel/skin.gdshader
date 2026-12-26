@@ -9,6 +9,9 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx, ambient_light_disab
 
 uniform sampler2D colour_map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
+// The flash of a shot: where it is, seen from the eye, and how bright right now.
+global uniform vec3 muzzle_at;
+global uniform float muzzle_glow;
 // Red: how open to the light. Green: roughness. Blue: metal.
 uniform sampler2D orm_map : filter_linear_mipmap_anisotropic, repeat_disable;
 
@@ -25,4 +28,14 @@ void fragment() {
 	ROUGHNESS = orm.g;
 	METALLIC = orm.b;
 	EMISSION = surroundings_light(NORMAL, VIEW, INV_VIEW_MATRIX, colour, orm);
+	if (muzzle_glow > 0.0) {
+		// It catches the edges that face it and dies away within a hand's breadth or two.
+		vec3 to = muzzle_at - VERTEX;
+		float far = length(to);
+		to /= max(far, 0.001);
+		float near = 1.0 / (1.0 + far * far * 38.0);
+		float face = max(dot(NORMAL, to), 0.0);
+		float glint = pow(max(dot(NORMAL, normalize(to + VIEW)), 0.0), mix(60.0, 8.0, orm.g));
+		EMISSION += vec3(1.0, 0.6, 0.28) * muzzle_glow * near * orm.r * (colour * face * 2.2 + glint * mix(0.12, 0.7, orm.b) * (1.0 - orm.g * 0.6));
+	}
 }

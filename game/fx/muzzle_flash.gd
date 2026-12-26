@@ -1,6 +1,6 @@
 extends Node3D
 ## The muzzle flash: a new picture, turn and size every shot for a frame or two, a warm light
-## that catches gun, hands and near walls, and smoke that curls up once a burst is over.
+## on near walls, a glow on the gun and hands, and smoke that curls up once a burst is over.
 ## Sits at the muzzle, -Z along the barrel. Call update() every frame.
 
 const T := preload("res://fx/textures.gd")
@@ -13,6 +13,8 @@ const SIZES: Array[float] = [1.0, 0.8, 1.2, 1.5, 1.6, 0.65, 1.3, 0.0]
 const FLASH_SECONDS := 0.034
 const LIGHT_SECONDS := 0.052
 const LIGHT_ENERGY := 2.8
+## The gun and hands are drawn on this layer. The lamp skips them: it would gild the whole gun.
+const HELD_LAYER := 2
 const WISPS := 10
 const WISP_SECONDS := 1.1
 
@@ -30,6 +32,7 @@ var _size := PackedFloat32Array()
 var _next := 0
 var _age := 99.0
 var _fresh := false
+var _glowing := false
 var _strength := 1.0
 ## Builds with each shot; after the last one it is spent as smoke.
 var _heat := 0.0
@@ -51,6 +54,7 @@ func _ready() -> void:
 	_light.omni_attenuation = 1.5
 	_light.light_specular = 0.35
 	_light.shadow_enabled = false
+	_light.light_cull_mask = 0xFFFFF & ~HELD_LAYER
 	_light.position = Vector3(-0.04, 0.06, -0.06)
 	_light.visible = false
 	add_child(_light)
@@ -116,7 +120,13 @@ func update(delta: float) -> void:
 	for side in _sides:
 		(side.material_override as ShaderMaterial).set_shader_parameter(&"strength", _strength)
 	_light.visible = _age < LIGHT_SECONDS
-	_light.light_energy = LIGHT_ENERGY * _strength * clampf(1.0 - 0.7 * _age / LIGHT_SECONDS, 0.0, 1.0)
+	var left := _strength * clampf(1.0 - 0.7 * _age / LIGHT_SECONDS, 0.0, 1.0)
+	_light.light_energy = LIGHT_ENERGY * left
+	if _light.visible or _glowing:
+		_glowing = _light.visible
+		RenderingServer.global_shader_parameter_set(&"muzzle_glow", left if _glowing else 0.0)
+		if smoke_parent:
+			RenderingServer.global_shader_parameter_set(&"muzzle_at", smoke_parent.to_local(global_position))
 
 	# The barrel smokes after the burst, longer after a longer one.
 	_wait -= delta
