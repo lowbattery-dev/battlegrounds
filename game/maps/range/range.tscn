@@ -5,5 +5,14 @@
 [node name="Range" type="Node3D"]
 script = ExtResource("1")
 
-[node name="PlayerSpawn" type="Marker3D" parent="."]
+[node name="PlayerSpawn" type="Marker3D" parent="." groups=["perf_view"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 3)
+
+[node name="FromTargets" type="Marker3D" parent="." groups=["perf_view"]]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.05, -96)
+
+[node name="Yard" type="Marker3D" parent="." groups=["perf_view"]]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 12, 0.05, 7.7)
+
+[node name="Course" type="Marker3D" parent="." groups=["perf_view"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 0.05, 18)

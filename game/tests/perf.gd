@@ -11,6 +11,10 @@ var _last: int = 0
 var _recording := false
 var _most_draws := 0
 var _most_triangles := 0
+var _place := ""
+var _phase := ""
+var _hitches: Array[String] = []
+var _since_arrival := 0.0
 
 
 func _run() -> void:
@@ -37,20 +41,27 @@ func _run() -> void:
 ## Look around, walk and fire from one place.
 func _visit(spot: Node3D, seconds: float) -> void:
 	player.teleport(spot.global_transform)
+	_place = spot.name
+	_since_arrival = 0.0
 	var elapsed := 0.0
 	while elapsed < seconds:
 		var phase := fmod(elapsed, 5.0)
 		if phase < 2.0:
+			_phase = "firing"
 			hold([&"fire"], Vector2(0.4, 0.6))
 		elif phase < 3.2:
+			_phase = "aiming"
 			hold([&"aim", &"fire"])
 		elif phase < 3.4:
+			_phase = "reloading"
 			hold([&"reload"])
 		else:
+			_phase = "sprinting"
 			hold([&"sprint"], Vector2(0.0, 1.0))
 		player.look(Vector2(sin(elapsed * 1.3) * 1.6, cos(elapsed * 0.9) * 0.25))
 		await get_tree().physics_frame
 		elapsed += 1.0 / Engine.physics_ticks_per_second
+		_since_arrival = elapsed
 
 
 func _process(_delta: float) -> void:
@@ -59,6 +70,8 @@ func _process(_delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	_times.append((now - _last) / 1000.0)
 	_last = now
+	if _times[-1] > 33.4:
+		_hitches.append("%.0f ms at %s, %.1f s in, %s" % [_times[-1], _place, _since_arrival, _phase])
 	_most_draws = maxi(_most_draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	_most_triangles = maxi(_most_triangles, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 
@@ -83,5 +96,7 @@ func _report() -> void:
 	print("slowest 1%%        %.1f fps  (%s, floor %d)" % [low, "ok" if low >= FLOOR_FPS else "TOO SLOW", FLOOR_FPS])
 	print("worst frame       %.1f ms" % sorted[-1])
 	print("frames under 30   %d" % over_33)
+	for hitch in _hitches:
+		print("    ", hitch)
 	print("most draw calls   %d" % _most_draws)
 	print("most triangles    %d" % _most_triangles)
