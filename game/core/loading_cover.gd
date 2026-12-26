@@ -21,11 +21,14 @@ const TIPS: Array[String] = [
 	"Short bursts climb less than a long spray.",
 	"Crouch or lie down to shoot steadier and hide better.",
 	"A pistol is quicker to draw than a rifle is to reload.",
-	"Press B on the range to try any gun.",
+	"Every gun can be tried on the firing range.",
 ]
 
 ## Once per launch is enough: restarting the range skips it.
 static var _rehearsed := false
+
+## Where we are going, in capitals.
+var place: String = "FIRING RANGE"
 
 var _shade := Control.new()
 var _back := ShaderMaterial.new()
@@ -77,9 +80,9 @@ func _draw_title() -> void:
 func _draw_words() -> void:
 	var middle := (_words.size * Vector2(0.5, 0.45)).round()
 	var above := middle + Vector2(0.0, -76.0)
-	HudStyle.text(_words, above, "FIRING RANGE", 15, HudStyle.AMBER, HORIZONTAL_ALIGNMENT_CENTER, _spread(Type.caps(), 6))
+	HudStyle.text(_words, above, place, 15, HudStyle.AMBER, HORIZONTAL_ALIGNMENT_CENTER, _spread(Type.caps(), 6))
 	for side: float in [-1.0, 1.0]:
-		var near := above + Vector2(side * 106.0, -5.0)
+		var near := above + Vector2(side * (HudStyle.width(place, 15, _spread(Type.caps(), 6)) * 0.5 + 34.0), -5.0)
 		_words.draw_polyline_colors(PackedVector2Array([near, near + Vector2(side * 130.0, 0.0)]),
 			PackedColorArray([Color(HudStyle.WHITE, 0.4), Color(HudStyle.WHITE, 0.0)]), 1.0)
 	var left := middle.x - 180.0

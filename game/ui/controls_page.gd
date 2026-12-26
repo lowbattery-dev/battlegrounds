@@ -7,7 +7,7 @@ const SECTIONS := [
 	["MOVING", [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump or climb"], ["C  Ctrl", "Crouch"], ["Z", "Lie down"]]],
 	["FIGHTING", [["Left mouse", "Fire"], ["Right mouse", "Aim"], ["R", "Reload"], ["V", "Knife"], ["G", "Grenade: hold to cook"],
 		["1  2  Wheel", "Swap weapon"], ["Shift", "Hold breath in a scope"]]],
-	["GAME", [["B", "Armoury"], ["F", "Use"], ["T", "Reset the range"], ["Esc", "Pause"], ["F1", "Settings"], ["F3", "Frame rate"]]],
+	["GAME", [["B", "Armoury"], ["F", "Hold to use things"], ["Tab", "Scoreboard"], ["T", "Reset the range"], ["Esc", "Pause"], ["F1", "Settings"], ["F3", "Frame rate"]]],
 ]
 const COLUMN := 250.0
 const ROW := 34.0
