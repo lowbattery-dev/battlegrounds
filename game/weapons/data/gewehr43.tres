@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://weapons/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gewehr43"
+display_name = "Gewehr 43"
+blurb = "Ten rounds, as quick as your finger."
+group = 0
+damage_near = 40.0
+damage_far = 30.0
+range_near = 37.5
+range_far = 50.0
+penetration = 0.6
+fire_mode = 1
+rounds_per_minute = 600.0
+magazine = 10
+reserve = 60
+aim_time = 0.25
+raise_time = 0.55
+lower_time = 0.35
+sprint_out_time = 0.25
+move_multiplier = 0.95
+aim_move_multiplier = 0.4
+aim_zoom = 0.8
+reload_time = 3.0
+reload_empty_time = 4.0
+reload_commit = 2.16
+hip_spread = 2.6
+hip_spread_max = 6.0
+hip_spread_moving = 1.6
+hip_spread_air = 3.0
+hip_spread_per_shot = 0.6
+kick_up = Vector2(10, 55)
+kick_side = Vector2(-35, 35)
+center_speed = 1500.0
+gun_kick = 1.1

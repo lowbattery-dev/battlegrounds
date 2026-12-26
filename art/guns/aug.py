@@ -20,19 +20,19 @@ g = Gun("aug")
 # ---------------------------------------------------------------- stock: one olive moulding from butt to fore-end
 side = [(-0.372, 0.082), (-0.355, 0.089), (-0.280, 0.087), (-0.235, 0.078), (-0.060, 0.078), (0.040, 0.080), (0.105, 0.072),
         (0.110, 0.040), (0.102, 0.020), (0.088, -0.020)] + smooth_path([(0.082, -0.060), (0.072, -0.082), (0.050, -0.092), (-0.040, -0.094),
-        (-0.072, -0.091), (-0.086, -0.070)], 4) + [(-0.098, -0.020), (-0.108, -0.006), (-0.190, -0.012), (-0.215, -0.030),
+        (-0.072, -0.091), (-0.086, -0.070)], 3) + [(-0.098, -0.020), (-0.108, -0.006), (-0.190, -0.012), (-0.215, -0.030),
         (-0.290, -0.062), (-0.350, -0.086), (-0.372, -0.086)]
 stock = prism(side, HALF)
 # The big opening for the whole hand, ahead of the grip.
 opening = prism(smooth_path([(0.062, 0.006), (0.071, -0.030), (0.064, -0.064), (0.046, -0.078), (0.000, -0.079), (-0.028, -0.072),
-                             (-0.020, -0.040), (-0.007, -0.006), (-0.004, 0.012), (0.030, 0.014), (0.055, 0.014)], 4), 0.06)
+                             (-0.020, -0.040), (-0.007, -0.006), (-0.004, 0.012), (0.030, 0.014), (0.055, 0.014)], 3), 0.06)
 bevel(opening, 0.003, 2)
 well = box((0, -0.150, 0.000), (0.026, 0.074, 0.055))
 port = box((0.024, -0.170, 0.056), (0.020, 0.068, 0.022))
 bevel(port, 0.005, 3)
 cut(stock, opening, well, port)
 # Softened sides: a shallow flat panel on the butt, the seam and the moulding lines.
-panels = [prism(smooth_path([(-0.330, 0.050), (-0.262, 0.052), (-0.225, 0.028), (-0.232, -0.008), (-0.290, -0.040), (-0.336, -0.056), (-0.346, -0.040), (-0.346, 0.038), (-0.330, 0.050)], 3), 0.004, s * (HALF + 0.0022)) for s in (-1, 1)]
+panels = [prism(smooth_path([(-0.330, 0.050), (-0.262, 0.052), (-0.225, 0.028), (-0.232, -0.008), (-0.290, -0.040), (-0.336, -0.056), (-0.346, -0.040), (-0.346, 0.038), (-0.330, 0.050)], 2), 0.004, s * (HALF + 0.0022)) for s in (-1, 1)]
 for p in panels:
     bevel(p, 0.0016, 2)
 seams = []
@@ -44,7 +44,7 @@ g.add("body", "polymer_green", bevel(stock, 0.0062, 2, 40))
 g.add("body", "dark", box((0, -0.168, 0.057), (0.026, 0.092, 0.020)), box((0, -0.150, 0.026), (0.025, 0.070, 0.006)))
 # Grip sides, stippled, standing just proud of the stock.
 for s in (-1, 1):
-    pad = prism(smooth_path([(-0.038, 0.012), (-0.014, 0.008), (-0.028, -0.034), (-0.042, -0.068), (-0.068, -0.076), (-0.076, -0.055), (-0.062, -0.022), (-0.050, 0.006), (-0.038, 0.012)], 3), 0.0012, s * (HALF + 0.0002))
+    pad = prism(smooth_path([(-0.038, 0.012), (-0.014, 0.008), (-0.028, -0.034), (-0.042, -0.068), (-0.068, -0.076), (-0.076, -0.055), (-0.062, -0.022), (-0.050, 0.006), (-0.038, 0.012)], 2), 0.0012, s * (HALF + 0.0002))
     g.add("body", "aug_grip", bevel(pad, 0.0008, 1))
 # Butt plate, ribbed rubber, and its release button.
 plate = prism([(BUTT, -0.082), (BUTT, 0.078), (BUTT + 0.006, 0.086), (-0.3705, 0.083), (-0.3705, -0.086), (BUTT + 0.006, -0.089)], HALF + 0.0004)
@@ -108,9 +108,9 @@ g.add("body", "white_paint", rod((0, FRONT - 0.0012, SIGHT - 0.0024), (0, FRONT 
 # ---------------------------------------------------------------- barrel group: collar, gas plug, short barrel, slotted muzzle
 collar = hull([(0.140, 0.0170, 0.086, 0.040), (0.150, 0.0180, 0.082, 0.040), (0.186, 0.0180, 0.082, 0.040), (0.196, 0.0140, 0.076, 0.046)])
 g.add("body", "steel", bevel(collar, 0.0014, 2))
-g.add("body", "steel", lathe((0, 0.140, 0.0855), (0, 0.222, 0.0855), [(0, 0.0085), (0.060, 0.0085), (0.062, 0.0070), (0.074, 0.0070), (0.076, 0.0092), (0.082, 0.0092), (0.082, 0.005)], 20))
+g.add("body", "steel", lathe((0, 0.140, 0.0855), (0, 0.222, 0.0855), [(0, 0.0085), (0.060, 0.0085), (0.062, 0.0070), (0.074, 0.0070), (0.076, 0.0092), (0.082, 0.0092), (0.082, 0.005)], 16))
 g.add("body", "steel_grey", knob((0, 0.222, 0.0855), (0, 0.233, 0.0855), 0.0090, 12, 0.001))
-g.add("body", "steel", lathe((0, 0.190, BORE), (0, 0.372, BORE), [(0, 0.0118), (0.030, 0.0118), (0.032, 0.0096), (0.100, 0.0092), (0.102, 0.0086), (0.182, 0.0086)], 24))
+g.add("body", "steel", lathe((0, 0.190, BORE), (0, 0.372, BORE), [(0, 0.0118), (0.030, 0.0118), (0.032, 0.0096), (0.100, 0.0092), (0.102, 0.0086), (0.182, 0.0086)], 18))
 g.add("body", "steel", knob((0, 0.262, BORE), (0, 0.286, BORE), 0.0122, 16, 0.0010))
 g.add("body", "steel", flash_hider(0.352, MUZZLE, BORE, 0.0114, 0.0038, 6))
 g.add("body", "dark", rod((0, 0.366, BORE), (0, 0.390, BORE), 0.0056, n=16))
@@ -122,7 +122,7 @@ g.add("body", "steel_grey", screw((-0.015, 0.163, 0.035), (-1, 0, 0), 0.0054, 0.
 rake = math.radians(9)
 def post(t, half, deep):
     y, z = 0.163 + math.sin(rake) * t, 0.028 - math.cos(rake) * t
-    return [(half * math.cos(math.tau * i / 24), y + deep * math.sin(math.tau * i / 24), z + deep * math.sin(math.tau * i / 24) * math.tan(rake)) for i in range(24)]
+    return [(half * math.cos(math.tau * i / 20), y + deep * math.sin(math.tau * i / 20), z + deep * math.sin(math.tau * i / 20) * math.tan(rake)) for i in range(20)]
 fore = loft([post(t, w, d) for t, w, d in ((0.000, 0.0120, 0.0150), (0.008, 0.0165, 0.0196), (0.014, 0.0140, 0.0168), (0.030, 0.0150, 0.0178),
              (0.062, 0.0155, 0.0184), (0.092, 0.0150, 0.0178), (0.100, 0.0170, 0.0200), (0.108, 0.0150, 0.0176))])
 cut(fore, *[box((0, 0.163 + math.sin(rake) * t + s * 0.0185, 0.028 - math.cos(rake) * t), (0.040, 0.0045, 0.0055), (9, 0, 0)) for t in (0.034, 0.048, 0.062, 0.076) for s in (-1, 1)])
@@ -145,14 +145,14 @@ def bent(t, off=0.0):
     return TOP_Y + RADIUS * (1 - math.cos(a)) + off * math.cos(a), TOP_Z - RADIUS * math.sin(a) + off * math.sin(a), a
 shell, foot = magazine(TOP_Y, TOP_Z, LENGTH, depth=0.0325, half=0.0118, curve=RADIUS, ribs=((-0.86, -0.80),), base=0.0085, flare=0.0022)
 cells, shows = [], []
-for row in range(7):
-    t = 0.046 + row * 0.0188
+for row in range(6):
+    t = 0.048 + row * 0.022
     for col, off in enumerate((-0.0185, 0.0030, 0.0210)):
         y, z, a = bent(t, off)
         for s in (-1, 1):
-            cells.append(box((s * 0.0122, y, z), (0.0030, 0.0150 if col < 2 else 0.0120, 0.0138), (math.degrees(a), 0, 0)))
+            cells.append(box((s * 0.0122, y, z), (0.0030, 0.0150 if col < 2 else 0.0120, 0.0165), (math.degrees(a), 0, 0)))
             if col < 2:
-                shows.append(box((s * 0.01045, y, z), (0.0006, 0.0128, 0.0068), (math.degrees(a), 0, 0)))
+                shows.append(box((s * 0.01045, y, z), (0.0006, 0.0128, 0.0082), (math.degrees(a), 0, 0)))
 cut(shell, *cells)
 g.add("magazine", "mag_smoke", shell)
 g.add("magazine", "mag_rounds", *shows)

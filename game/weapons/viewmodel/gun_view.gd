@@ -2,21 +2,18 @@ extends Node3D
 ## One gun on screen: its parts, all placed in gun space.
 
 const Rest := preload("res://weapons/viewmodel/rest.gd")
-const SIGHT_BLUR := preload("res://weapons/viewmodel/meshes/sight_blur.res")
-## The ring size the blur mesh was made for.
-const BLUR_RADIUS := 0.0079
 ## Parts that are not simply drawn where they were modelled.
-const SPECIAL_PARTS: Array[StringName] = [&"left_hand", &"round"]
+const SPECIAL_PARTS: Array[StringName] = [&"round"]
 
 var model: GunModel
 var rest: Rest
 var parts := {}
-var blur: MeshInstance3D
 var _strings: Array[MeshInstance3D] = []
 var _material: Material
 
 
-func setup(gun_model: GunModel, material: Material, soft: Material) -> void:
+## "material" is for guns without a photo surface of their own, and for the crossbow's string.
+func setup(gun_model: GunModel, material: Material) -> void:
 	model = gun_model
 	rest = Rest.new(model)
 	_material = material
@@ -27,11 +24,6 @@ func setup(gun_model: GunModel, material: Material, soft: Material) -> void:
 	if model.parts.has(&"round"):
 		parts[&"round"] = _mesh(model.parts[&"round"], self, skin)
 		parts[&"round2"] = _mesh(model.parts[&"round"], self, skin)
-	if model.peep > 0.0:
-		blur = _mesh(SIGHT_BLUR, self)
-		blur.material_override = soft
-		blur.position = Vector3(0.0, model.sight_height, model.rear_sight_z)
-		blur.scale = Vector3.ONE * (model.peep / BLUR_RADIUS)
 	if model.feed == GunModel.Feed.STRING:
 		_build_string()
 

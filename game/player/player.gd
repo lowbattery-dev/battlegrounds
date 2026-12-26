@@ -58,6 +58,8 @@ const MELEE_REACH := 1.9
 const MELEE_LUNGE := 3.0
 const MELEE_DAMAGE := 150.0
 const FRAG := preload("res://weapons/data/frag.tres")
+## The most a blast moves the view, in metres.
+const SHAKE := 0.04
 const GRENADE_PULL := 0.3
 const GRENADE_RECOVER := 0.5
 const GRENADES := 2
@@ -133,6 +135,8 @@ var _prev_position := Vector3.ZERO
 var _step_offset: float = 0.0
 var _dip: float = 0.0
 var _dip_velocity: float = 0.0
+var _shake: float = 0.0
+var _shake_fade: float = 1.0
 var _fall_speed: float = 0.0
 var _air_time: float = 0.0
 ## Height of the last ground stood on.
@@ -172,6 +176,7 @@ func _ready() -> void:
 		gun.fired.connect(_on_fired)
 		gun.lowered.connect(_on_lowered)
 		gun.action_worked.connect(_on_action_worked)
+	Fx.shake.connect(_on_shake)
 	weapon = weapons[0]
 	give(1, Loadout.secondary())
 	give(0, Loadout.primary())
@@ -369,7 +374,10 @@ func _tick_aim(delta: float) -> void:
 ## A telescopic sight drifts. Holding sprint holds the breath and steadies it, for a while.
 func _tick_breath(delta: float) -> void:
 	var looking := weapon.data.scoped and aim > 0.5
+	var held := holding_breath
 	holding_breath = looking and pressed(&"sprint") and not _winded
+	if holding_breath and not held:
+		Sfx.play(&"breath_in")
 	if holding_breath:
 		breath -= delta
 		if breath <= 0.0:
@@ -808,6 +816,11 @@ func _on_damaged(hit: HitInfo) -> void:
 
 # ---------------------------------------------------------------- every frame
 
+func _on_shake(amount: float, seconds: float) -> void:
+	_shake = maxf(_shake, amount)
+	_shake_fade = _shake / maxf(seconds, 0.05)
+
+
 func _process(delta: float) -> void:
 	recoil.update(delta)
 
@@ -835,6 +848,10 @@ func _process(delta: float) -> void:
 
 	var zoom := lerpf(1.0, current_zoom(), smoothstep(0.0, 1.0, aim))
 	camera.fov = vertical_fov(Settings.num(&"fov")) * zoom
+	# A blast near by rattles the view without moving the aim.
+	camera.h_offset = randf_range(-SHAKE, SHAKE) * _shake
+	camera.v_offset = randf_range(-SHAKE, SHAKE) * _shake
+	_shake = move_toward(_shake, 0.0, delta * _shake_fade)
 	viewmodel.update_view(delta)
 	look_delta = Vector2.ZERO
 

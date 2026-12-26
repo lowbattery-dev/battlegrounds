@@ -28,7 +28,6 @@ g.add("body", "steel", lathe((HALF - 0.002, 0.006, 0.0630), (HALF + 0.010, 0.004
 g.add("body", "steel_grey", knob((HALF + 0.0095, 0.0043, 0.0630), (HALF + 0.0150, 0.0036, 0.0630), 0.0080, 14))
 
 # The palm shelf under the target grip, and the screw that sets its height.
-
 plan = lambda z, hx, hy, y: [(hx * math.copysign(abs(math.cos(a)) ** 0.75, math.cos(a)), y + hy * math.copysign(abs(math.sin(a)) ** 0.75, math.sin(a)), z + (math.sin(a) * hy) * 0.30)
                               for a in (math.tau * i / 30 for i in range(30))]
 g.add("body", "polymer_stipple", bevel(loft([plan(-0.0815, 0.0185, 0.0280, -0.0700), plan(-0.0860, 0.0238, 0.0345, -0.0715), plan(-0.0915, 0.0225, 0.0330, -0.0715)]), 0.0014, 2, 40))

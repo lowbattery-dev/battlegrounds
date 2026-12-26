@@ -157,13 +157,14 @@ def text(words, at, height, facing=(-1, 0, 0), along=(0, 1, 0), depth=0.0002, na
     curve.body = words
     curve.size = height
     curve.align_x, curve.align_y = "CENTER", "CENTER"
-    curve.extrude = depth
-    curve.resolution_u = 2
+    # Only the front faces: the letters are thinner than a hair, and their sides would cost hundreds of triangles.
+    curve.dimensions, curve.fill_mode = "2D", "FRONT"
+    curve.resolution_u = 1
     letters = bpy.data.objects.new(name, curve)
     x, z = Vector(along).normalized(), Vector(facing).normalized()
     obj = bpy.data.objects.new(name, _worked(letters))
     bpy.data.objects.remove(letters)
-    obj.data.transform(Matrix.Translation(at) @ Matrix((x, z.cross(x), z)).transposed().to_4x4())
+    obj.data.transform(Matrix.Translation(Vector(at) + z * depth) @ Matrix((x, z.cross(x), z)).transposed().to_4x4())
     return obj
 
 
@@ -293,12 +294,12 @@ def _photo(folder, name, kind, colour=True):
 # name: photo colour, photo normal, photo roughness, metres per tile, base colour, how much of the photo's own colour,
 # metal, roughness low/high, worn colour, worn metal, worn roughness, how much wears, normal strength, grain runs along the gun
 SURFACES = {
-    "steel": dict(photo="Metal009", metres=0.12, base=(0.072, 0.075, 0.080), own=0.1, metal=0.85, rough=(0.34, 0.6), worn=(0.42, 0.42, 0.43), worn_metal=1.0, worn_rough=0.28, wear=1.0, bump=0.25),
-    "steel_grey": dict(photo="Metal009", metres=0.12, base=(0.13, 0.135, 0.14), own=0.15, metal=0.9, rough=(0.34, 0.58), worn=(0.5, 0.5, 0.5), worn_metal=1.0, worn_rough=0.26, wear=0.9, bump=0.25),
+    "steel": dict(photo="Metal009", metres=0.12, base=(0.128, 0.132, 0.140), own=0.18, metal=0.9, rough=(0.30, 0.56), worn=(0.52, 0.52, 0.53), worn_metal=1.0, worn_rough=0.28, wear=1.0, bump=0.25),
+    "steel_grey": dict(photo="Metal009", metres=0.12, base=(0.21, 0.215, 0.225), own=0.2, metal=0.95, rough=(0.30, 0.54), worn=(0.58, 0.58, 0.58), worn_metal=1.0, worn_rough=0.26, wear=0.9, bump=0.25),
     "bright": dict(photo="Metal009", metres=0.10, base=(0.42, 0.42, 0.42), own=0.4, metal=1.0, rough=(0.22, 0.42), worn=(0.6, 0.6, 0.6), worn_metal=1.0, worn_rough=0.2, wear=0.5, bump=0.3),
-    "paint_black": dict(photo="Plastic012A", metres=0.16, base=(0.03, 0.031, 0.033), own=0.1, metal=0.0, rough=(0.42, 0.62), worn=(0.33, 0.33, 0.34), worn_metal=1.0, worn_rough=0.32, wear=1.1, bump=0.12),
+    "paint_black": dict(photo="Plastic012A", metres=0.16, base=(0.042, 0.043, 0.046), own=0.15, metal=0.0, rough=(0.38, 0.58), worn=(0.33, 0.33, 0.34), worn_metal=1.0, worn_rough=0.32, wear=1.1, bump=0.12),
     "paint_olive": dict(photo="Plastic012A", metres=0.16, base=(0.115, 0.125, 0.07), own=0.1, metal=0.0, rough=(0.5, 0.7), worn=(0.3, 0.3, 0.29), worn_metal=1.0, worn_rough=0.35, wear=1.1, bump=0.12),
-    "polymer": dict(photo="Plastic012A", metres=0.09, base=(0.028, 0.029, 0.031), own=0.1, metal=0.0, rough=(0.5, 0.72), worn=(0.1, 0.1, 0.105), worn_metal=0.0, worn_rough=0.42, wear=0.8, bump=0.5),
+    "polymer": dict(photo="Plastic012A", metres=0.09, base=(0.040, 0.041, 0.044), own=0.15, metal=0.0, rough=(0.44, 0.66), worn=(0.13, 0.13, 0.135), worn_metal=0.0, worn_rough=0.42, wear=0.8, bump=0.5),
     "polymer_green": dict(photo="Plastic012A", metres=0.09, base=(0.085, 0.1, 0.06), own=0.1, metal=0.0, rough=(0.5, 0.72), worn=(0.19, 0.2, 0.14), worn_metal=0.0, worn_rough=0.42, wear=0.8, bump=0.5),
     "polymer_tan": dict(photo="Plastic012A", metres=0.09, base=(0.36, 0.27, 0.165), own=0.1, metal=0.0, rough=(0.5, 0.72), worn=(0.5, 0.42, 0.3), worn_metal=0.0, worn_rough=0.42, wear=0.8, bump=0.5),
     "bakelite": dict(photo="Plastic012A", metres=0.14, base=(0.2, 0.045, 0.018), own=0.05, metal=0.0, rough=(0.22, 0.42), worn=(0.33, 0.12, 0.05), worn_metal=0.0, worn_rough=0.3, wear=0.7, bump=0.1),
@@ -862,7 +863,8 @@ def render(name, obj, quick=False):
     corners = [Vector(c) for c in obj.bound_box]
     low = Vector((min(c[i] for c in corners) for i in range(3)))
     high = Vector((max(c[i] for c in corners) for i in range(3)))
-    middle, length = (low + high) / 2, max(high - low)
+    size = high - low
+    middle, length = (low + high) / 2, max(size.x, size.y, size.z * 2.1)
     camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
     scene.collection.objects.link(camera)
     scene.camera = camera

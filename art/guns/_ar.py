@@ -16,11 +16,6 @@ def bevel(obj, width=0.0006, segments=2, angle=32, _full=bevel):
     return _full(obj, width, 1 if width <= 0.001 else segments, angle)
 
 
-def both(x, make):
-    """The same shape on both sides."""
-    return [make(-x), make(x)]
-
-
 def pin(g, at, facing, r=0.0036, surface="steel_grey"):
     """A takedown or pivot pin: a domed head in a shallow collar."""
     a, f = Vector(at), Vector(facing)
@@ -39,7 +34,7 @@ def _ring(y, w, z0, top, centre=BORE):
     return pts
 
 
-def upper(g, top=0.019, serial="BG 0631"):
+def upper(g, top=0.019):
     """The upper receiver with its port, open dust cover, deflector, forward assist and charging handle, and the bolt."""
     body = loft([_ring(UPPER_BACK, 0.0138, 0.0325, top - 0.001), _ring(UPPER_BACK + 0.004, 0.0150, 0.0318, top),
                  _ring(UPPER_FRONT - 0.020, 0.0150, 0.0318, top), _ring(UPPER_FRONT - 0.014, 0.0158, 0.0318, top + 0.0006), _ring(UPPER_FRONT, 0.0158, 0.0318, top + 0.0006)])
@@ -73,6 +68,12 @@ def upper(g, top=0.019, serial="BG 0631"):
     g.add("body", METAL, bevel(lathe(a, b, [(0, 0.0105), (0.030, 0.0092), (0.0335, 0.0100), (0.0395, 0.0100), (0.040, 0.0064)], 22), 0.0006, 1, 40))
     g.add("body", "steel_grey", bevel(lathe(a + way * 0.040, a + way * 0.060, [(0, 0.0055), (0.0050, 0.0055), (0.0055, 0.0086), (0.0100, 0.0088), (0.0115, 0.0066)], 22), 0.0006, 1, 40))
     g.add("body", "steel_grey", bevel(lathe(a + way * 0.0512, a + way * 0.053, [(0, 0.0046), (0.0012, 0.0040)], 14), 0.0003, 1))
+    # The left side as the player sees it: the long stiffening ridge and the two lugs the pins go through.
+    ridge = sweep([(-0.0150, -0.052, 0.0405), (-0.0150, 0.040, 0.0405), (-0.0150, 0.112, 0.0392)], flat_section(0.0036, 0.0022), up=(0, 0, 1))
+    g.add("body", METAL, bevel(ridge, 0.0008, 1))
+    for y, long in ((-0.058, 0.020), (0.0915, 0.019)):
+        lug = prism([(y - long / 2, 0.0320), (y + long / 2, 0.0320), (y + long * 0.22, 0.0405), (y - long * 0.22, 0.0405)], 0.0016, -0.0150)
+        g.add("body", METAL, bevel(lug, 0.0007, 1))
     # Charging handle: the T at the back, ridged, with its latch on the left.
     bar = prism([(-0.0900, 0.0630), (-0.0800, 0.0630), (-0.0790, 0.0650), (-0.0700, 0.0650), (-0.0700, 0.0700), (-0.0900, 0.0700)], 0.0150)
     wings = [bevel(box((s * 0.0175, -0.0850, 0.0665), (0.0095, 0.0105, 0.0072), (0, 0, s * 14)), 0.0022, 1) for s in (-1, 1)]
@@ -115,9 +116,11 @@ def lower(g, serial="BG 0631", auto="BURST"):
           text("SEMI", (-0.01165, -0.0360, 0.0105), 0.0042, (-1, 0, 0), (0, -1, 0), 0.00006),
           text(auto, (-0.01165, -0.0185, 0.0125), 0.0038, (-1, 0, 0), (0, -1, 0), 0.00006))
     g.add("body", "red_paint", screw((-0.0114, -0.0250, 0.0165), (-1, 0, 0), 0.0012, 0.0002, "plain"))
+    # The raised panel on the left of the well, where the markings are stamped.
+    g.add("body", METAL, bevel(prism([(0.0420, 0.0045), (0.0880, 0.0010), (0.0880, 0.0225), (0.0420, 0.0225)], 0.0008, -0.0148), 0.0007, 1))
     # Our own maker's block and serial on the side of the well.
-    g.add("body", "white_paint", text("CAL 5.56", (-0.01475, 0.0640, 0.0175), 0.0052, (-1, 0, 0), (0, -1, 0), 0.00006),
-          text(serial, (-0.01475, 0.0640, 0.0095), 0.0048, (-1, 0, 0), (0, -1, 0), 0.00006))
+    g.add("body", "white_paint", text("CAL 5.56", (-0.01570, 0.0640, 0.0175), 0.0052, (-1, 0, 0), (0, -1, 0), 0.00006),
+          text(serial, (-0.01570, 0.0640, 0.0095), 0.0048, (-1, 0, 0), (0, -1, 0), 0.00006))
     # Bolt catch on the left: the paddle the thumb slaps.
     paddle = prism([(0.0145, 0.0215), (0.0240, 0.0205), (0.0262, 0.0320), (0.0262, 0.0455), (0.0240, 0.0480), (0.0165, 0.0475), (0.0150, 0.0440), (0.0185, 0.0400), (0.0185, 0.0300)], 0.0016, -0.0162)
     g.add("body", "steel_grey", bevel(paddle, 0.0008, 2))
@@ -136,20 +139,20 @@ def lower(g, serial="BG 0631", auto="BURST"):
     g.add("trigger", "steel_grey", trigger(0.0, 0.016, -0.0170, 0.0028))
 
 
-def a1_grip(g, surface="polymer_checker"):
-    """The plain A1 pistol grip with its screw. Returns the point for the right hand."""
+def a1_grip(g, surface="polymer_checker", nub=0.0):
+    """The A1 pistol grip with its screw; nub adds the finger swell of the later grip. Returns the point for the right hand."""
     lean = math.radians(25)
     down, ahead = Vector((0, -math.sin(lean), -math.cos(lean))), Vector((0, math.cos(lean), -math.sin(lean)))
     top = Vector((0, -0.0420, 0.0100))
     rings = []
     # How far along the axis, half width, reach forward, reach back.
-    for t, w, front, back in ((0.000, 0.0128, 0.0210, 0.0225), (0.008, 0.0136, 0.0175, 0.0245), (0.018, 0.0139, 0.0160, 0.0205), (0.040, 0.0147, 0.0172, 0.0190),
+    for t, w, front, back in ((0.000, 0.0128, 0.0210, 0.0225), (0.008, 0.0136, 0.0175, 0.0245), (0.018, 0.0139, 0.0160, 0.0205), (0.030, 0.0144, 0.0166, 0.0196), (0.040, 0.0147, 0.0172, 0.0190), (0.052, 0.0148, 0.0170, 0.0192),
                               (0.065, 0.0148, 0.0174, 0.0196), (0.086, 0.0145, 0.0184, 0.0212), (0.094, 0.0143, 0.0190, 0.0218), (0.097, 0.0128, 0.0172, 0.0200)):
         ring = []
         for k in range(28):
             q = math.tau * k / 28
             c, s = math.cos(q), math.sin(q)
-            reach = (front if s > 0 else back) * math.copysign(abs(s) ** 0.75, s)
+            reach = ((front + (nub if 0.02 < t < 0.05 else 0.0)) if s > 0 else back) * math.copysign(abs(s) ** 0.75, s)
             ring.append(tuple(top + down * t + ahead * reach + Vector((w * math.copysign(abs(c) ** 0.75, c), 0, 0))))
         rings.append(ring)
     g.add("body", surface, bevel(loft(rings), 0.0008, 2, 50))
@@ -184,7 +187,7 @@ def stanag(g):
     plate = loft([cut_at(n - 1, 0.0012, -0.0020), cut_at(n - 1, 0.0012, 0.0045), cut_at(n - 1, -0.0004, 0.0062)])
     g.add("magazine", "steel", bevel(plate, 0.0008, 2, 25))
     # Spot welds down the back seam and the feed lips.
-    for i in range(4, n - 2, 4):
+    for i in range(5, n - 2, 6):
         for s in (-1, 1):
             p = path[i]
             g.add("magazine", "steel_grey", screw((s * 0.0108, p.y - 0.0262, p.z), (s, 0, 0), 0.0014, 0.0003, "plain"))
@@ -246,7 +249,7 @@ def front_base(g, y, barrel_r=0.0092, bayonet=True, swivel=True):
 
 def barrel_nut(g, y0, y1, r=0.0270):
     """The nut and the sprung delta ring that holds the back of the handguard."""
-    g.add("body", "steel", bevel(knob((0, y0, BORE), (0, y0 + 0.009, BORE), 0.0185, 12, 0.0016), 0.0006, 1))
+    g.add("body", "steel", bevel(knob((0, y0, BORE), (0, y0 + 0.009, BORE), 0.0185, 8, 0.0016), 0.0006, 1))
     ring = lathe((0, y0 + 0.008, BORE), (0, y1, BORE), [(0, 0.0185), (0.0010, r - 0.004), (y1 - y0 - 0.012, r), (y1 - y0 - 0.008, r)], 34)
     g.add("body", "steel", bevel(ring, 0.0009, 2, 40))
 

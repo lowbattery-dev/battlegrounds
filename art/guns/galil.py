@@ -111,10 +111,8 @@ strut = smooth_path([(0, -0.118, 0.0160), (0, -0.160, 0.0000), (0, -0.240, -0.03
 g.add("body", "paint_black", sweep(strut, round_section(0.0078, 14), up=(1, 0, 0)))
 # Cheek sleeve on the upper tube.
 g.add("body", "polymer_ribs", bevel(loft([oval((0, y, 0.0428 - (-0.165 - y) * 0.045), w, w, n=24) for y, w in ((-0.165, 0.0092), (-0.170, 0.0112), (-0.265, 0.0112), (-0.270, 0.0092))]), 0.0006, 1))
-butt = loft([oval((0, y, z), w, d, n=20, power=3.6) for y, z, w, d in ((-0.3280, 0.0395, 0.0120, 0.0090), (-0.3330, 0.0180, 0.0140, 0.0090), (-0.3360, -0.0200, 0.0140, 0.0090), (-0.3330, -0.0600, 0.0140, 0.0090), (-0.3260, -0.0860, 0.0120, 0.0090))])
 # The plate itself, standing upright, a little hollow to the shoulder.
 plate = prism(smooth_path([(-0.3240, 0.0470), (-0.3300, 0.0100), (-0.3310, -0.0300), (-0.3250, -0.0860)], 5) + smooth_path([(-0.3390, -0.0880), (-0.3440, -0.0300), (-0.3435, 0.0100), (-0.3370, 0.0490)], 5), 0.0150)
-bpy.data.objects.remove(butt)
 g.add("body", "paint_black", bevel(plate, 0.0030, 3))
 for i in range(9):
     g.add("body", "rubber", bevel(box((0, -0.3432 + abs(i - 4) * 0.0006, 0.026 - i * 0.0125), (0.0240, 0.0024, 0.0050)), 0.0008, 1))

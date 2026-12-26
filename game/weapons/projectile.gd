@@ -13,6 +13,7 @@ const BOUNCE := 0.42
 const REST_SPEED := 0.6
 ## Stuck blades and spent rounds lie about this long.
 const LITTER_SECONDS := 8.0
+const GRENADE := "res://weapons/models/m67.res"
 
 var data: WeaponData
 var shooter: CollisionObject3D
@@ -48,13 +49,28 @@ func setup(gun: WeaponData, by: CollisionObject3D, from: Vector3, way: Vector3, 
 func _ready() -> void:
 	add_to_group(&"projectiles")
 	_face(velocity)
-	var path := "res://weapons/models/%s.res" % data.id
-	if ResourceLoader.exists(path):
-		var mesh: Mesh = (load(path) as GunModel).parts.get(&"projectile")
-		if mesh:
-			var view := MeshInstance3D.new()
-			view.mesh = mesh
-			add_child(view)
+	_show()
+	if data.shot == WeaponData.Shot.ROCKET:
+		Sfx.follow(&"rocket_fly", self)
+
+
+## What flies: the rocket, bolt or blade that sat in the gun, or the grenade from the hand.
+func _show() -> void:
+	var thrown := data.shot == WeaponData.Shot.FRAG
+	var path := GRENADE if thrown else "res://weapons/models/%s.res" % data.id
+	if not ResourceLoader.exists(path):
+		return
+	var model := load(path) as GunModel
+	var mesh: Mesh = model.parts.get(&"body" if thrown else &"projectile")
+	if mesh == null:
+		return
+	var view := MeshInstance3D.new()
+	view.mesh = mesh
+	view.material_override = model.world_skin()
+	# It was modelled in its place on the gun; here it turns about its own middle.
+	if not thrown:
+		view.position = -mesh.get_aabb().get_center()
+	add_child(view)
 
 
 func _physics_process(delta: float) -> void:
@@ -128,6 +144,7 @@ func _fly(delta: float) -> void:
 				report.tell(shooter)
 				_spent = true
 				_age = 0.0
+				Sfx.unfollow(self)
 
 
 ## The knock of the thing itself, before any blast.

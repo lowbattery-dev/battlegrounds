@@ -68,7 +68,7 @@ cut(receiver, box((0, 0.064, 0.063), (0.0214, 0.118, 0.028)))                   
 cut(receiver, box((0.014, 0.064, 0.060), (0.016, 0.092, 0.016)))                                # right wall lowered for the handle
 cut(receiver, rod((0, -0.022, BOLT_Z), (0, 0.010, BOLT_Z), 0.0104, n=28))                       # the bolt's way through the bridge
 cut(receiver, box((0, 0.104, 0.026), (0.0262, 0.080, 0.030)))                                   # magazine opening
-cut(receiver, *[bevel(box((s * 0.0182, 0.094, 0.0515), (0.0030, 0.062, 0.0055)), 0.0025, 3) for s in (-1,)])
+cut(receiver, bevel(box((-0.0182, 0.094, 0.0515), (0.0030, 0.062, 0.0055)), 0.0025, 3))                # the groove on the left
 g.add("body", "steel", bevel(receiver, 0.0011, 2))
 # The rounded heel of the receiver.
 heel = loft([cross(y, w, top, 0.030, 3.2, 32) for y, w, top in ((-0.0760, 0.0095, 0.0520), (-0.0725, 0.0140, 0.0600), (-0.0640, 0.0170, 0.0660), (-0.0500, 0.0178, 0.0688), (-0.0395, 0.0178, 0.0690))])

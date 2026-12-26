@@ -167,7 +167,7 @@ func _floor_under(at: Vector3) -> float:
 func _case_mesh(kind: int, material: Material) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var brass := Color(0.8, 0.57, 0.23)
+	var brass := Color(0.74, 0.6, 0.34)
 	var red := Color(0.72, 0.16, 0.11)
 	# Along the case: (distance from the middle, radius, how bright).
 	var rings: Array[Vector3] = [
@@ -202,9 +202,9 @@ func _brass_material() -> StandardMaterial3D:
 	var brass := StandardMaterial3D.new()
 	brass.vertex_color_use_as_albedo = true
 	brass.vertex_color_is_srgb = true
-	brass.metallic = 0.45
-	brass.roughness = 0.28
+	brass.metallic = 0.8
+	brass.roughness = 0.34
 	brass.emission_enabled = true
-	brass.emission = Color(0.14, 0.095, 0.025)
+	brass.emission = Color(0.05, 0.036, 0.014)
 	brass.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return brass

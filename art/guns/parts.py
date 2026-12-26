@@ -247,7 +247,7 @@ def trigger(y=0.0, top=0.016, bottom=-0.017, half=0.0032):
     return bevel(prism(back + face, half), 0.0010, 2)
 
 
-def magazine(y, z_top, length, depth=0.030, half=0.0118, curve=0.0, lean=0.0, ribs=((-0.66, -0.36), (-0.10, 0.18), (0.44, 0.70)), base=0.0055, flare=0.0012):
+def magazine(y, z_top, length, depth=0.030, half=0.0118, curve=0.0, lean=0.0, ribs=((-0.66, -0.36), (-0.10, 0.18), (0.44, 0.70)), base=0.0055, flare=0.0012, steps=20):
     """A box magazine: (body, base plate). y is the middle of its top. depth is half its front-to-back size.
     curve is the bend radius in metres (0 is straight, 0.33 an AK's); lean tips the whole thing forward, in degrees.
     ribs are the hollows pressed along its sides, as (from, to) with -1 the back edge and 1 the front."""
@@ -266,7 +266,7 @@ def magazine(y, z_top, length, depth=0.030, half=0.0118, curve=0.0, lean=0.0, ri
         fy, fz = math.cos(a), math.sin(a)
         d, w = depth + grow, half + grow
         return [(w * x, cy + fy * d * f, cz + fz * d * f) for f, x in cross] + [(-w * x, cy + fy * d * f, cz + fz * d * f) for f, x in reversed(cross)]
-    body = bevel(loft([cross_cut(t) for t in np.linspace(0, length, 20 if curve else 2)]), 0.0006, 2, 25)
+    body = bevel(loft([cross_cut(t) for t in np.linspace(0, length, steps if curve else 2)]), 0.0006, 2, 25)
     plate = bevel(loft([cross_cut(length - 0.001, flare), cross_cut(length + base, flare)]), 0.0008, 2, 25)
     return body, plate
 

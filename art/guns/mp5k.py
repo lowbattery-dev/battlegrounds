@@ -82,5 +82,5 @@ load = magazine_end(MAG_Y, MAG_TOP, MAG_LONG, curve=MAG_CURVE, t=0.130)
 for name, at in {"sight_rear": (0, REAR_SIGHT, SIGHT), "sight_front": (0, FRONT_SIGHT, SIGHT), "muzzle": (0, MUZZLE, BORE), "port": (0.020, 0.058, 0.068),
                  "handle": handle_at, "grip": (0, -0.052, -0.028), "guard": (0, GRIP_Y, -0.018), "load_point": (0, load[0], load[1]), "trigger_pivot": (0, 0.002, 0.016)}.items():
     g.point(name, at)
-g.finish(2048, hold="FOREGRIP", feed="BOX", chamber="HANDLE_LEFT", handle_pull=(0, -0.062, 0), load_rock=16,
+g.finish(1024, hold="FOREGRIP", feed="BOX", chamber="HANDLE_LEFT", handle_pull=(0, -0.062, 0), load_rock=16,
     bolt_travel=0.048, locks_open=False, eye_relief=0.280, peep=0.0049, grip_lean=18, guard_half=GRIP_HALF, flash=0.8, brass=1)

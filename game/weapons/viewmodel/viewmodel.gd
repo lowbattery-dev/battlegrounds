@@ -17,7 +17,6 @@ const Muzzle := preload("res://fx/muzzle_flash.gd")
 const Arms := preload("res://weapons/viewmodel/arms.gd")
 const Daylight := preload("res://weapons/viewmodel/daylight.gd")
 const GUN_SHADER := preload("res://weapons/viewmodel/gun.gdshader")
-const SOFT_SHADER := preload("res://weapons/viewmodel/soft.gdshader")
 const KNIFE := preload("res://weapons/viewmodel/meshes/knife.res")
 const GRENADE := preload("res://weapons/viewmodel/meshes/grenade.res")
 const PIN := preload("res://weapons/viewmodel/meshes/pin.res")
@@ -25,7 +24,7 @@ const MODELS := "res://weapons/models/%s.res"
 
 ## Brass is thrown from this many times further away along the same line of sight.
 ## At its true distance it would fill the view.
-const BRASS_DISTANCE := 1.6
+const BRASS_DISTANCE := 2.1
 ## The weapon's own up-down field of view in degrees. It never changes with the game's.
 const VIEW_FOV := 52.0
 ## Past this much aim a telescopic sight fills the screen, so the gun is not drawn.
@@ -72,7 +71,6 @@ var player: Player
 var weapon: Weapon
 
 var _material := ShaderMaterial.new()
-var _soft := ShaderMaterial.new()
 var _gun := Node3D.new()
 var _views := {}
 var _view: GunView
@@ -113,17 +111,15 @@ func _ready() -> void:
 	if player == null:
 		player = get_parent().get_parent().get_parent() as Player
 	_material.shader = GUN_SHADER
-	_soft.shader = SOFT_SHADER
-	for material: ShaderMaterial in [_material, _soft]:
-		material.set_shader_parameter(&"view_fov", VIEW_FOV)
+	_material.set_shader_parameter(&"view_fov", VIEW_FOV)
 	add_child(_gun)
 	add_child(_arms)
 	var daylight := Daylight.new()
 	daylight.player = player
 	add_child(daylight)
-	_knife = _mesh(KNIFE)
-	_grenade = _mesh(GRENADE)
-	_pin = _mesh(PIN)
+	_knife = _prop(&"knife", &"body", KNIFE)
+	_grenade = _prop(&"m67", &"body", GRENADE)
+	_pin = _prop(&"m67", &"pin", PIN)
 	_muzzle.smoke_parent = self
 	_gun.add_child(_muzzle)
 	_muzzle.set_view_fov(VIEW_FOV)
@@ -141,6 +137,18 @@ func _mesh(mesh: Mesh) -> MeshInstance3D:
 	node.extra_cull_margin = 2.0
 	node.visible = false
 	add_child(node)
+	return node
+
+
+## Something small held in the left hand: its real model if there is one, else the plain stand-in.
+func _prop(id: StringName, part: StringName, otherwise: Mesh) -> MeshInstance3D:
+	var node := _mesh(otherwise)
+	var path := MODELS % id
+	if ResourceLoader.exists(path):
+		var model := load(path) as GunModel
+		if model and model.parts.has(part):
+			node.mesh = model.parts[part]
+			node.material_override = model.skin
 	return node
 
 
@@ -173,7 +181,7 @@ static func model_for(data: WeaponData) -> GunModel:
 func _view_for(data: WeaponData) -> GunView:
 	if not _views.has(data.id):
 		var view := GunView.new()
-		view.setup(model_for(data), _material, _soft)
+		view.setup(model_for(data), _material)
 		view.visible = false
 		_gun.add_child(view)
 		_views[data.id] = view
@@ -232,7 +240,7 @@ func on_fired(shot: int, end_point: Vector3) -> void:
 
 ## at is a place on the gun, throw a speed to the right, up and back.
 func _throw_case(at: Vector3, throw: Vector3, kind: int) -> void:
-	if not at.is_finite():
+	if not at.is_finite() or not _gun.visible:
 		return
 	var camera := player.camera
 	var port := camera.global_transform * (to_world_view(_gun.transform * at) * BRASS_DISTANCE)
@@ -660,9 +668,6 @@ func _pose(delta: float) -> void:
 		for side in 2:
 			_arms.pose(side, _gun.transform, pose.wrist[side], pose.turn[side], pose.shape[side], _trigger_pull, aim, home + view.rest.wrist[side])
 	_pose_props(pose)
-	if view.blur:
-		view.blur.visible = player.aim > 0.55
-		_soft.set_shader_parameter(&"strength", smoothstep(0.55, 1.0, smoothstep(0.0, 1.0, player.aim)))
 
 
 ## The knife and the grenade ride in the left hand.

@@ -7,6 +7,8 @@ from _smg_b import *
 
 g = Gun("ballistic_knife")
 AXIS = -0.035                     # height of the handle's and blade's centre line
+SIDE = 0.060                      # how far right of the line of sight it lies
+PITCH, YAW, ROLL = 14.0, 30.0, 26.0  # how it is turned in the hand, in degrees
 BUTT, MOUTH = -0.098, 0.046       # ends of the handle tube
 TIP = 0.212
 C = (0, 0, AXIS)
@@ -92,8 +94,27 @@ for s in (-1, 1):
     g.add("projectile", "steel_grey", fuller)
 g.add("projectile", "steel_grey", bevel(box((0, MOUTH + 0.0045, AXIS), (0.0066, 0.0100, 0.0232)), 0.0012, 2))
 
-for name, at in {"sight_rear": (0, 0.030, 0.035), "sight_front": (0, 0.180, 0.035), "muzzle": (0, TIP, AXIS), "grip": (0, -0.035, AXIS),
-                 "guard": (0, -0.035, AXIS - 0.017), "load_point": (0, 0.140, AXIS), "trigger_pivot": (0, 0.008, top + 0.004)}.items():
-    g.point(name, at)
-g.finish(1024, hold="NONE", feed="BLADE", chamber="NONE", locks_open=False, eye_relief=0.30, grip_lean=90, guard_half=0.0166, flash=0.0,
-    grip_turn=(0, 90, 75), grip_offset=(0.029, 0.023, -0.001), hip_offset=(-0.020, -0.010, 0.022))
+# The knife is modelled level, then turned as a whole to how it is held: point up and in, the trigger side
+# rolled towards the eye. Turning the model (not the hip pose) keeps the blade in view when aiming.
+spin = (Matrix.Rotation(math.radians(YAW), 3, "Z") @ Matrix.Rotation(math.radians(PITCH), 3, "X")
+        @ Matrix.Rotation(math.radians(-ROLL), 3, "Y"))
+middle = Vector(C)
+pose = Matrix.Translation(middle + Vector((SIDE, 0, 0))) @ spin.to_4x4() @ Matrix.Translation(-middle)
+for objects in g.parts.values():
+    for obj in objects:
+        obj.data.transform(pose)
+g.point("sight_rear", (0, 0.030, 0.046))
+g.point("sight_front", (0, 0.180, 0.046))
+for name, at in {"muzzle": (0, TIP, AXIS), "grip": (0, -0.035, AXIS), "guard": (0, -0.035, AXIS - 0.017),
+                 "load_point": (0, 0.140, AXIS), "trigger_pivot": (0, 0.008, top + 0.004)}.items():
+    g.point(name, pose @ Vector(at))
+
+# The right hand: rolled a quarter turn and pitched on to the level handle, then turned with the knife.
+# Godot's angles are about x, up and backwards, applied in that order: back, x, up.
+hand = (Matrix.Rotation(math.radians(YAW), 3, "Y") @ Matrix.Rotation(math.radians(PITCH), 3, "X") @ Matrix.Rotation(math.radians(ROLL), 3, "Z")
+        @ Matrix.Rotation(math.radians(75), 3, "Y") @ Matrix.Rotation(math.radians(-90), 3, "Z")).to_euler("ZXY")
+grip_turn = (math.degrees(hand.x), -math.degrees(hand.z), math.degrees(hand.y))
+wrist = pose @ Vector((0.065, -0.089, -0.071))        # where the wrist is on the level knife
+grip_offset = tuple(wrist - Vector((0.036, -0.112, -0.070)))  # less where the rig puts it
+g.finish(1024, hold="NONE", feed="BLADE", chamber="NONE", locks_open=False, eye_relief=0.44, grip_lean=90, guard_half=0.0166, flash=0.0,
+    grip_turn=grip_turn, grip_offset=grip_offset, hip_offset=(-0.028 - SIDE, 0.030, 0.052), hip_turn=(-2.0, -3.0, -6.0))

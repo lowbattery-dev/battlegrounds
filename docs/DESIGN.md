@@ -83,7 +83,7 @@ Two approaches appear in the series. The older one spawns you near teammates and
 | Resolution | 1280×720 drawn, scaled to the screen. A setting lowers it further if needed. |
 | Team size | 2v2 to 6v6. Default 5v5: you, 4 friendly bots and 5 enemies. |
 | Setting | A made-up island in the 1990s |
-| Look | Low-poly, flat colours, strong shapes, one clear team colour each (blue and orange) |
+| Look | Photographed surfaces, a real sky, scanned and hand-built props, film-like colour and effects. One clear team colour each (blue and orange). The rules are in `docs/LOOK.md` |
 
 ### Controls
 
@@ -201,6 +201,77 @@ You carry two guns: a main weapon, and a pistol, launcher or special weapon.
 |---|---|---|---|---|---|---|
 | Ballistic Knife | A knife that fires its blade. Silent, slow and always lethal. | 250 | None | 1 + 1 | 1.5 s | 0.25 s |
 | Crossbow | Crossbow. The bolt sticks, beeps, then explodes. | 50 / 200 to 75 | 4 m | 1 + 2 | 2.75 s | 0.25 s |
+
+### More guns from the wider series
+
+The World War II and modern guns of the other games in the series, with their numbers fitted to this game's 100 health. The Kar98k, Mosin-Nagant and Arisaka use open sights and are quicker to the eye than a scoped rifle.
+
+**Rifles**
+
+| Gun | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
+|---|---|---|---|---|---|---|---|
+| SCAR-H | Automatic | 645 | 40 / 30 | 45 / 55 m | 20 + 60 | 2.85 / 3.03 s | 0.25 s |
+| ACR | Automatic | 789 | 30 / 20 | 45 / 57.5 m | 30 + 90 | 2.03 / 2.36 s | 0.25 s |
+| STG-44 | Automatic | 535 | 40 / 30 | 37.5 / 50 m | 30 + 90 | 2.45 / 3.35 s | 0.25 s |
+| M1 Garand | Single shots | 444 | 45 / 35 | 37.5 / 50 m | 8 + 56 | 3.4 / 1.65 s | 0.25 s |
+| Gewehr 43 | Single shots | 600 | 40 / 30 | 37.5 / 50 m | 10 + 60 | 3 / 4 s | 0.25 s |
+| M1 Carbine | Single shots | 600 | 40 / 30 | 37.5 / 50 m | 15 + 75 | 2.9 / 3.7 s | 0.2 s |
+| FG42 | Automatic | 938 | 35 / 25 | 37.5 / 50 m | 20 + 80 | 2.4 / 3.5 s | 0.25 s |
+
+**Submachine guns**
+
+| Gun | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
+|---|---|---|---|---|---|---|---|
+| MP5 | Automatic | 895 | 42 / 20 | 15 / 20 m | 30 + 90 | 2.53 / 3.03 s | 0.2 s |
+| UMP45 | Automatic | 666 | 40 / 35 | 15 / 21 m | 32 + 96 | 2.5 / 3.03 s | 0.2 s |
+| P90 | Automatic | 938 | 30 / 20 | 18.75 / 25 m | 50 + 100 | 2.76 / 3.5 s | 0.2 s |
+| Vector | Automatic | 1111 | 25 / 20 | 18.75 / 25 m | 30 + 120 | 2.2 / 2.76 s | 0.2 s |
+| MP40 | Automatic | 535 | 40 / 29 | 18.75 / 25 m | 32 + 96 | 2.3 / 2.9 s | 0.2 s |
+| Thompson | Automatic | 750 | 40 / 20 | 18.75 / 25 m | 20 + 80 | 2.1 / 2.7 s | 0.2 s |
+| PPSh-41 | Automatic | 1250 | 25 / 15 | 18.75 / 25 m | 71 + 142 | 2.5 / 4.1 s | 0.2 s |
+| Type 100 | Automatic | 750 | 40 / 20 | 18.75 / 25 m | 30 + 90 | 2.25 / 2.75 s | 0.2 s |
+| Sten | Automatic | 535 | 40 / 25 | 17.5 / 25 m | 32 + 96 | 1.8 / 3 s | 0.2 s |
+
+**Machine guns**
+
+| Gun | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
+|---|---|---|---|---|---|---|---|
+| RPD | Automatic | 705 | 40 | Any distance | 100 + 100 | 9.7 / 9.7 s | 0.35 s |
+| MG42 | Automatic | 1200 | 30 | Any distance | 50 + 150 | 6 / 6 s | 0.35 s |
+| BAR | Automatic | 545 | 45 / 35 | 37.5 / 50 m | 20 + 80 | 2.75 / 3.25 s | 0.35 s |
+
+**Sniper and bolt-action rifles**
+
+| Gun | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
+|---|---|---|---|---|---|---|---|
+| Intervention | Bolt action | 65 | 70 | Any distance | 5 + 15 | 2.28 / 4.14 s | 0.4 s |
+| Barrett .50cal | Single shots | 300 | 70 | Any distance | 10 + 20 | 3.4 / 4.4 s | 0.45 s |
+| Kar98k | Bolt action | 48 | 70 | Any distance | 5 + 40 | 1.15 s, then 0.5 s each | 0.28 s |
+| Mosin-Nagant | Bolt action | 45 | 70 | Any distance | 5 + 40 | 1.15 s, then 0.5 s each | 0.3 s |
+| Arisaka | Bolt action | 46 | 70 | Any distance | 5 + 40 | 1.15 s, then 0.5 s each | 0.28 s |
+
+**Shotguns**
+
+| Gun | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
+|---|---|---|---|---|---|---|---|
+| M1014 | Single shots | 300 | 8 × 30 / 12 | 7.5 / 14 m | 7 + 21 | 1 s, then 0.57 s each | 0.2 s |
+| AA-12 | Automatic | 400 | 8 × 20 / 10 | 7.5 / 12.5 m | 8 + 24 | 2.75 / 3.58 s | 0.2 s |
+| Double Barrel | Single shots | 212 | 8 × 40 / 15 | 12.5 / 15 m | 2 + 20 | 2.65 / 3.3 s | 0.2 s |
+| M1897 Trench Gun | Pump action | 58 | 8 × 35 / 10 | 7.5 / 15 m | 6 + 18 | 0.9 s, then 0.6 s each | 0.2 s |
+| KS-23 | Pump action | 52 | 8 × 50 / 12 | 8 / 16 m | 3 + 15 | 1.1 s, then 0.7 s each | 0.2 s |
+
+**Pistols**
+
+| Gun | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
+|---|---|---|---|---|---|---|---|
+| Desert Eagle | Single shots | 400 | 50 / 30 | 8.75 / 30 m | 7 + 21 | 1.96 / 2.1 s | 0.15 s |
+| USP .45 | Single shots | 625 | 40 / 25 | 13.75 / 20 m | 12 + 36 | 1.6 / 1.9 s | 0.15 s |
+| M9 | Single shots | 625 | 40 / 25 | 13.75 / 20 m | 15 + 45 | 1.6 / 1.9 s | 0.15 s |
+| G18 | Automatic | 1111 | 30 / 20 | 6.25 / 12.5 m | 33 + 66 | 2.3 / 3 s | 0.15 s |
+| Tokarev TT-33 | Single shots | 625 | 40 / 20 | 6.25 / 15 m | 8 + 24 | 2 / 2.25 s | 0.15 s |
+| Walther P38 | Single shots | 625 | 40 / 20 | 6.25 / 15 m | 8 + 24 | 2.1 / 2.5 s | 0.15 s |
+
+**Launchers:** the M79 Thumper lobs one grenade at a time (135 direct, 155 to 25 blast, 7.62 m), and the Panzerschreck carries three rockets (150 direct, 160 to 70 blast, 6 m).
 
 How damage works:
 
@@ -367,7 +438,7 @@ Target: 60 fps at 720p on Intel UHD 620, never below 30.
 
 ## Part 4. Honest limits
 
-- **Graphics.** It will not look like Black Ops. That needs a gaming graphics card and a large art team. The nearest thing is a clean, consistent low-poly look with good light and colour.
+- **Graphics.** The aim is the look of Black Ops itself: photographed surfaces, realistic guns and hands, real light. Limits remain on this laptop's small graphics chip: fewer things on screen at once, simpler shadows, and faces and bodies that will not match a studio with a motion-capture stage.
 - **Animation.** Free animations are simpler than motion capture. Soldiers will look a little stiff.
 - **Voices.** Generated voices are clear but weaker at shouting and strong emotion. I will write lines that suit them.
 - **Bots.** Good enough for a proper fight, but not like real people.

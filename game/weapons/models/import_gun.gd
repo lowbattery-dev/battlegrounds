@@ -9,6 +9,9 @@ const MOST_TRIANGLES := 32000
 ## Named points in gun.json that are simply a field of GunModel.
 const POINTS: Array[String] = ["muzzle", "port", "breech", "load_point", "handle", "trigger_pivot", "grip"]
 
+## Settings the first gun scripts gave for the old hands. The new ones are fitted to the metal instead.
+const RETIRED: Array[String] = ["peep", "hold_offset", "hold_turn", "grip_offset", "grip_turn", "stock_wrist", "grip_radius"]
+
 
 func _init() -> void:
 	var source := ProjectSettings.globalize_path("res://").path_join("../build/guns").simplify_path()
@@ -106,7 +109,7 @@ func _describe(id: String, model: GunModel, about: Dictionary) -> bool:
 			push_error("%s: no use for a point called \"%s\"" % [id, key])
 			return false
 	for key: String in about:
-		if key == "points":
+		if key == "points" or key in RETIRED:
 			continue
 		var value: Variant = about[key]
 		match key:

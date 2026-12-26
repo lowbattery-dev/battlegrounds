@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://weapons/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"m1garand"
+display_name = "M1 Garand"
+blurb = "Eight hard shots, and a ping when it is empty."
+group = 0
+damage_near = 45.0
+damage_far = 35.0
+range_near = 37.5
+range_far = 50.0
+penetration = 0.65
+fire_mode = 1
+rounds_per_minute = 444.0
+magazine = 8
+reserve = 56
+aim_time = 0.25
+raise_time = 0.55
+lower_time = 0.35
+sprint_out_time = 0.25
+move_multiplier = 0.95
+aim_move_multiplier = 0.4
+aim_zoom = 0.8
+reload_time = 3.4
+reload_empty_time = 1.65
+reload_commit = 2.45
+hip_spread = 2.6
+hip_spread_max = 6.0
+hip_spread_moving = 1.6
+hip_spread_air = 3.0
+hip_spread_per_shot = 0.6
+kick_up = Vector2(20, 70)
+kick_side = Vector2(-40, 40)
+center_speed = 1400.0
+gun_kick = 1.3

@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://weapons/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mp5"
+display_name = "MP5"
+blurb = "Three hits up close, faster than you can say it."
+group = 1
+damage_near = 42.0
+damage_far = 20.0
+range_near = 15.0
+range_far = 20.0
+penetration = 0.25
+fire_mode = 0
+rounds_per_minute = 895.0
+magazine = 30
+reserve = 90
+aim_time = 0.2
+raise_time = 0.42
+lower_time = 0.28
+sprint_out_time = 0.2
+move_multiplier = 1.0
+aim_move_multiplier = 0.8
+aim_zoom = 0.82
+reload_time = 2.53
+reload_empty_time = 3.03
+reload_commit = 1.82
+hip_spread = 2.0
+hip_spread_max = 4.8
+hip_spread_moving = 1.1
+hip_spread_air = 2.4
+hip_spread_per_shot = 0.42
+kick_up = Vector2(-20, 55)
+kick_side = Vector2(-40, 45)
+center_speed = 1650.0
+gun_kick = 0.85

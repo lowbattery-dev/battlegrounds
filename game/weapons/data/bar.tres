@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://weapons/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bar"
+display_name = "BAR"
+blurb = "Slow, sure and heavy, with 20 rounds."
+group = 2
+damage_near = 45.0
+damage_far = 35.0
+range_near = 37.5
+range_far = 50.0
+penetration = 0.8
+fire_mode = 0
+rounds_per_minute = 545.0
+magazine = 20
+reserve = 80
+aim_time = 0.35
+raise_time = 0.9
+lower_time = 0.5
+sprint_out_time = 0.35
+move_multiplier = 0.875
+aim_move_multiplier = 0.4
+aim_zoom = 0.8
+reload_time = 2.75
+reload_empty_time = 3.25
+reload_commit = 1.98
+hip_spread = 3.6
+hip_spread_max = 8.0
+hip_spread_moving = 2.6
+hip_spread_air = 4.0
+hip_spread_per_shot = 0.6
+kick_up = Vector2(10, 60)
+kick_side = Vector2(-45, 45)
+center_speed = 1500.0
+gun_kick = 1.3

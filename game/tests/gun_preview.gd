@@ -6,7 +6,6 @@ extends TestDriver
 const GunView := preload("res://weapons/viewmodel/gun_view.gd")
 const Arms := preload("res://weapons/viewmodel/arms.gd")
 const GUN_SHADER := preload("res://weapons/viewmodel/gun.gdshader")
-const SOFT_SHADER := preload("res://weapons/viewmodel/soft.gdshader")
 const CELL := Vector2i(426, 240)
 const COLUMNS := 4
 const FRAG_HOLD := 1.0
@@ -113,18 +112,15 @@ func _outside(data: WeaponData) -> void:
 	stage.add_child(camera)
 	var material := ShaderMaterial.new()
 	material.shader = GUN_SHADER
-	var soft := ShaderMaterial.new()
-	soft.shader = SOFT_SHADER
-	for each: ShaderMaterial in [material, soft]:
-		each.set_shader_parameter(&"view_fov", camera.fov)
-		each.set_shader_parameter(&"depth_scale", 1.0)
+	material.set_shader_parameter(&"view_fov", camera.fov)
+	material.set_shader_parameter(&"depth_scale", 1.0)
 	var model := Viewmodel.model_for(data).duplicate() as GunModel
 	if model.skin:
 		model.skin = model.skin.duplicate() as ShaderMaterial
 		(model.skin as ShaderMaterial).set_shader_parameter(&"view_fov", camera.fov)
 		(model.skin as ShaderMaterial).set_shader_parameter(&"depth_scale", 1.0)
 	var view := GunView.new()
-	view.setup(model, material, soft)
+	view.setup(model, material)
 	var arms := Arms.new()
 	stage.add_child(arms)
 	arms.take(model, view.rest)

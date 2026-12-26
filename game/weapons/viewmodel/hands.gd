@@ -4,8 +4,6 @@ extends RefCounted
 
 ## TRIGGER and STOCK are the right hand on the gun; the others serve either hand.
 enum Shape { GRIP, FOREGRIP, PISTOL, MAG, HOOK, FLAT, PINCH, BELOW, PUSH, OVERHAND, FIST, TRIGGER, STOCK, NONE }
-const NAMES: Array[String] = ["grip", "foregrip", "pistol", "mag", "hook", "flat", "pinch", "below", "push",
-	"overhand", "fist", "trigger", "stock"]
 ## The left wrist, measured from the point the shape touches. A right hand mirrors x.
 const WRISTS: Array[Vector3] = [
 	Vector3(-0.05, -0.05, 0.065),   # GRIP: touches the underside of a fore-end
@@ -21,12 +19,8 @@ const WRISTS: Array[Vector3] = [
 	Vector3(-0.055, -0.03, 0.07),   # FIST: the middle of a knife handle
 ]
 
-## The right wrist and index knuckle on an upright pistol grip, from the gun's origin.
+## The right wrist on an upright pistol grip, from the gun's origin.
 const RIGHT_WRIST := Vector3(0.036, -0.07, 0.112)
-const INDEX_KNUCKLE := Vector3(0.029, -0.02, 0.036)
-## The right hand on a rifle stock's wrist is the same hand, turned about this point.
-const STOCK_PIVOT := Vector3(0.0, -0.012, 0.03)
-const STOCK_ANGLE := -0.62
 
 ## What each hold's hand shape touches when the model gives no offset.
 const GUARD_POINT := Vector3(0.0, 0.016, -0.28)
@@ -36,19 +30,12 @@ const PISTOL_FRONT := Vector3(0.0, -0.008, -0.03)
 ## Where a hand with nothing to do waits, out of sight.
 const AWAY := Vector3(-0.2, -0.32, -0.05)
 
-static var _meshes := {}
-
-
 ## Where the wrist goes so the shape touches "point". right mirrors it.
 static func wrist(shape: Shape, point: Vector3, right: bool = false) -> Vector3:
 	var offset: Vector3 = WRISTS[shape]
 	if right:
 		offset.x = -offset.x
 	return point + offset
-
-
-static func stock_turned(point: Vector3) -> Vector3:
-	return STOCK_PIVOT + Basis(Vector3.RIGHT, STOCK_ANGLE) * (point - STOCK_PIVOT)
 
 
 static func hold_shape(hold: GunModel.Hold) -> Shape:
@@ -71,15 +58,3 @@ static func left_rest(model: GunModel) -> Vector3:
 
 static func right_rest(model: GunModel) -> Vector3:
 	return RIGHT_WRIST + model.grip - GRIP_MIDDLE
-
-
-static func mesh_path(shape: Shape, right: bool) -> String:
-	var mirrored := "_r" if right and shape < Shape.TRIGGER else ""
-	return "res://weapons/viewmodel/meshes/hand_%s%s.res" % [NAMES[shape], mirrored]
-
-
-static func mesh(shape: Shape, right: bool) -> Mesh:
-	var path := mesh_path(shape, right)
-	if not _meshes.has(path):
-		_meshes[path] = load(path)
-	return _meshes[path]

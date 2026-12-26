@@ -1,7 +1,7 @@
 class_name GunModel
 extends Resource
 ## The look of one gun: its parts as meshes, and the points the hands, sights and effects need.
-## Made by the build scripts in weapons/models. How to make one: docs/GUNS.md.
+## Made by the Blender scripts in art/guns. How to make one: docs/GUNS.md.
 ##
 ## Gun space: x right, y up, -z towards the muzzle, in metres at true size.
 ## The origin is where the trigger finger rests.
@@ -34,12 +34,13 @@ enum Chamber { NONE, HANDLE_LEFT, HANDLE_RIGHT, HANDLE_TOP, CATCH, SLIDE, BOLT, 
 
 ## "body" is needed. Others are drawn and moved when present: magazine, bolt (goes back with each
 ## shot: carrier or slide), handle, trigger, hammer, pump, cylinder, cover, belt, barrels,
-## round (one loose cartridge or shell, modelled at the origin, nose to -z),
-## projectile (a rocket, blade or crossbow bolt, modelled loaded in the gun), left_hand (made by
-## the bake tool from guard or grip_radius). All but round are modelled in place, in gun space.
+## round (one loose cartridge or shell, modelled at the origin, nose to -z) and projectile (a rocket,
+## blade or crossbow bolt, modelled loaded in the gun). All but round are modelled in place, in gun space.
 @export var parts: Dictionary[StringName, Mesh] = {}
 ## The photo-textured surface. Without one the parts are drawn in their vertex colours.
 @export var skin: Material
+
+var _world_skin: Material
 
 @export_group("Sights")
 ## Height of the sight line over the origin, and where the two sights are along the gun.
@@ -48,8 +49,6 @@ enum Chamber { NONE, HANDLE_LEFT, HANDLE_RIGHT, HANDLE_TOP, CATCH, SLIDE, BOLT, 
 @export var front_sight_z: float = -0.455
 ## From the eye to the rear sight when aiming.
 @export var eye_relief: float = 0.17
-## Radius of a round rear peep, softened as if out of focus when aiming. 0 for none.
-@export var peep: float = 0.0
 
 @export_group("Front and side")
 @export var muzzle := Vector3(0.0, 0.044, -0.632)
@@ -64,21 +63,6 @@ enum Chamber { NONE, HANDLE_LEFT, HANDLE_RIGHT, HANDLE_TOP, CATCH, SLIDE, BOLT, 
 
 @export_group("Hands")
 @export var hold: Hold = Hold.GUARD
-## The left wrist in its resting place, relative to where the hold's hand shape was made for.
-@export var hold_offset := Vector3.ZERO
-@export var hold_turn := Vector3.ZERO
-## The same for the right hand: zero for an upright pistol grip, turned for a rifle stock's wrist.
-@export var grip_offset := Vector3.ZERO
-@export var grip_turn := Vector3.ZERO
-## A rifle stock with no pistol grip: the right hand holds the stock's wrist.
-@export var stock_wrist: bool = false
-## For GUARD, PUMP and TUBE: the fore-end's half width, underside y and top y where the left hand is.
-## The bake tool wraps a hand round it. hold_offset.x is its centre line, hold_offset.z moves it along.
-@export var guard := Vector3(0.026, 0.016, 0.071)
-## For FOREGRIP: the radius of the upright front grip.
-@export var grip_radius: float = 0.016
-## Written by the bake tool: where the left wrist rests with the fitted hand. INF means use the usual place.
-@export var left_wrist := Vector3(INF, INF, INF)
 ## Where the trigger turns.
 @export var trigger_pivot := Vector3(0.0, -0.004, -0.016)
 
@@ -121,3 +105,15 @@ enum Chamber { NONE, HANDLE_LEFT, HANDLE_RIGHT, HANDLE_TOP, CATCH, SLIDE, BOLT, 
 ## Added to the usual hip pose for its group.
 @export var hip_offset := Vector3.ZERO
 @export var hip_turn := Vector3.ZERO
+
+
+## The same surface for a gun, rocket or grenade out in the world, lit like everything else there.
+func world_skin() -> Material:
+	if _world_skin == null and skin is ShaderMaterial:
+		var made := ORMMaterial3D.new()
+		made.albedo_texture = (skin as ShaderMaterial).get_shader_parameter(&"colour_map")
+		made.orm_texture = (skin as ShaderMaterial).get_shader_parameter(&"orm_map")
+		made.normal_enabled = true
+		made.normal_texture = (skin as ShaderMaterial).get_shader_parameter(&"normal_map")
+		_world_skin = made
+	return _world_skin

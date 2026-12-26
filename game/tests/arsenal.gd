@@ -11,9 +11,16 @@ var _victim: Node3D
 
 func _run() -> void:
 	_floor()
+	# "--part=2/3" tests only the second third of the guns, so parts can run side by side.
+	var part := Vector2i(1, 1)
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--part="):
+			var numbers := argument.trim_prefix("--part=").split("/")
+			part = Vector2i(int(numbers[0]), int(numbers[1]))
 	print("%-12s %7s %7s %7s %7s %8s %8s  %s" % ["gun", "rate", "reload", "empty", "aim s", "near", "far", "shots to kill, body"])
-	for id in Arsenal.IDS:
-		await _test(Arsenal.data(id))
+	for i in Arsenal.IDS.size():
+		if i % part.y == part.x - 1:
+			await _test(Arsenal.data(Arsenal.IDS[i]))
 	print("\n%d passed, %d failed" % [_passed, _failed])
 
 
@@ -133,6 +140,9 @@ func _kill(gun: WeaponData, distance: float) -> int:
 		weapon.state = Weapon.State.READY
 		player.recoil.clear()
 		player._sway_amount = 0.0
+		# The camera takes the calm aim over on its next frame; shooting sooner would use the kicked one.
+		for i in 2:
+			await get_tree().process_frame
 		weapon.pull_trigger()
 		await ticks(2)
 		shots += 1
