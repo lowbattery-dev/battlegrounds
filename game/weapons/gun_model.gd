@@ -33,9 +33,13 @@ enum Feed {
 enum Chamber { NONE, HANDLE_LEFT, HANDLE_RIGHT, HANDLE_TOP, CATCH, SLIDE, BOLT, PUMP }
 
 ## "body" is needed. Others are drawn and moved when present: magazine, bolt (goes back with each
-## shot: carrier, handle or slide), handle, trigger, hammer, pump, cylinder, cover, belt, barrels,
-## round (one cartridge, shell or rocket as held in the hand), string, projectile (what flies out).
+## shot: carrier or slide), handle, trigger, hammer, pump, cylinder, cover, belt, barrels,
+## round (one loose cartridge or shell, modelled at the origin, nose to -z),
+## projectile (a rocket, blade or crossbow bolt, modelled loaded in the gun), left_hand (made by
+## the bake tool from guard or grip_radius). All but round are modelled in place, in gun space.
 @export var parts: Dictionary[StringName, Mesh] = {}
+## The photo-textured surface. Without one the parts are drawn in their vertex colours.
+@export var skin: Material
 
 @export_group("Sights")
 ## Height of the sight line over the origin, and where the two sights are along the gun.
@@ -44,6 +48,8 @@ enum Chamber { NONE, HANDLE_LEFT, HANDLE_RIGHT, HANDLE_TOP, CATCH, SLIDE, BOLT, 
 @export var front_sight_z: float = -0.455
 ## From the eye to the rear sight when aiming.
 @export var eye_relief: float = 0.17
+## Radius of a round rear peep, softened as if out of focus when aiming. 0 for none.
+@export var peep: float = 0.0
 
 @export_group("Front and side")
 @export var muzzle := Vector3(0.0, 0.044, -0.632)
@@ -53,6 +59,8 @@ enum Chamber { NONE, HANDLE_LEFT, HANDLE_RIGHT, HANDLE_TOP, CATCH, SLIDE, BOLT, 
 @export var flash: float = 1.0
 ## 0 rifle case, 1 pistol case, 2 shotgun shell.
 @export var brass: int = 0
+## The open rear end of a launcher tube, where the back-blast comes out. INF for none.
+@export var breech := Vector3(INF, INF, INF)
 
 @export_group("Hands")
 @export var hold: Hold = Hold.GUARD
@@ -62,6 +70,17 @@ enum Chamber { NONE, HANDLE_LEFT, HANDLE_RIGHT, HANDLE_TOP, CATCH, SLIDE, BOLT, 
 ## The same for the right hand: zero for an upright pistol grip, turned for a rifle stock's wrist.
 @export var grip_offset := Vector3.ZERO
 @export var grip_turn := Vector3.ZERO
+## A rifle stock with no pistol grip: the right hand holds the stock's wrist.
+@export var stock_wrist: bool = false
+## For GUARD, PUMP and TUBE: the fore-end's half width, underside y and top y where the left hand is.
+## The bake tool wraps a hand round it. hold_offset.x is its centre line, hold_offset.z moves it along.
+@export var guard := Vector3(0.026, 0.016, 0.071)
+## For FOREGRIP: the radius of the upright front grip.
+@export var grip_radius: float = 0.016
+## Written by the bake tool: where the left wrist rests with the fitted hand. INF means use the usual place.
+@export var left_wrist := Vector3(INF, INF, INF)
+## Where the trigger turns.
+@export var trigger_pivot := Vector3(0.0, -0.004, -0.016)
 
 @export_group("Loading")
 @export var feed: Feed = Feed.BOX
@@ -74,12 +93,17 @@ enum Chamber { NONE, HANDLE_LEFT, HANDLE_RIGHT, HANDLE_TOP, CATCH, SLIDE, BOLT, 
 ## The charging handle, slide or bolt knob, and how far it is pulled.
 @export var handle := Vector3(-0.031, 0.056, -0.118)
 @export var handle_pull := Vector3(0.0, 0.0, 0.07)
+## The left hand works a handle on the right side by reaching across, not the right hand.
+@export var handle_by_left: bool = false
+## Degrees a turn-bolt's knob lifts before it is drawn back.
+@export var bolt_lift: float = 60.0
 ## How far the bolt or slide goes back with each shot, and how far a pump slides.
 @export var bolt_travel: float = 0.048
 @export var pump_travel: float = 0.09
 ## The bolt or slide stays back when the gun is empty.
 @export var locks_open: bool = true
-## Hinges for parts that turn: barrels, cover, cylinder crane, hammer.
+## Pivots and places, by name: barrels, cover, crane, cylinder, hammer, lever, bolt, magazine, tray,
+## nock, nock_rest, limb_tip. See docs/GUNS.md.
 @export var hinges: Dictionary[StringName, Vector3] = {}
 
 @export_group("On screen")

@@ -72,12 +72,14 @@ func _card(mesh: Mesh, material: Material, parent: Node3D) -> MeshInstance3D:
 	return card
 
 
-## A new flash. aim shrinks it, so it does not hide the target.
-func fire(aim: float) -> void:
+## A new flash. aim shrinks it, so it does not hide the target. size is compared with a rifle's.
+func fire(aim: float, size_share: float = 1.0) -> void:
+	if size_share <= 0.0:
+		return
 	_age = 0.0
 	_fresh = true
 	_strength = lerpf(1.0, 0.55, aim)
-	var size := lerpf(1.0, 0.85, aim) * _rng.randf_range(0.8, 1.2)
+	var size := lerpf(1.0, 0.85, aim) * _rng.randf_range(0.8, 1.2) * size_share
 	# Aimed, the flame licks up round the front sight so it can still be seen.
 	var lift := 0.034 * aim
 	var first := _rng.randi() % STARS.size()

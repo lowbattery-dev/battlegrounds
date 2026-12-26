@@ -23,14 +23,57 @@ var _clock: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
 
-func kick(aim: float) -> void:
+## Each group jumps in its own way, scaled by the gun's own kick.
+func kick(aim: float, group: WeaponData.Group = WeaponData.Group.RIFLE, strength: float = 1.0) -> void:
+	# Times: push back, muzzle rise, wobble sideways, roll, and lift of the whole gun.
+	var back_share := 1.0
+	var up_hip := 2.6
+	var up_aimed := 0.28
+	var side_share := 0.8
+	var roll_share := 1.0
+	var rise := 0.0
+	match group:
+		WeaponData.Group.SMG:
+			back_share = 0.8
+			up_hip = 2.0
+			side_share = 1.7
+			roll_share = 1.5
+		WeaponData.Group.LMG:
+			back_share = 1.15
+			up_hip = 2.4
+			side_share = 1.3
+		WeaponData.Group.PISTOL:
+			back_share = 0.85
+			up_hip = 7.5
+			up_aimed = 2.2
+			roll_share = 0.6
+		WeaponData.Group.SHOTGUN:
+			back_share = 1.45
+			up_hip = 4.6
+			up_aimed = 0.8
+			rise = 0.008
+		WeaponData.Group.SNIPER:
+			back_share = 1.4
+			up_hip = 3.8
+			up_aimed = 0.6
+			roll_share = 0.6
+			rise = 0.006
+		WeaponData.Group.LAUNCHER:
+			back_share = 2.0
+			up_hip = 4.0
+			up_aimed = 1.0
+			rise = 0.012
+		WeaponData.Group.SPECIAL:
+			back_share = 0.7
+			up_hip = 2.0
 	# A push of rate * e * peak reaches "peak" on a spring that does not overshoot.
-	var back := lerpf(0.027, 0.019, aim)
-	_back.push(Vector3(back * 55.0 * 2.72, 0.0, 0.0))
-	var up := lerpf(2.6, 0.28, aim)
-	var side := _rng.randf_range(-0.8, 0.8) * (1.0 - aim)
-	var roll := _rng.randf_range(1.2, 3.2) * (1.0 if _rng.randf() < 0.5 else -1.0) * lerpf(1.0, 0.45, aim)
-	_flip.push(Vector3(up, side, roll) * 48.0 * 2.4)
+	# Never so far that it would jump there within one frame.
+	var back := minf(lerpf(0.027, 0.019, aim) * back_share * strength, 0.052)
+	_back.push(Vector3(back, rise * strength * (1.0 - aim * 0.8), 0.0) * 55.0 * 2.72)
+	var up := lerpf(up_hip, up_aimed, aim)
+	var side := _rng.randf_range(-side_share, side_share) * (1.0 - aim)
+	var roll := _rng.randf_range(1.2, 3.2) * (1.0 if _rng.randf() < 0.5 else -1.0) * lerpf(1.0, 0.45, aim) * roll_share
+	_flip.push(Vector3(up, side, roll) * strength * 48.0 * 2.4)
 
 
 func land(speed: float) -> void:
@@ -50,7 +93,8 @@ func update(delta: float, player: Player) -> void:
 	_clock += delta
 	var aim := smoothstep(0.0, 1.0, player.aim)
 	var loose := lerpf(1.0, 0.12, aim)
-	kick_back = _back.update(delta).x
+	var back := _back.update(delta)
+	kick_back = back.x
 	kick_turn = _flip.update(delta)
 
 	# Sway: the gun trails behind the mouse, then catches up with a little overshoot.
@@ -59,6 +103,8 @@ func update(delta: float, player: Player) -> void:
 	var sway := _sway.update(delta, trail)
 	turn = Vector3(sway.y, sway.x, sway.x * 0.7) * loose
 	move = Vector3(-sway.x * 0.0022, -sway.y * 0.0018, 0.0) * loose
+
+	move.y += back.y
 
 	# Breathing.
 	var breath := lerpf(1.0, 0.07, aim)

@@ -1,0 +1,283 @@
+extends TestDriver
+## Takes pictures of one gun in every pose and tiles them into sheets, so a modeller can check
+## the work in one go. Run (add --full to also keep every picture at full size):
+## godot --fixed-fps 60 --position 4000,4000 --path game -- --test=gun_preview --gun=kestrel --out=C:/some/folder
+
+const GunView := preload("res://weapons/viewmodel/gun_view.gd")
+const GUN_SHADER := preload("res://weapons/viewmodel/gun.gdshader")
+const SOFT_SHADER := preload("res://weapons/viewmodel/soft.gdshader")
+const CELL := Vector2i(426, 240)
+const COLUMNS := 4
+const FRAG_HOLD := 1.0
+
+var _cells: Array[Image] = []
+var _label := Label.new()
+var _id: StringName = &"kestrel"
+var _full := false
+## Which sheets to make, from --only=model,part,empty,moves.
+var _only := PackedStringArray(["model", "part", "empty", "moves"])
+
+
+func _run() -> void:
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--gun="):
+			_id = StringName(argument.trim_prefix("--gun="))
+		elif argument == "--full":
+			_full = true
+		elif argument.begins_with("--only="):
+			_only = argument.trim_prefix("--only=").split(",")
+	Settings.put(&"render_scale", 1.0)
+	var data := Arsenal.data(_id)
+	for child in main.get_children():
+		if child is CanvasLayer:
+			(child as CanvasLayer).visible = false
+	var layer := CanvasLayer.new()
+	layer.layer = 90
+	add_child(layer)
+	_label.position = Vector2(20, 12)
+	_label.add_theme_font_size_override(&"font_size", 36)
+	_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_label.add_theme_constant_override(&"outline_size", 10)
+	layer.add_child(_label)
+
+	var other := 0 if Arsenal.is_secondary(data) else 1
+	player.give(1 - other, data)
+	player.switch_to(1 - other)
+	for gun in player.weapons:
+		gun.infinite_reserve = true
+	player.infinite_grenades = true
+	await ticks(90)
+
+	if "model" in _only:
+		await _outside(data)
+		await _held(data)
+		_sheet("model")
+	if "part" in _only:
+		await _loading(data, data.magazine - 1 if data.magazine > 1 else 0, "part")
+		_sheet("reload_part")
+	if "empty" in _only:
+		await _loading(data, 0, "empty")
+		_sheet("reload_empty")
+	if "moves" in _only:
+		await _moves(data, other)
+		_sheet("moves")
+
+
+func _cell(title: String, image: Image = null) -> void:
+	_label.text = title
+	if image == null:
+		await RenderingServer.frame_post_draw
+		image = get_viewport().get_texture().get_image()
+	if _full:
+		image.save_png(out.path_join("%s_%s.png" % [_id, title.validate_filename().replace(" ", "_")]))
+	var small := image.duplicate() as Image
+	small.convert(Image.FORMAT_RGB8)
+	small.resize(CELL.x, CELL.y, Image.INTERPOLATE_LANCZOS)
+	_cells.append(small)
+
+
+func _sheet(sheet_name: String) -> void:
+	if _cells.is_empty():
+		return
+	var rows := ceili(_cells.size() / float(COLUMNS))
+	var sheet := Image.create(CELL.x * COLUMNS, CELL.y * rows, false, Image.FORMAT_RGB8)
+	for i in _cells.size():
+		sheet.blit_rect(_cells[i], Rect2i(Vector2i.ZERO, CELL), Vector2i(i % COLUMNS, i / COLUMNS) * CELL)
+	var path := out.path_join("%s_%s.png" % [_id, sheet_name])
+	sheet.save_png(path)
+	print("saved ", path)
+	_cells.clear()
+
+
+## The model on its own, from the side and three quarters, against plain grey.
+func _outside(data: WeaponData) -> void:
+	var stage := SubViewport.new()
+	stage.size = Vector2i(1280, 720)
+	stage.own_world_3d = true
+	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(stage)
+	var environment := WorldEnvironment.new()
+	environment.environment = Environment.new()
+	environment.environment.background_mode = Environment.BG_COLOR
+	environment.environment.background_color = Color("9aa4ad")
+	environment.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.environment.ambient_light_color = Color.WHITE
+	environment.environment.ambient_light_energy = 0.5
+	stage.add_child(environment)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-40, -60, 0)
+	stage.add_child(sun)
+	var camera := Camera3D.new()
+	camera.fov = 14.0
+	stage.add_child(camera)
+	var material := ShaderMaterial.new()
+	material.shader = GUN_SHADER
+	var soft := ShaderMaterial.new()
+	soft.shader = SOFT_SHADER
+	for each: ShaderMaterial in [material, soft]:
+		each.set_shader_parameter(&"view_fov", camera.fov)
+		each.set_shader_parameter(&"depth_scale", 1.0)
+	var view := GunView.new()
+	view.setup(Viewmodel.model_for(data), material, soft)
+	stage.add_child(view)
+	for part: StringName in view.parts:
+		view.set_part(part, Transform3D.IDENTITY, not (part in [&"round", &"round2"]))
+	view.set_string(1.0)
+	var box := AABB()
+	for part: StringName in view.parts:
+		if part not in [&"round", &"round2"]:
+			var bounds: AABB = (view.parts[part] as MeshInstance3D).mesh.get_aabb()
+			box = bounds if box.size == Vector3.ZERO else box.merge(bounds)
+	var middle := box.get_center()
+	var far := maxf(box.size.z / 1.78, box.size.y) * 0.62 / tan(deg_to_rad(camera.fov * 0.5))
+	for shot: Array in [["side", Vector3(-1, 0, 0), false], ["three quarter", Vector3(-0.8, 0.45, 0.6), false],
+		["hands left", Vector3(-1, 0.05, 0), true], ["hands above right", Vector3(0.55, 0.6, 0.55), true]]:
+		for side in 2:
+			if shot[2]:
+				view.set_hand(side, view.rest.wrist[side], Quaternion(Basis.from_euler(view.rest.turn[side] * (PI / 180.0))), view.rest.shape[side])
+			else:
+				view.hands[side].visible = false
+		camera.position = middle + (shot[1] as Vector3).normalized() * far
+		camera.look_at(middle)
+		for i in 3:
+			await RenderingServer.frame_post_draw
+		await _cell(shot[0], stage.get_texture().get_image())
+	stage.queue_free()
+
+
+func _held(data: WeaponData) -> void:
+	hold([])
+	await ticks(20)
+	await _cell("hip")
+	player.weapon.refill()
+	player.weapon.pull_trigger()
+	player.script_buttons[&"fire"] = true
+	await ticks(1)
+	await _cell("firing")
+	await ticks(2)
+	await _cell("recoil")
+	hold([])
+	await ticks(90)
+	hold([&"aim"])
+	var at := Time.get_ticks_msec()
+	while player.aim < 0.8 and Time.get_ticks_msec() - at < 3000:
+		await ticks(1)
+	await _cell("aiming 0.8")
+	await ticks(45)
+	await _cell("aimed")
+	player.weapon.refill()
+	player.weapon.pull_trigger()
+	await ticks(1)
+	await _cell("aimed firing")
+	hold([])
+	await ticks(90)
+	hold([&"sprint"], Vector2(0, 1))
+	await ticks(30)
+	await _cell("sprint")
+	hold([])
+	await ticks(30)
+	_back()
+
+
+func _back() -> void:
+	player.teleport((main.map.get_node("PlayerSpawn") as Node3D).global_transform)
+
+
+func _loading(data: WeaponData, from: int, kind: String) -> void:
+	var weapon := player.weapon
+	if data.reserve <= 0 and not weapon.infinite_reserve:
+		return
+	hold([])
+	_back()
+	await ticks(60)
+	weapon.cancel_reload()
+	weapon.ammo = from
+	await ticks(20)
+	weapon.start_reload()
+	if data.reload_style == WeaponData.Reload.MAGAZINE:
+		for i in 16:
+			var share := (i + 0.5) / 16.0
+			while weapon.state == Weapon.State.RELOADING and weapon.reload_elapsed < share * weapon.reload_length:
+				await ticks(1)
+			await _cell("%s %.2fs" % [kind, weapon.reload_elapsed])
+	else:
+		var wanted := {Weapon.Phase.FIRST: [0.2, 0.4, 0.55, 0.7, 0.85, 0.97], Weapon.Phase.NEXT: [0.25, 0.55, 0.72, 0.85],
+			Weapon.Phase.FINISH: [0.2, 0.4, 0.55, 0.7, 0.85, 0.97]}
+		var names := ["", "first", "next", "finish"]
+		var done := {}
+		while weapon.state == Weapon.State.RELOADING:
+			var phase := weapon.phase
+			for share: float in wanted[phase]:
+				if done.has([phase, share]):
+					continue
+				while weapon.state == Weapon.State.RELOADING and weapon.phase == phase and weapon.phase_elapsed < share * weapon.phase_length:
+					await ticks(1)
+				if weapon.phase == phase and weapon.state == Weapon.State.RELOADING:
+					done[[phase, share]] = true
+					await _cell("%s %s %.2f" % [kind, names[phase], share])
+			while weapon.state == Weapon.State.RELOADING and weapon.phase == phase:
+				await ticks(1)
+	while weapon.state == Weapon.State.RELOADING:
+		await ticks(1)
+	await ticks(10)
+	await _cell(kind + " done")
+
+
+func _moves(data: WeaponData, other: int) -> void:
+	hold([])
+	_back()
+	await ticks(60)
+	if data.action != WeaponData.Action.SELF:
+		player.weapon.refill()
+		player.weapon.pull_trigger()
+		for share: float in [0.15, 0.3, 0.45, 0.55, 0.7, 0.85]:
+			var target := Engine.get_physics_frames() + int(share * data.seconds_per_shot() * 60.0)
+			await ticks(1)
+			while Engine.get_physics_frames() < target:
+				await ticks(1)
+			await _cell("work %.2f" % share)
+			await ticks(100)
+			player.weapon.refill()
+			player.weapon.pull_trigger()
+		await ticks(100)
+	# Putting it away and drawing it again.
+	player.switch_to(other)
+	await ticks(int(data.lower_time * 30.0))
+	await _cell("lower")
+	await ticks(60)
+	player.switch_to(1 - other)
+	for share: float in [0.2, 0.45, 0.75]:
+		while player.weapon.data.id != _id or player.weapon.state == Weapon.State.RAISING and player.weapon._state_left > data.raise_time * (1.0 - share):
+			await ticks(1)
+		await _cell("raise %.2f" % share)
+	await ticks(60)
+	hold([&"melee"])
+	await ticks(2)
+	hold([])
+	for moment: float in [0.08, 0.14, 0.24, 0.45]:
+		while player.melee_time >= 0.0 and player.melee_time < moment:
+			await ticks(1)
+		await _cell("knife %.2f" % moment)
+	await ticks(60)
+	hold([&"grenade"])
+	for moment: float in [0.2, 0.3, 0.8]:
+		while player.cook_time < moment:
+			await ticks(1)
+		await _cell("grenade %.2f" % moment)
+	hold([])
+	await ticks(5)
+	await _cell("throw")
+	await ticks(5)
+	await _cell("throw on")
+	await ticks(60)
+	_back()
+	hold([&"crouch"])
+	await ticks(30)
+	hold([&"prone"])
+	await ticks(1)
+	hold([], Vector2(0, 1))
+	await ticks(60)
+	await _cell("crawl")
+	hold([])
+	await ticks(30)
+	await _cell("lying")
