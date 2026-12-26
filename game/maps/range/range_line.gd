@@ -58,9 +58,10 @@ static func _shelter(kit: MapKit) -> void:
 		var x := LANE_X[i]
 		kit.box(Vector3(x, 2.68, -0.74), Vector3(1.04, 0.28, 0.05), SIGN_DARK, &"", 0.0, 0.012)
 		var face := Transform3D(Basis.IDENTITY, Vector3(x, 2.68, -0.71))
-		kit.text(face.translated(Vector3(-0.34, 0, 0)), str(i + 1), 0.17, SIGN_TEXT)
-		kit.text(face.translated(Vector3(0.14, 0, 0)), "%dM" % DISTANCES[i], 0.155, SIGN_NUMBER)
-		kit.box(Vector3(x - 0.2, 2.68, -0.71), Vector3(0.02, 0.19, 0.005), SIGN_TEXT, &"", 0.0, 0.0)
+		# The lane number sits on its own orange plate, so it cannot be read as part of the distance.
+		kit.box(Vector3(x - 0.37, 2.68, -0.712), Vector3(0.24, 0.24, 0.01), Props.ORANGE, &"", 0.0, 0.0)
+		kit.text(face.translated(Vector3(-0.37, 0, 0.004)), str(i + 1), 0.17, SIGN_DARK, 0.2)
+		kit.text(face.translated(Vector3(0.13, 0, 0)), "%dM" % DISTANCES[i], 0.155, SIGN_NUMBER)
 
 
 static func _lanes(kit: MapKit) -> void:

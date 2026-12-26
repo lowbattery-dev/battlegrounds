@@ -4,7 +4,12 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 #include "res://weapons/viewmodel/view.gdshaderinc"
 
-// Where the soft lamp that makes metal glint sits, seen from the eye.
+// The maps have no sky reflections (too slow for small graphics chips), and metal without
+// anything to reflect is black. So the gun mirrors these three simple bands instead.
+const vec3 SKY = vec3(0.42, 0.52, 0.64);
+const vec3 HORIZON = vec3(0.95, 0.9, 0.8);
+const vec3 GROUND = vec3(0.2, 0.17, 0.13);
+// Where the soft lamp that picks out edges sits, seen from the eye.
 const vec3 GLINT_FROM = vec3(-0.5, 0.75, 0.43);
 
 void vertex() {
@@ -13,12 +18,20 @@ void vertex() {
 
 void fragment() {
 	vec3 colour = mix(pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), COLOR.rgb / 12.92, lessThan(COLOR.rgb, vec3(0.04045)));
+	// Lift near-black parts only, or the film-like tone curve swallows every panel line.
+	float dark = 1.0 - smoothstep(0.03, 0.14, dot(colour, vec3(0.3, 0.6, 0.1)));
+	colour += (colour * 0.6 + 0.01) * dark;
 	ALBEDO = colour;
 	METALLIC = UV.x;
 	ROUGHNESS = UV.y;
-	// A little light of its own, so chamfers and steel still read in shade.
+	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	float height = dot(reflect(-VIEW, NORMAL), up);
+	vec3 mirrored = mix(GROUND, SKY, smoothstep(-0.3, 0.5, height));
+	// Rough parts smear the bright horizon out; smooth ones show it as a crisp line.
+	float width = mix(0.1, 0.5, UV.y);
+	mirrored += HORIZON * exp(-pow((height - 0.1) / width, 2.0)) * mix(0.9, 0.25, UV.y);
+	float graze = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
+	float shine = mix(0.045, 0.24, UV.x) * mix(1.0, 0.45, UV.y) + graze * 0.22 * (1.0 - UV.y * 0.7);
 	float facing = max(dot(NORMAL, normalize(GLINT_FROM)), 0.0);
-	float glint = pow(facing, 10.0) * UV.x;
-	float graze = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
-	EMISSION = colour * (0.09 + 0.3 * facing) + vec3(0.07, 0.078, 0.09) * glint + vec3(0.014, 0.018, 0.024) * graze;
+	EMISSION = colour * (0.1 + 0.25 * facing) + mirrored * shine;
 }

@@ -77,9 +77,9 @@ func fire(aim: float) -> void:
 	_age = 0.0
 	_fresh = true
 	_strength = lerpf(1.0, 0.55, aim)
-	var size := lerpf(1.0, 0.55, aim) * _rng.randf_range(0.8, 1.2)
+	var size := lerpf(1.0, 0.85, aim) * _rng.randf_range(0.8, 1.2)
 	# Aimed, the flame licks up round the front sight so it can still be seen.
-	var lift := 0.02 * aim
+	var lift := 0.034 * aim
 	var first := _rng.randi() % STARS.size()
 	for i in _stars.size():
 		var star := _stars[i]

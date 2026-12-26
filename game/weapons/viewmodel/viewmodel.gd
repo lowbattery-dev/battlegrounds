@@ -26,13 +26,16 @@ const LEFT_HANDS: Array[Mesh] = [
 	preload("res://weapons/viewmodel/meshes/left_flat.res"),
 ]
 const OPEN_HAND := 3
+## Brass is thrown from this many times further away along the same line of sight.
+## At its true distance it would fill the view.
+const BRASS_DISTANCE := 1.6
 
 ## The weapon's own up-down field of view in degrees. It never changes with the game's.
 const VIEW_FOV := 52.0
 
 # Poses of the gun's origin in view space: position, and pitch, yaw, roll in degrees.
-const HIP_AT := Vector3(0.158, -0.126, -0.55)
-const HIP_TURN := Vector3(1.8, 11.0, -3.0)
+const HIP_AT := Vector3(0.125, -0.142, -0.37)
+const HIP_TURN := Vector3(1.5, 8.0, -2.0)
 ## Dead ahead with the sight line on the eye's axis. Do not tilt this pose.
 const AIM_AT := Vector3(0.0, -L.SIGHT_HEIGHT, -0.22)
 const SPRINT_AT := Vector3(0.085, -0.118, -0.38)
@@ -45,9 +48,9 @@ const LOWERED_TURN := Vector3(-42.0, 8.0, 22.0)
 const HIP_PIVOT := Vector3(0.0, 0.0, 0.0)
 const AIM_PIVOT := Vector3(0.0, L.SIGHT_HEIGHT, L.FRONT_SIGHT_Z)
 
-const RIGHT_ELBOW := Vector3(0.25, -0.56, -0.24)
+const RIGHT_ELBOW := Vector3(0.27, -0.5, -0.02)
 const RIGHT_ELBOW_AIMED := Vector3(0.22, -0.42, 0.06)
-const LEFT_ELBOW := Vector3(-0.31, -0.4, -0.3)
+const LEFT_ELBOW := Vector3(-0.25, -0.46, -0.12)
 const LEFT_ELBOW_AIMED := Vector3(-0.26, -0.4, -0.22)
 ## Where the open hand reaches to during a mantle, in view space.
 const REACH_AT := Vector3(-0.13, -0.125, -0.43)
@@ -156,8 +159,8 @@ func on_fired(shot: int, end_point: Vector3) -> void:
 	_motion.kick(player.aim)
 	_muzzle.fire(player.aim)
 	var camera := player.camera
-	var port := camera.global_transform * to_world_view(_gun.transform * L.PORT)
-	var throw := camera.global_basis * Vector3(randf_range(1.5, 2.3), randf_range(0.9, 1.5), randf_range(0.1, 0.6))
+	var port := camera.global_transform * (to_world_view(_gun.transform * L.PORT) * BRASS_DISTANCE)
+	var throw := camera.global_basis * Vector3(randf_range(2.6, 3.6), randf_range(1.0, 1.8), randf_range(0.2, 0.7))
 	Fx.casing(Transform3D(camera.global_basis * _gun.basis, port), throw + player.velocity)
 	if shot % 3 == 0:
 		Fx.tracer(camera.global_transform * to_world_view(_gun.transform * L.MUZZLE), end_point)

@@ -5,8 +5,8 @@ extends MultiMeshInstance3D
 const COUNT := 24
 const LIFE := 4.0
 const GRAVITY := 9.8
-const LENGTH := 0.056
-const RADIUS := 0.0075
+const LENGTH := 0.048
+const RADIUS := 0.0058
 ## A case this small cannot be seen further away than this, so none is made.
 const SEEN_WITHIN := 18.0
 const HIDDEN := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)

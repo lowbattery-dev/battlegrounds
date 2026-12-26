@@ -2,7 +2,8 @@ extends HudWidget
 ## Top left while on the range: your shooting figures and the keys you need.
 ## Reads the node in the "range_stats" group. The minimap takes this corner in real matches.
 
-const WIDTH := 228.0
+const WIDTH := 258.0
+const KEYS_HEIGHT := 30.0
 const ROW := 20.0
 const LOOK_AGAIN := 0.5
 const TICK := 0.1
@@ -45,8 +46,8 @@ func _draw() -> void:
 		["TIME TO KILL", "%.2f s" % kill_time if kill_time > 0.0 else "--"],
 		["COURSE", "%.1f s" % course if course > 0.0 or _stats.course_running else "--"],
 	]
-	var height := 32.0 + rows.size() * ROW
-	draw_rect(Rect2(at, Vector2(WIDTH, height)), Color(HudStyle.PANEL, 0.6))
+	var height := 36.0 + rows.size() * ROW + KEYS_HEIGHT
+	draw_rect(Rect2(at, Vector2(WIDTH, height)), Color(HudStyle.PANEL, 0.82))
 	draw_rect(Rect2(at, Vector2(3.0, height)), HudStyle.ORANGE)
 	HudStyle.text(self, at + Vector2(14.0, 20.0), "FIRING RANGE", 14, HudStyle.WHITE)
 	draw_rect(Rect2(at + Vector2(14.0, 27.0), Vector2(WIDTH - 26.0, 1.0)), Color(HudStyle.WHITE, 0.25))
@@ -56,8 +57,8 @@ func _draw() -> void:
 		HudStyle.text(self, Vector2(at.x + 14.0, line), rows[i][0], 12, HudStyle.DIM)
 		HudStyle.text(self, Vector2(at.x + WIDTH - 12.0, line), rows[i][1], 15,
 			HudStyle.YELLOW if running else HudStyle.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
-	var x := at.x + 1.0
-	var keys_line := at.y + height + 22.0
+	var x := at.x + 14.0
+	var keys_line := at.y + height - 11.0
 	for pair: Array in [["T", "reset"], ["F1", "tuning"], ["Esc", "menu"]]:
 		x += HudStyle.key_cap(self, Vector2(x, keys_line), pair[0], 11) + 6.0
 		HudStyle.text(self, Vector2(x, keys_line), pair[1], 12, HudStyle.WHITE)
