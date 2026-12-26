@@ -193,4 +193,4 @@ for name, at in {"sight_rear": (0, 0.2015, SIGHT), "sight_front": (0, FY, SIGHT)
                  "trigger_pivot": (0, 0.002, 0.004), "hinge_bolt": (0, HANDLE_Y, BORE)}.items():
     g.point(name, (at[0], at[1], at[2] + UP))
 g.finish(2048, hold="GUARD", feed="SHELLS", chamber="BOLT", handle_pull=(0, -0.112, 0), load_way=(0, 0, 1), bolt_travel=0.112,
-         bolt_lift=82, locks_open=False, eye_relief=0.29, grip_lean=62, guard_half=0.0216)
+         bolt_lift=82, locks_open=False, eye_relief=0.245, grip_lean=62, guard_half=0.0216)

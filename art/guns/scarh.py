@@ -132,7 +132,7 @@ g.add("body", "steel", soft(hider, 0.0006))
 g.add("body", "dark", rod((0, 0.530, BORE), (0, 0.533, BORE), 0.0058, n=16))
 
 # ---------------------------------------------------------------- sights
-rear_sight(g, -0.070, TOP + 0.0088, SIGHT, BLACK, hole=0.0052, wing=0.0118, high=0.0005)
+rear_sight(g, -0.070, TOP + 0.0088, SIGHT, BLACK, hole=0.0052, spread=0.0118, high=0.0005)
 front_sight(g, 0.3170, 0.0885, SIGHT, BLACK, post=0.0021)
 
 # ---------------------------------------------------------------- sling sockets

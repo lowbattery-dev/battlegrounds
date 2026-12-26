@@ -32,7 +32,7 @@ def toothed(y0, y1, z, angle=0.0, about=(0, 0, 0), teeth=True):
     return out
 
 
-def rear_sight(g, y, rail, sight, surface="steel", hole=0.0044, wing=0.0102, high=0.0055):
+def rear_sight(g, y, rail, sight, surface="steel", hole=0.0044, spread=0.0102, high=0.0055):
     """A folding rear sight, standing: a clamp on the rail, a hinge, two thick wings and a peep with its drum."""
     base = prism([(y - 0.022, rail - 0.0035), (y + 0.022, rail - 0.0035), (y + 0.022, rail + 0.0040), (y + 0.012, rail + 0.0085), (y - 0.018, rail + 0.0085), (y - 0.022, rail + 0.0060)], 0.0132)
     cut(base, box((0, y, rail - 0.006), (0.0216, 0.06, 0.010)))
@@ -41,7 +41,7 @@ def rear_sight(g, y, rail, sight, surface="steel", hole=0.0044, wing=0.0102, hig
     g.add("body", "steel_grey", screw((-0.0204, y - 0.006, rail + 0.0012), (-1, 0, 0), 0.0028, 0.0006, "hex"))
     g.add("body", "steel_grey", rod((-0.0140, y + 0.010, rail + 0.0072), (0.0140, y + 0.010, rail + 0.0072), 0.0026, n=12))
     for s in (-1, 1):
-        wing = prism([(y - 0.008, rail + 0.008), (y + 0.012, rail + 0.008), (y + 0.006, sight + high - 0.0095), (y + 0.001, sight + high), (y - 0.006, sight + high), (y - 0.009, sight + high - 0.0095)], 0.0015, s * wing)
+        wing = prism([(y - 0.008, rail + 0.008), (y + 0.012, rail + 0.008), (y + 0.006, sight + high - 0.0095), (y + 0.001, sight + high), (y - 0.006, sight + high), (y - 0.009, sight + high - 0.0095)], 0.0015, s * spread)
         g.add("body", surface, soft(wing, 0.0009))
     g.add("body", surface, soft(box((0, y + 0.002, rail + 0.0105), (0.019, 0.015, 0.006)), 0.001))
     g.add("body", "steel_grey", *peep(y, sight, hole, hole + 0.0026, 0.0030, base=rail + 0.012))

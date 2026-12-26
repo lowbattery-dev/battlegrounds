@@ -83,7 +83,7 @@ Two approaches appear in the series. The older one spawns you near teammates and
 | Resolution | 1280×720 drawn, scaled to the screen. A setting lowers it further if needed. |
 | Team size | 2v2 to 6v6. Default 5v5: you, 4 friendly bots and 5 enemies. |
 | Setting | A made-up island in the 1990s |
-| Look | Photographed surfaces, a real sky, scanned and hand-built props, film-like colour and effects. One clear team colour each (blue and orange). The rules are in `docs/LOOK.md` |
+| Look | Photographed surfaces, a real sky, scanned and hand-built props, film-like colour and effects. One clear team colour each (blue and orange). The rules are in `docs/LOOK.md`, the wanted features in `docs/GRAPHICS.md` |
 
 ### Controls
 

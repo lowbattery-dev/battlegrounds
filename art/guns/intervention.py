@@ -165,4 +165,4 @@ for name, at in {"sight_rear": (0, EYE, SCOPE_Z), "sight_front": (0, EYE + GLASS
                  "trigger_pivot": (0, 0.001, 0.004), "hinge_bolt": (0, KNOB[1], BORE)}.items():
     g.point(name, at)
 g.finish(2048, hold="GUARD", feed="BOX", chamber="BOLT", handle_pull=(0, -0.122, 0), bolt_travel=0.122, bolt_lift=62,
-         locks_open=False, eye_relief=0.09, grip_lean=19, guard_half=0.033, flash=1.4, hip_offset=(0.008, 0.015, -0.024))
+         locks_open=False, eye_relief=0.09, grip_lean=19, guard_half=0.033, flash=1.4, hip_offset=(-0.006, 0.055, -0.026))

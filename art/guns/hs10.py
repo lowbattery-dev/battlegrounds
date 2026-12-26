@@ -9,7 +9,7 @@ g = Gun("hs10")
 BORE, TUBE = 0.0520, 0.0180
 MUZZLE = 0.372
 BUTT = -0.312
-SIGHT = 0.1780
+SIGHT = 0.1760
 LAMP = 0.1340
 HALF = 0.0260
 TOP = 0.0840
@@ -19,7 +19,7 @@ outline = [(BUTT + 0.012, -0.030), (-0.262, -0.034), (-0.180, -0.020), (-0.110, 
            (0.176, 0.026), (0.182, 0.066), (0.160, TOP), (-0.262, TOP), (BUTT + 0.012, 0.076)]
 body = prism(outline, HALF)
 port = box((HALF, -0.140, 0.0560), (0.022, 0.086, 0.028))
-load = bevel(box((0, -0.140, -0.012), (0.026, 0.092, 0.030)), 0.006, 3)
+load = bevel(box((-HALF, -0.115, 0.016), (0.022, 0.090, 0.028), (0, -30, 0)), 0.006, 3)
 hollows = [box((s * (HALF + 0.0030), -0.205, 0.016), (0.009, 0.100, 0.030)) for s in (-1, 1)]
 hollows += [box((s * (HALF + 0.0030), 0.078, 0.052), (0.008, 0.090, 0.024)) for s in (-1, 1)]
 for h in hollows:
@@ -27,8 +27,8 @@ for h in hollows:
 cut(body, port, load, *hollows)
 keep(body, slices([(y, HALF + 0.0004, TOP + 0.0004, -0.070, 3.6) for y in (BUTT - 0.02, 0.20)], 32))
 g.add("body", "polymer", bevel(body, 0.0042, 3))
-g.add("body", "dark", box((0.008, -0.140, 0.0560), (0.028, 0.088, 0.027)), box((0, -0.140, 0.0070), (0.025, 0.090, 0.012)))
-g.add("body", "steel_grey", bevel(box((0, -0.146, -0.0010), (0.0180, 0.070, 0.0028), (3, 0, 0)), 0.0008, 2))
+g.add("body", "dark", box((0.008, -0.140, 0.0560), (0.028, 0.088, 0.027)), box((-0.0140, -0.115, 0.018), (0.006, 0.088, 0.026), (0, -30, 0)))
+g.add("body", "steel_grey", bevel(box((-0.0185, -0.115, 0.0150), (0.0028, 0.070, 0.0180), (0, -30, 0)), 0.0008, 2))
 g.add("bolt", "bright", bevel(box((0.0185, -0.136, 0.0565), (0.0080, 0.080, 0.0230)), 0.0024, 3))
 g.add("bolt", "steel_grey", bevel(box((0.0228, -0.118, 0.0565), (0.0018, 0.030, 0.0060)), 0.0006, 1))
 g.add("body", "steel", sweep([(HALF + 0.0002, y, z) for y, z in ((-0.186, 0.040), (-0.094, 0.040), (-0.094, 0.072), (-0.186, 0.072), (-0.186, 0.040))], round_section(0.0014, 8)))
@@ -43,11 +43,11 @@ for s in (-1, 1):
     for y, z in ((-0.062, 0.020), (0.052, 0.018)):
         g.add("body", "steel", screw((x, y, z), (s, 0, 0), 0.0036, 0.0012, "plain"))
     g.add("body", "polymer_ribs", bevel(box((s * (HALF - 0.0014), -0.205, 0.016), (0.0040, 0.076, 0.020)), 0.0016, 2))
+
+
+
 g.add("body", "white_paint", text("HS 10-B  12 GA", (-HALF + 0.0016, 0.078, 0.052), 0.0072, (-1, 0, 0), (0, -1, 0), 0.0001))
 g.add("body", "white_paint", text("A 002617", (-HALF - 0.0001, -0.140, 0.026), 0.0055, (-1, 0, 0), (0, -1, 0), 0.0001))
-    # Stiffening ribs moulded along the belly and over the action.
-    for pts in ([(-0.100, 0.018), (-0.075, 0.008), (0.090, 0.008), (0.120, 0.022)], [(-0.250, 0.0785), (0.150, 0.0785)], [(-0.262, -0.022), (-0.190, -0.008), (-0.120, 0.004)]):
-        g.add("body", "polymer", line(pts, x, 0.0022, 8))
 # Bolt release on the left.
 g.add("body", "steel_grey", bevel(box((-HALF - 0.0022, -0.072, 0.050), (0.0058, 0.024, 0.012)), 0.0020, 2))
 g.add("body", "steel_grey", bevel(box((-HALF - 0.0050, -0.072, 0.050), (0.0018, 0.015, 0.0080)), 0.0006, 1))
@@ -96,21 +96,21 @@ g.add("body", "polymer", bevel(bar, 0.0032, 3))
 g.add("body", "rubber_ribs", bevel(box((0, 0.052, 0.1038), (0.0250, 0.090, 0.0050)), 0.0022, 2))
 
 # ---------------------------------------------------------------- the flashlight
-lamp = lathe((0, -0.050, LAMP), (0, 0.176, LAMP), [(0, 0.0170), (0.004, 0.0215), (0.028, 0.0215), (0.031, 0.0240), (0.150, 0.0240),
-    (0.175, 0.0325), (0.222, 0.0325), (0.226, 0.0310), (0.226, 0.0270), (0.204, 0.0250)], 40)
+lamp = lathe((0, -0.050, LAMP), (0, 0.176, LAMP), [(0, 0.0170), (0.004, 0.0195), (0.028, 0.0195), (0.031, 0.0215), (0.150, 0.0215),
+    (0.175, 0.0290), (0.222, 0.0290), (0.226, 0.0276), (0.226, 0.0240), (0.204, 0.0222)], 40)
 g.add("body", "paint_black", bevel(lamp, 0.0007, 2, 40))
-g.add("body", "steel_grey", lathe((0, 0.158, LAMP), (0, 0.160, LAMP), [(0, 0.0), (0.0005, 0.012), (0.0018, 0.0250)], 32))
-g.add("body", "glass", lathe((0, 0.172, LAMP), (0, 0.1735, LAMP), [(0, 0.0262), (0.0015, 0.0262)], 32))
-g.add("body", "paint_black", knob((0, -0.050, LAMP), (0, -0.028, LAMP), 0.0228, 26, 0.0009))
+g.add("body", "steel_grey", lathe((0, 0.158, LAMP), (0, 0.160, LAMP), [(0, 0.0), (0.0005, 0.010), (0.0018, 0.0222)], 32))
+g.add("body", "glass", lathe((0, 0.172, LAMP), (0, 0.1735, LAMP), [(0, 0.0232), (0.0015, 0.0232)], 32))
+g.add("body", "paint_black", knob((0, -0.050, LAMP), (0, -0.028, LAMP), 0.0204, 26, 0.0009))
 g.add("body", "rubber", lathe((0, -0.049, LAMP), (0, -0.060, LAMP), [(0, 0.0130), (0.006, 0.0120), (0.010, 0.0080), (0.011, 0.0)], 24))
 for y in (-0.020, 0.134):
-    g.add("body", "steel", round_band(y - 0.008, y + 0.008, LAMP, 0.0262))
-    g.add("body", "steel", bevel(box((0, y, LAMP - 0.0255), (0.0220, 0.016, 0.0060)), 0.0015, 2))
+    g.add("body", "steel", round_band(y - 0.008, y + 0.008, LAMP, 0.0236))
+    g.add("body", "steel", bevel(box((0, y, LAMP - 0.0230), (0.0200, 0.016, 0.0060)), 0.0015, 2))
     for s in (-1, 1):
-        g.add("body", "steel_grey", screw((s * 0.0262, y, LAMP), (s, 0, 0), 0.0038, 0.0012, "hex"))
+        g.add("body", "steel_grey", screw((s * 0.0236, y, LAMP), (s, 0, 0), 0.0038, 0.0012, "hex"))
 
 # ---------------------------------------------------------------- sights on the lamp
-TOPSIDE = LAMP + 0.0240
+TOPSIDE = LAMP + 0.0215
 g.add("body", "steel", bevel(prism([(-0.008, TOPSIDE - 0.003), (0.034, TOPSIDE - 0.003), (0.028, TOPSIDE + 0.008), (-0.004, TOPSIDE + 0.008)], 0.0095), 0.0010, 2))
 g.add("body", "steel", notch(0.006, SIGHT, 0.0095, 0.0064, 0.0064, SIGHT - TOPSIDE - 0.006, 0.0042))
 ramp = prism([(0.130, TOPSIDE - 0.002), (0.172, TOPSIDE - 0.002), (0.166, TOPSIDE + 0.0095), (0.150, TOPSIDE + 0.0095)], 0.0060)
@@ -122,7 +122,7 @@ for s in (-1, 1):
 shell(g, "round", (0, 0, 0), "red_paint", 0.0680)
 
 for name, at in {"sight_rear": (0, 0.006, SIGHT), "sight_front": (0, 0.158, SIGHT), "muzzle": (0, MUZZLE, BORE), "port": (0.028, -0.140, 0.056), "handle": (-0.033, -0.072, 0.050),
-                 "grip": (0, -0.066, -0.040), "guard": (0, 0.232, -0.0090), "load_point": (0, -0.140, -0.012), "trigger_pivot": (0, 0.002, 0.010)}.items():
+                 "grip": (0, -0.066, -0.040), "guard": (0, 0.232, -0.0090), "load_point": (-0.024, -0.112, 0.012), "trigger_pivot": (0, 0.002, 0.010)}.items():
     g.point(name, at)
 finish(g, 2048, hold="GUARD", feed="SHELLS", chamber="CATCH", bolt_travel=0.050, locks_open=True, brass=2, flash=1.4,
-    eye_relief=0.26, grip_lean=16, guard_half=0.0270)
+    load_way=(-0.8, 0, -0.6), eye_relief=0.30, grip_lean=16, guard_half=0.0270)
