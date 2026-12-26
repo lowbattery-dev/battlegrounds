@@ -14,6 +14,8 @@ enum State { RAISING, READY, RELOADING }
 
 const BULLET_MASK := 0b101
 const SHOT_STREAK_RESET := 0.22
+## A tap that comes a moment too early, as the gun is still coming up, counts for this long.
+const TAP_MEMORY := 0.2
 
 @export var data: WeaponData
 
@@ -24,7 +26,6 @@ var infinite_reserve: bool = false
 
 ## Set every tick by whoever holds the gun.
 var trigger: bool = false
-var trigger_pressed: bool = false
 var blocked: bool = false
 var aim: float = 0.0
 var moving: float = 0.0
@@ -47,6 +48,7 @@ var _since_shot: float = 99.0
 var _raise_left: float = 0.0
 var _bloom: float = 0.0
 var _dry_ready: bool = true
+var _tap: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -65,6 +67,11 @@ func raise() -> void:
 	_raise_left = data.raise_time
 
 
+## Call once each time the trigger is pressed. Holding it is the trigger variable.
+func pull_trigger() -> void:
+	_tap = TAP_MEMORY
+
+
 func _physics_process(delta: float) -> void:
 	_since_shot += delta
 	_cooldown -= delta
@@ -81,14 +88,14 @@ func _physics_process(delta: float) -> void:
 		State.RELOADING:
 			_tick_reload(delta)
 
-	var wants := trigger_pressed or (trigger and data.fire_mode == WeaponData.FireMode.AUTO)
+	var wants := _tap > 0.0 or (trigger and data.fire_mode == WeaponData.FireMode.AUTO)
 	if not wants:
 		# Leftover time only carries over while the trigger stays down, which keeps the rate exact.
 		_cooldown = maxf(_cooldown, 0.0)
 		if not trigger:
 			_dry_ready = true
 	elif ammo > 0:
-		if state == State.RELOADING and _committed and trigger_pressed:
+		if state == State.RELOADING and _committed and _tap > 0.0:
 			cancel_reload()
 		if state == State.READY and not blocked:
 			while _cooldown <= 0.0 and ammo > 0:
@@ -103,9 +110,10 @@ func _physics_process(delta: float) -> void:
 		if _dry_ready:
 			_dry_ready = false
 			dry_fired.emit()
-		if trigger_pressed or _since_shot > 0.35:
+		if _tap > 0.0 or _since_shot > 0.35:
+			_tap = 0.0
 			start_reload()
-	trigger_pressed = false
+	_tap -= delta
 
 
 func can_reload() -> bool:
@@ -165,6 +173,7 @@ func _tick_reload(delta: float) -> void:
 
 func _fire() -> void:
 	ammo -= 1
+	_tap = 0.0
 	_since_shot = 0.0
 	var ray: Transform3D = get_muzzle_ray.call()
 	var end_point := ray.origin - ray.basis.z * data.max_range

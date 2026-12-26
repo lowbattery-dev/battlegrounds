@@ -5,6 +5,8 @@ extends Node
 signal changed(key: StringName)
 
 const PATH := "user://settings.cfg"
+## Wait this long after the last change before writing, so dragging a slider saves once.
+const SAVE_DELAY := 0.6
 
 ## Name, default, lowest, highest. The settings panel builds its sliders from this.
 const RANGES := {
@@ -26,15 +28,18 @@ const SWITCHES := {
 	&"fullscreen": true,
 	&"shadows": true,
 	&"smooth_edges": true,
+	&"vsync": true,
 	&"show_fps": false,
 }
 
 var values := {}
 ## Set by test runs so they never touch the player's saved settings.
 var read_only := false
+var _save_in := 0.0
 
 
 func _enter_tree() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	InputSetup.apply()
 	for key: StringName in RANGES:
 		values[key] = RANGES[key][0]
@@ -46,8 +51,21 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	set_process(false)
 	for key: StringName in values:
 		_apply(key)
+
+
+func _process(delta: float) -> void:
+	_save_in -= delta
+	if _save_in <= 0.0:
+		set_process(false)
+		_save()
+
+
+func _exit_tree() -> void:
+	if is_processing():
+		_save()
 
 
 func num(key: StringName) -> float:
@@ -67,7 +85,8 @@ func put(key: StringName, value: Variant) -> void:
 	_apply(key)
 	changed.emit(key)
 	if not read_only:
-		_save()
+		_save_in = SAVE_DELAY
+		set_process(true)
 
 
 func reset() -> void:
@@ -85,6 +104,9 @@ func _apply(key: StringName) -> void:
 		&"volume_world": _bus(&"World", values[key])
 		&"volume_ui": _bus(&"UI", values[key])
 		&"render_scale": root.scaling_3d_scale = values[key]
+		&"vsync":
+			var sync := DisplayServer.VSYNC_ENABLED if values[key] else DisplayServer.VSYNC_DISABLED
+			DisplayServer.window_set_vsync_mode(sync)
 		&"smooth_edges": root.msaa_3d = Viewport.MSAA_2X if values[key] else Viewport.MSAA_DISABLED
 		&"fullscreen":
 			if not read_only:

@@ -67,6 +67,21 @@ func _measure() -> void:
 	await ticks(75)
 	check("aim settles back after firing", absf(player.recoil.offset().y), 0.0, 0.1, "deg")
 
+	# A tap while sprinting still fires once the gun is up. A tap much too early does not.
+	await fresh_gun()
+	hold([&"sprint"], Vector2(0, 1))
+	await ticks(40)
+	hold([&"fire"], Vector2(0, 1))
+	await ticks(2)
+	hold([], Vector2(0, 1))
+	await ticks(30)
+	check("a tap out of a sprint fires one round", 30 - weapon.ammo, 1, 1)
+	await fresh_gun()
+	weapon.raise()
+	weapon.pull_trigger()
+	await ticks(50)
+	check("a tap while drawing the gun is forgotten", 30 - weapon.ammo, 0, 0)
+
 	# Reload times and rounds.
 	await fresh_gun()
 	weapon.ammo = 0

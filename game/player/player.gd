@@ -57,7 +57,12 @@ var mantling: bool = false
 var stride: float = 0.0
 ## Mouse movement this frame in degrees, for gun sway.
 var look_delta := Vector2.ZERO
-var frozen: bool = false
+## True while a menu is open. Letting go also clears click-to-aim and click-to-crouch.
+var frozen: bool = false:
+	set(value):
+		frozen = value
+		_aim_toggled = false
+		_crouch_toggled = false
 
 ## Test runs drive the player through these instead of the keyboard.
 var scripted: bool = false
@@ -294,7 +299,7 @@ func _tick_movement(delta: float, stick: Vector2) -> void:
 func _tick_weapon(_delta: float) -> void:
 	weapon.trigger = pressed(&"fire")
 	if just_pressed(&"fire"):
-		weapon.trigger_pressed = true
+		weapon.pull_trigger()
 	weapon.blocked = gun_ready < 1.0 or mantling
 	weapon.aim = aim
 	weapon.airborne = not on_ground
