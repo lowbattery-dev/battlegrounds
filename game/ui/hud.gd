@@ -1,15 +1,90 @@
 extends CanvasLayer
-## What the player sees over the game. Placeholder: ammo only, to be replaced.
+## Everything the player sees over the game: the read-outs, the tuning panel and the pause menu.
+##
+## Screen layout, in 1280x720 units, always HudStyle.MARGIN in from the edges:
+##   top left      range figures now; the minimap later (keep 200x200)
+##   top right     FPS counter
+##   bottom left   empty, kept for the clock and score (keep 280x96)
+##   above that    empty, kept for the kill feed (keep 360x130)
+##   bottom right  ammo and weapon name; grenades later, just above
+##   centre        crosshair, hit marker, points, damage arcs, reload words
+
+const Menu := preload("res://ui/menu.gd")
+const Crosshair := preload("res://ui/crosshair.gd")
+const RangePanel := preload("res://ui/range_panel.gd")
+const ControlsHint := preload("res://ui/controls_hint.gd")
+## Drawn in this order, so later parts sit on top.
+const PARTS: Array[GDScript] = [
+	preload("res://ui/health_edges.gd"),
+	preload("res://ui/damage_direction.gd"),
+	Crosshair,
+	preload("res://ui/hit_marker.gd"),
+	preload("res://ui/score_popup.gd"),
+	preload("res://ui/ammo_prompt.gd"),
+	preload("res://ui/ammo_counter.gd"),
+	RangePanel,
+	preload("res://ui/fps_counter.gd"),
+	ControlsHint,
+]
 
 var player: Player
-var _label := Label.new()
+var menu: Menu
+## Holds the in-game parts. It stops when the game is paused.
+var _play := Control.new()
+var _parts: Array[HudWidget] = []
 
 
 func _ready() -> void:
-	add_child(_label)
-	Events.player_spawned.connect(func(p: Player) -> void: player = p)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_play.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_play.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_play.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_play)
+	for script in PARTS:
+		var part: HudWidget = script.new()
+		_parts.append(part)
+		_play.add_child(part)
+	menu = Menu.new()
+	add_child(menu)
+	menu.opened.connect(_on_menu_changed)
+	Events.player_spawned.connect(_on_player_spawned)
 
 
-func _process(_delta: float) -> void:
-	if player:
-		_label.text = "%d / %d" % [player.weapon.ammo, player.weapon.reserve]
+func _on_player_spawned(new_player: Player) -> void:
+	player = new_player
+	menu.player = new_player
+	for part in _parts:
+		part.bind(new_player)
+
+
+## The range figures and key card would sit under the panel, so they step aside.
+func _on_menu_changed(view: Menu.View) -> void:
+	for part in _parts:
+		if part is RangePanel or part is ControlsHint:
+			part.modulate.a = 1.0 if view == Menu.View.CLOSED else 0.0
+		elif part is Crosshair:
+			part.visible = view != Menu.View.PAUSE
+
+
+func _exit_tree() -> void:
+	HudStyle.release()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_echo():
+		return
+	if event.is_action_pressed(&"pause"):
+		menu.press_escape()
+	elif event.is_action_pressed(&"tuning"):
+		menu.press_tuning()
+	elif event.is_action_pressed(&"toggle_fps"):
+		Settings.put(&"show_fps", not Settings.on(&"show_fps"))
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	# Test runs have no focus to lose, and must not stop for it.
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not Settings.read_only and menu:
+		menu.pause()
