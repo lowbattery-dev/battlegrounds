@@ -4,7 +4,7 @@ extends HudWidget
 
 const SHADER := preload("res://ui/scope.gdshader")
 ## Which reticle each rifle has; see the shader.
-const RETICLES := {&"dragunov": 0, &"wa2000": 1, &"l96a1": 2, &"psg1": 3}
+const RETICLES := {&"dragunov": 0, &"wa2000": 1, &"l96a1": 2, &"psg1": 3, &"intervention": 1, &"barrett": 2}
 ## The glass comes in once the eye is this far into aiming.
 const AT := 0.85
 const FADE := 0.08

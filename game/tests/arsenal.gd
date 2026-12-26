@@ -12,15 +12,21 @@ var _victim: Node3D
 func _run() -> void:
 	_floor()
 	# "--part=2/3" tests only the second third of the guns, so parts can run side by side.
+	# "--guns=ak47,m16" tests only those.
 	var part := Vector2i(1, 1)
+	var guns := Arsenal.IDS.duplicate()
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--part="):
 			var numbers := argument.trim_prefix("--part=").split("/")
 			part = Vector2i(int(numbers[0]), int(numbers[1]))
+		elif argument.begins_with("--guns="):
+			guns.clear()
+			for id in argument.trim_prefix("--guns=").split(","):
+				guns.append(StringName(id))
 	print("%-12s %7s %7s %7s %7s %8s %8s  %s" % ["gun", "rate", "reload", "empty", "aim s", "near", "far", "shots to kill, body"])
-	for i in Arsenal.IDS.size():
+	for i in guns.size():
 		if i % part.y == part.x - 1:
-			await _test(Arsenal.data(Arsenal.IDS[i]))
+			await _test(Arsenal.data(guns[i]))
 	print("\n%d passed, %d failed" % [_passed, _failed])
 
 
@@ -134,8 +140,16 @@ func _kill(gun: WeaponData, distance: float) -> int:
 		if player.aim >= 1.0:
 			break
 	await ticks(20)
-	var shots := 0
-	while not health.dead and shots < 12:
+	# The bolt may still be moving after the shot that ended the test before this one.
+	for i in 160:
+		if weapon._cooldown <= 0.0 and player.aim >= 1.0:
+			break
+		await get_tree().physics_frame
+	var fired := [0]
+	var count := func(_shot: int, _end: Vector3) -> void: fired[0] += 1
+	weapon.fired.connect(count)
+	var pulls := 0
+	while not health.dead and pulls < 12:
 		weapon.ammo = 1
 		weapon.state = Weapon.State.READY
 		player.recoil.clear()
@@ -145,13 +159,15 @@ func _kill(gun: WeaponData, distance: float) -> int:
 			await get_tree().process_frame
 		weapon.pull_trigger()
 		await ticks(2)
-		shots += 1
+		pulls += 1
 		for i in 160:
 			await get_tree().physics_frame
 			if health.dead or (gun.shot == WeaponData.Shot.BULLET and i > 6 and weapon._cooldown <= 0.0 and player.aim >= 1.0):
 				break
 			weapon.ammo = maxi(weapon.ammo, 1)
 			player.breath = Player.BREATH_SECONDS
+	weapon.fired.disconnect(count)
+	var shots: int = fired[0]
 	if gun.shot == WeaponData.Shot.BULLET and gun.pellets == 1:
 		var each := gun.damage_at(distance, &"chest")
 		check(gun, "shots to kill at %.0f m" % distance, shots, ceilf(100.0 / each - 0.001), 0)

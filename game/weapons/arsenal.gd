@@ -4,10 +4,10 @@ extends Object
 
 const FOLDER := "res://weapons/data/"
 const IDS: Array[StringName] = [
-	&"m4a1", &"m16", &"enfield", &"m14", &"famas", &"galil", &"aug", &"fnfal", &"ak47", &"commando", &"g11",
-	&"mp5k", &"skorpion", &"mac11", &"ak74u", &"uzi", &"pm63", &"mpl", &"spectre", &"kiparis",
+	&"m4a1", &"m16", &"enfield", &"m14", &"famas", &"galil", &"aug", &"fnfal", &"ak47", &"commando", &"g11", &"scarh",
+	&"mp5k", &"skorpion", &"mac11", &"ak74u", &"uzi", &"pm63", &"mpl", &"spectre", &"kiparis", &"mp40",
 	&"hk21", &"rpk", &"m60", &"stoner63",
-	&"dragunov", &"wa2000", &"l96a1", &"psg1",
+	&"dragunov", &"wa2000", &"l96a1", &"psg1", &"intervention", &"barrett", &"kar98k",
 	&"olympia", &"stakeout", &"spas12", &"hs10",
 	&"asp", &"m1911", &"makarov", &"python", &"cz75",
 	&"m72law", &"rpg7", &"strela3", &"chinalake",
