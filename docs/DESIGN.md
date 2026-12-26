@@ -410,6 +410,8 @@ You play **Tam Orrin**, Lantern's newest member. **Sergeant Ilse Marrow** leads,
 | 4. Glasshouse | Research gardens, fog | Go in quietly, reach the records room | Sniper and stealth. Learn that Hale has been working for Corvane. |
 | 5. Breakwater | The sea wall, storm | Break through, stop the false signal, get out | Biggest fight, then a five-minute countdown |
 
+The full scripts are in `docs/story/`: a bible (people, timeline, clues, running threads) and one file for each level, with every spoken line in `art/voices/lines/`.
+
 Each level lasts about 8 to 12 minutes, with checkpoints. Levels 1 to 3 reuse parts of the three team maps, which keeps the work realistic. Every line is voiced and subtitled, with the speaker's name in colour.
 
 ### Sound and voices
