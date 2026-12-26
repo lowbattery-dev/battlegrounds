@@ -31,7 +31,7 @@ characters/soldier/soldier_arms.gd (hands to the face when blinded, reeling)
 
 characters/soldier_body.gd (the right thing in a soldier's hand, and Last Word's lean)
   with the variables:         var _held: StringName = &"frag"
-  in show_state, after "rotation = Vector3(0.0, deg_to_rad(state.yaw), 0.0)":
+  in show_state, straight after "rotation = Vector3(0.0, deg_to_rad(state.yaw), 0.0)":
       # Last Word: rolled onto one side, pistol up.
       if state.last_stand:
           rotation.z = 0.55
@@ -41,3 +41,6 @@ characters/soldier_body.gd (the right thing in a soldier's hand, and Last Word's
           _held = state.held
           _grenade.mesh = Gear.whole(_held)
           _grenade.material_override = Gear.model(_held).world_skin()
+
+match/puppet.gd (replays show the right thing in the hand)
+  in _hold, first line:       gear.held = seen.held

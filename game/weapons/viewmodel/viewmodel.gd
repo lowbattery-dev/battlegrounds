@@ -16,6 +16,10 @@ const Motion := preload("res://weapons/viewmodel/motion.gd")
 const Muzzle := preload("res://fx/muzzle_flash.gd")
 const Arms := preload("res://weapons/viewmodel/arms.gd")
 const Daylight := preload("res://weapons/viewmodel/daylight.gd")
+const Extra := preload("res://weapons/viewmodel/actions_extra.gd")
+const AttachModels := preload("res://weapons/attachments/attach_models.gd")
+## Each of a pair of pistols is held this much further out than one alone.
+const PAIR_SPREAD := 0.05
 const GUN_SHADER := preload("res://weapons/viewmodel/gun.gdshader")
 const KNIFE := preload("res://weapons/viewmodel/meshes/knife.res")
 const GRENADE := preload("res://weapons/viewmodel/meshes/grenade.res")
@@ -104,6 +108,14 @@ var _aiming_in: bool = false
 var _phase: Weapon.Phase = Weapon.Phase.WHOLE
 var _phase_elapsed: float = 0.0
 var _reload_from_empty: bool = false
+## The second pistol of a pair, and what each of the two is doing.
+var _twin: GunView
+var _twins := {}
+var _side_shot: Array[float] = [9.0, 9.0]
+var _pair_share: float = 0.0
+var _pair_heard: Array[float] = [0.0, 0.0]
+## 0 the hands as usual, 1 the left one on what hangs under the barrel.
+var _under_share: float = 0.0
 
 
 func _ready() -> void:
@@ -159,6 +171,7 @@ func _connect() -> void:
 		gun.reload_ended.connect(_on_reload_ended.bind(gun))
 		gun.dry_fired.connect(_on_dry_fired)
 		gun.action_worked.connect(_on_action_worked.bind(gun))
+		gun.under_changed.connect(_on_under_changed.bind(gun))
 	weapon = player.weapon
 	player.weapon_changed.connect(_on_weapon_changed)
 	player.grenade_thrown.connect(_on_grenade_thrown)
@@ -171,6 +184,8 @@ func _connect() -> void:
 
 ## The model of a gun, or a plain stand-in when there is none.
 static func model_for(data: WeaponData) -> GunModel:
+	if not data.fitted.is_empty():
+		return AttachModels.model(data)
 	var path := MODELS % data.id
 	if ResourceLoader.exists(path):
 		var found := load(path) as GunModel
@@ -180,13 +195,19 @@ static func model_for(data: WeaponData) -> GunModel:
 
 
 func _view_for(data: WeaponData) -> GunView:
-	if not _views.has(data.id):
+	if not _views.has(data.key):
 		var view := GunView.new()
 		view.setup(model_for(data), _material)
 		view.visible = false
 		_gun.add_child(view)
-		_views[data.id] = view
-	return _views[data.id]
+		_views[data.key] = view
+		if view.model.twin:
+			var twin := GunView.new()
+			twin.setup(view.model, _material)
+			twin.visible = false
+			add_child(twin)
+			_twins[data.key] = twin
+	return _views[data.key]
 
 
 ## Both carried guns are loaded ahead of time, so switching never stutters.
@@ -199,10 +220,15 @@ func _preload() -> void:
 func _show_gun(data: WeaponData) -> void:
 	if _view:
 		_view.visible = false
+	if _twin:
+		_twin.visible = false
 	_data = data
 	_view = _view_for(data)
 	_view.visible = true
-	_muzzle.position = _view.model.muzzle
+	_twin = _twins.get(data.key)
+	_side_shot = [9.0, 9.0]
+	_under_share = 1.0 if weapon.under else 0.0
+	_muzzle.position = _muzzle_of()
 	_arms.take(_view.model, _view.rest)
 	_layers.clear()
 	_motion.clear()
@@ -217,6 +243,24 @@ func _on_weapon_changed(gun: Weapon) -> void:
 	_show_gun(gun.data)
 
 
+## Where the next shot comes out, in gun space.
+func _muzzle_of() -> Vector3:
+	if weapon.under:
+		return _view.model.hinges[&"ub_mouth"]
+	return _view.model.muzzle
+
+
+## The other trigger: the numbers have changed places, the gun has not.
+func _on_under_changed(_on: bool, gun: Weapon) -> void:
+	if gun != weapon or _view == null:
+		return
+	_data = gun.data
+	_drop(&"work")
+	_drop(&"reload")
+	_muzzle.position = _muzzle_of()
+	_play(&"raise")
+
+
 # ---------------------------------------------------------------- what happens
 
 ## Called by the player on every shot. end_point is where the bullet landed.
@@ -227,10 +271,18 @@ func on_fired(shot: int, end_point: Vector3) -> void:
 	var data := weapon.data
 	_since_shot = 0.0
 	_cylinder_to += 60.0
-	_motion.kick(player.aim, data.group, data.gun_kick)
-	if model.flash > 0.0:
-		_muzzle.fire(Muzzle.size_for(data.group) * model.flash, player.aim)
 	var camera := player.camera
+	if _twin:
+		_fire_one_of_pair(shot, end_point)
+		return
+	_motion.kick(player.aim, data.group, data.gun_kick)
+	if weapon.under:
+		_muzzle.position = _muzzle_of()
+		_muzzle.fire(1.1, player.aim)
+		return
+	if model.flash > 0.0:
+		_muzzle.position = model.muzzle
+		_muzzle.fire(Muzzle.size_for(data.group) * model.flash, player.aim)
 	if data.action == WeaponData.Action.SELF and data.shot == WeaponData.Shot.BULLET:
 		_throw_case(model.port, Vector3(randf_range(2.6, 3.6), randf_range(1.0, 1.8), randf_range(0.2, 0.7)), model.brass)
 		if shot % 3 == 0:
@@ -239,13 +291,28 @@ func on_fired(shot: int, end_point: Vector3) -> void:
 		Fx.backblast(camera.global_transform * to_world_view(_gun.transform * model.breech), camera.global_basis.z)
 
 
+## One of a pair fired: only that one jumps, flashes and throws its case.
+func _fire_one_of_pair(shot: int, end_point: Vector3) -> void:
+	var model := _view.model
+	var side := weapon.last_side
+	var gun := _gun.transform if side == 0 else _twin.transform
+	_side_shot[side] = 0.0
+	if model.flash > 0.0:
+		_muzzle.position = _gun.transform.affine_inverse() * (gun * model.muzzle)
+		_muzzle.fire(Muzzle.size_for(weapon.data.group) * model.flash, 0.0)
+	if model.port.is_finite():
+		_throw_case(model.port, Vector3(randf_range(2.6, 3.6), randf_range(1.0, 1.8), randf_range(0.2, 0.7)), model.brass, gun)
+	if shot % 3 == 0:
+		Fx.tracer(player.camera.global_transform * to_world_view(gun * model.muzzle), end_point)
+
+
 ## at is a place on the gun, throw a speed to the right, up and back.
-func _throw_case(at: Vector3, throw: Vector3, kind: int) -> void:
+func _throw_case(at: Vector3, throw: Vector3, kind: int, gun: Transform3D = _gun.transform) -> void:
 	if not at.is_finite() or not _gun.visible:
 		return
 	var camera := player.camera
-	var port := camera.global_transform * (to_world_view(_gun.transform * at) * BRASS_DISTANCE)
-	Fx.casings.eject(Transform3D(camera.global_basis * _gun.basis, port), camera.global_basis * throw + player.velocity, kind)
+	var port := camera.global_transform * (to_world_view(gun * at) * BRASS_DISTANCE)
+	Fx.casings.eject(Transform3D(camera.global_basis * gun.basis, port), camera.global_basis * throw + player.velocity, kind)
 
 
 ## Show the flash without a shot, for the loading cover.
@@ -269,9 +336,21 @@ func _on_reload_started(from_empty: bool, _duration: float, gun: Weapon) -> void
 	_reload_from_empty = from_empty
 	_drop(&"work")
 	_drop(&"reload")
-	if gun.data.reload_style == WeaponData.Reload.MAGAZINE:
-		_add(&"reload", Reloads.whole(_view.rest, gun.data, from_empty))
+	if gun.data.reload_style == WeaponData.Reload.MAGAZINE and _twin == null:
+		_add(&"reload", _whole_reload(gun, from_empty))
 	_phase = Weapon.Phase.WHOLE
+
+
+## Which way a whole reload goes: most guns have their own, some attachments change it.
+func _whole_reload(gun: Weapon, from_empty: bool) -> Action:
+	var data := gun.data
+	if gun.under:
+		return Extra.launcher_reload(_view.rest, data.reload_time, data.reload_commit)
+	if gun.flipping:
+		return Extra.flip(_view.rest, gun.reload_length, data.reload_commit * Weapon.TAPED_PACE)
+	if &"speed_loader" in data.fitted:
+		return Extra.speed_loader(_view.rest, data.reload_time, data.reload_commit)
+	return Reloads.whole(_view.rest, data, from_empty)
 
 
 func _on_reload_ended(completed: bool, gun: Weapon) -> void:
@@ -290,7 +369,7 @@ func _on_action_worked(duration: float, gun: Weapon) -> void:
 	if gun != weapon or _view == null:
 		return
 	_drop(&"work")
-	_add(&"work", Chamber.work(_view.rest, gun.data, duration))
+	_add(&"work", Extra.pump(_view.rest, duration) if gun.under else Chamber.work(_view.rest, gun.data, duration))
 
 
 func _on_dry_fired() -> void:
@@ -384,7 +463,8 @@ func _tick_reload(into: float) -> void:
 		if layer:
 			_layers.erase(layer)
 		_phase = weapon.phase
-		layer = _add(&"reload", Reloads.phase(_view.rest, weapon.data, _phase, _reload_from_empty, weapon.phase_length))
+		layer = _add(&"reload", Extra.shell(_view.rest, _phase, weapon.phase_length) if weapon.under
+				else Reloads.phase(_view.rest, weapon.data, _phase, _reload_from_empty, weapon.phase_length))
 	_phase_elapsed = weapon.phase_elapsed
 	_advance(layer, layer.action.authored(weapon.phase_elapsed + into))
 
@@ -421,8 +501,12 @@ func update_view(delta: float) -> void:
 		return
 	visible = true
 	_preload()
-	if _view == null or weapon.data != _data:
+	if _view == null or weapon.data.key != _data.key:
 		_show_gun(weapon.data)
+	_data = weapon.data
+	_under_share = move_toward(_under_share, 1.0 if weapon.under else 0.0, delta / Weapon.UNDER_SECONDS)
+	for side in 2:
+		_side_shot[side] += delta
 	_since_shot += delta
 	_since_dry += delta
 	_tick_sounds()
@@ -479,6 +563,8 @@ func _pose_gun() -> void:
 	var hip := Poses.hip(group)
 	var aim_at := Vector3(0.0, -model.sight_height, -model.eye_relief - model.rear_sight_z)
 	var at := (hip[0] + model.hip_offset).lerp(aim_at, aim)
+	if _twin:
+		at.x += PAIR_SPREAD
 	var turn := (hip[1] + model.hip_turn) * (1.0 - aim)
 	# Coming up to the eye, the gun dips and cants a little on the way.
 	var arc := sin(aim * PI)
@@ -519,12 +605,74 @@ func _pose_gun() -> void:
 
 	at += _motion.move
 	turn += _motion.turn
+	if _twin:
+		_pose_pair(at, turn)
+		return
 	var pivot := Vector3.ZERO.lerp(Vector3(0.0, model.sight_height, model.front_sight_z), aim)
 	var base := Transform3D(Action.basis_of(turn), at)
 	var extra := Transform3D(Action.basis_of(_motion.kick_turn), pivot) * Transform3D(Basis.IDENTITY, -pivot)
 	base = base * extra
 	base.origin.z += _motion.kick_back
 	_gun.transform = base
+
+
+## Two pistols: the right one where one would be, the left one its mirror, each with its own kick and
+## its turn at being loaded.
+func _pose_pair(at: Vector3, turn: Vector3) -> void:
+	var share := weapon.reload_elapsed / maxf(weapon.reload_length, 0.01) if weapon.state == Weapon.State.RELOADING else 0.0
+	var away := 0.0
+	for tag: StringName in [&"melee", &"cook", &"throw"]:
+		if _playing(tag):
+			away = 1.0
+	for side in 2:
+		var mirror := 1.0 if side == 0 else -1.0
+		var since := _side_shot[side]
+		var kick := since / 0.03 if since < 0.03 else exp(-(since - 0.03) * 17.0)
+		var dip := _pair_dip(share, side)
+		var down := smoothstep(0.0, 1.0, dip.x)
+		# Being loaded, a pistol comes in towards the middle and tips up, so the change is seen.
+		var place := Vector3(at.x * mirror, at.y, at.z) + Vector3(-mirror * 0.035, 0.022, -0.035) * down + Vector3(0.0, 0.004, 0.03) * kick
+		var lean := Vector3(turn.x + 20.0 * down + 7.5 * kick, turn.y * mirror + 10.0 * down * mirror, turn.z * mirror - 48.0 * down * mirror)
+		if side == 1:
+			# The knife and the grenade need this hand: its pistol drops out of the way.
+			_pair_share = move_toward(_pair_share, away, get_process_delta_time() / 0.14)
+			place.y -= 0.35 * _pair_share
+		var node: Node3D = _gun if side == 0 else _twin
+		node.transform = Transform3D(Action.basis_of(lean), place)
+
+
+## How far one of the pair is into its own loading: x how far it has dipped, y 0 to 1 through its turn.
+func _pair_dip(share: float, side: int) -> Vector2:
+	var from := 0.02 if side == 0 else 0.45
+	var at := clampf((share - from) / 0.48, 0.0, 1.0)
+	return Vector2(smoothstep(0.0, 0.25, at) * (1.0 - smoothstep(0.78, 1.0, at)), at)
+
+
+## The parts of one of a pair: the slide, hammer and trigger on its own clock, and its magazine.
+func _pose_pair_parts(view: GunView, side: int) -> void:
+	var model := view.model
+	var since := _side_shot[side]
+	var rounds := weapon.left_ammo if side == 1 else weapon.ammo - weapon.left_ammo
+	var travel := maxf(sin(clampf(since / 0.07, 0.0, 1.0) * PI), 0.0) * model.bolt_travel
+	if rounds == 0 and model.locks_open and since > 0.035:
+		travel = model.bolt_travel
+	view.set_part(&"bolt", Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, travel)), true)
+	var trigger := Transform3D(Basis(Vector3.RIGHT, -0.24 if since < 0.08 else 0.0), model.trigger_pivot) * Transform3D(Basis.IDENTITY, -model.trigger_pivot)
+	view.set_part(&"trigger", trigger, true)
+	view.set_part(&"round", Transform3D.IDENTITY, false)
+	view.set_part(&"round2", Transform3D.IDENTITY, false)
+	var at := _pair_dip(weapon.reload_elapsed / maxf(weapon.reload_length, 0.01), side).y if weapon.state == Weapon.State.RELOADING else 0.0
+	# The old magazine drops free and a fresh one comes up from the belt.
+	var out := smoothstep(0.24, 0.44, at) if at < 0.5 else 1.0 - smoothstep(0.54, 0.72, at)
+	view.set_part(&"magazine", Transform3D(Basis.IDENTITY, model.load_way.normalized() * 0.28 * out), at < 0.44 or at > 0.54)
+	var open := smoothstep(0.2, 0.3, at) * (1.0 - smoothstep(0.7, 0.8, at))
+	view.set_part(&"cylinder", _about(&"cylinder", Reloads.CRANE_OPEN * open, Vector3.ZERO), true)
+	view.set_part(&"loader", Transform3D.IDENTITY, false)
+	var sounds := {0.26: &"reload_mag_out", 0.7: &"reload_mag_in", 0.86: &"reload_bolt"}
+	for moment: float in sounds:
+		if at >= moment and _pair_heard[side] < moment:
+			_play(sounds[moment])
+	_pair_heard[side] = at
 
 
 ## The parts as the gun itself leaves them, with no hands working on them.
@@ -544,9 +692,14 @@ func _rest_pose(delta: float) -> Pose:
 	for part: StringName in [&"projectile", &"belt"]:
 		if pose.shown.has(part):
 			pose.shown[part] = loaded
-	for part: StringName in [&"round", &"round2"]:
+	for part: StringName in [&"round", &"round2", &"ub_round", &"loader"]:
 		if pose.shown.has(part):
 			pose.shown[part] = false
+	if _under_share > 0.0:
+		var share := smoothstep(0.0, 1.0, _under_share)
+		pose.wrist[0] = pose.wrist[0].lerp(Extra.palm(rest), share)
+		if share > 0.5:
+			pose.shape[0] = Hands.Shape.GRIP
 	pose.drawn = 1.0 if loaded else 0.0
 
 	# The bolt snaps back and home with each shot, and stays back when empty.
@@ -566,7 +719,12 @@ func _rest_pose(delta: float) -> Pose:
 	var wanted := 1.0 if held or _since_shot < 0.06 or _since_dry < 0.12 else 0.0
 	_trigger_pull = move_toward(_trigger_pull, wanted, delta / 0.035)
 	var pivot := model.trigger_pivot
-	pose.at[&"trigger"] = Transform3D(Basis(Vector3.RIGHT, -0.24 * _trigger_pull), pivot) * Transform3D(Basis.IDENTITY, -pivot)
+	var pull := Basis(Vector3.RIGHT, -0.24 * _trigger_pull)
+	if weapon.under:
+		pivot = model.hinges[&"ub_trigger"]
+		pose.at[&"ub_trigger"] = Transform3D(pull, pivot) * Transform3D(Basis.IDENTITY, -pivot)
+	else:
+		pose.at[&"trigger"] = Transform3D(pull, pivot) * Transform3D(Basis.IDENTITY, -pivot)
 	return pose
 
 
@@ -644,7 +802,7 @@ func _pose(delta: float) -> void:
 	for layer in _layers:
 		_blend(pose, layer, _weight(layer))
 	# A hand on a pump rides it.
-	if view.model.hold == GunModel.Hold.PUMP and _playing(&"work") == null and _playing(&"reload") == null:
+	if (view.model.hold == GunModel.Hold.PUMP or view.model.ride_pump) and _under_share == 0.0 and _playing(&"work") == null and _playing(&"reload") == null:
 		pose.wrist[0] += (pose.at.get(&"pump", Transform3D.IDENTITY) as Transform3D).origin
 
 	var mantle := smoothstep(0.0, 1.0, _mantle)
@@ -667,7 +825,14 @@ func _pose(delta: float) -> void:
 		var aim := smoothstep(0.0, 1.0, player.aim)
 		var home := Poses.hip(_data.group)[0].lerp(Vector3(0.0, -view.model.sight_height, -0.22), aim)
 		for side in 2:
+			if side == 0 and _twin and _pair_share < 0.5:
+				_arms.pose_mirrored(_twin.transform, 1.0 if _side_shot[1] < 0.08 else 0.0, home * Vector3(-1.0, 1.0, 1.0) + view.rest.wrist[side])
+				continue
 			_arms.pose(side, _gun.transform, pose.wrist[side], pose.turn[side], pose.shape[side], _trigger_pull, aim, home + view.rest.wrist[side])
+	if _twin:
+		_twin.visible = _gun.visible
+		_pose_pair_parts(view, 0)
+		_pose_pair_parts(_twin, 1)
 	_pose_props(pose)
 
 

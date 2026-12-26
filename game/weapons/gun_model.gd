@@ -42,6 +42,18 @@ enum Chamber { NONE, HANDLE_LEFT, HANDLE_RIGHT, HANDLE_TOP, CATCH, SLIDE, BOLT, 
 
 var _world_skin: Material
 
+# What attachments add, filled in by weapons/attachments/attach_models.gd on a copy of the gun's model.
+## Each is {part: the gun part it rides, mesh, model: whose skin it wears, at: where}.
+var mounted: Array[Dictionary] = []
+## The window of a sight with a lit mark: {kind, at, size, round}. Empty without one.
+var optic := {}
+## A front grip on a pump slides with it.
+var ride_pump: bool = false
+## One of these in each hand.
+var twin: bool = false
+## The model this copy was made from, whose meshes other soldiers already carry cut down.
+var plain: GunModel
+
 @export_group("Sights")
 ## Height of the sight line over the origin, and where the two sights are along the gun.
 @export var sight_height: float = 0.11

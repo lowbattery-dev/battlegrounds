@@ -4,6 +4,7 @@ extends Node3D
 const Rest := preload("res://weapons/viewmodel/rest.gd")
 ## See fx/muzzle_flash.gd: things in the hands are on a layer that the flash's lamp skips.
 const HELD_LAYER := 2
+const GLASS := preload("res://weapons/attachments/glass.gdshader")
 ## Parts that are not simply drawn where they were modelled.
 const SPECIAL_PARTS: Array[StringName] = [&"round"]
 
@@ -28,6 +29,32 @@ func setup(gun_model: GunModel, material: Material) -> void:
 		parts[&"round2"] = _mesh(model.parts[&"round"], self, skin)
 	if model.feed == GunModel.Feed.STRING:
 		_build_string()
+	for item: Dictionary in model.mounted:
+		_add_mounted(item)
+	if not model.optic.is_empty():
+		_build_glass()
+
+
+## An attachment's part hangs on the gun part it rides. A part the gun does not have (the tube of a
+## launcher, say) gets an empty holder of that name, which the animations move like any other.
+func _add_mounted(item: Dictionary) -> void:
+	var on: StringName = item.part
+	if not parts.has(on):
+		var holder := Node3D.new()
+		add_child(holder)
+		parts[on] = holder
+	var node := _mesh(item.mesh, parts[on], (item.model as GunModel).skin)
+	node.transform = item.at
+
+
+func _build_glass() -> void:
+	var pane := QuadMesh.new()
+	pane.size = model.optic.size
+	var glass := ShaderMaterial.new()
+	glass.shader = GLASS
+	glass.set_shader_parameter(&"mark", 0 if model.optic.kind == &"red_dot" else 1)
+	glass.set_shader_parameter(&"round_window", model.optic.round)
+	_mesh(pane, parts[&"body"], glass).position = model.optic.at
 
 
 func _mesh(mesh: Mesh, parent: Node3D, skin: Material = _material) -> MeshInstance3D:
@@ -43,7 +70,7 @@ func _mesh(mesh: Mesh, parent: Node3D, skin: Material = _material) -> MeshInstan
 
 
 func set_part(part: StringName, at: Transform3D, shown: bool) -> void:
-	var node: MeshInstance3D = parts.get(part)
+	var node: Node3D = parts.get(part)
 	if node:
 		node.transform = at
 		node.visible = shown

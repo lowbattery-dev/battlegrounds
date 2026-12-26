@@ -1,7 +1,7 @@
 # What you asked for, and what you get
 
 Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really does. Checked by looking at the running game, at every milestone.
-**Yes** means it is in and was looked at. **Partly** and **not yet** mean what they say. Last gone through: 27 December 2026, 02:50, in the middle of milestones 3 and 4.
+**Yes** means it is in and was looked at. **Partly** and **not yet** mean what they say. Last gone through: 27 December 2026, 02:40, in the middle of milestones 3 and 4.
 
 ## The game
 

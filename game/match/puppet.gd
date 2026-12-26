@@ -74,7 +74,7 @@ func pose(seen: BodyState, delta: float) -> void:
 
 
 func _hold(seen: BodyState) -> void:
-	if seen.gun != weapon.data.id and seen.gun in Arsenal.IDS:
+	if seen.gun != weapon.data.key and StringName(String(seen.gun).get_slice("+", 0)) in Arsenal.IDS:
 		var gun := Arsenal.data(seen.gun)
 		give(1 if Arsenal.is_secondary(gun) else 0, gun)
 		var other := 1 if Arsenal.is_secondary(gun) else 0

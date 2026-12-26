@@ -171,6 +171,11 @@ const GUNS := {
 	&"intervention": [&"sniper", 0.0],
 	&"barrett": [&"sniper", -0.5],
 	&"kar98k": [&"sniper", 0.0],
+	# Through a silencer: no echo, and nobody far off hears it.
+	&"quiet_rifle": [&"", -8.0],
+	&"quiet_smg": [&"", -9.0],
+	&"quiet_pistol": [&"", -10.0],
+	&"quiet_sniper": [&"", -6.0],
 }
 ## Guns that have their own version of a handling sound, in files named sound_gun_n.
 const OWN := {&"chinalake": [&"shell_in", &"pump_back", &"pump_home"]}
@@ -211,6 +216,7 @@ const REACH := {
 const DEFAULT_REACH := [4.0, 70.0]
 ## How far off another's gun is heard, up close.
 const GUN_REACH := [14.0, 350.0]
+const QUIET_REACH := [3.5, 34.0]
 
 const LOCAL_VOICES := 24
 const UI_VOICES := 4
@@ -373,8 +379,9 @@ func prepare(weapon_id: StringName) -> void:
 	other.gain = close.gain
 	other.bus = &"Weapons"
 	other.jitter = 0.04
-	other.reach = GUN_REACH[0]
-	other.silent_at = GUN_REACH[1]
+	var heard: Array = QUIET_REACH if weapon_id.begins_with("quiet_") else GUN_REACH
+	other.reach = heard[0]
+	other.silent_at = heard[1]
 	_close[weapon_id] = close
 	_others[weapon_id] = other
 
@@ -488,7 +495,7 @@ func _physics_process(delta: float) -> void:
 	_probe_left = PROBE_EVERY
 	for gun in _player.weapons:
 		if gun.data:
-			prepare(gun.data.id)
+			prepare(gun.sound_id())
 	var space := _player.get_world_3d().direct_space_state
 	var head := _player.global_position + Vector3.UP * 1.5
 	var walls := 0

@@ -168,8 +168,12 @@ var throw_left: float = 0.0
 var gear: FighterGear
 
 
-func _ready() -> void:
+## Here and not in _ready: a replay's puppet is a fighter too, and never gets that far.
+func _init() -> void:
 	gear = FighterGear.new(self)
+
+
+func _ready() -> void:
 	add_to_group(&"fighters")
 	collision_layer = 2
 	collision_mask = 1
@@ -338,7 +342,7 @@ func hands_busy() -> bool:
 
 func _on_fired(shot: int, end_point: Vector3) -> void:
 	recoil.kick(weapon.data)
-	Sfx.shot(weapon.data.id, eyes(), own_ears)
+	Sfx.shot(weapon.sound_id(), eyes(), own_ears)
 	state.shots += 1
 	fired.emit(shot, end_point)
 

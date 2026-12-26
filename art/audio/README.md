@@ -7,6 +7,7 @@ clicks, tails, steps and explosions. They need ffmpeg, and the library unpacked 
 |---|---|
 | `shots.js`, `table.js` | the shots of the first 43 guns: which recording, which layers |
 | `shots2.js`, `rows.json` | the guns that came later |
+| `quiet.js` | shots through a silencer |
 | `dist.js` | echoes outdoors and indoors, and shots heard from far away |
 | `other.js` | reloading, steps, impacts, explosions, tones |
 | `dsp.js`, `kit.js`, `lib.js` | filters, envelopes, noise and file reading shared by the rest |

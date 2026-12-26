@@ -106,6 +106,20 @@ func pose(side: int, gun: Transform3D, wrist: Vector3, turn: Quaternion, shape: 
 	arm.aim_elbow(_elbow(side, at.origin, aim, home))
 
 
+## The left hand holding a second gun the way the right holds the first: the right hand's place on the
+## grip, seen in a mirror. "gun" is the second gun in the view.
+func pose_mirrored(gun: Transform3D, pull: float, home: Vector3) -> void:
+	var arm := _arms[0]
+	arm.visible = true
+	_doing[0].shape = -1
+	var right := _wrist(1, Transform3D(Basis.IDENTITY, _rest.wrist[1]), _rest.shape[1])
+	var mirror := Basis.from_scale(Vector3(-1.0, 1.0, 1.0))
+	var at := gun * Transform3D(mirror * right.basis * mirror, mirror * right.origin)
+	arm.set_pose(_pose_name(1, _rest.shape[1], pull), 0.05)
+	arm.place_wrist(at)
+	arm.aim_elbow(_elbow(0, at.origin, 0.0, home))
+
+
 func hide_all() -> void:
 	for arm in _arms:
 		arm.visible = false

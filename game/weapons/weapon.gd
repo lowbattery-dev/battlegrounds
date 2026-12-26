@@ -2,6 +2,8 @@ class_name Weapon
 extends Node
 ## The rules of one gun: when it can fire, where bullets go, what they do.
 ## It knows nothing about models or the screen, so bots can use it too.
+## Attachments that change how it works live here too: the launcher or shotgun under the barrel (whose
+## numbers take the gun's place while it is chosen), a pistol in each hand, and taped magazines.
 
 signal fired(shot: int, end_point: Vector3)
 signal dry_fired
@@ -13,6 +15,8 @@ signal reload_started(from_empty: bool, duration: float)
 ## The magazine is in, or one more round is.
 signal reload_committed
 signal reload_ended(completed: bool)
+## The launcher or shotgun under the barrel has been chosen, or put away again.
+signal under_changed(on: bool)
 
 enum State { RAISING, READY, RELOADING, LOWERING, STOWED }
 ## Where a one-round-at-a-time reload has got to. A magazine reload stays in WHOLE.
@@ -35,6 +39,13 @@ const MAX_LEGS := 4
 const CHAMBER_SECONDS := 0.4
 const LOCK_SECONDS := 1.2
 const LOCK_ANGLE := 6.0
+## A silenced shot carries this share of the usual distance.
+const SILENCED_LOUDNESS := 0.1
+## Changing to what hangs under the barrel, or back.
+const UNDER_SECONDS := 0.35
+## A taped second magazine goes in this much faster.
+const TAPED_PACE := 0.55
+const ROUND_40 := "res://weapons/attachments/models/round40.res"
 
 @export var data: WeaponData
 
@@ -68,6 +79,26 @@ var phase_length: float = 0.0
 var lock_target: Node3D
 var lock_progress: float = 0.0
 
+## True while the thing under the barrel is the one that fires.
+var under: bool = false
+## Which of two pistols fired last: 0 the right, 1 the left.
+var last_side: int = 0
+## Rounds in the left pistol; the right one has the rest of ammo.
+var left_ammo: int = 0
+## This reload is the quick one, to the taped spare.
+var flipping: bool = false
+
+## The other one's numbers and rounds while it is not chosen: the under-barrel part, or the gun itself.
+var _other := {}
+var _other_data: WeaponData
+var _under_held: bool = false
+var _second_held: bool = false
+var _side_wait: Array[float] = [0.0, 0.0]
+var _side_tap: Array[float] = [0.0, 0.0]
+var _flip_next: bool = true
+var _pace: float = 1.0
+var _committed_right: bool = false
+
 var _reload_empty: bool = false
 var _committed: bool = false
 var _cooldown: float = 0.0
@@ -81,13 +112,22 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	Attachments.ensure_inputs()
 	if data:
 		refill()
 
 
 ## Hold a different gun, full and put away.
 func equip(gun: WeaponData) -> void:
-	data = gun
+	under = false
+	# A variable sight turns its own numbers, so this hand needs its own copy.
+	data = gun.duplicate() if &"vzoom" in gun.fitted else gun
+	if &"vzoom" in gun.fitted:
+		data.fitted = gun.fitted.duplicate()
+	_other.clear()
+	_other_data = null
+	if Attachments.under_of(gun) != &"":
+		_other_data = Attachments.under_data(gun)
 	state = State.STOWED
 	refill()
 	_cooldown = 0.0
@@ -102,6 +142,54 @@ func equip(gun: WeaponData) -> void:
 func refill() -> void:
 	ammo = data.magazine
 	reserve = data.reserve
+	left_ammo = ammo / 2
+	_flip_next = true
+	if _other_data:
+		_other = {"data": _other_data, "ammo": _other_data.magazine, "reserve": _other_data.reserve}
+
+
+## Pistols one in each hand.
+func is_akimbo() -> bool:
+	return data != null and &"akimbo" in data.fitted
+
+
+func has_under() -> bool:
+	return not _other.is_empty()
+
+
+## The name under which the shot is heard.
+func sound_id() -> StringName:
+	if under:
+		return &"chinalake" if Attachments.under_of(data) == &"launcher" else &"stakeout"
+	if Attachments.is_silenced(data):
+		match data.group:
+			WeaponData.Group.SMG: return &"quiet_smg"
+			WeaponData.Group.PISTOL: return &"quiet_pistol"
+			WeaponData.Group.SNIPER: return &"quiet_sniper"
+		return &"quiet_rifle"
+	return data.id
+
+
+## Turn the hand to the trigger under the barrel, or back.
+func toggle_under() -> void:
+	if not has_under() or (state != State.READY and state != State.RELOADING) or blocked:
+		return
+	cancel_reload()
+	_swap_under()
+	_cooldown = UNDER_SECONDS
+	_tap = 0.0
+	_burst_left = 0
+
+
+func _swap_under() -> void:
+	var held := {"data": data, "ammo": ammo, "reserve": reserve}
+	data = _other.data
+	ammo = _other.ammo
+	reserve = _other.reserve
+	_other = held
+	under = not under
+	_bloom = 0.0
+	under_changed.emit(under)
 
 
 func raise() -> void:
@@ -112,6 +200,7 @@ func raise() -> void:
 
 ## Put it away. "lowered" follows when it is out of sight.
 func lower() -> void:
+	_side_tap = [0.0, 0.0]
 	if state == State.RELOADING:
 		cancel_reload()
 	state = State.LOWERING
@@ -150,13 +239,66 @@ func _physics_process(delta: float) -> void:
 			_state_left -= delta
 			if _state_left <= 0.0:
 				state = State.STOWED
+				if under:
+					_swap_under()
 				lowered.emit()
 		State.RELOADING:
 			_tick_reload(delta)
 	if data.lock != WeaponData.Lock.NONE:
 		_tick_lock(delta)
-	_tick_trigger()
+	_tick_under()
+	if is_akimbo():
+		_tick_pair(delta)
+	else:
+		_tick_trigger()
 	_tap -= delta
+
+
+## The switch key belongs to whoever holds this gun, and only while it is the gun in hand.
+func _tick_under() -> void:
+	var holder := shooter as Fighter
+	if holder == null or _other.is_empty():
+		return
+	var down := holder.weapon == self and holder.pressed(Attachments.UNDER_ACTION)
+	if down and not _under_held:
+		toggle_under()
+	_under_held = down
+
+
+## Two pistols: the left button fires the left one, the aim button the right one.
+func _tick_pair(delta: float) -> void:
+	var holder := shooter as Fighter
+	var second := holder != null and holder.weapon == self and holder.pressed(&"aim")
+	if second and not _second_held:
+		_side_tap[0] = TAP_MEMORY
+	_second_held = second
+	if _tap > 0.0:
+		_side_tap[1] = _tap
+		_tap = 0.0
+	var held := [second, trigger]
+	for side in 2:
+		_side_wait[side] -= delta
+		var wants: bool = _side_tap[side] > 0.0 or (held[side] and data.fire_mode == WeaponData.FireMode.AUTO)
+		_side_tap[side] -= delta
+		if not wants:
+			_side_wait[side] = maxf(_side_wait[side], 0.0)
+			continue
+		var rounds := left_ammo if side == 1 else ammo - left_ammo
+		if rounds > 0:
+			if reload_can_be_cut():
+				cancel_reload()
+			if state != State.READY or blocked or _side_wait[side] > 0.0:
+				continue
+			last_side = side
+			_side_tap[side] = 0.0
+			_fire()
+			_side_wait[side] += data.seconds_per_shot()
+		elif state == State.READY and not blocked:
+			_side_tap[side] = 0.0
+			_dry_ready = true
+			_click()
+			if ammo == 0:
+				start_reload()
 
 
 func _tick_trigger() -> void:
@@ -227,6 +369,9 @@ func start_reload() -> bool:
 	_reload_empty = ammo == 0
 	_committed = false
 	reload_elapsed = 0.0
+	_committed_right = false
+	flipping = &"tape_mag" in data.fitted and _flip_next
+	_pace = TAPED_PACE if flipping else 1.0
 	if data.reload_style == WeaponData.Reload.ROUNDS:
 		var missing := data.magazine - ammo
 		if not infinite_reserve:
@@ -234,7 +379,7 @@ func start_reload() -> bool:
 		reload_length = data.first_round_time + data.next_round_time * (missing - 1) + data.finish_time
 		_enter(Phase.FIRST, data.first_round_time)
 	else:
-		reload_length = data.reload_empty_time if _reload_empty else data.reload_time
+		reload_length = (data.reload_empty_time if _reload_empty else data.reload_time) * _pace
 		_enter(Phase.WHOLE, reload_length)
 	reload_started.emit(_reload_empty, reload_length)
 	return true
@@ -266,8 +411,12 @@ func _tick_reload(delta: float) -> void:
 	reload_elapsed += delta
 	phase_elapsed += delta
 	if phase == Phase.WHOLE:
-		if not _committed and phase_elapsed >= data.reload_commit:
+		if is_akimbo():
+			_tick_pair_reload()
+		elif not _committed and phase_elapsed >= data.reload_commit * _pace:
 			_load_rounds(data.magazine - ammo)
+			# The spare is used up: the next one is a full change.
+			_flip_next = not flipping
 		if phase_elapsed >= phase_length:
 			_finish_reload()
 		return
@@ -281,6 +430,18 @@ func _tick_reload(delta: float) -> void:
 		_enter(Phase.NEXT, data.next_round_time)
 	else:
 		_enter(Phase.FINISH, data.finish_time)
+
+
+## The right pistol is loaded half way through, the left one near the end.
+func _tick_pair_reload() -> void:
+	var each := data.magazine / 2
+	if not _committed_right and phase_elapsed >= data.reload_commit * 0.5:
+		_committed_right = true
+		_load_rounds(each - (ammo - left_ammo))
+	if phase_elapsed >= data.reload_commit and left_ammo < each:
+		var before := ammo
+		_load_rounds(each - left_ammo)
+		left_ammo += ammo - before
 
 
 func _load_rounds(wanted: int) -> void:
@@ -314,6 +475,8 @@ func spread() -> float:
 
 func _fire() -> void:
 	ammo -= 1
+	if is_akimbo() and last_side == 1:
+		left_ammo -= 1
 	_tap = 0.0
 	_since_shot = 0.0
 	var ray: Transform3D = get_muzzle_ray.call()
@@ -321,7 +484,7 @@ func _fire() -> void:
 	_bloom = minf(_bloom + data.hip_spread_per_shot, data.hip_spread_max)
 	fired.emit(shots_in_streak, end_point)
 	shots_in_streak += 1
-	Events.shot_fired.emit(shooter, ray.origin, 1.0)
+	Events.shot_fired.emit(shooter, ray.origin, SILENCED_LOUDNESS if Attachments.is_silenced(data) and not under else 1.0)
 	if data.action != WeaponData.Action.SELF and ammo > 0:
 		action_worked.emit(data.seconds_per_shot())
 
@@ -342,7 +505,19 @@ func _launch(ray: Transform3D) -> Vector3:
 	var thing := Projectile.new()
 	thing.setup(data, shooter, ray.origin, way, ignore, lock_target if lock_progress >= 1.0 else null)
 	shooter.get_parent().add_child(thing)
+	if under:
+		_dress_round(thing)
 	return ray.origin + way * 100.0
+
+
+## The grenade from the tube has no model of its own among the gun's parts.
+func _dress_round(thing: Projectile) -> void:
+	var model := load(ROUND_40) as GunModel
+	var view := MeshInstance3D.new()
+	view.mesh = model.parts[&"body"]
+	view.material_override = model.world_skin()
+	view.position = Vector3(0.0, 0.0, 0.02)
+	thing.add_child(view)
 
 
 func _scatter(ray: Transform3D, cone: float) -> Vector3:

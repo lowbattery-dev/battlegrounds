@@ -19,6 +19,7 @@ const KEYS := {
 	&"streak_1": [KEY_3],
 	&"streak_2": [KEY_4],
 	&"streak_3": [KEY_5],
+	&"underbarrel": [KEY_6],
 	&"scoreboard": [KEY_TAB],
 	&"weapon_1": [KEY_1],
 	&"weapon_2": [KEY_2],

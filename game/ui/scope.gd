@@ -1,10 +1,14 @@
 extends HudWidget
 ## Looking through a telescopic sight: the dark tube all round, one round glass with the rifle's
-## own reticle, and a thin breath line for holding it steady.
+## own reticle, and a thin breath line for holding it steady. Mounted sights look through here too: the
+## four-times scope, the variable zoom (the wheel changes it) and the heat sight, which paints warm bodies.
 
 const SHADER := preload("res://ui/scope.gdshader")
 ## Which reticle each rifle has; see the shader.
 const RETICLES := {&"dragunov": 0, &"wa2000": 1, &"l96a1": 2, &"psg1": 3, &"intervention": 1, &"barrett": 2}
+## And each mounted one.
+const MOUNTED := {&"scope4x": 4, &"vzoom": 5, &"heat": 6}
+const HEAT := preload("res://weapons/attachments/heat_body.gdshader")
 ## The glass comes in once the eye is this far into aiming.
 const AT := 0.85
 const FADE := 0.08
@@ -23,12 +27,19 @@ var _winded := false
 var _drawn := []
 var _eye := Vector2.ZERO
 var _last_look := Vector2.ZERO
+## Which of the two magnifications a variable sight is at.
+var _close := false
+var _heat := ShaderMaterial.new()
+var _warm: Array[MeshInstance3D] = []
+var _label := ""
 
 
 func _ready() -> void:
 	# After the player, so the gun it shows again every frame stays hidden behind the glass.
 	process_priority = 100
 	_material.shader = SHADER
+	_heat.shader = HEAT
+	_heat.render_priority = 1
 	for part: Control in [_glass, _meter]:
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		part.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -44,7 +55,16 @@ func _process(delta: float) -> void:
 		_looking = looking
 		if looking:
 			_last_look = Vector2(player.yaw, player.pitch)
-			_material.set_shader_parameter(&"reticle", RETICLES.get(player.weapon.data.id, 0))
+			var mark := _reticle(player.weapon.data)
+			_material.set_shader_parameter(&"reticle", mark)
+			_close = false
+			_label = ""
+			if mark == MOUNTED[&"vzoom"]:
+				_zoom(false)
+			elif mark == MOUNTED[&"heat"]:
+				_warm_up()
+		else:
+			_cool_down()
 		Sfx.play(&"scope_in" if looking else &"scope_out")
 	_shown = move_toward(_shown, 1.0 if looking else 0.0, delta / FADE)
 	_glass.visible = _shown > 0.0
@@ -64,9 +84,64 @@ func _process(delta: float) -> void:
 		# Out of breath until half is back, as the player counts it.
 		_winded = share <= 0.0 or (_winded and share <= 0.5)
 		now = [snappedf(share, 0.005), player.holding_breath, _winded, not Hints.is_done(&"breath")]
+	if looking and player.weapon.data.sway <= 0.0:
+		now = []
+	if _label != "" and looking:
+		now = now if not now.is_empty() else [1.0, false, false, false]
+		now.append(_label)
 	if now != _drawn:
 		_drawn = now
 		_meter.queue_redraw()
+
+
+static func _reticle(data: WeaponData) -> int:
+	for part: StringName in MOUNTED:
+		if part in data.fitted:
+			return MOUNTED[part]
+	return RETICLES.get(data.id, 0)
+
+
+## The wheel turns the zoom ring instead of changing guns while the eye is at a variable sight.
+func _input(event: InputEvent) -> void:
+	if not _looking or not has_player() or player.scripted or not &"vzoom" in player.weapon.data.fitted:
+		return
+	if event.is_action_pressed(&"weapon_next") or event.is_action_pressed(&"weapon_previous"):
+		_zoom(event.is_action_pressed(&"weapon_next"))
+		get_viewport().set_input_as_handled()
+
+
+func _zoom(close: bool) -> void:
+	var data := player.weapon.data
+	var steps := Attachments.zoom_steps(data)
+	if close != _close:
+		Sfx.play(&"aim_in")
+	_close = close
+	data.aim_zoom = steps[1 if close else 0]
+	_label = "%.0fx" % (0.9 / data.aim_zoom)
+	_material.set_shader_parameter(&"close", 1.0 if close else 0.0)
+
+
+## Every soldier's body, however far, gets the warm paint for as long as the sight is at the eye.
+func _warm_up() -> void:
+	_cool_down()
+	for body in get_tree().root.find_children("*", "Node3D", true, false):
+		if not body is SoldierBody:
+			continue
+		for mesh in body.find_children("*", "MeshInstance3D", true, false):
+			if (mesh as MeshInstance3D).skin != null:
+				(mesh as MeshInstance3D).material_overlay = _heat
+				_warm.append(mesh)
+
+
+func _cool_down() -> void:
+	for mesh in _warm:
+		if is_instance_valid(mesh):
+			mesh.material_overlay = null
+	_warm.clear()
+
+
+func _exit_tree() -> void:
+	_cool_down()
 
 
 func rehearse(step: int) -> void:
@@ -87,6 +162,8 @@ func _draw_meter() -> void:
 	var holding: bool = _drawn[1]
 	var winded: bool = _drawn[2]
 	var at := Vector2(roundf((size.x - METER.x) * 0.5), roundf(size.y * 0.885))
+	if _drawn.size() > 4:
+		HudStyle.text(_meter, Vector2(size.x * 0.5 + size.y * 0.3, size.y * 0.5 + size.y * 0.3), _drawn[4], 16, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	var hint: bool = _drawn[3] and not holding and not winded
 	if holding or winded or share < 1.0:
 		var colour := HudStyle.RED if winded else HudStyle.WHITE

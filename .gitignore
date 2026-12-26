@@ -18,3 +18,5 @@ desktop.ini
 *.log
 .claude/
 __pycache__/
+# Decoded recordings, made again when needed
+/art/audio/cache/

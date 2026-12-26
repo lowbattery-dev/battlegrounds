@@ -4,6 +4,8 @@ shader_type canvas_item;
 render_mode unshaded;
 
 uniform int reticle = 0;
+// The variable sight turned to its stronger magnification.
+uniform float close = 0.0;
 // Where the eye's shadow sits, in glass radiuses. It lags behind as the rifle swings.
 uniform vec2 eye = vec2(0.0);
 uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
@@ -79,6 +81,33 @@ float marks(vec2 p, float R, float u) {
 		m = max(m, seg(q, vec2(u * 6.0, 0.0), vec2(R * 0.3, 0.0), fine));
 		m = max(m, seg(p, vec2(0.0, u * 6.0), vec2(0.0, R * 0.3), fine));
 		m = max(m, seg(p, vec2(0.0, -R), vec2(0.0, -u * 6.0), fine));
+	} else if (reticle == 4) {
+		// The four-times prism: a chevron with a drop stem, range bars under it, and side posts.
+		float s = R * 0.040;
+		m = max(m, seg(q, vec2(0.0, 0.0), vec2(s, s * 1.1), u * 1.2));
+		m = max(m, seg(p, vec2(0.0, s * 1.3), vec2(0.0, R * 0.40), fine));
+		for (int i = 1; i <= 4; i++) {
+			float y = R * (0.05 + 0.08 * float(i));
+			m = max(m, seg(q, vec2(0.0, y), vec2(R * (0.070 - 0.012 * float(i)), y), fine));
+		}
+		m = max(m, seg(q, vec2(R * 0.22, 0.0), vec2(R, 0.0), u * (0.5 + 2.6 * step(R * 0.55, q.x))));
+		m = max(m, seg(p, vec2(0.0, R * 0.55), vec2(0.0, R), u * 3.0));
+	} else if (reticle == 5) {
+		// The variable sight: a cross with mil dots, which spread as the ring is turned in.
+		float spread = 0.075 + 0.075 * close;
+		m = max(m, seg(q, vec2(u * 2.0, 0.0), vec2(R, 0.0), fine));
+		m = max(m, seg(p, vec2(0.0, u * 2.0), vec2(0.0, R), fine));
+		m = max(m, seg(p, vec2(0.0, -R), vec2(0.0, -u * 2.0), fine));
+		for (int i = 1; i <= 4; i++) {
+			float d = R * spread * float(i);
+			m = max(m, dot_at(q, vec2(d, 0.0), u * 1.6));
+			m = max(m, dot_at(q, vec2(0.0, d), u * 1.6));
+		}
+		float thick = R * (0.55 + 0.1 * close);
+		m = max(m, seg(q, vec2(thick, 0.0), vec2(R, 0.0), u * 2.8));
+		m = max(m, seg(p, vec2(0.0, thick), vec2(0.0, R), u * 2.8));
+	} else if (reticle == 6) {
+		m = 0.0;
 	} else {
 		// Crane: a circle round the middle, hash marks along the level and a drop scale.
 		m = max(m, ring(p, R * 0.085, fine));
@@ -101,10 +130,35 @@ float marks(vec2 p, float R, float u) {
 	return m;
 }
 
+// What the heat sight makes of the world: a cold dim picture, and anything warm burning white.
+vec3 thermal(vec3 seen, vec2 p, float u, float R) {
+	// The bodies are painted magenta, which nothing else in the world is.
+	float warm = smoothstep(0.12, 0.35, min(seen.r, seen.b) - seen.g);
+	float grey = dot(seen, vec3(0.3, 0.55, 0.15));
+	vec3 cold = mix(vec3(0.03, 0.055, 0.075), vec3(0.52, 0.66, 0.68), smoothstep(0.05, 0.95, grey));
+	vec3 hot = mix(vec3(0.95, 0.55, 0.15), vec3(1.0, 0.98, 0.86), smoothstep(0.25, 0.85, max(seen.r, seen.b)));
+	vec3 colour = mix(cold, hot, warm);
+	// A sensor's picture: coarse grain that crawls, and faint lines.
+	float grain = fract(sin(dot(floor(p / (u * 2.0)) + floor(TIME * 24.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+	colour *= 1.0 + grain * 0.12;
+	colour *= 0.94 + 0.06 * step(0.5, fract(p.y / (u * 3.0)));
+	// An open cross and corner brackets, drawn in pale green.
+	vec2 q = abs(p);
+	float m = max(seg(q, vec2(R * 0.03, 0.0), vec2(R * 0.16, 0.0), u * 0.6), seg(q, vec2(0.0, R * 0.03), vec2(0.0, R * 0.16), u * 0.6));
+	m = max(m, max(seg(q, vec2(R * 0.34, R * 0.26), vec2(R * 0.34, R * 0.18), u * 0.6), seg(q, vec2(R * 0.34, R * 0.26), vec2(R * 0.26, R * 0.26), u * 0.6)));
+	m = max(m, dot_at(p, vec2(0.0), u));
+	return mix(colour, vec3(0.55, 1.0, 0.65), m * 0.9);
+}
+
 // The lit point in the middle, which shows against dark things.
-float lit(vec2 p, float u) {
-	if (reticle == 0) {
-		return 0.0;
+float lit(vec2 p, float u, float R) {
+	if (reticle == 0 || reticle >= 5) {
+		return reticle == 5 ? dot_at(p, vec2(0.0), u * 1.3) : 0.0;
+	}
+	if (reticle == 4) {
+		float s = R * 0.040;
+		vec2 q = vec2(abs(p.x), p.y);
+		return seg(q, vec2(0.0, 0.0), vec2(s, s * 1.1), u * 0.7);
 	}
 	return dot_at(p, vec2(0.0), reticle == 2 ? u * 1.7 : u * 1.2);
 }
@@ -128,6 +182,11 @@ void fragment() {
 			+ texture(screen, at + soft * vec2(1.0, -1.0)).rgb + texture(screen, at - soft * vec2(1.0, -1.0)).rgb) * 0.25, bend);
 	// Coated lenses lean cool, and lose light towards the rim.
 	colour *= vec3(0.95, 0.99, 1.02);
+	if (reticle == 6) {
+		// A screen is square-shouldered: the sensor's blocks show.
+		vec2 block = SCREEN_PIXEL_SIZE * 2.0 * u;
+		colour = thermal(texture(screen, (floor(at / block) + 0.5) * block).rgb, p, u, R);
+	}
 	colour *= 1.0 - 0.55 * pow(smoothstep(0.55, 1.0, r), 2.0);
 	// The shadow of the eyepiece, which slides as the rifle swings.
 	float shadow = smoothstep(0.8, 1.04, length(p / R - eye));
@@ -142,7 +201,7 @@ void fragment() {
 			max(marks(p + vec2(0.0, u), R, u), marks(p - vec2(0.0, u), R, u))));
 	colour = mix(colour, vec3(0.72, 0.76, 0.78), (halo - black) * 0.26);
 	colour = mix(colour, vec3(0.012), black * 0.96);
-	colour = mix(colour, vec3(1.0, 0.24, 0.14), lit(p, u));
+	colour = mix(colour, vec3(1.0, 0.24, 0.14), lit(p, u, R));
 
 	// The tube: a soft inner edge, the thick wall catching light on its bevel, then dark.
 	float wall = smoothstep(0.975, 1.012, r);
