@@ -123,52 +123,52 @@ const SOUNDS := {
 ## Gun: the class of its echo and far-off sound, and the level of its own shot in dB.
 ## An empty class is a gun too quiet to echo.
 const GUNS := {
-	&"kestrel": [&"rifle", -2.4],
-	&"harrier": [&"rifle", -1.1],
-	&"merlin": [&"rifle", -2.7],
-	&"goshawk": [&"heavy", -0.5],
-	&"lanner": [&"rifle", -1.0],
-	&"saker": [&"rifle", -1.9],
-	&"osprey": [&"rifle", -2.0],
-	&"buzzard": [&"heavy", -0.4],
-	&"vulture": [&"rifle", -2.7],
-	&"peregrine": [&"rifle", -1.7],
-	&"gyrfalcon": [&"rifle", -0.7],
-	&"shrike": [&"smg", -2.1],
-	&"swift": [&"smg", -0.9],
-	&"martin": [&"smg", -2.6],
-	&"starling": [&"smg", -1.8],
-	&"jay": [&"smg", -2.7],
-	&"plover": [&"smg", -2.4],
-	&"nightjar": [&"smg", -3.1],
-	&"skylark": [&"smg", -1.5],
-	&"kingfisher": [&"smg", -2.3],
-	&"condor": [&"heavy", -1.4],
-	&"albatross": [&"heavy", -1.1],
-	&"cassowary": [&"heavy", -2.3],
-	&"gannet": [&"heavy", -1.3],
-	&"egret": [&"sniper", -0.1],
-	&"ibis": [&"sniper", -0.3],
-	&"heron": [&"sniper", -0.3],
-	&"crane": [&"sniper", 0.0],
-	&"grouse": [&"shotgun", -1.2],
-	&"bittern": [&"shotgun", 0.0],
-	&"ptarmigan": [&"shotgun", 0.0],
-	&"corncrake": [&"shotgun", 0.0],
-	&"finch": [&"smg", -1.8],
-	&"wren": [&"smg", -3.8],
-	&"rook": [&"smg", -3.7],
-	&"robin": [&"smg", -6.0],
-	&"raven": [&"sniper", -0.6],
-	&"petrel": [&"shotgun", -2.6],
-	&"skua": [&"shotgun", -4.0],
-	&"fulmar": [&"shotgun", -4.9],
-	&"puffin": [&"smg", -5.1],
-	&"crossbill": [&"", -7.1],
-	&"talon": [&"", -7.5],
+	&"m4a1": [&"rifle", -2.4],
+	&"m16": [&"rifle", -1.1],
+	&"enfield": [&"rifle", -2.7],
+	&"m14": [&"heavy", -0.5],
+	&"famas": [&"rifle", -1.0],
+	&"galil": [&"rifle", -1.9],
+	&"aug": [&"rifle", -2.0],
+	&"fnfal": [&"heavy", -0.4],
+	&"ak47": [&"rifle", -2.7],
+	&"commando": [&"rifle", -1.7],
+	&"g11": [&"rifle", -0.7],
+	&"mp5k": [&"smg", -2.1],
+	&"skorpion": [&"smg", -0.9],
+	&"mac11": [&"smg", -2.6],
+	&"ak74u": [&"smg", -1.8],
+	&"uzi": [&"smg", -2.7],
+	&"pm63": [&"smg", -2.4],
+	&"mpl": [&"smg", -3.1],
+	&"spectre": [&"smg", -1.5],
+	&"kiparis": [&"smg", -2.3],
+	&"hk21": [&"heavy", -1.4],
+	&"rpk": [&"heavy", -1.1],
+	&"m60": [&"heavy", -2.3],
+	&"stoner63": [&"heavy", -1.3],
+	&"dragunov": [&"sniper", -0.1],
+	&"wa2000": [&"sniper", -0.3],
+	&"l96a1": [&"sniper", -0.3],
+	&"psg1": [&"sniper", 0.0],
+	&"olympia": [&"shotgun", -1.2],
+	&"stakeout": [&"shotgun", 0.0],
+	&"spas12": [&"shotgun", 0.0],
+	&"hs10": [&"shotgun", 0.0],
+	&"asp": [&"smg", -1.8],
+	&"makarov": [&"smg", -3.8],
+	&"cz75": [&"smg", -3.7],
+	&"m1911": [&"smg", -6.0],
+	&"python": [&"sniper", -0.6],
+	&"m72law": [&"shotgun", -2.6],
+	&"rpg7": [&"shotgun", -4.0],
+	&"strela3": [&"shotgun", -4.9],
+	&"chinalake": [&"smg", -5.1],
+	&"crossbow": [&"", -7.1],
+	&"ballistic_knife": [&"", -7.5],
 }
 ## Guns that have their own version of a handling sound, in files named sound_gun_n.
-const OWN := {&"puffin": [&"shell_in", &"pump_back", &"pump_home"]}
+const OWN := {&"chinalake": [&"shell_in", &"pump_back", &"pump_home"]}
 ## Each class of gun: tail outdoors, tail indoors, heard from far off.
 const CLASSES := {
 	&"rifle": [&"tail_rifle_out", &"tail_rifle_in", &"far_rifle"],
@@ -179,9 +179,9 @@ const CLASSES := {
 }
 ## These go round for as long as the thing they follow is there.
 const LOOPS: Array[StringName] = [&"rocket_fly", &"drone_fly"]
-## Shots recorded for each gun. The Kestrel, the first of them, has more.
+## Shots recorded for each gun. The M4A1, the first of them, has more.
 const VARIATIONS := 4
-const MORE_VARIATIONS := {&"kestrel": 6}
+const MORE_VARIATIONS := {&"m4a1": 6}
 ## Names of the per-surface sounds, built once so steps and hits make no new strings.
 const STEPS := {&"concrete": &"step_concrete", &"metal": &"step_metal", &"wood": &"step_wood", &"dirt": &"step_dirt", &"flesh": &"step_dirt"}
 const LANDS := {&"concrete": &"land_concrete", &"metal": &"land_metal", &"wood": &"land_wood", &"dirt": &"land_dirt", &"flesh": &"land_dirt"}

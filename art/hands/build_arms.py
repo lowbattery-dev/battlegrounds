@@ -309,13 +309,13 @@ def watch(out, skin):
     n = np.array([math.cos(a), math.sin(a), 0.0])
     t = np.array([-math.sin(a), math.cos(a), 0.0])
     at = c + n * (skin.radius(z, a) + 0.0026)
-    disc(out, at, n, t, [(0.0176, 0.0), (0.019, 0.0022), (0.019, 0.0058), (0.0178, 0.0078), (0.0158, 0.0084),
-                         (0.0148, 0.0068)], CASE, 32, True, DIAL)
-    for dz in (-0.0175, 0.0175):
+    disc(out, at, n, t, [(r * 0.9, h) for r, h in [(0.0176, 0.0), (0.019, 0.0022), (0.019, 0.0058),
+                         (0.0178, 0.0078), (0.0158, 0.0084), (0.0148, 0.0068)]], CASE, 32, True, DIAL)
+    for dz in (-0.0158, 0.0158):
         for dx in (-0.0095, 0.0095):
             rounded_box(out, at + np.array([0, 0, dz]) + t * dx + n * 0.002, t, n, np.array([0, 0, 1.0]),
                         (0.0036, 0.0036, 0.008), 0.0012, CASE)
-    disc(out, at + t * 0.019 + n * 0.0042, t, n, [(0.0026, 0.0), (0.0028, 0.0034), (0.0018, 0.0042)], CASE, 12)
+    disc(out, at + t * 0.0172 + n * 0.0042, t, n, [(0.0026, 0.0), (0.0028, 0.0034), (0.0018, 0.0042)], CASE, 12)
     np.save(os.path.join(WORK, "watch.npy"), np.array([at + n * 0.0068, n, t]))
 
 

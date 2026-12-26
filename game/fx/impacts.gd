@@ -1,5 +1,6 @@
 extends RefCounted
-## What each kind of hit looks like. Colours, speeds and sizes all live here.
+## What each kind of hit looks like, in three beats: a sharp first frame, pieces thrown with
+## weight, and dust that hangs and drifts off. Colours, speeds and sizes all live here.
 
 const T := preload("res://fx/textures.gd")
 ## Drop given to chips when there is no floor to land on.
@@ -16,6 +17,10 @@ var _ray := PhysicsRayQueryParameters3D.new()
 var _scale: float = 1.0
 var _drop: float = NO_FLOOR
 var _share: float = 1.0
+## 0 in full sun, down to -0.9 in shadow.
+var _shade: float = 0.0
+## Whether the surface is seen nearly face on, when a spurt has no direction on screen.
+var _face_on: bool = false
 ## Smoothed time between hits.
 var _gap: float = 1.0
 var _last_hit: float = 0.0
@@ -33,78 +38,111 @@ func hit(at: Vector3, normal: Vector3, surface: StringName, direction: Vector3, 
 	_share = BUSY_SHARE if _gap < BUSY_GAP else 1.0
 	# A burst behind the player's back is never seen, so only its mark is made.
 	var camera: Camera3D = _fx.get_viewport().get_camera_3d()
-	if camera != null and camera.is_position_behind(at) and camera.global_position.distance_to(at) > 3.0:
-		_share = 0.0
+	_face_on = false
+	if camera != null:
+		if camera.is_position_behind(at) and camera.global_position.distance_to(at) > 3.0:
+			_share = 0.0
+		_face_on = normal.dot((camera.global_position - at).normalized()) > 0.82
 	_scale = _far_scale(camera, at)
+	_shade = _shadow_at(at + normal * 0.06, normal) if _share > 0.0 else 0.0
 	# Chips from a floor land where they started. From a wall they fall out of sight.
 	_drop = 0.01 if normal.y > 0.7 else clampf(at.y, 0.3, 2.0)
 	var bounce := direction.bounce(normal)
 	match surface:
 		&"metal":
 			_metal(at, normal, bounce)
-			_mark(at, normal, T.HOLE_METAL + _rng.randi() % 2, _rng.randf_range(0.085, 0.11), 1.0, collider)
+			# A thing marked "thin" is punched through; heavy steel only dents.
+			var thin := collider != null and collider.has_meta(&"thin")
+			_mark(at, normal, (T.HOLE_THIN if thin else T.HOLE_PAINT) + _rng.randi() % 4,
+					_rng.randf_range(0.15, 0.19), collider)
 		&"wood":
 			_wood(at, normal, bounce)
 			_wood_mark(at, normal, collider)
 		&"dirt":
 			_dirt(at, normal, bounce)
-			_mark(at, normal, T.SCUFF_DIRT, _rng.randf_range(0.2, 0.3), 0.0, collider)
+			_mark(at, normal, T.PIT_DIRT + _rng.randi() % 4, _rng.randf_range(0.22, 0.3), collider)
 		&"flesh":
 			_flesh(at, normal, direction)
 		_:
 			_concrete(at, normal, bounce)
-			_mark(at, normal, T.HOLE_CONCRETE + _rng.randi() % 2, _rng.randf_range(0.11, 0.15), 0.0, collider)
+			_mark(at, normal, T.HOLE_CONCRETE + _rng.randi() % 4, _rng.randf_range(0.17, 0.22), collider)
 
 
+## A small cloud that drifts along direction.
 func smoke(at: Vector3, direction: Vector3, size: float, colour: Color) -> void:
 	_scale = 1.0
 	_share = 1.0
+	_shade = _shadow_at(at, Vector3.UP)
 	for i in 3:
 		var push := direction * _rng.randf_range(0.5, 1.2) + _jitter(0.15) + Vector3.UP * 0.12
-		_sprite(at + direction * 0.03 * i, push, _rng.randf_range(0.5, 0.9), -0.15, 3.0,
-				size * 0.25, size * _rng.randf_range(0.7, 1.0), colour, T.PUFF_A + i % 2, _rng.randf_range(-1.0, 1.0))
+		_anim(at + direction * 0.03 * i, push, _rng.randf_range(0.9, 1.6), -0.15, 3.0,
+				size * 0.3, size * _rng.randf_range(1.1, 1.5), colour, T.PUFF_A if i % 2 == 0 else T.PUFF_B,
+				_rng.randf_range(-0.6, 0.6))
+
+
+## The blast out of the back of a launcher.
+func backblast(at: Vector3, direction: Vector3) -> void:
+	_scale = 1.0
+	_share = 1.0
+	_shade = _shadow_at(at, Vector3.UP)
+	_flash(at + direction * 0.2, 0.9)
+	for i in 10:
+		var reach := _rng.randf_range(2.0, 14.0)
+		_anim(at + direction * 0.3, direction * reach + _jitter(0.8), _rng.randf_range(0.6, 1.8), -0.2, 4.0,
+				0.25, _rng.randf_range(0.8, 1.7), Color(0.7, 0.68, 0.63, 0.55), T.PUFF_B if i % 2 else T.BILLOW)
+	for i in 14:
+		_spark(at, (direction + _jitter(0.35)) * _rng.randf_range(6.0, 16.0), _rng.randf_range(0.1, 0.35), 0.016)
 
 
 func explosion(at: Vector3, radius: float) -> void:
 	_scale = 1.0
 	_share = 1.0
+	_shade = _shadow_at(at + Vector3.UP * 0.5, Vector3.UP)
 	var r := radius
 	_drop = 0.05
-	var up := at + Vector3.UP * r * 0.08
-	# The flash.
-	_sprite(up, Vector3.ZERO, 0.09, 0.0, 0.0, r * 0.9, r * 1.3, Color(1.0, 0.9, 0.6, 1.0), T.GLOW, 0.0, 0.0, 1.0)
-	_sprite(up, Vector3.ZERO, 0.11, 0.0, 0.0, r * 0.8, r * 1.1, Color(1.0, 0.85, 0.5, 1.0), T.STAR, 0.0, 0.0, 1.0)
-	# The fireball.
-	for i in 14:
-		var out := _dome()
-		_sprite(up + out * r * 0.08, out * r * _rng.randf_range(0.7, 1.6), _rng.randf_range(0.2, 0.45), -1.0, 5.0,
-				r * 0.14, r * _rng.randf_range(0.28, 0.45), Color(1.0, _rng.randf_range(0.42, 0.66), 0.14, 0.95),
-				T.FIRE, _rng.randf_range(-2.0, 2.0), 0.0, 0.35)
-	# Its white-hot heart.
-	for i in 5:
-		_sprite(up + _dome() * r * 0.12, _dome() * r * 0.8, _rng.randf_range(0.14, 0.26), 0.0, 5.0, r * 0.18, r * 0.34,
-				Color(1.0, 0.93, 0.62, 0.95), T.FIRE, _rng.randf_range(-2.0, 2.0), 0.0, 0.5)
-	# Dark smoke that follows it and climbs.
+	var up := at + Vector3.UP * r * 0.16
+	# Beat one: two frames of white-yellow.
+	_still(up, Vector3.ZERO, 0.08, 0.0, 0.0, r * 0.8, r * 1.2, Color(1.0, 0.85, 0.5, 0.9), T.GLOW, 0.0, 0.6)
+	_still(up, Vector3.ZERO, 0.07, 0.0, 0.0, r * 0.7, r * 0.95, Color(1.0, 0.8, 0.45, 1.0), T.FLASH + _rng.randi() % 4, 0.0, 1.0)
+	# Dust racing out along the ground, low and wide.
 	for i in 16:
-		var out := _dome()
-		var grey := _rng.randf_range(0.11, 0.24)
-		_sprite(up + out * r * 0.12, out * r * _rng.randf_range(0.3, 0.8) + Vector3.UP * _rng.randf_range(0.8, 3.2),
-				_rng.randf_range(1.8, 3.4), -0.9, 1.6, r * 0.2, r * _rng.randf_range(0.42, 0.65),
-				Color(grey, grey * 0.96, grey * 0.9, 0.88), T.PUFF_A + i % 2, _rng.randf_range(-0.5, 0.5),
-				_rng.randf_range(0.1, 0.35))
-	# Dust racing out along the ground.
-	for i in 14:
-		var angle := TAU * (i + _rng.randf()) / 14.0
+		var angle := TAU * (i + _rng.randf()) / 16.0
 		var out := Vector3(cos(angle), 0.0, sin(angle))
-		_sprite(at + out * r * 0.15 + Vector3.UP * 0.15, out * r * _rng.randf_range(1.8, 3.0) + Vector3.UP * 0.4,
-				_rng.randf_range(0.8, 1.5), 0.0, 3.5, r * 0.12, r * 0.38, Color(0.5, 0.44, 0.36, 0.6), T.PUFF_B, 0.3)
-	# Sparks and lumps thrown high.
-	for i in 30:
-		_sprite(up, _dome() * _rng.randf_range(6.0, 17.0), _rng.randf_range(0.25, 0.8), 9.8, 1.2, 0.035, 0.02,
-				Color(1.0, 0.75, 0.3, 1.0), T.STREAK, 0.0, 0.0, 1.0, 0.035)
-	for i in 36:
+		_sprite(at + out * r * 0.12 + Vector3.UP * 0.2, out * r * _rng.randf_range(1.8, 2.9) + Vector3.UP * 0.25,
+				_rng.randf_range(1.4, 2.6), 0.0, 3.2, r * 0.14, r * _rng.randf_range(0.36, 0.5),
+				Color(0.44, 0.37, 0.27, 0.7), T.PUFF_B + 16 * 256, 0.0, 0.0, _shade, -2.0)
+	# Earth thrown straight up.
+	for i in 3:
+		var lean := Vector3(_rng.randf_range(-0.45, 0.45), 1.0, _rng.randf_range(-0.45, 0.45)).normalized()
+		_sprite(at + _jitter(r * 0.06), lean, _rng.randf_range(0.9, 1.3), 0.0, 0.0, r * 0.3, r * _rng.randf_range(0.65, 0.9),
+				Color(0.19, 0.145, 0.095, 0.85), T.COLUMN + 16 * 256, 0.0, 0.0, _shade, -1.0)
+	# The fireball, which boils and turns to black-brown smoke. Sent after the earth, so it shows in front.
+	_fire(up, Vector3.UP * r * 0.2, 1.7, r * 0.55, r * 1.2, Color(0.16, 0.13, 0.11, 1.0), 0.0)
+	for i in 3:
+		var out := _dome()
+		_fire(up + out * r * 0.1, out * r * 0.35, _rng.randf_range(1.2, 1.6), r * 0.3, r * _rng.randf_range(0.6, 0.78),
+				Color(0.14, 0.11, 0.09, 1.0), _rng.randf_range(0.0, 0.06))
+	# The column that lingers and leans off with the wind.
+	for i in 12:
+		var high := _rng.randf()
+		var grey := _rng.randf_range(0.1, 0.19)
+		_anim(at + _jitter(r * 0.1) + Vector3.UP * high * r * 0.25, Vector3.UP * (0.5 + high * 2.6) + _jitter(0.3),
+				_rng.randf_range(3.0, 5.5), -0.12, 0.9, r * 0.18, r * _rng.randf_range(0.4, 0.62),
+				Color(grey * 1.1, grey, grey * 0.86, 0.6), T.BILLOW if i % 2 else T.PUFF_A, _rng.randf_range(-0.2, 0.2),
+				_rng.randf_range(0.15, 0.9))
+	# Clods with dust trailing behind them: the trail is laid along the path they will fly.
+	for i in 9:
+		var velocity := (_dome() + Vector3.UP * 0.5) * _rng.randf_range(5.0, 11.0)
+		_still(up, velocity, 1.1, 9.8, 0.6, 0.13, 0.11, Color(0.16, 0.12, 0.08, 1.0), T.CRUMB + _rng.randi() % 6, 0.0, 0.0, 8.0)
+		for step in 6:
+			var t := 0.04 + step * 0.085
+			_anim(_flight(up, velocity, 9.8, 0.6, t), velocity * 0.05, _rng.randf_range(0.6, 1.1), 0.3, 2.0,
+					0.1, 0.55 - step * 0.05, Color(0.3, 0.24, 0.17, 0.65), T.PUFF_A, 0.0, t)
+	for i in 34:
+		_spark(up, _dome() * _rng.randf_range(7.0, 19.0), _rng.randf_range(0.2, 0.75), 0.028)
+	for i in 34:
 		var shade := _rng.randf_range(0.1, 0.28)
-		_chip(up, _dome() * _rng.randf_range(3.0, 11.0), _rng.randf_range(1.0, 2.2), _rng.randf_range(0.04, 0.12),
+		_chip(up, _dome() * _rng.randf_range(3.0, 11.0), _rng.randf_range(1.0, 2.2), _rng.randf_range(0.04, 0.11),
 				Color(shade, shade * 0.9, shade * 0.75), 1.0)
 	_scorch(at, r)
 
@@ -113,104 +151,96 @@ func explosion(at: Vector3, radius: float) -> void:
 
 func _concrete(at: Vector3, normal: Vector3, bounce: Vector3) -> void:
 	var out := (normal * 0.75 + bounce * 0.25).normalized()
-	_sprite(at, Vector3.ZERO, 0.06, 0.0, 0.0, 0.1, 0.2, Color(1.0, 0.85, 0.6, 0.8), T.GLOW, 0.0, 0.0, 0.3)
-	# A fast spurt of pale dust.
-	for i in _some(7):
-		var grey := _rng.randf_range(0.6, 0.74)
-		_sprite(at + normal * 0.02, out * _rng.randf_range(1.5, 8.0) + _jitter(0.9), _rng.randf_range(0.28, 0.5), 1.2, 9.0,
-				0.12, _rng.randf_range(0.3, 0.52), Color(grey, grey * 0.99, grey * 0.95, 0.95), T.PUFF_A + i % 2,
-				_rng.randf_range(-2.0, 2.0))
-	# Thin jets that give the burst its direction.
-	for i in _some(4):
-		_sprite(at, (out + _jitter(0.45)).normalized() * _rng.randf_range(4.0, 8.0), _rng.randf_range(0.12, 0.22), 3.0, 7.0,
-				0.05, 0.11, Color(0.76, 0.75, 0.71, 0.95), T.PUFF_A, 0.0, 0.0, 0.0, 0.055)
-	# The part that hangs about.
+	_flash(at + normal * 0.03, 0.16)
+	# The spurt: pale grit and dust jetting off the face.
+	if _face_on:
+		_anim(at + normal * 0.05, out * 1.2, 0.4, 1.0, 5.0, 0.16, 0.6, Color(0.66, 0.63, 0.56, 0.85), T.BILLOW)
+	else:
+		_burst(at, out + _jitter(0.15), _rng.randf_range(0.42, 0.55), 0.3, _rng.randf_range(0.85, 1.2),
+				Color(0.64, 0.6, 0.53, 0.82), T.BURST)
+	_burst(at, out + _jitter(0.55), 0.3, 0.2, _rng.randf_range(0.45, 0.7), Color(0.52, 0.5, 0.45, 0.75), T.GRIT_BURST)
+	# What hangs about.
+	_anim(at + normal * 0.08, normal * _rng.randf_range(0.5, 0.9) + _jitter(0.2), _rng.randf_range(1.4, 2.2), -0.04, 2.5,
+			0.18, _rng.randf_range(0.7, 1.0), Color(0.66, 0.63, 0.57, 0.5), T.PUFF_B, _rng.randf_range(-0.3, 0.3))
 	for i in _some(2):
-		_sprite(at + normal * 0.06, normal * _rng.randf_range(0.3, 0.7) + _jitter(0.2), _rng.randf_range(0.65, 0.9), -0.12, 2.5,
-				0.2, _rng.randf_range(0.55, 0.75), Color(0.64, 0.64, 0.62, 0.7), T.PUFF_B, _rng.randf_range(-0.6, 0.6))
-	_sprite(at, out * 2.5, 0.22, 3.0, 5.0, 0.12, 0.5, Color(0.4, 0.4, 0.39, 0.9), T.SPECKS, 1.0)
-	for i in _some(9):
-		var shade := _rng.randf_range(0.36, 0.62)
-		_chip(at, (out + _jitter(0.8)).normalized() * _rng.randf_range(1.5, 4.5), _rng.randf_range(0.5, 1.0),
-				_rng.randf_range(0.022, 0.055), Color(shade, shade, shade * 0.97), 1.0)
+		_anim(at, (out + _jitter(0.4)) * _rng.randf_range(1.5, 3.5), _rng.randf_range(0.5, 0.8), 1.5, 6.0,
+				0.08, _rng.randf_range(0.3, 0.45), Color(0.7, 0.67, 0.6, 0.7), T.PUFF_A)
+	for i in _some(8):
+		var shade := _rng.randf_range(0.34, 0.58)
+		_chip(at, (out + _jitter(0.8)).normalized() * _rng.randf_range(1.5, 4.8), _rng.randf_range(0.5, 1.1),
+				_rng.randf_range(0.018, 0.045), Color(shade, shade * 0.98, shade * 0.93), 1.0)
 
 
 func _metal(at: Vector3, normal: Vector3, bounce: Vector3) -> void:
-	_sprite(at + normal * 0.02, Vector3.ZERO, 0.07, 0.0, 0.0, 0.34, 0.24, Color(1.0, 0.9, 0.6, 1.0), T.STAR, 0.0, 0.0, 1.0)
-	_sprite(at + normal * 0.02, Vector3.ZERO, 0.14, 0.0, 0.0, 0.2, 0.1, Color(1.0, 0.65, 0.25, 0.9), T.GLOW, 0.0, 0.0, 0.8)
-	# A fan of sparks off the way the bullet bounced.
+	_flash(at + normal * 0.03, 0.42)
+	_still(at + normal * 0.03, Vector3.ZERO, 0.11, 0.0, 0.0, 0.24, 0.1, Color(1.0, 0.55, 0.18, 0.9), T.GLOW, 0.0, 0.5)
+	# A fan of sparks off the way the bullet bounced, and a few that drop and linger.
 	var way := (bounce * 0.65 + normal * 0.35).normalized()
 	for i in _some(18):
-		var speed := _rng.randf_range(3.0, 13.0)
-		_sprite(at + normal * 0.01, (way + _jitter(0.55)).normalized() * speed, _rng.randf_range(0.12, 0.42), 9.8, 2.5,
-				_rng.randf_range(0.017, 0.03), 0.008, Color(1.0, _rng.randf_range(0.82, 0.98), 0.45, 1.0),
-				T.STREAK, 0.0, 0.0, 1.0, 0.03)
-	# A few slow ones that drop.
+		_spark(at + normal * 0.01, (way + _jitter(0.6)).normalized() * _rng.randf_range(3.0, 14.0),
+				_rng.randf_range(0.08, 0.4), _rng.randf_range(0.008, 0.017))
 	for i in _some(4):
-		_sprite(at + normal * 0.02, (normal + _jitter(0.9)) * _rng.randf_range(0.6, 2.0), _rng.randf_range(0.4, 0.75), 9.8, 1.0,
-				0.014, 0.008, Color(1.0, 0.6, 0.2, 1.0), T.STREAK, 0.0, 0.0, 0.8, 0.02)
-	_sprite(at + normal * 0.04, normal * 0.6, 0.45, -0.2, 3.0, 0.05, 0.24, Color(0.45, 0.46, 0.48, 0.35), T.PUFF_A, 0.8)
+		_spark(at + normal * 0.02, (normal + _jitter(0.9)) * _rng.randf_range(0.6, 2.0), _rng.randf_range(0.4, 0.8), 0.008)
+	# Flecks of paint and a thin grey wisp.
+	for i in _some(3):
+		_chip(at, (normal + _jitter(0.8)) * _rng.randf_range(1.0, 3.0), 0.7, 0.012, Color(0.16, 0.1, 0.08), 1.5)
+	_anim(at + normal * 0.05, normal * 0.6, _rng.randf_range(0.8, 1.2), -0.25, 3.0, 0.07, 0.38,
+			Color(0.45, 0.46, 0.48, 0.4), T.PUFF_A, _rng.randf_range(-0.8, 0.8))
 
 
 func _wood(at: Vector3, normal: Vector3, bounce: Vector3) -> void:
 	var out := (normal * 0.7 + bounce * 0.3).normalized()
-	_sprite(at, Vector3.ZERO, 0.05, 0.0, 0.0, 0.08, 0.15, Color(1.0, 0.8, 0.5, 0.7), T.GLOW, 0.0, 0.0, 0.2)
-	for i in _some(5):
-		var shade := _rng.randf_range(0.85, 1.1)
-		_sprite(at + normal * 0.02, out * _rng.randf_range(0.6, 3.2) + _jitter(0.5), _rng.randf_range(0.3, 0.6), 0.8, 7.0,
-				0.07, _rng.randf_range(0.24, 0.4), Color(0.5, 0.36, 0.21, 0.85) * Color(shade, shade, shade, 1.0),
-				T.PUFF_A + i % 2, _rng.randf_range(-1.5, 1.5))
-	_sprite(at, out * 2.0, 0.25, 4.0, 5.0, 0.1, 0.42, Color(0.55, 0.4, 0.2, 1.0), T.SPECKS, 1.0)
+	_flash(at + normal * 0.03, 0.09)
+	_burst(at, out + _jitter(0.4), 0.3, 0.2, _rng.randf_range(0.5, 0.75), Color(0.4, 0.27, 0.13, 0.7), T.GRIT_BURST)
+	for i in _some(2):
+		_anim(at + normal * 0.03, out * _rng.randf_range(0.8, 2.4) + _jitter(0.3), _rng.randf_range(0.5, 0.9), 0.4, 5.0,
+				0.08, _rng.randf_range(0.3, 0.45), Color(0.56, 0.42, 0.25, 0.75), T.PUFF_A if i == 0 else T.PUFF_B,
+				_rng.randf_range(-1.0, 1.0))
 	# Long pale splinters.
 	for i in _some(12):
 		var pale := _rng.randf()
-		_chip(at, (out + _jitter(0.75)).normalized() * _rng.randf_range(1.2, 4.5), _rng.randf_range(0.55, 1.1),
-				_rng.randf_range(0.018, 0.03), Color(0.56, 0.39, 0.2).lerp(Color(0.93, 0.76, 0.47), pale),
-				_rng.randf_range(4.0, 7.0))
+		_chip(at, (out + _jitter(0.75)).normalized() * _rng.randf_range(1.2, 4.8), _rng.randf_range(0.55, 1.1),
+				_rng.randf_range(0.012, 0.024), Color(0.5, 0.33, 0.16).lerp(Color(0.86, 0.68, 0.4), pale),
+				_rng.randf_range(4.0, 8.0))
 
 
 func _dirt(at: Vector3, normal: Vector3, bounce: Vector3) -> void:
 	# Earth goes up, whatever way the bullet came.
 	var up := (normal + Vector3.UP * 0.8 + bounce * 0.15).normalized()
-	for i in _some(6):
-		var shade := _rng.randf_range(0.8, 1.15)
-		_sprite(at + up * 0.04, (up + _jitter(0.3)).normalized() * _rng.randf_range(1.8, 4.8), _rng.randf_range(0.4, 0.7),
-				9.0, 1.5, 0.14, _rng.randf_range(0.36, 0.6), Color(0.3, 0.22, 0.14, 1.0) * Color(shade, shade, shade, 1.0),
-				T.SPRAY, _rng.randf_range(-0.8, 0.8))
-	# The column that shows where it went in.
-	for i in _some(4):
-		_sprite(at + normal * 0.05, up * (0.7 + i * 0.9) + _jitter(0.25), _rng.randf_range(0.4, 0.65), 2.0, 4.5,
-				0.11, 0.28 + i * 0.04, Color(0.37, 0.29, 0.2, 0.95), T.PUFF_A + i % 2, _rng.randf_range(-1.0, 1.0))
-	_sprite(at + normal * 0.08, normal * 0.35 + _jitter(0.15), 0.85, -0.05, 2.0, 0.25, 0.8,
-			Color(0.45, 0.37, 0.27, 0.45), T.PUFF_B, 0.3)
-	for i in _some(14):
+	_flash(at + normal * 0.03, 0.08)
+	_burst(at, up, _rng.randf_range(0.55, 0.75), 0.35, _rng.randf_range(0.95, 1.3), Color(0.32, 0.24, 0.15, 0.9), T.COLUMN)
+	_burst(at, up + _jitter(0.45), 0.45, 0.25, _rng.randf_range(0.5, 0.75), Color(0.28, 0.2, 0.12, 1.0), T.GRIT_BURST)
+	_anim(at + normal * 0.12, normal * 0.45 + _jitter(0.15), _rng.randf_range(1.5, 2.3), 0.0, 2.0, 0.2, 0.9,
+			Color(0.52, 0.43, 0.3, 0.4), T.PUFF_B, _rng.randf_range(-0.3, 0.3), 0.08)
+	for i in _some(12):
 		var shade := _rng.randf_range(0.7, 1.2)
 		_chip(at, (up + _jitter(0.6)).normalized() * _rng.randf_range(1.5, 4.8), _rng.randf_range(0.6, 1.0),
-				_rng.randf_range(0.018, 0.055), Color(0.25, 0.18, 0.11) * Color(shade, shade, shade), 1.0)
+				_rng.randf_range(0.018, 0.05), Color(0.23, 0.17, 0.1) * Color(shade, shade, shade), 1.0)
 
 
-## A short dull red mist, mostly out of the far side of the hit. No gore.
+## A short dark red mist, mostly out of the far side of the hit. No gore.
 func _flesh(at: Vector3, normal: Vector3, direction: Vector3) -> void:
-	for i in _some(4):
-		_sprite(at, (normal * 0.8 - direction * 0.2) * _rng.randf_range(0.4, 2.0) + _jitter(0.5), _rng.randf_range(0.2, 0.36),
-				1.0, 7.0, 0.06, _rng.randf_range(0.18, 0.3), Color(0.34, 0.075, 0.05, 0.8), T.PUFF_A + i % 2,
-				_rng.randf_range(-2.0, 2.0))
-	_sprite(at, normal * 1.2, 0.26, 4.0, 5.0, 0.08, 0.26, Color(0.27, 0.03, 0.02, 0.95), T.SPECKS, 1.0)
+	for i in _some(3):
+		_anim(at, (normal * 0.8 - direction * 0.2) * _rng.randf_range(0.4, 1.8) + _jitter(0.4), _rng.randf_range(0.25, 0.42),
+				1.0, 7.0, 0.07, _rng.randf_range(0.22, 0.34), Color(0.2, 0.025, 0.018, 0.85),
+				T.PUFF_A if i % 2 else T.PUFF_B, _rng.randf_range(-2.0, 2.0))
+	_burst(at, normal + _jitter(0.3), 0.24, 0.12, 0.34, Color(0.16, 0.012, 0.008, 0.95), T.GRIT_BURST)
 
 
 # ---------------------------------------------------------------- marks
 
-func _mark(at: Vector3, normal: Vector3, tile: int, size: float, shine: float, collider: Object) -> void:
-	var across := normal.cross(Vector3.RIGHT if absf(normal.x) < 0.9 else Vector3.UP).normalized()
-	_fx.marks.add(at, normal, across.rotated(normal, _rng.randf() * TAU), size, tile, shine, collider)
+func _mark(at: Vector3, normal: Vector3, tile: int, size: float, collider: Object) -> void:
+	# Painted and dented things keep their lit side up.
+	var across := normal.cross(Vector3.DOWN if absf(normal.y) < 0.9 else Vector3.RIGHT).normalized()
+	_fx.marks.add(at, normal, across.rotated(normal, _rng.randf() * TAU), size, tile, collider)
 
 
 ## Splinters follow the grain, which runs up a wall, give or take a little.
 func _wood_mark(at: Vector3, normal: Vector3, collider: Object) -> void:
 	var across := Vector3.UP.cross(normal) if absf(normal.y) < 0.9 else Vector3.RIGHT
-	var lean := _rng.randf_range(-0.2, 0.2) + (PI if _rng.randf() < 0.5 else 0.0)
-	_fx.marks.add(at, normal, across.normalized().rotated(normal, lean), _rng.randf_range(0.13, 0.17),
-			T.HOLE_WOOD + _rng.randi() % 2, 0.0, collider)
+	var lean := _rng.randf_range(-0.15, 0.15) + (PI if _rng.randf() < 0.5 else 0.0)
+	_fx.marks.add(at, normal, across.normalized().rotated(normal, lean), _rng.randf_range(0.23, 0.3),
+			T.HOLE_WOOD + _rng.randi() % 4, collider)
 
 
 func _scorch(at: Vector3, radius: float) -> void:
@@ -223,23 +253,73 @@ func _scorch(at: Vector3, radius: float) -> void:
 	if found.is_empty():
 		return
 	var across := Vector3.RIGHT.rotated(Vector3.UP, _rng.randf() * TAU)
-	_fx.marks.add_scorch(found.position, found.normal, across, radius * 0.9, T.SCORCH, found.collider)
+	_fx.marks.add_scorch(found.position, found.normal, across, radius * 0.8, T.SCORCH + _rng.randi() % 4, found.collider)
 
 
 # ---------------------------------------------------------------- pieces
 
-## One sprite. glow above zero makes it emissive; stretch draws it out along its flight.
+## One sprite. cell is the picture code the shader reads; w is glow (above 0) or shade.
 func _sprite(at: Vector3, velocity: Vector3, life: float, gravity: float, drag: float, size_from: float,
-		size_to: float, colour: Color, tile: int, spin: float = 0.0, delay: float = 0.0,
-		glow: float = 0.0, stretch: float = 0.0) -> void:
+		size_to: float, colour: Color, cell: int, spin: float, delay: float, w: float, mode: float) -> void:
 	if _share > 0.0:
 		_fx.puffs.emit(_fx.now + delay, at, velocity, life, gravity, drag, size_from * _scale, size_to * _scale,
-				colour, Color(tile, spin, stretch, glow))
+				colour, Color(cell, spin, mode, w))
+
+
+## Smoke or dust that develops through its 16 pictures.
+func _anim(at: Vector3, velocity: Vector3, life: float, gravity: float, drag: float, size_from: float,
+		size_to: float, colour: Color, row: int, spin: float = 0.0, delay: float = 0.0) -> void:
+	_sprite(at, velocity, life, gravity, drag, size_from, size_to, colour, row + 16 * 256, spin, delay, _shade, 0.0)
+
+
+## A spurt standing on the surface, pointing along way.
+func _burst(at: Vector3, way: Vector3, life: float, size_from: float, size_to: float, colour: Color, row: int) -> void:
+	_sprite(at, way.normalized(), life, 0.0, 0.0, size_from, size_to, colour, row + 16 * 256, 0.0, 0.0, _shade, -1.0)
+
+
+func _still(at: Vector3, velocity: Vector3, life: float, gravity: float, drag: float, size_from: float,
+		size_to: float, colour: Color, cell: int, spin: float = 0.0, glow: float = 0.0, turning: float = 0.0) -> void:
+	_sprite(at, velocity, life, gravity, drag, size_from, size_to, colour, cell + 256, spin + turning, 0.0,
+			glow if glow > 0.0 else _shade, 0.0)
+
+
+func _fire(at: Vector3, velocity: Vector3, life: float, size_from: float, size_to: float, smoke_colour: Color,
+		delay: float) -> void:
+	_sprite(at, velocity, life, -0.6, 1.8, size_from, size_to, smoke_colour, 65536 + 48 * 256, 0.0, delay, _shade, 0.0)
+
+
+## The bright knot of the first frame.
+func _flash(at: Vector3, size: float) -> void:
+	_still(at, Vector3.ZERO, 0.05, 0.0, 0.0, size, size * 0.8, Color(1.0, 0.78, 0.42, 1.0), T.FLASH + _rng.randi() % 4, 0.0, 0.8)
+
+
+func _spark(at: Vector3, velocity: Vector3, life: float, width: float) -> void:
+	_sprite(at, velocity, life, 9.8, 1.6, width * 1.6, width, Color(1.0, _rng.randf_range(0.62, 0.86), 0.28, 1.0),
+			T.STREAK + 256, 0.0, 0.0, 0.9, 0.028)
 
 
 func _chip(at: Vector3, velocity: Vector3, life: float, size: float, colour: Color, length: float) -> void:
 	_fx.chips.emit(_fx.now, at, velocity, life, 9.8, 0.8, size * _scale, size * _scale, colour,
 			Color(length, _rng.randf_range(-22.0, 22.0), 0.0, _drop))
+
+
+## Where something thrown will be after t seconds, the same sum as the shader's.
+func _flight(at: Vector3, velocity: Vector3, gravity: float, drag: float, t: float) -> Vector3:
+	var settle := Vector3(0.0, -gravity / drag, 0.0)
+	return at + settle * t + (velocity - settle) * (1.0 - exp(-drag * t)) / drag
+
+
+## -0.75 where something stands between the point and the sun, else 0.
+func _shadow_at(at: Vector3, normal: Vector3) -> float:
+	var to_sun: Vector3 = _fx.to_sun
+	if normal.dot(to_sun) < -0.05:
+		return -0.75
+	var world: World3D = _fx.get_viewport().find_world_3d()
+	if world == null:
+		return 0.0
+	_ray.from = at
+	_ray.to = at + to_sun * 40.0
+	return 0.0 if world.direct_space_state.intersect_ray(_ray).is_empty() else -0.75
 
 
 ## How many of n pieces to throw just now.

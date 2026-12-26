@@ -1,6 +1,7 @@
-// A bullet streak that flies from the muzzle to where it hit, thin at the back.
+// A bullet streak from the muzzle to where it hit: a thin hot head and a faint tail that
+// only reads because it moves.
 shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, skip_vertex_transform,
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, skip_vertex_transform,
 		fog_disabled, shadows_disabled;
 
 uniform float now;
@@ -25,16 +26,18 @@ void vertex() {
 		vec3 at = mix(a, b, along);
 		vec3 side = cross(b - a, at);
 		side = length(side) > 0.00001 ? normalize(side) : vec3(1.0, 0.0, 0.0);
-		float width = max(MODEL_MATRIX[2].y, -at.z * 0.003) * (0.2 + 0.8 * along);
+		float width = max(MODEL_MATRIX[2].y, -at.z * 0.0024) * (0.3 + 0.7 * along);
 		spot = vec2(VERTEX.x * 2.0, along);
 		VERTEX = at + side * VERTEX.x * width;
 	}
 }
 
 void fragment() {
-	float across = 1.0 - abs(spot.x);
-	float cover = across * smoothstep(0.0, 0.75, spot.y) * (1.0 - smoothstep(0.93, 1.0, spot.y));
-	vec3 colour = mix(vec3(1.0, 0.42, 0.08), vec3(1.0, 0.95, 0.72), across * across * spot.y);
-	ALBEDO = colour;
-	ALPHA = cover;
+	float across = max(1.0 - abs(spot.x), 0.0);
+	float ends = 1.0 - smoothstep(0.94, 1.0, spot.y);
+	float head = pow(spot.y, 7.0);
+	float cover = across * (0.14 * spot.y + head) * ends;
+	vec3 colour = mix(vec3(1.0, 0.4, 0.07), vec3(1.0, 0.93, 0.66), head * across);
+	ALBEDO = colour * cover * (1.0 + head);
+	ALPHA = cover * 0.5;
 }

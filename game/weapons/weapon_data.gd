@@ -15,8 +15,8 @@ enum Lock { NONE, OPTIONAL, NEEDED }
 const GROUP_NAMES: Array[String] = ["Assault rifles", "Submachine guns", "Machine guns", "Sniper rifles",
 	"Shotguns", "Pistols", "Launchers", "Special"]
 
-@export var id: StringName = &"kestrel"
-@export var display_name: String = "Kestrel"
+@export var id: StringName = &"m4a1"
+@export var display_name: String = "M4A1"
 ## One plain line for the armoury.
 @export var blurb: String = ""
 @export var group: Group = Group.RIFLE
@@ -101,7 +101,7 @@ const GROUP_NAMES: Array[String] = ["Assault rifles", "Submachine guns", "Machin
 @export var kick_side: Vector2 = Vector2(-30.0, 40.0)
 ## How hard the view is pulled back to where you were aiming. Higher is steadier.
 @export var center_speed: float = 1500.0
-## How far the gun itself jumps on screen, compared with the Kestrel.
+## How far the gun itself jumps on screen, compared with the M4A1.
 @export var gun_kick: float = 1.0
 
 

@@ -2,7 +2,7 @@
 
 Status: approved on 26 December 2026, then widened the same day to the full weapon range of the original. Milestone 2 is in progress.
 
-Battlegrounds is an offline first-person shooter for Windows. One player fights with and against bots in three team modes, or plays a five-level story. It is inspired by how *Call of Duty: Black Ops* (2010) plays. It uses none of that game's maps, characters, story, names, logos, sounds or art.
+Battlegrounds is an offline first-person shooter for Windows. One player fights with and against bots in three team modes, or plays a five-level story. It is inspired by how *Call of Duty: Black Ops* (2010) plays. The guns carry their real names. It uses none of that game's maps, characters, story, logos, sounds or art.
 
 ---
 
@@ -115,97 +115,97 @@ Starting and stopping have a little weight, as if the boots grip the ground. Div
 
 ### Weapons
 
-Every gun of the original game has a counterpart here that plays the same way, plus the Kestrel, which is our own. The numbers below follow the ones measured by players of the original. **Names, models and sounds are ours.** "Plays like" is only a guide for people who know the original; it is not shown in the game.
+Every multiplayer gun of the original game is here and plays the same way, plus the M4A1. More guns from the wider series follow, such as the SCAR-H and the Kar98k. The guns have their real names. The numbers below follow the ones measured by players of the original. **The models and sounds are ours.**
 
 You carry two guns: a main weapon, and a pistol, launcher or special weapon.
 
 **Assault rifles**
 
-| Gun | Plays like | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
-|---|---|---|---|---|---|---|---|---|
-| Kestrel | Our own rifle | Automatic | 700 | 36 / 26 | 30 / 50 m | 30 + 90 | 2.4 / 3 s | 0.24 s |
-| Harrier | M16 | Three-round burst | 938 | 40 / 30 | 50 / 62.5 m | 30 + 90 | 2.03 / 2.36 s | 0.25 s |
-| Merlin | Enfield | Automatic | 750 | 35 / 25 | 37.5 / 50 m | 30 + 90 | 2.45 / 3 s | 0.2 s |
-| Goshawk | M14 | Single shots | 625 | 50 / 40 | 37.5 / 50 m | 20 + 60 | 2.4 / 3.45 s | 0.25 s |
-| Lanner | FAMAS | Automatic | 938 | 35 / 25 | 37.5 / 50 m | 30 + 90 | 2.5 / 3.3 s | 0.35 s |
-| Saker | Galil | Automatic | 750 | 40 / 30 | 37.5 / 50 m | 35 + 105 | 2.8 / 3.8 s | 0.25 s |
-| Osprey | AUG | Automatic | 938 | 35 / 25 | 37.5 / 50 m | 30 + 90 | 2.6 / 3.05 s | 0.25 s |
-| Buzzard | FN FAL | Single shots | 625 | 50 / 40 | 37.5 / 50 m | 20 + 60 | 2.5 / 3.1 s | 0.25 s |
-| Vulture | AK-47 | Automatic | 750 | 40 / 30 | 37.5 / 50 m | 30 + 90 | 2.5 / 3.25 s | 0.25 s |
-| Peregrine | Commando | Automatic | 750 | 40 / 30 | 37.5 / 50 m | 30 + 90 | 2.05 / 2.55 s | 0.25 s |
-| Gyrfalcon | G11 | Three-round burst | 1250 | 35 / 25 | 37.5 / 50 m | 48 + 144 | 2.7 / 3.85 s | 0.25 s |
+| Gun | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
+|---|---|---|---|---|---|---|---|
+| M4A1 | Automatic | 700 | 36 / 26 | 30 / 50 m | 30 + 90 | 2.4 / 3 s | 0.24 s |
+| M16 | Three-round burst | 938 | 40 / 30 | 50 / 62.5 m | 30 + 90 | 2.03 / 2.36 s | 0.25 s |
+| Enfield | Automatic | 750 | 35 / 25 | 37.5 / 50 m | 30 + 90 | 2.45 / 3 s | 0.2 s |
+| M14 | Single shots | 625 | 50 / 40 | 37.5 / 50 m | 20 + 60 | 2.4 / 3.45 s | 0.25 s |
+| FAMAS | Automatic | 938 | 35 / 25 | 37.5 / 50 m | 30 + 90 | 2.5 / 3.3 s | 0.35 s |
+| Galil | Automatic | 750 | 40 / 30 | 37.5 / 50 m | 35 + 105 | 2.8 / 3.8 s | 0.25 s |
+| AUG | Automatic | 938 | 35 / 25 | 37.5 / 50 m | 30 + 90 | 2.6 / 3.05 s | 0.25 s |
+| FN FAL | Single shots | 625 | 50 / 40 | 37.5 / 50 m | 20 + 60 | 2.5 / 3.1 s | 0.25 s |
+| AK-47 | Automatic | 750 | 40 / 30 | 37.5 / 50 m | 30 + 90 | 2.5 / 3.25 s | 0.25 s |
+| Commando | Automatic | 750 | 40 / 30 | 37.5 / 50 m | 30 + 90 | 2.05 / 2.55 s | 0.25 s |
+| G11 | Three-round burst | 1250 | 35 / 25 | 37.5 / 50 m | 48 + 144 | 2.7 / 3.85 s | 0.25 s |
 
 **Submachine guns**
 
-| Gun | Plays like | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
-|---|---|---|---|---|---|---|---|---|
-| Shrike | MP5K | Automatic | 750 | 40 / 20 | 18.75 / 25 m | 30 + 90 | 2.9 / 3.2 s | 0.2 s |
-| Swift | Skorpion | Automatic | 750 | 50 / 20 | 5 / 10 m | 20 + 60 | 2.35 / 3.2 s | 0.2 s |
-| Martin | MAC-11 | Automatic | 938 | 30 / 20 | 17.5 / 25 m | 20 + 60 | 2.1 / 2.8 s | 0.2 s |
-| Starling | AK-74u | Automatic | 750 | 35 / 20 | 18.75 / 25 m | 30 + 90 | 2.1 / 2.8 s | 0.2 s |
-| Jay | Uzi | Automatic | 938 | 30 / 20 | 17.5 / 25 m | 32 + 96 | 2.4 / 3.25 s | 0.2 s |
-| Plover | PM63 | Automatic | 938 | 30 / 20 | 17.5 / 25 m | 20 + 60 | 2.05 / 2.85 s | 0.2 s |
-| Nightjar | MPL | Automatic | 938 | 30 / 20 | 17.5 / 25 m | 32 + 96 | 2.25 / 3 s | 0.25 s |
-| Skylark | Spectre | Automatic | 938 | 30 / 20 | 17.5 / 25 m | 30 + 90 | 2.3 / 3 s | 0.2 s |
-| Kingfisher | Kiparis | Automatic | 938 | 30 / 20 | 17.5 / 25 m | 20 + 60 | 2.1 / 2.65 s | 0.25 s |
+| Gun | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
+|---|---|---|---|---|---|---|---|
+| MP5K | Automatic | 750 | 40 / 20 | 18.75 / 25 m | 30 + 90 | 2.9 / 3.2 s | 0.2 s |
+| Skorpion | Automatic | 750 | 50 / 20 | 5 / 10 m | 20 + 60 | 2.35 / 3.2 s | 0.2 s |
+| MAC-11 | Automatic | 938 | 30 / 20 | 17.5 / 25 m | 20 + 60 | 2.1 / 2.8 s | 0.2 s |
+| AK-74u | Automatic | 750 | 35 / 20 | 18.75 / 25 m | 30 + 90 | 2.1 / 2.8 s | 0.2 s |
+| Uzi | Automatic | 938 | 30 / 20 | 17.5 / 25 m | 32 + 96 | 2.4 / 3.25 s | 0.2 s |
+| PM63 | Automatic | 938 | 30 / 20 | 17.5 / 25 m | 20 + 60 | 2.05 / 2.85 s | 0.2 s |
+| MPL | Automatic | 938 | 30 / 20 | 17.5 / 25 m | 32 + 96 | 2.25 / 3 s | 0.25 s |
+| Spectre | Automatic | 938 | 30 / 20 | 17.5 / 25 m | 30 + 90 | 2.3 / 3 s | 0.2 s |
+| Kiparis | Automatic | 938 | 30 / 20 | 17.5 / 25 m | 20 + 60 | 2.1 / 2.65 s | 0.25 s |
 
 **Machine guns**
 
-| Gun | Plays like | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
-|---|---|---|---|---|---|---|---|---|
-| Condor | HK21 | Automatic | 750 | 40 | Any distance | 30 + 90 | 3.75 / 4.75 s | 0.35 s |
-| Albatross | RPK | Automatic | 750 | 40 | Any distance | 40 + 120 | 4 / 5.5 s | 0.35 s |
-| Cassowary | M60 | Automatic | 535 | 50 / 40 | 25 / 37.5 m | 100 + 100 | 9.7 / 9.7 s | 0.35 s |
-| Gannet | Stoner 63 | Automatic | 938 | 40 | Any distance | 30 + 90 | 3.2 / 3.8 s | 0.25 s |
+| Gun | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
+|---|---|---|---|---|---|---|---|
+| HK21 | Automatic | 750 | 40 | Any distance | 30 + 90 | 3.75 / 4.75 s | 0.35 s |
+| RPK | Automatic | 750 | 40 | Any distance | 40 + 120 | 4 / 5.5 s | 0.35 s |
+| M60 | Automatic | 535 | 50 / 40 | 25 / 37.5 m | 100 + 100 | 9.7 / 9.7 s | 0.35 s |
+| Stoner 63 | Automatic | 938 | 40 | Any distance | 30 + 90 | 3.2 / 3.8 s | 0.25 s |
 
 **Sniper rifles**
 
-| Gun | Plays like | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
-|---|---|---|---|---|---|---|---|---|
-| Egret | Dragunov | Single shots | 234 | 70 | Any distance | 10 + 30 | 2.95 / 3.75 s | 0.4 s |
-| Ibis | WA2000 | Single shots | 234 | 70 | Any distance | 6 + 18 | 3.2 / 3.85 s | 0.4 s |
-| Heron | L96A1 | Bolt action | 50 | 70 | Any distance | 5 + 15 | 3.3 / 3.5 s | 0.4 s |
-| Crane | PSG1 | Single shots | 234 | 70 | Any distance | 5 + 15 | 3.2 / 3.5 s | 0.4 s |
+| Gun | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
+|---|---|---|---|---|---|---|---|
+| Dragunov | Single shots | 234 | 70 | Any distance | 10 + 30 | 2.95 / 3.75 s | 0.4 s |
+| WA2000 | Single shots | 234 | 70 | Any distance | 6 + 18 | 3.2 / 3.85 s | 0.4 s |
+| L96A1 | Bolt action | 50 | 70 | Any distance | 5 + 15 | 3.3 / 3.5 s | 0.4 s |
+| PSG1 | Single shots | 234 | 70 | Any distance | 5 + 15 | 3.2 / 3.5 s | 0.4 s |
 
 **Shotguns**
 
-| Gun | Plays like | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
-|---|---|---|---|---|---|---|---|---|
-| Grouse | Olympia | Single shots | 212 | 8 × 40 / 10 | 10 / 15 m | 2 + 18 | 3.3 / 3.9 s | 0.2 s |
-| Bittern | Stakeout | Pump action | 63 | 8 × 40 / 10 | 7 / 16 m | 4 + 12 | 1 s, then 0.57 s each | 0.2 s |
-| Ptarmigan | SPAS-12 | Single shots | 312 | 8 × 30 / 10 | 7.5 / 15 m | 8 + 24 | 1.5 s, then 0.57 s each | 0.2 s |
-| Corncrake | HS-10 | Single shots | 341 | 8 × 30 / 10 | 7.5 / 15 m | 4 + 12 | 1.35 s, then 0.65 s each | 0.2 s |
+| Gun | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
+|---|---|---|---|---|---|---|---|
+| Olympia | Single shots | 212 | 8 × 40 / 10 | 10 / 15 m | 2 + 18 | 3.3 / 3.9 s | 0.2 s |
+| Stakeout | Pump action | 63 | 8 × 40 / 10 | 7 / 16 m | 4 + 12 | 1 s, then 0.57 s each | 0.2 s |
+| SPAS-12 | Single shots | 312 | 8 × 30 / 10 | 7.5 / 15 m | 8 + 24 | 1.5 s, then 0.57 s each | 0.2 s |
+| HS-10 | Single shots | 341 | 8 × 30 / 10 | 7.5 / 15 m | 4 + 12 | 1.35 s, then 0.65 s each | 0.2 s |
 
 **Pistols**
 
-| Gun | Plays like | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
-|---|---|---|---|---|---|---|---|---|
-| Finch | ASP | Single shots | 938 | 40 / 20 | 8.75 / 22.5 m | 7 + 21 | 1.25 / 1.4 s | 0.13 s |
-| Robin | M1911 | Single shots | 625 | 40 / 20 | 8.75 / 22.5 m | 7 + 21 | 1.63 / 1.8 s | 0.1 s |
-| Wren | Makarov | Single shots | 625 | 40 / 20 | 8.75 / 22.5 m | 8 + 24 | 1.63 / 1.92 s | 0.15 s |
-| Raven | Python | Single shots | 625 | 50 / 30 | 8.75 / 30 m | 6 + 18 | 1.6 s, then 0.65 s each | 0.15 s |
-| Rook | CZ75 | Single shots | 625 | 40 / 20 | 11.25 / 25 m | 12 + 36 | 1.63 / 2.01 s | 0.15 s |
+| Gun | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
+|---|---|---|---|---|---|---|---|
+| ASP | Single shots | 938 | 40 / 20 | 8.75 / 22.5 m | 7 + 21 | 1.25 / 1.4 s | 0.13 s |
+| M1911 | Single shots | 625 | 40 / 20 | 8.75 / 22.5 m | 7 + 21 | 1.63 / 1.8 s | 0.1 s |
+| Makarov | Single shots | 625 | 40 / 20 | 8.75 / 22.5 m | 8 + 24 | 1.63 / 1.92 s | 0.15 s |
+| Python | Single shots | 625 | 50 / 30 | 8.75 / 30 m | 6 + 18 | 1.6 s, then 0.65 s each | 0.15 s |
+| CZ75 | Single shots | 625 | 40 / 20 | 11.25 / 25 m | 12 + 36 | 1.63 / 2.01 s | 0.15 s |
 
 **Launchers**
 
-| Gun | Plays like | What it does | Hit / blast damage | Blast radius | Magazine + spare | Reload | Aim |
-|---|---|---|---|---|---|---|---|
-| Petrel | M72 LAW | One-shot rocket tube. Can follow aircraft. | 1000 / 160 to 70 | 5.7 m | 1 + 0 | None | 0.5 s |
-| Skua | RPG-7 | Shoulder rocket with one reload. Flies straight and wobbles. | 150 / 160 to 70 | 5.7 m | 1 + 1 | 3.3 s | 0.5 s |
-| Fulmar | Strela-3 | Aircraft killer. Locks on, and will not fire at anything else. | 1000 / 160 to 70 | 5.7 m | 1 + 1 | 3 s | 0.5 s |
-| Puffin | China Lake | Pump-action grenade launcher. Lob it round corners. | 135 / 155 to 25 | 7.62 m | 2 + 0 | 1.3 s, then 0.45 s | 0.5 s |
+| Gun | What it does | Hit / blast damage | Blast radius | Magazine + spare | Reload | Aim |
+|---|---|---|---|---|---|---|
+| M72 LAW | One-shot rocket tube. Can follow aircraft. | 1000 / 160 to 70 | 5.7 m | 1 + 0 | None | 0.5 s |
+| RPG-7 | Shoulder rocket with one reload. Flies straight and wobbles. | 150 / 160 to 70 | 5.7 m | 1 + 1 | 3.3 s | 0.5 s |
+| Strela-3 | Aircraft killer. Locks on, and will not fire at anything else. | 1000 / 160 to 70 | 5.7 m | 1 + 1 | 3 s | 0.5 s |
+| China Lake | Pump-action grenade launcher. Lob it round corners. | 135 / 155 to 25 | 7.62 m | 2 + 0 | 1.3 s, then 0.45 s | 0.5 s |
 
 **Special**
 
-| Gun | Plays like | What it does | Hit / blast damage | Blast radius | Magazine + spare | Reload | Aim |
-|---|---|---|---|---|---|---|---|
-| Talon | Ballistic knife | A knife that fires its blade. Silent, slow and always lethal. | 250 | None | 1 + 1 | 1.5 s | 0.25 s |
-| Crossbill | Crossbow | Crossbow. The bolt sticks, beeps, then explodes. | 50 / 200 to 75 | 4 m | 1 + 2 | 2.75 s | 0.25 s |
+| Gun | What it does | Hit / blast damage | Blast radius | Magazine + spare | Reload | Aim |
+|---|---|---|---|---|---|---|
+| Ballistic Knife | A knife that fires its blade. Silent, slow and always lethal. | 250 | None | 1 + 1 | 1.5 s | 0.25 s |
+| Crossbow | Crossbow. The bolt sticks, beeps, then explodes. | 50 / 200 to 75 | 4 m | 1 + 2 | 2.75 s | 0.25 s |
 
 How damage works:
 
 - Everyone has 100 health. Damage falls evenly between the two distances.
-- Headshots do 1.4 times the damage, 1.5 with the Goshawk, and 2 with sniper rifles. Snipers do 1.5 times to the chest, and the Crane to the stomach too.
+- Headshots do 1.4 times the damage, 1.5 with the M14, and 2 with sniper rifles. Snipers do 1.5 times to the chest, and the PSG1 to the stomach too.
 - Shotguns do nothing beyond 15 or 16 m.
 - Bullets go through thin things and lose strength: wood best, concrete and metal worst. Machine guns and snipers go through the most.
 - The knife always kills. It reaches about 2 m, with a short rush at someone right in front.

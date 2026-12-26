@@ -266,7 +266,8 @@ def glove_surface(p, n, left):
     thread = np.maximum(thread, stitches(knuckle + 0.002, p[:, 0], 0.0) * back)
 
     # The inside: a suede patch across the palm and up to the thumb, seamed round the heel.
-    patch = np.minimum(box_sdf(q, (0.004, -0.064), (0.032, 0.026), 0.016), seg_dist(q, (-0.022, -0.03), (-0.047, -0.064))[0] - 0.012)
+    patch = np.minimum(box_sdf(q, (0.005, -0.072), (0.033, 0.015), 0.009), seg_dist(q, (-0.024, -0.034), (-0.047, -0.066))[0] - 0.0105)
+    patch = np.minimum(patch, box_sdf(q, (0.022, -0.038), (0.013, 0.024), 0.01))
     palm_side = front * (p[:, 2] < -0.006)
     patched = step(-patch, -0.0004, 0.0004) * palm_side
     h += patched * 0.0005
@@ -353,14 +354,14 @@ def paint_glove():
     fine = fbm(wp, 0.004, 6, 3)
 
     glove = (part == 0)
-    colour = np.tile(rgb(72, 66, 56), (len(p), 1))
+    colour = np.tile(rgb(62, 59, 53), (len(p), 1))
     rough = np.full(len(p), 0.60)
     metal = np.zeros(len(p))
     # The back panel and knuckle pad in a darker, smoother hide; the palm in tan-grey suede.
-    colour = mix(colour, rgb(56, 53, 47), np.maximum(inside, 0) * glove)
-    colour = mix(colour, rgb(44, 42, 38), pad * glove)
-    rough = np.where((pad > 0.5) & glove, 0.46, rough)
-    colour = mix(colour, rgb(104, 92, 71), patched * glove)
+    colour = mix(colour, rgb(48, 47, 43), np.maximum(inside, 0) * glove)
+    colour = mix(colour, rgb(39, 38, 36), pad * glove)
+    rough = np.where((pad > 0.5) & glove, 0.6, rough)
+    colour = mix(colour, rgb(88, 80, 65), patched * glove)
     rough = np.where((patched > 0.5) & glove, 0.86, rough)
     colour = mix(colour, rgb(50, 45, 38), cap * glove)
     colour *= (1.0 + grain * 0.55 + (blotch - 0.5) * 0.5 + (fine - 0.5) * 0.22)[:, None]
@@ -374,15 +375,15 @@ def paint_glove():
     wear = np.clip(tips * 0.9 + joints * 0.8 + pad * 0.5 + heel * 0.7 + web * 0.6, 0, 1)
     patchy = fbm(wp, 0.007, 8 , 4)
     wear = step(wear * (patchy * 1.6 + (worn_photo - worn_photo.mean()) * 1.5), 0.28, 0.85) * glove
-    colour = mix(colour, rgb(128, 113, 88), wear * 0.62)
-    rough = rough - wear * 0.16
+    colour = mix(colour, rgb(114, 104, 86), wear * 0.55)
+    rough = rough - wear * 0.09
     # Fine scratches and pale flecks.
     fleck = step(noise(wp * [1.0, 1.0, 0.25], 0.0011, 71), 0.82, 0.92) * step(blotch, 0.45, 0.65)
     colour = mix(colour, rgb(146, 134, 112), fleck * 0.45 * glove)
 
     # Seams, thread and the shade in every fold.
     colour *= (1.0 - seam * 0.5 * glove)[:, None]
-    colour = mix(colour, rgb(120, 108, 84) * (0.75 + 0.5 * fine)[:, None], thread * glove * 0.9)
+    colour = mix(colour, rgb(108, 100, 80) * (0.75 + 0.5 * fine)[:, None], thread * glove * 0.9)
     rough = np.where(thread > 0.4, 0.8, rough)
     low = np.clip(-h / 0.0007, 0, 1)
     dirt = np.clip((1 - ao) * 1.5 + low * 0.8, 0, 1) * (0.5 + patchy)
@@ -393,7 +394,7 @@ def paint_glove():
     # The strap is woven webbing, its snap dull steel.
     strap = part == 1
     weave = triplanar(load(AMB + "Fabric061/Fabric061_1K-JPG_Color.jpg"), pos, nrm, 0.06).mean(1)
-    colour = np.where(strap[:, None], rgb(88, 76, 54) * (0.55 + weave * 0.8 + (blotch - 0.5) * 0.4)[:, None], colour)
+    colour = np.where(strap[:, None], rgb(72, 64, 48) * (0.55 + weave * 0.8 + (blotch - 0.5) * 0.4)[:, None], colour)
     rough = np.where(strap, 0.82, rough)
     steel = part == 2
     colour = np.where(steel[:, None], rgb(108, 104, 94) * (0.7 + blotch * 0.6)[:, None], colour)
@@ -456,7 +457,7 @@ def paint_sleeve():
                                      (0.030, 33, 0.60, rgb(102, 80, 56)), (0.022, 34, 0.67, rgb(68, 66, 46))):
         field = fbm(q, scale, seed, 3)
         colour = mix(colour, tint, step(field, level - 0.014, level + 0.014))
-    colour *= (1.0 + weave * 0.55 + (fine - 0.5) * 0.35 + (blotch - 0.5) * 0.25)[:, None]
+    colour *= (0.9 + weave * 0.22 + (fine - 0.5) * 0.35 + (blotch - 0.5) * 0.25)[:, None]
     # Sun-faded on the ridges, grimy in the folds and at the cuff.
     ridge = step(h, 0.0004, 0.0014)
     colour = mix(colour, rgb(178, 166, 130), ridge * 0.22 + seam * 0.0)
@@ -480,7 +481,7 @@ def paint_sleeve():
     leather = part == 9
     grain = load(AMB + "Leather030/Leather030_1K-JPG_Color.jpg")
     g = triplanar(grain, pos, nrm, 0.08).mean(1) / grain.mean()
-    colour = np.where(leather[:, None], rgb(66, 48, 32) * (g * (0.7 + blotch * 0.6))[:, None], colour)
+    colour = np.where(leather[:, None], rgb(50, 40, 31) * (g * (0.7 + blotch * 0.6))[:, None], colour)
     rough = np.where(leather, 0.55, rough)
 
     dial = part == 8
@@ -491,6 +492,7 @@ def paint_sleeve():
     u, w = rel @ u_axis, rel @ v_axis
     # Twelve o'clock points up the arm towards the fingers' side of the case.
     x, y = u, w if v_axis[2] < 0 else -w
+    x, y = x / 0.9, y / 0.9
     r = np.hypot(x, y)
     ang = np.arctan2(x, y)
     face = np.tile(rgb(20, 23, 24), (len(p), 1))
@@ -509,8 +511,8 @@ def paint_sleeve():
 
     du, dv = (hu - h) / E, (hv - h) / E
     photo = triplanar(weave_n, pos, nrm, 0.15)[:, :2] * 2 - 1
-    du = du - photo[:, 0] * 0.9 * cloth
-    dv = dv - photo[:, 1] * 0.9 * cloth
+    du = du - photo[:, 0] * 0.5 * cloth
+    dv = dv - photo[:, 1] * 0.5 * cloth
     du, dv = np.where(cloth, du, 0), np.where(cloth, dv, 0)
     nm = np.stack([-du, -dv, np.ones(len(du))], 1)
     nm /= np.linalg.norm(nm, axis=1, keepdims=True)

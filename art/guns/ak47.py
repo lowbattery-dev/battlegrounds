@@ -59,8 +59,9 @@ block = prism([(0.090, 0.058), (0.168, 0.058), (0.170, 0.070), (0.166, 0.0800), 
 g.add("body", "steel", bevel(block, 0.0009, 2))
 leaf = prism([(0.100, 0.0940), (0.156, 0.0862), (0.160, 0.0880), (0.158, 0.0905), (0.108, 0.0985), (0.1005, 0.0985)], 0.0058)
 g.add("body", "steel_grey", bevel(leaf, 0.0004, 2))
-notch = box((0, 0.1035, 0.1003), (0.0150, 0.0042, 0.0074))
-cut(notch, box((0, 0.1035, SIGHT + 0.0004), (0.0021, 0.01, 0.0052)))
+notch = box((0, 0.1035, SIGHT - 0.0037), (0.0165, 0.0042, 0.0074))
+# A real notch is 2 mm wide. This one is opened up, because a screen has no second eye to look round it.
+cut(notch, bevel(box((0, 0.1035, SIGHT + 0.0006), (0.0056, 0.01, 0.0092)), 0.0015, 3))
 g.add("body", "steel", bevel(notch, 0.0004, 2))
 g.add("body", "steel_grey", bevel(box((0, 0.128, 0.0948), (0.0165, 0.0085, 0.0062), (-8, 0, 0)), 0.0009, 2))
 
@@ -78,9 +79,9 @@ g.add("body", "steel", rod((0, 0.449, BORE), (0, 0.488, BORE), 0.0126))
 tower = prism([(0.452, 0.060), (0.485, 0.060), (0.480, 0.082), (0.459, 0.082)], 0.0066)
 g.add("body", "steel", bevel(tower, 0.0012, 2))
 # Two ears almost closing over the post.
-hood = ears((0, 0.4695, 0.0950), 0.0118, 0.0024, 0.0165, 128, 412, 30)
+hood = ears((0, 0.4695, 0.0965), 0.0132, 0.0026, 0.0165, 126, 414, 30)
 g.add("body", "steel", bevel(hood, 0.0005, 2))
-g.add("body", "steel_grey", rod((0, 0.4695, 0.081), (0, 0.4695, SIGHT), 0.0014, 0.0011, n=12))
+g.add("body", "steel_grey", rod((0, 0.4695, 0.081), (0, 0.4695, SIGHT), 0.0017, 0.0014, n=14))
 g.add("body", "steel", prism([(0.449, 0.0415), (0.488, 0.0415), (0.486, 0.032), (0.455, 0.032)], 0.0042))
 # Muzzle: a slant-cut compensator.
 muzzle = lathe((0, 0.505, BORE), (0, 0.537, BORE), [(0, 0.0112), (0.004, 0.0112), (0.005, 0.0122), (0.031, 0.0122), (0.031, 0.0060), (0.004, 0.0060)], 32)
@@ -156,8 +157,17 @@ g.add("trigger", "steel_grey", bevel(trigger, 0.0010, 2))
 # ---------------------------------------------------------------- bolt carrier with its handle (forward)
 g.add("bolt", "bright", bevel(box((0.0118, 0.046, 0.0660), (0.0065, 0.086, 0.0125)), 0.0012, 2))
 g.add("bolt", "steel_grey", bevel(box((0.0112, 0.086, 0.0660), (0.0072, 0.010, 0.0130)), 0.001, 2))
-stem = sweep(smooth_path([(0.012, 0.080, 0.0660), (0.020, 0.080, 0.0660), (0.0300, 0.0785, 0.0672), (0.0400, 0.0745, 0.0690)], 6), [(0.0040 * math.cos(math.tau * i / 14), 0.0048 * math.sin(math.tau * i / 14)) for i in range(14)], up=(0, 1, 0))
-g.add("bolt", "steel_grey", bevel(stem, 0.0012, 3, 50))
+# The handle: a stubby hook, curling back and up, with a round nose.
+hook = smooth_path([(0.0120, 0.0800, 0.0655), (0.0190, 0.0800, 0.0657), (0.0255, 0.0785, 0.0672), (0.0310, 0.0745, 0.0700), (0.0335, 0.0700, 0.0728)], 6)
+rings = []
+for i, p in enumerate(hook):
+    t = i / (len(hook) - 1)
+    size = 0.0043 + 0.0006 * math.sin(t * math.pi) if t < 0.86 else 0.0045 * math.sqrt(max(1 - ((t - 0.86) / 0.142) ** 2, 0.0))
+    along = (Vector(hook[min(i + 1, len(hook) - 1)]) - Vector(hook[max(i - 1, 0)])).normalized()
+    side = Vector((0, 0, 1)).cross(along).normalized()
+    high = along.cross(side)
+    rings.append([tuple(Vector(p) + (side * math.cos(math.tau * k / 16) + high * math.sin(math.tau * k / 16) * 1.12) * size) for k in range(16)])
+g.add("bolt", "bright", loft(rings))
 
 # ---------------------------------------------------------------- magazine: a curve with stamped ribs
 def slice_of_magazine(t, grow=0.0, half=0.0126):
@@ -190,6 +200,7 @@ cartridge("magazine", (0.0016, 0.0660, 0.0360))
 cartridge("round", (0.0, 0.0, 0.0))
 
 for name, at in {"sight_rear": (0, 0.1035, SIGHT), "sight_front": (0, 0.4695, SIGHT), "muzzle": (0, 0.537, BORE), "port": (0.018, 0.055, 0.066), "handle": (0.036, 0.077, 0.068),
-                 "grip": (0, -0.052, -0.030), "guard": (0, 0.245, 0.030), "magazine": (0, 0.110, -0.075), "stock": (0, -0.348, -0.012)}.items():
+                 "grip": (0, -0.052, -0.030), "guard": (0, 0.245, 0.012), "load_point": (0, 0.120, -0.095), "trigger_pivot": (0, 0.002, 0.015)}.items():
     g.point(name, at)
-g.finish(2048, hold="GUARD", feed="BOX", chamber="HANDLE_RIGHT", load_rock=24, bolt_travel=0.082)
+g.finish(2048, hold="GUARD", feed="BOX", chamber="HANDLE_RIGHT", handle_pull=(0, -0.082, 0), load_rock=20,
+    bolt_travel=0.082, locks_open=False, eye_relief=0.235, grip_lean=20, guard_half=0.0236)

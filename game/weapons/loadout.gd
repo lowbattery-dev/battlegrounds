@@ -3,8 +3,8 @@ extends Object
 ## Which two guns the player carries. Remembered on this PC.
 
 const PATH := "user://loadout.cfg"
-const FIRST := &"kestrel"
-const SECOND := &"robin"
+const FIRST := &"m4a1"
+const SECOND := &"m1911"
 
 static var _ids := {}
 

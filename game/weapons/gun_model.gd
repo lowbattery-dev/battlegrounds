@@ -82,6 +82,13 @@ enum Chamber { NONE, HANDLE_LEFT, HANDLE_RIGHT, HANDLE_TOP, CATCH, SLIDE, BOLT, 
 ## Where the trigger turns.
 @export var trigger_pivot := Vector3(0.0, -0.004, -0.016)
 
+## The middle of the pistol grip or stock wrist, and how many degrees its bottom leans back.
+@export var grip := Vector3(0.0, -0.05, 0.045)
+@export var grip_lean: float = 16.0
+## The underside of the fore-end where the left palm rests (or the middle of a front grip), and its half width.
+@export var support := Vector3(0.0, 0.016, -0.275)
+@export var guard_half: float = 0.026
+
 @export_group("Loading")
 @export var feed: Feed = Feed.BOX
 @export var chamber: Chamber = Chamber.HANDLE_LEFT

@@ -1,317 +1,175 @@
-# How to add a gun
+# How to make a gun
 
-The screen rig (`game/weapons/viewmodel/`) shows and animates any gun described by a `GunModel`
-resource. You write one build script; the rig does the hands, sights, recoil, reloading, knife,
-grenades and effects. The numbers that decide how the gun plays (`weapons/data/<id>.tres`) are
-already done: do not change them.
+Every gun is one Python script in `art/guns/`, run by Blender. It models the gun from real measurements, puts photo
+materials with worn edges and dirt on it, and writes the model and textures into the game. The on-screen rig then does the
+rest: hands, sights, recoil, reloading, knife, effects. The numbers that decide how a gun *plays* are in
+`game/weapons/data/<id>.tres` and are already done. Don't change them.
 
-Four guns are built already. Copy the one closest to yours:
+**The standard is `art/guns/ak47.py`.** Read it first, and look at its pictures. A new gun must look as real as that one.
 
-| Script in `weapons/models/build/` | Shows |
-|---|---|
-| `kestrel.gd` | rifle, hand under the handguard, magazine, charging handle on the left |
-| `shrike.gd` | upright front grip, rocking curved magazine, a separate cocking handle |
-| `robin.gd` | pistol: magazine up through the grip, slide, hammer, both hands on the grip |
-| `heron.gd` | telescopic sight, bolt worked by the right hand, a fitted fore-end hand |
+## The loop
 
-A gun with no model shows as a plain grey stand-in, so the game always runs.
-
-## Step by step
-
-1. Read `weapons/data/<id>.tres`: note `group`, `action`, `reload_style`, `shot`, `scoped`.
-2. Create `weapons/models/build/<id>.gd`:
-
-```gdscript
-extends RefCounted
-## One plain line about the gun: what it is like and how it loads.
-
-const Kit := preload("res://weapons/viewmodel/mesh_kit.gd")
-const Common := preload("res://weapons/models/build/_common.gd")
-
-
-static func build() -> GunModel:
-	var m := GunModel.new()
-	var k := Kit.new(201)                    # any number: it fixes the colour speckle
-	k.metal()
-	k.box(Vector3(0, 0.035, -0.05), Vector3(0.042, 0.055, 0.2), 0.006)
-	Common.pistol_grip(k)
-	Common.trigger_guard(k)
-	m.parts[&"body"] = k.mesh()              # "body" is the one part every gun needs
-	m.parts[&"trigger"] = Common.trigger().mesh()
-	m.sight_height = 0.1
-	m.muzzle = Vector3(0, 0.044, -0.5)
-	return m
+```
+sh art/guns/make.sh ak47 shape     # grey pictures of the shape, about 8 seconds
+sh art/guns/make.sh ak47 512       # small textures and into the game, about 30 seconds
+sh art/guns/make.sh ak47 2048      # the real thing
 ```
 
-3. Bake it, then look at it (commands below).
-4. Fix what you see. Repeat until the checklist at the end passes.
+Then see it in the game (contact sheets, plus every picture at full size):
+
+```
+tools/godot/Godot_v4.8-stable_win64_console.exe --fixed-fps 60 --position 4000,4000 --path game -- --test=gun_preview --gun=ak47 --only=model --full --out=C:/some/folder
+```
+
+`--only` takes `model` (outside and in the hands), `part` and `empty` (both reloads), `moves` (pump or bolt, draw, knife, grenade).
 
 ## Gun space
 
-- x is right, y is up, -z is towards the muzzle. Metres, true size.
-- The origin is where the trigger finger rests.
-- Every part is modelled where it sits on the gun, in this space. The one exception is `round`.
-- The sights are on the centre plane (x = 0). For a launcher with the sight beside the tube, keep
-  the sight at x = 0 and put the tube at x > 0 (`muzzle.x` follows).
+Metres, true size. **x right, y towards the muzzle, z up.** The origin is where the trigger finger rests on the trigger's
+face. The bore and the sights are on the centre plane, x = 0. (For a launcher whose sight sits beside the tube, keep the
+sight at x = 0 and put the tube at x > 0.)
 
+Useful real sizes: AK-47 0.87 m long, receiver 32 mm wide, bore 52 mm above the origin, sight line 103 mm above it.
+
+## The script
+
+```python
+"""One plain line about the gun."""
+import os, sys, math
+sys.path.insert(0, os.path.dirname(__file__))
+from parts import *          # brings in everything from kit.py too
+
+g = Gun("uzi")
+shell = prism([(-0.09, 0.02), (0.15, 0.02), (0.15, 0.07), (-0.09, 0.07)], 0.018)    # side outline of (y, z), half width
+cut(shell, box((0.018, 0.03, 0.055), (0.012, 0.06, 0.014)))                           # ejection port
+g.add("body", "steel", bevel(shell, 0.0009))
+g.add("trigger", "steel_grey", trigger())
+g.point("muzzle", (0, 0.30, 0.05))
+g.finish(2048, hold="FOREGRIP", feed="GRIP", chamber="HANDLE_TOP")
 ```
-            y
-            |   rear sight                        front sight   <- sight_height (0.11)
-            |      o                                   |
-            |   ___|___________________________________|___
-            |  |          receiver            fore-end      |======  muzzle (0, 0.044, -0.63)
-     stock  |  |___________________________________________|          bore about y = 0.044
-  <---------+--------*--------------[mag]-------------------> -z
-         +z |     /   /  origin      |  |
-            |    /grip/              |__|  load_point (0, -0.1, -0.09)
-            |   /___/  right wrist          ^ left hand under the fore-end at z = -0.28
-                (0.036, -0.07, 0.112)         left wrist (-0.05, -0.034, -0.215)
-```
 
-## Where the hands go: make your gun fit these
-
-The hands are fixed shapes (only the fore-end and front-grip hands can be resized). Make the gun
-fit the zone; use the offsets only for real differences.
-
-### Right hand on a pistol grip (the usual)
-
-- Grip side profile, (z, y): from (0.004, -0.004) down to (0.04, -0.11), back to (0.08, -0.10) and
-  up to (0.06, -0.016). `Common.pistol_grip(k)` is exactly this. Half width 0.012 to 0.017.
-- Fingers wrap the front at y -0.044, -0.063 and -0.081 and reach x = -0.022.
-- The thumb lies along the left side at x = -0.027, y -0.01, z 0.0 to 0.07. Keep the frame there
-  no wider than 0.022 to each side.
-- The trigger finger reaches (-0.009, -0.024, -0.022). Trigger at the default `trigger_pivot`
-  (0, -0.004, -0.016); the guard's bottom about y = -0.044.
-- `grip_offset` / `grip_turn` move and turn the whole hand. If you move it, move the trigger and
-  `trigger_pivot` by the same amount.
-
-### Right hand on a rifle stock's wrist (no pistol grip)
-
-Set `stock_wrist = true`. The hand is turned back about 35 degrees. Make the stock's wrist run
-from about (z 0.025, y -0.02) to (z 0.095, y -0.06), half width no more than 0.018.
-
-### Left hand, by `hold`
-
-| hold | Make this | Where (before `hold_offset`) | Fitting |
-|---|---|---|---|
-| `GUARD` | a fore-end to rest on | underside y 0.016, hand covers z -0.22 to -0.33 | `guard` |
-| `PUMP` | the same, as the `pump` part | the same; the hand rides the pump | `guard` |
-| `TUBE` | a launcher tube | the same | `guard` = (r, centre y - r, centre y + r), `hold_offset.x` = centre x |
-| `FOREGRIP` | an upright grip, a vertical rod | its middle at (0, -0.045, -0.2), 0.09 tall | `grip_radius` |
-| `PISTOL` | nothing: it wraps the right hand | front of the pistol grip (0, -0.065, 0.005) | none |
-| `MAGAZINE` | a magazine to hold | middle (0, -0.1, -0.09); at most 0.07 front to back, 0.032 wide | none |
-| `NONE` | one-handed (ballistic knife) | hand out of sight | none |
-
-- `guard = Vector3(half width, underside y, top y)` of your fore-end where the hand is, default
-  (0.026, 0.016, 0.071). When it differs, the bake tool builds a hand wrapped round it
-  (`left_hand` part) and sets `left_wrist`. `hold_offset.z` slides that hand along the gun and
-  `hold_offset.x` is the fore-end's centre line.
-- For the other holds `hold_offset` moves the hand and `hold_turn` turns it (degrees).
-
-## Every field of `GunModel`
-
-| Field | What it changes |
-|---|---|
-| `parts` | name to mesh; see the next table |
-| `sight_height` | y of the line of sight; it is put exactly on the screen centre |
-| `rear_sight_z`, `front_sight_z` | where the sights are along the gun |
-| `eye_relief` | eye to rear sight when aiming. Rifles 0.17, SMGs 0.2 to 0.25, pistols 0.33, scopes 0.09 |
-| `peep` | radius of a round rear peep, softened when aiming; 0.0079 with `Common.peep_ring`; 0 for none |
-| `muzzle` | flash, smoke and tracers start here |
-| `port` | empties fly from here. `Vector3(INF, INF, INF)` for guns that keep them (revolver, break-open, launchers, caseless) |
-| `flash` | size compared with a rifle's; 0 for none (ballistic knife, crossbow) |
-| `brass` | 0 rifle case, 1 pistol case, 2 red shotgun shell |
-| `breech` | open rear of a rocket tube, for the back-blast smoke; INF for none |
-| `hold`, `hold_offset`, `hold_turn` | left hand (above) |
-| `grip_offset`, `grip_turn`, `stock_wrist` | right hand (above) |
-| `guard`, `grip_radius` | size the fitted left hand |
-| `left_wrist` | written by the bake tool; leave it |
-| `trigger_pivot` | where the `trigger` part turns |
-| `feed`, `chamber` | which loading animation (below) |
-| `load_point` | where the loading hand takes hold; meaning depends on `feed` |
-| `load_way` | the direction the magazine leaves the gun: (0,-1,0) down, (-1,0,0) left, (0,1,0) up |
-| `load_rock` | degrees a magazine rocks forward as it comes free (AK type, about 14 to 20) |
-| `handle`, `handle_pull` | what the last step grabs, and how far it moves (a vector, usually +z) |
-| `handle_by_left` | a right-side handle worked by the left hand reaching over |
-| `bolt_lift` | degrees a turn-bolt's knob lifts |
-| `bolt_travel` | how far the `bolt` part goes back with each shot |
-| `pump_travel` | how far the `pump` part slides |
-| `locks_open` | bolt or slide stays back when empty. Set false for pump, bolt-action and MP5-like guns |
-| `hinges` | named pivots and places (below) |
-| `hip_offset`, `hip_turn` | added to the hip pose of the gun's group, if yours sits badly |
-
-Hip, running, lowered and recoil poses come from the gun's `group`; kick size from
-`gun_kick` in its data. Telescopic guns (`scoped`) vanish when aimed past 0.85, because the screen
-display draws the scope view; still model the scope, it shows from the hip.
-
-## Parts
-
-| Part | Drawn and moved when |
-|---|---|
-| `body` | always (required) |
-| `magazine` | carried by the hand while loading (also the belt's ammunition box) |
-| `bolt` | goes back with each shot (not for pump or bolt action); turns and slides when a turn-bolt is worked |
-| `handle` | charging handle or lever that does not move with each shot. Without it the hand pulls `bolt` |
-| `trigger` | squeezes |
-| `hammer` | falls with each shot and recocks; pivot `hinges.hammer`; model it cocked |
-| `pump` | slides after a shot and at the end of loading from empty |
-| `cylinder` | turns a sixth with each shot; swings out when loading |
-| `cover`, `belt` | machine gun feed cover (turns) and the belt hanging into it |
-| `barrels` | break-open barrels with their fore-end; turn about `hinges.barrels` |
-| `round` | ONE loose cartridge or shell, modelled at the origin, nose to -z (`Common.cartridge()`, `Common.shell()`) |
-| `projectile` | rocket, knife blade or crossbow bolt, modelled loaded; hidden when empty |
-| `left_hand` | your own left-hand mesh, stored round its wrist; normally leave it to the bake tool |
-
-Any other name (say `stock`) is just drawn with the gun.
-
-## Loading: `feed`
-
-`data.reload_style` decides the timing. `MAGAZINE` guns play one animation that lasts
-`reload_time` (or `reload_empty_time`), and the new rounds are in at `reload_commit`. `ROUNDS` guns
-play FIRST, NEXT (repeated) and FINISH. Every animation is stretched to these times for you.
-
-| feed | For | Parts it uses | `load_point` | Other points |
-|---|---|---|---|---|
-| `BOX` | magazine ahead of the trigger or behind the grip, top or side | `magazine` | on the magazine's centre line about 0.09 from the gun (top: the top of it) | `load_way`, `load_rock`, `hinges.magazine` |
-| `GRIP` | pistols, some SMGs | `magazine` | under the base plate | `load_way` along the grip |
-| `SHELLS` | tube fed, one at a time (`ROUNDS`) | `round`, `pump` | the loading port, underneath | `load_way` |
-| `BREAK` | double barrel | `barrels`, `handle` (top lever), `round` | middle of the breech face | `hinges.barrels` under and ahead of it, `hinges.lever` |
-| `BELT` | belt machine gun | `cover`, `belt`, `magazine`, `handle` | on the ammunition box | `hinges.cover` (front of the cover), `hinges.tray` |
-| `CYLINDER` | revolver (`ROUNDS`) | `cylinder`, `round` | centre of the cylinder | `hinges.cylinder`, `hinges.crane` below it |
-| `MUZZLE` | RPG type | `projectile` | under the rocket, where the hand holds it when seated | none |
-| `SWAP` | throw-away tube | `projectile` | unused | none |
-| `STRING` | crossbow | `projectile` | where the fingers lay the bolt | `hinges.nock`, `nock_rest`, `limb_tip`; the string is drawn for you |
-| `BLADE` | ballistic knife | `projectile` | middle of the blade | none |
-
-A model whose feed does not suit the reload style still works: a magazine feed on a `ROUNDS` gun
-loads like a tube, and `SHELLS` or `CYLINDER` on a `MAGAZINE` gun loads like a box.
-
-## The last step from empty: `chamber`
-
-It plays at the end of `BOX`, `GRIP` and `SHELLS` loading from empty, and at the start of every
-`BELT` load. Break-open, revolvers and launchers need `NONE`.
-
-| chamber | What the hands do | Set |
-|---|---|---|
-| `NONE` | nothing | |
-| `HANDLE_LEFT` | left hand hooks a handle, pulls, lets go | `handle`, `handle_pull` |
-| `HANDLE_RIGHT` | the right hand leaves the grip and pulls it (or the left reaches over with `handle_by_left`) | `handle` (x > 0) |
-| `HANDLE_TOP` | left hand pulls a knob on top | `handle` |
-| `CATCH` | left thumb slaps a catch, the bolt runs home | `handle` = the catch |
-| `SLIDE` | overhand on a pistol slide, rack it | `handle` = top of the slide by the serrations |
-| `BOLT` | right hand: lift, back, forward, down | `handle` = the knob, `handle_pull`, `bolt_lift`, `hinges.bolt` on the bore |
-| `PUMP` | stroke the pump | `pump_travel` |
-
-For `SLIDE` and `HANDLE_*`, `handle_pull` is measured from the forward position. When the hand
-pulls the `bolt` part itself and `locks_open` is true, make `handle_pull.z` larger than
-`bolt_travel`.
-
-After a shot, `data.action` `PUMP` or `BOLT` works the pump or bolt for you (empties fly then).
-Use `chamber = BOLT` with a bolt action and `chamber = PUMP` with a pump.
-
-## Pivots: `hinges`
-
-All have working defaults. Set one when the part turns about the wrong place.
-
-| Name | Default |
-|---|---|
-| `barrels` | `load_point` + (0, -0.035, -0.03) |
-| `cover` | (0, sight_height - 0.035, -0.11) |
-| `tray` | (0, cover.y - 0.02, cover.z + 0.055) |
-| `lever` | `handle` |
-| `cylinder` | `load_point` |
-| `crane` | cylinder + (0, -0.026, 0) |
-| `bolt` | (0, muzzle.y, handle.z) |
-| `hammer` | (0, muzzle.y, 0.04) |
-| `magazine` | `load_point` + (0, 0.07, -0.035), the lip it rocks on |
-| `nock` | (0, muzzle.y - 0.008, -0.1), the string drawn |
-| `nock_rest` | nock + (0, 0, -0.14), the string fired |
-| `limb_tip` | (0.17, nock.y, nock_rest.z + 0.03), the right limb's end |
-
-## The mesh kit
-
-`var k := Kit.new(seed)`, add shapes, then `k.mesh()`. Keep a gun under 12,000 triangles.
-
-Colours: `Kit.BLACK, GREY, STEEL, BRIGHT, DARK, TAN, FURNITURE, WOOD, WOOD_LIGHT, RUBBER, BRASS,
-COPPER, OLIVE, ORANGE, RED, WHITE`.
+### Shapes (`kit.py`)
 
 | Call | Makes |
 |---|---|
-| `k.metal(Kit.GREY)` | paint: blued or parkerised metal, for what follows |
-| `k.polymer(Kit.TAN)` | paint: matt plastic |
-| `k.paint(Kit.BRASS, 0.8, 0.35)` | paint: any colour, metallic, roughness |
-| `k.wood()` or `k.wood(Kit.WOOD, Kit.WOOD_LIGHT, 0.016)` | paint: wood grain along z (cuts faces small, so it costs triangles) |
-| `k.box(centre, size, 0.003, Basis(Vector3.RIGHT, 0.2))` | box with chamfered edges, optionally turned |
-| `k.extrude(Common.profile([z1,y1, z2,y2, z3,y3]), x, half_width, chamfer)` | a side outline given thickness: receivers, stocks, magazines |
-| `k.rod(from, to, radius, 10, radius_to, bevel)` | round or tapered bar |
-| `k.pipe(from, to, outer, inner, 12)` | hollow tube with open ends: muzzles, launchers, scope rims |
-| `k.lathe(from, to, PackedVector2Array([Vector2(0, 0.01), Vector2(0.05, 0.02)]), 12)` | turned shape: (distance, radius) |
-| `k.hoop(centre, outer, inner, depth, 16)` | ring round the z axis: peeps, bands |
-| `k.tube(PackedVector3Array([a, b, c]), radius, 6)` | bent wire or pipe: wire stocks, loops, crossbow limbs |
-| `k.spring(from, to, coil_radius, wire_radius, turns)` | helical spring |
-| `k.knurl(from, to, radius, 12, 4)` | rows of grip studs round a rod |
-| `k.vented(from, to, radius, 8, 5)` | cooling jacket with slots |
-| `k.lens(centre, radius)` | glass facing the eye, with a glint |
-| `k.loft([ring_a, ring_b])` | skin between outlines; `Kit.ring(centre, u, v, sides)` makes one |
-| `k.quad(a, b, c, d, out)`, `k.tri(a, b, c, out)` | single faces; `out` is the way they face |
-| `k.edge_light = 1.0` | switch off the worn light edges (thin sights) |
+| `prism([(y, z), ...], half, x)` | a side outline given thickness: receivers, plates, levers |
+| `loft([ring, ring, ...])` | a skin over cross-cuts: stocks, handguards, anything that changes shape |
+| `oval((x, y, z), half_x, half_z, n=24, power=2.0)` | one cross-cut for `loft`. Power 2 is round, 4 a rounded box |
+| `lathe(a, b, [(distance, radius), ...], n)` | turned on a lathe from a towards b: barrels, muzzles, knobs |
+| `rod(a, b, r, r2)`, `pipe(a, b, outer, inner)` | bars and tubes |
+| `box(centre, size, turn=(x, y, z) degrees)` | a block |
+| `sweep(path, section, up)` | a section pushed along a path: guards, wire, straps. `round_section(r)`, `flat_section(wide, thick)` |
+| `smooth_path(points, steps)`, `arc(centre, r, from, to)` | soft curves for outlines and paths |
+| `text(words, at, height, facing, along)` | stamped or painted letters |
+| `spring(a, b, radius, wire, turns)`, `ears(...)` | coil springs, bands round a sight line |
+| `cut(obj, *cutters)`, `merge(obj, *others)` | take away, weld together. Cutters are used up |
+| `bevel(obj, width, segments, angle)` | break the edges. **Do this to everything.** 0.4 to 1.5 mm |
+| `move`, `turn(obj, degrees, axis, about)`, `mirror(obj)` | place it. `mirror` gives a copy on the other side |
 
-Ready-made in `Common`: `trigger()`, `trigger_guard(k)`, `pistol_grip(k, colour)`,
-`front_post(k, top, z, base)`, `peep_ring(k, top, z, base)`, `notch(k, top, z)`,
-`cartridge(length, radius)`, `shell()`, `profile([...])`.
+### Ready-made details (`parts.py`)
 
-## Commands
+`screw` (slot, hex, cross, plain), `pins`, `slots`, `holes`, `serrations`, `rail`, `front_post` (ears, ring, blade), `peep`,
+`notch`, `scope`, `knob`, `flash_hider`, `jacket`, `grip` (with finger waves), `trigger_guard`, `trigger`, `magazine` and
+`magazine_end`, `sling_loop`, `cartridge`, `shell`, `belt`. Each has a line in the file saying how to use it. Run
+`sh art/guns/make.sh _samples shape` to see them all. Tune them or model your own where the real gun differs.
 
-`<godot>` is `tools\godot\Godot_v4.8-stable_win64_console.exe`.
+### Surfaces
 
-Bake all guns, or name some (run after every change to a build script; it prints the triangles):
+| Name | For |
+|---|---|
+| `steel` | blued or parkerised receivers and barrels. Wears to bright metal on the edges |
+| `steel_grey` | worked parts, pins, screws, levers |
+| `bright` | bare metal: bolts, carriers, handles |
+| `paint_black`, `paint_olive` | painted metal, scopes, launchers. Chips to metal |
+| `polymer`, `polymer_green`, `polymer_tan` | plastic furniture |
+| `wood`, `wood_dark`, `wood_grip` | oiled wood, grain along the gun. `wood_grip` has it running down a grip |
+| `bakelite`, `rubber`, `cloth`, `brass`, `copper`, `glass`, `dark` (holes), `white_paint`, `red_paint` | the rest |
+| any of `polymer`, `polymer_green`, `polymer_tan`, `wood`, `wood_dark`, `wood_grip`, `bakelite`, `rubber`, `steel`, `steel_grey` + `_checker`, `_stipple` or `_ribs` | the same with moulded or cut gripping texture |
 
-```
-<godot> --headless --path game --script res://weapons/models/bake.gd -- harrier merlin
-```
+A new surface is one line in `SURFACES` in `kit.py`; ask before adding one.
 
-After adding a new file, import once:
+## Parts
 
-```
-<godot> --headless --path game --import
-```
+Everything in `g.add(part, ...)` is modelled where it sits on the gun, except `round`.
 
-Pictures of one gun (model from both sides with and without hands, hip, firing, aimed, running,
-every step of both reloads, draw, knife, grenade, crawl) as contact sheets:
+| Part | What the rig does with it |
+|---|---|
+| `body` | always there (required) |
+| `magazine` | leaves and comes back in the hand. Also a belt gun's box |
+| `bolt` | goes back with each shot; turns and slides on a bolt-action |
+| `handle` | a charging handle or lever that does not move with each shot. Without one, the hand pulls `bolt` |
+| `trigger` | squeezes |
+| `hammer` | falls and recocks; model it cocked; pivot `hinge_hammer` |
+| `pump` | slides, and the left hand rides it |
+| `cylinder` | turns a sixth with each shot, swings out to load |
+| `cover`, `belt` | feed cover (turns up) and the belt hanging into it |
+| `barrels` | break-open barrels and their fore-end; pivot `hinge_barrels` |
+| `round` | ONE loose round or shell, base at the origin, nose along +y: `cartridge(g, "round", (0, 0, 0), "5.56")` |
+| `projectile` | rocket, knife blade or crossbow bolt, modelled loaded; hidden when empty |
 
-```
-<godot> --fixed-fps 60 --position 4000,4000 --path game -- --test=gun_preview --gun=harrier --out=C:/some/folder
-```
+## Points: `g.point(name, (x, y, z))`
 
-Add `--only=model` (or `part`, `empty`, `moves`, comma separated) for some sheets only, and
-`--full` to keep every picture at full size. `--position 4000,4000` keeps the window off screen.
+| Name | Where |
+|---|---|
+| `sight_rear`, `sight_front` | **the exact line of sight**: the middle of the peep or the top of the notch, and the top of the front post. Same z |
+| `muzzle` | end of the barrel, on the bore |
+| `port` | where empties fly out. Leave out for revolvers, break-open guns, launchers |
+| `grip` | the middle of the pistol grip, where the palm is (for a rifle stock: the middle of its wrist) |
+| `guard` | the underside of the fore-end where the left palm rests; for an upright front grip, its middle |
+| `load_point` | where the left hand takes the magazine (about 60% of the way down it; for `GRIP` its base), or the loading port |
+| `handle` | the charging handle, slide serrations or bolt knob: what the hand takes to chamber a round |
+| `trigger_pivot` | where the trigger turns |
+| `breech` | open rear of a rocket tube |
+| `hinge_<name>` | pivots: `barrels`, `cover`, `tray`, `lever`, `cylinder`, `crane`, `bolt`, `hammer`, `magazine`, `nock`, `nock_rest`, `limb_tip` |
 
-Hand, knife and grenade shapes are rebuilt with `weapons/viewmodel/build_meshes.gd` (only if you
-change `build_*.gd` there).
+## Settings: `g.finish(2048, ...)`
 
-## Common mistakes
+Pistols and other small guns use 1024. Directions are in gun space too.
 
-- **Forgot to bake**: the game loads `<id>.res`, not your script.
-- **Sights off**: the top of the front sight must be at exactly `sight_height`, and at x = 0.
-- **Rear sight hides the target**: a peep must be thin and open; a notch's gap must show the post.
-- **Aimed view filled by the gun**: increase `eye_relief`, keep the back of the receiver low.
-- **Hand floating or buried**: your part is outside its zone; check the "hands left" picture.
-- **Trigger finger misses**: the trigger moved but `trigger_pivot` or `grip_offset` did not.
-- **A part does not move**: it is still inside `body`, or its name is misspelt.
-- **A part turns round the wrong place**: set its pivot in `hinges`.
-- **The bolt jumps at the end of loading from empty**: `locks_open` true on a gun that should not.
-- **`round` in the wrong place**: it is modelled at the origin, not on the gun.
-- **Holes or black faces**: give `tri` and `quad` an `out` that points away from the solid; an
-  `extrude` outline must not cross itself.
+| Setting | Meaning |
+|---|---|
+| `grip_lean` | how far the bottom of the grip goes back, in degrees (AK 20, most pistols 12 to 18, a rifle stock's wrist 55 to 70) |
+| `guard_half` | half the fore-end's width where the left hand is; for `FOREGRIP` the grip's radius |
+| `hold` | `GUARD`, `FOREGRIP`, `PUMP`, `PISTOL` (both hands on the grip), `MAGAZINE`, `TUBE`, `NONE` |
+| `feed` | `BOX`, `GRIP` (up through the grip), `SHELLS`, `BREAK`, `BELT`, `CYLINDER`, `MUZZLE` (rocket pushed in), `SWAP`, `STRING` (crossbow), `BLADE` |
+| `chamber` | the last step from empty: `NONE`, `HANDLE_LEFT`, `HANDLE_RIGHT`, `HANDLE_TOP`, `CATCH`, `SLIDE`, `BOLT`, `PUMP` |
+| `handle_pull` | how the handle moves, e.g. `(0, -0.07, 0)` |
+| `handle_by_left` | a right-side handle that the left hand reaches over to |
+| `load_way`, `load_rock` | the way the magazine leaves, e.g. `(0, 0, -1)`; degrees it rocks forward first (AK type 15 to 25) |
+| `bolt_travel`, `pump_travel`, `bolt_lift` | how far these go back with each shot; degrees a turn-bolt lifts |
+| `locks_open` | the bolt stays back when empty (false for AK and MP5 types, pumps and bolt-actions) |
+| `eye_relief` | eye to rear sight when aiming. Rifles 0.18 to 0.25, SMGs 0.2 to 0.28, pistols 0.33, scopes 0.09 |
+| `flash`, `brass` | flash size next to a rifle's; 0 rifle case, 1 pistol case, 2 shotgun shell |
 
-## Finishing checklist
+## What makes it look real
 
-- [ ] Bake prints no warning; under 12,000 triangles.
-- [ ] Recognisable as its type from the side; no real maker's names or marks.
-- [ ] Hands touch the gun in "hands left" and "hands above right", and at the hip.
-- [ ] Aimed: front sight centred in the rear sight, target visible above it.
-- [ ] Reload part: the magazine (or rounds) leaves and returns in the hand, nothing floats.
-- [ ] Reload empty: the last step touches the right handle and the part moves with the hand.
-- [ ] Pump or bolt guns: the "work" pictures show the stroke.
-- [ ] Muzzle flash sits at the muzzle; empties leave the port.
-- [ ] `--test=arsenal` still passes for your gun.
+1. **Proportions first.** Work out real lengths, heights and angles before the first line, and check the side view against
+   what you know of the gun. A wrong silhouette can't be saved by detail.
+2. **The player sees it from behind, above and a little left, all the time.** The back of the receiver, the top cover, the
+   rear sight, the charging handle and the stock's nose fill the screen. Spend the most care there. The far side of the
+   muzzle matters least.
+3. **Every part is made the way it is made in life**: stamped steel has pressed ribs and folded edges, milled steel has
+   flats and cuts, plastic has a mould line and rounded corners, wood swells and tapers.
+4. **Joints and fixings.** Real guns are assembled: pins, screws, rivets, a gap where two parts meet, a catch, a spring, a
+   selector with its marks, sling loops. Count them on the real gun.
+5. **Nothing perfectly sharp, nothing perfectly flat.** Bevel every edge. The bevels are what catches the light.
+6. **Different materials next to each other**: a bright bolt in a black receiver, grey pins, dark holes behind openings.
+7. **Holes must be dark inside.** Put a `dark` block behind ports, or the light shines through.
+8. **The aimed view must work.** The front post stands in the middle of the rear sight, the target is clear above it, and
+   nothing else stands higher than the sight line. Open rear sights up a little compared with life.
+9. **Markings** are small and generic: safe and fire marks, a serial number of our own. Never a maker's name or logo.
+10. No floating parts, no surfaces lying exactly on top of each other (they flicker): sink one 0.2 mm into the other.
+
+## Budget
+
+12,000 to 28,000 triangles for a long gun, 6,000 to 14,000 for a pistol. Parts that only show from the far side get fewer.
+Rods of 24 to 32 sides near the eye, 12 to 16 elsewhere.
+
+## Before you call it done
+
+- [ ] The side view is unmistakably this gun.
+- [ ] From the hip, aimed, firing and running it looks as good as the AK-47 next to it.
+- [ ] The front sight is centred in the rear sight and the target is visible.
+- [ ] Both reloads: the magazine or rounds go in where they should, and the last step touches the right part.
+- [ ] The bolt, pump, hammer, cylinder or cover moves the right way.
+- [ ] No warnings from `make.sh`, within the budget.

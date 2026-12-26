@@ -180,6 +180,18 @@ def hand_pose(fingers, thumb, grip_at=(-0.008, PALM - 0.001, -0.07), M=None):
     return a, Obj("sphere", grip_at, AS_GRIP if M is None else M, r=0.0), None
 
 
+_palm_verts = VERTS[W[:, NAMES.index("hand")] > 0.55]
+
+
+def seat(obj):
+    """Ease an object away from the palm until the heel of the hand no longer sinks into it."""
+    for _ in range(40):
+        if obj.sdf(_palm_verts).min() > -0.0025:
+            break
+        obj.at = obj.at + (0, -0.0004, 0)
+    return obj
+
+
 def held(obj, rules, prefer=FIST, thumb_pref=THUMB_REST, order=("middle", "ring", "pinky", "index", "thumb")):
     """A pose solved round an object."""
     done, others, a = {}, [], {}
@@ -215,7 +227,7 @@ def library():
 
     def grip_box(extra_z=0.0):
         M = turn((0, 1, 0), 0) @ AS_GRIP @ turn((1, 0, 0), -13)
-        return Obj("box", (-0.01, y - 0.0150, -0.0635 + extra_z), M, half=(0.015, 0.055, 0.0235), round=0.012)
+        return seat(Obj("box", (-0.01, y - 0.0150, -0.0635 + extra_z), M, half=(0.015, 0.055, 0.0235), round=0.012))
 
     def pistol(index_at, pull=3e4, stiff=0.3, pref=None):
         o = grip_box()
@@ -262,20 +274,20 @@ def library():
         return upright(0.015, thumb_at=(-0.6, 1.6, 0.6))
 
     def support():
-        o = Obj("rod", (-0.008, y - 0.029, -0.07), AS_GRIP @ turn((1, 0, 0), -10), r=0.030, half=0.05, axis="y")
+        o = seat(Obj("rod", (-0.008, y - 0.029, -0.07), AS_GRIP @ turn((1, 0, 0), -10), r=0.030, half=0.05, axis="y"))
         rules = {"thumb": {"target": o.point((-0.034, 0.038, -0.028)), "pull": 8e3, "stiff": 0.3}}
         return held(o, rules, [[-2, 52, 60, 36], [0, 56, 62, 38], [1, 60, 64, 38], [3, 60, 62, 36]], [-4, 8, 0, 4, 6],
                     ("index", "middle", "ring", "pinky", "thumb"))
 
     def stock_wrist():
         M = AS_GRIP @ turn((1, 0, 0), -38)
-        o = Obj("rod", (-0.006, y - 0.020, -0.066), M, r=0.021, half=0.09, axis="y")
+        o = seat(Obj("rod", (-0.006, y - 0.020, -0.066), M, r=0.021, half=0.09, axis="y"))
         rules = {"index": {"target": o.point((0.008, 0.036, -0.047)), "pull": 8e3, "touch": {0: 0.5}, "stiff": 0.4},
                  "thumb": {"touch": {1: 0.6, 2: 1.0}, "stiff": 0.3}}
         return held(o, rules, [[-3, 40, 50, 28]] + FIST[1:], [12, 30, 15, 25, 30])
 
     def magazine(hx, hz, z):
-        o = Obj("box", (-0.012, y - hx + 0.001, z), AS_GRIP, half=(hx, 0.065, hz), round=0.004)
+        o = seat(Obj("box", (-0.012, y - hx + 0.001, z), AS_GRIP, half=(hx, 0.065, hz), round=0.004))
         rules = {"thumb": {"target": o.point((-hx * 0.3, 0.028, hz + 0.011)), "pull": 7e3, "touch": {2: 1.0}, "stiff": 0.25}}
         return held(o, rules, [[-3, 40, 68, 40], [0, 45, 72, 42], [1, 50, 74, 44], [4, 52, 70, 40]], [-8, 10, 0, 10, 10],
                     ("index", "middle", "ring", "pinky", "thumb"))

@@ -7,14 +7,17 @@ edges and dirt in the corners, and writes the model for the game.
 
 Run a gun:  blender -b --factory-startup -t 3 -P art/guns/ak47.py -- [--preview only] [--size 2048]
 """
-import bpy, bmesh, math, os, sys, json
+import bpy, bmesh, math, os, sys, json, time
 import numpy as np
+from bpy_extras.mesh_utils import mesh_linked_uv_islands
 from mathutils import Vector, Matrix, Quaternion
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SOURCES = os.path.join(ROOT, "downloads")
-OUT = os.path.join(ROOT, "game", "weapons", "models")
-WORK = os.path.join(ROOT, "build", "guns")
+# The game folder to write into. Helpers who work on a copy of the game set GAME to theirs.
+GAME = os.environ.get("GAME", os.path.join(ROOT, "game"))
+OUT = os.path.join(GAME, "weapons", "models")
+WORK = os.path.join(GAME, "..", "build", "guns")
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 
 
@@ -29,9 +32,7 @@ def _object(name, bm):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(mesh)
     bm.free()
-    obj = bpy.data.objects.new(name, mesh)
-    bpy.context.scene.collection.objects.link(obj)
-    return obj
+    return bpy.data.objects.new(name, mesh)
 
 
 def prism(profile, half, x=0.0, name="prism"):
@@ -158,13 +159,12 @@ def text(words, at, height, facing=(-1, 0, 0), along=(0, 1, 0), depth=0.0002, na
     curve.align_x, curve.align_y = "CENTER", "CENTER"
     curve.extrude = depth
     curve.resolution_u = 2
-    obj = bpy.data.objects.new(name, curve)
-    bpy.context.scene.collection.objects.link(obj)
+    letters = bpy.data.objects.new(name, curve)
     x, z = Vector(along).normalized(), Vector(facing).normalized()
-    obj.matrix_world = Matrix.Translation(at) @ Matrix((x, z.cross(x), z)).transposed().to_4x4()
-    _only(obj)
-    bpy.ops.object.convert(target="MESH")
-    return _bake_place(bpy.context.object)
+    obj = bpy.data.objects.new(name, _worked(letters))
+    bpy.data.objects.remove(letters)
+    obj.data.transform(Matrix.Translation(at) @ Matrix((x, z.cross(x), z)).transposed().to_4x4())
+    return obj
 
 
 def spring(a, b, radius, wire, turns, name="spring"):
@@ -187,15 +187,31 @@ def _only(obj):
 def _bake_place(obj):
     obj.data.transform(obj.matrix_world)
     obj.matrix_world = Matrix.Identity(4)
-    if obj.matrix_world.determinant() < 0:
-        obj.data.flip_normals()
     return obj
 
 
-def _apply(obj):
-    _only(obj)
-    for modifier in list(obj.modifiers):
-        bpy.ops.object.modifier_apply(modifier=modifier.name)
+def _worked(obj, helpers=()):
+    """The mesh of obj after its modifiers. Done on a bench of its own: in the full scene Blender would
+    look over every other object each time, which made long scripts crawl."""
+    bench = bpy.data.scenes.get("bench") or bpy.data.scenes.new("bench")
+    for one in (obj, *helpers):
+        bench.collection.objects.link(one)
+    layer = bench.view_layers[0]
+    layer.update()
+    graph = layer.depsgraph
+    graph.update()
+    mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(graph))
+    for one in (obj, *helpers):
+        bench.collection.objects.unlink(one)
+    return mesh
+
+
+def _swap(obj, mesh):
+    old = obj.data
+    obj.modifiers.clear()
+    obj.data = mesh
+    if old.users == 0 and isinstance(old, bpy.types.Mesh):
+        bpy.data.meshes.remove(old)
     return obj
 
 
@@ -214,41 +230,52 @@ def mirror(obj):
     """A copy on the other side of the gun."""
     copy = obj.copy()
     copy.data = obj.data.copy()
-    bpy.context.scene.collection.objects.link(copy)
     copy.data.transform(Matrix.Scale(-1, 4, (1, 0, 0)))
     copy.data.flip_normals()
     return copy
 
 
-def cut(obj, *cutters):
-    """Take shapes away. The cutters are used up."""
-    for cutter in cutters:
-        m = obj.modifiers.new("cut", "BOOLEAN")
-        m.operation, m.object, m.solver = "DIFFERENCE", cutter, "EXACT"
-    _apply(obj)
-    for cutter in cutters:
-        bpy.data.objects.remove(cutter)
-    return obj
-
-
-def merge(obj, *others):
-    """Weld shapes into one skin, so bevels run round the joint."""
-    for other in others:
-        m = obj.modifiers.new("merge", "BOOLEAN")
-        m.operation, m.object, m.solver = "UNION", other, "EXACT"
-    _apply(obj)
+def _combine(obj, others, operation):
+    before = len(obj.data.vertices)
+    for solver in ("MANIFOLD", "EXACT"):
+        for other in others:
+            m = obj.modifiers.new("combine", "BOOLEAN")
+            m.operation, m.object, m.solver = operation, other, solver
+        mesh = _worked(obj, others)
+        obj.modifiers.clear()
+        # The quick solver gives up on shapes that are not watertight; the thorough one copes.
+        if len(mesh.vertices) > 0 and (len(mesh.vertices) != before or operation == "UNION"):
+            break
+    _swap(obj, mesh)
     for other in others:
         bpy.data.objects.remove(other)
     return obj
 
 
+def cut(obj, *cutters):
+    """Take shapes away. The cutters are used up."""
+    return _combine(obj, cutters, "DIFFERENCE")
+
+
+def merge(obj, *others):
+    """Weld shapes into one skin, so bevels run round the joint."""
+    return _combine(obj, others, "UNION")
+
+
 def bevel(obj, width=0.0006, segments=2, angle=32):
     """Break the edges. Real metal has no perfectly sharp corner, and the bevel is what catches the light."""
-    m = obj.modifiers.new("bevel", "BEVEL")
-    m.width, m.segments, m.limit_method, m.angle_limit = width, segments, "ANGLE", math.radians(angle)
-    m.use_clamp_overlap = True
-    m.harden_normals = False
-    return _apply(obj)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    # Cuts leave stray points along straight edges, which would stop the bevel short.
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.00002)
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(0.4), verts=bm.verts, edges=bm.edges)
+    limit = math.radians(angle)
+    sharp = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > limit]
+    if sharp:
+        bmesh.ops.bevel(bm, geom=sharp, offset=width, offset_type="OFFSET", segments=segments, profile=0.5, affect="EDGES", clamp_overlap=True)
+    bm.to_mesh(obj.data)
+    bm.free()
+    return obj
 
 
 # ------------------------------------------------------------------ materials
@@ -266,7 +293,7 @@ def _photo(folder, name, kind, colour=True):
 # name: photo colour, photo normal, photo roughness, metres per tile, base colour, how much of the photo's own colour,
 # metal, roughness low/high, worn colour, worn metal, worn roughness, how much wears, normal strength, grain runs along the gun
 SURFACES = {
-    "steel": dict(photo="Metal009", metres=0.12, base=(0.055, 0.058, 0.063), own=0.1, metal=0.85, rough=(0.34, 0.6), worn=(0.42, 0.42, 0.43), worn_metal=1.0, worn_rough=0.28, wear=1.0, bump=0.25),
+    "steel": dict(photo="Metal009", metres=0.12, base=(0.072, 0.075, 0.080), own=0.1, metal=0.85, rough=(0.34, 0.6), worn=(0.42, 0.42, 0.43), worn_metal=1.0, worn_rough=0.28, wear=1.0, bump=0.25),
     "steel_grey": dict(photo="Metal009", metres=0.12, base=(0.13, 0.135, 0.14), own=0.15, metal=0.9, rough=(0.34, 0.58), worn=(0.5, 0.5, 0.5), worn_metal=1.0, worn_rough=0.26, wear=0.9, bump=0.25),
     "bright": dict(photo="Metal009", metres=0.10, base=(0.42, 0.42, 0.42), own=0.4, metal=1.0, rough=(0.22, 0.42), worn=(0.6, 0.6, 0.6), worn_metal=1.0, worn_rough=0.2, wear=0.5, bump=0.3),
     "paint_black": dict(photo="Plastic012A", metres=0.16, base=(0.03, 0.031, 0.033), own=0.1, metal=0.0, rough=(0.42, 0.62), worn=(0.33, 0.33, 0.34), worn_metal=1.0, worn_rough=0.32, wear=1.1, bump=0.12),
@@ -287,6 +314,13 @@ SURFACES = {
     "red_paint": dict(photo="Plastic012A", metres=0.1, base=(0.45, 0.035, 0.025), own=0.1, metal=0.0, rough=(0.45, 0.65), worn=(0.3, 0.1, 0.08), worn_metal=0.0, worn_rough=0.6, wear=0.3, bump=0.0),
     "glass": dict(photo="Fingerprints006", metres=0.08, base=(0.02, 0.035, 0.05), own=0.0, metal=0.6, rough=(0.04, 0.16), worn=(0.1, 0.12, 0.14), worn_metal=0.5, worn_rough=0.1, wear=0.0, bump=0.0),
 }
+
+
+# The same surfaces with a pattern cut or moulded into them, for grips and knobs. Pitch in metres.
+for _name in ("polymer", "polymer_green", "polymer_tan", "wood", "wood_dark", "wood_grip", "bakelite", "rubber", "steel", "steel_grey"):
+    SURFACES[_name + "_checker"] = dict(SURFACES[_name], pattern="checker", pitch=0.0019)
+    SURFACES[_name + "_stipple"] = dict(SURFACES[_name], pattern="stipple", pitch=0.0011)
+    SURFACES[_name + "_ribs"] = dict(SURFACES[_name], pattern="ribs", pitch=0.0030)
 
 
 class _Nodes:
@@ -348,6 +382,23 @@ class _Nodes:
         return node.outputs[0]
 
 
+def _pattern(n, where, kind, pitch):
+    """The height of a moulded pattern, seen from the side of the gun."""
+    if kind == "stipple":
+        return n.ramp(n.noise(where, 1.0 / pitch, 1.0, 0.5), 0.42, 0.62)
+    split = n.new("ShaderNodeSeparateXYZ")
+    n.link(where, split.inputs[0])
+    x, y, z = split.outputs
+    def wave(value):
+        # A row of roofs: 0 in the groove, 1 on the ridge.
+        return n.math("PINGPONG", n.math("MULTIPLY", value, 2.0 / pitch, False), 1.0)
+    if kind == "ribs":
+        return n.ramp(wave(z), 0.25, 0.6)
+    # Diamonds, on the sides and also round the front and back.
+    around = n.math("ADD", y, x, False)
+    return n.math("MINIMUM", wave(n.math("ADD", around, z, False)), wave(n.math("SUBTRACT", around, z, False)))
+
+
 def material(name):
     found = bpy.data.materials.get(name)
     if found:
@@ -376,16 +427,16 @@ def material(name):
     normal = n.new("ShaderNodeNewGeometry").outputs["Normal"]
     # Edges: where a softened normal disagrees with the true one.
     soft = n.new("ShaderNodeBevel", samples=4)
-    soft.inputs[0].default_value = 0.0016
+    soft.inputs[0].default_value = 0.0019
     dot = n.new("ShaderNodeVectorMath", operation="DOT_PRODUCT")
     n.link(soft.outputs[0], dot.inputs[0])
     n.link(normal, dot.inputs[1])
     edge = n.ramp(n.math("SUBTRACT", 1.0, dot.outputs["Value"]), 0.004, 0.10)
-    patches = n.noise(where, 26.0, 8.0, 0.68)
-    fine = n.noise(where, 190.0, 4.0, 0.6)
+    patches = n.noise(where, 26.0, 5.0, 0.68)
+    fine = n.noise(where, 190.0, 2.0, 0.6)
     # Long hairline scratches, mostly along the gun.
-    lines = n.ramp(n.noise(where, 60.0, 3.0, 0.7, stretch=(6.0, 0.35, 6.0)), 0.665, 0.70)
-    cross = n.ramp(n.noise(where, 45.0, 3.0, 0.7, stretch=(5.0, 5.0, 0.5)), 0.69, 0.72)
+    lines = n.ramp(n.noise(where, 60.0, 2.0, 0.7, stretch=(6.0, 0.35, 6.0)), 0.665, 0.70)
+    cross = n.ramp(n.noise(where, 45.0, 2.0, 0.7, stretch=(5.0, 5.0, 0.5)), 0.69, 0.72)
     scratches = n.math("MULTIPLY", n.math("MAXIMUM", lines, cross), n.ramp(patches, 0.42, 0.62))
     worn = n.math("MULTIPLY", edge, n.ramp(n.math("ADD", patches, n.math("MULTIPLY", fine, 0.35), False), 0.50, 0.72))
     worn = n.math("MAXIMUM", worn, n.math("MULTIPLY", scratches, 0.55))
@@ -442,7 +493,13 @@ def material(name):
     dents = n.new("ShaderNodeBump")
     dents.inputs["Strength"].default_value = 0.12
     dents.inputs["Distance"].default_value = 0.0004
-    n.link(n.math("SUBTRACT", patches, n.math("MULTIPLY", scratches, 0.4), False), dents.inputs["Height"])
+    # A bump reads its height three times over, so it gets a cheap noise of its own.
+    height = n.noise(where, 26.0, 2.0, 0.6)
+    if s.get("pattern"):
+        height = _pattern(n, where, s["pattern"], s["pitch"])
+        dents.inputs["Strength"].default_value = 0.85
+        dents.inputs["Distance"].default_value = s["pitch"] * 0.32
+    n.link(height, dents.inputs["Height"])
     n.link(soft.outputs[0], dents.inputs["Normal"])
     blend = n.new("ShaderNodeVectorMath", operation="ADD")
     # The photo's normal is built on the box projection, so only its small tilt is added to the shape's own normal.
@@ -518,35 +575,46 @@ class Gun:
         render(self.name, whole)
 
     def _join(self):
-        everything = []
-        for part, objects in self.parts.items():
+        # One mesh for the whole gun, remembering which part and which surface everything was.
+        surfaces, bm = [], bmesh.new()
+        owner = bm.verts.layers.int.new("part")
+        self.names = list(self.parts)
+        for index, objects in enumerate(self.parts.values()):
             for obj in objects:
-                group = obj.vertex_groups.new(name=part)
-                group.add(range(len(obj.data.vertices)), 1.0, "REPLACE")
-                everything.append(obj)
-        bpy.ops.object.select_all(action="DESELECT")
-        for obj in everything:
-            obj.select_set(True)
-        bpy.context.view_layer.objects.active = everything[0]
-        bpy.ops.object.join()
-        whole = bpy.context.object
-        whole.name = self.name
-        bpy.ops.object.shade_smooth()
+                surface = obj.data.materials[0]
+                if surface not in surfaces:
+                    surfaces.append(surface)
+                verts, faces = len(bm.verts), len(bm.faces)
+                bm.from_mesh(obj.data)
+                bm.verts.ensure_lookup_table()
+                bm.faces.ensure_lookup_table()
+                for v in bm.verts[verts:]:
+                    v[owner] = index
+                for f in bm.faces[faces:]:
+                    f.material_index = surfaces.index(surface)
+                    f.smooth = True
+        mesh = bpy.data.meshes.new(self.name)
+        bm.to_mesh(mesh)
+        bm.free()
+        for surface in surfaces:
+            mesh.materials.append(surface)
+        whole = bpy.data.objects.new(self.name, mesh)
+        bpy.context.scene.collection.objects.link(whole)
+        _only(whole)
         # Anything sharper than this stays a crisp edge; the bevels take care of the rest.
         whole.data.set_sharp_from_angle(angle=math.radians(50))
         weigh = whole.modifiers.new("weigh", "WEIGHTED_NORMAL")
         weigh.keep_sharp, weigh.weight = True, 100
-        _apply(whole)
+        bpy.ops.object.modifier_apply(modifier=weigh.name)
         return whole
 
     def _hide(self, whole, part):
-        group = whole.vertex_groups.get(part)
-        if group is None:
+        if part not in self.names:
             return
         bm = bmesh.new()
         bm.from_mesh(whole.data)
-        layer = bm.verts.layers.deform.active
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if group.index in v[layer]], context="VERTS")
+        layer = bm.verts.layers.int["part"]
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if v[layer] == self.names.index(part)], context="VERTS")
         bm.to_mesh(whole.data)
         bm.free()
 
@@ -558,28 +626,58 @@ class Gun:
         bpy.ops.object.mode_set(mode="EDIT")
         bpy.ops.mesh.select_all(action="SELECT")
         bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.0015, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        self._favour(whole.data)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
         bpy.ops.uv.select_all(action="SELECT")
         bpy.ops.uv.pack_islands(margin=0.0018, rotate=True, shape_method="AABB")
         bpy.ops.object.mode_set(mode="OBJECT")
 
+    def _favour(self, mesh):
+        """Give the faces the player looks at more of the texture, and hidden ones less."""
+        eye = Vector((-0.12, -0.40, 0.22))
+        uv = mesh.uv_layers.active.uv
+        spots = np.empty(len(uv) * 2, np.float32)
+        uv.foreach_get("vector", spots)
+        spots = spots.reshape(-1, 2)
+        plain = {i for i, m in enumerate(mesh.materials) if m.name == "dark"}
+        loose = self.names.index("round") if "round" in self.names else -1
+        part = mesh.attributes["part"].data
+        for island in mesh_linked_uv_islands(mesh):
+            faces = [mesh.polygons[i] for i in island]
+            area = sum(f.area for f in faces) or 1e-12
+            normal = sum((f.normal * f.area for f in faces), Vector()) / area
+            middle = sum((f.center * f.area for f in faces), Vector()) / area
+            seen = normal.dot((eye - middle).normalized())
+            size = 0.62 + 0.38 * min(max(seen * 1.6 + 0.35, 0.0), 1.0)
+            if middle.y > 0.30:
+                size *= 0.8
+            if part[mesh.loops[faces[0].loop_start].vertex_index].value == loose:
+                size *= 0.7
+            if faces[0].material_index in plain:
+                size = 0.12
+            loops = np.concatenate([np.arange(f.loop_start, f.loop_start + f.loop_total) for f in faces])
+            centre = spots[loops].mean(0)
+            spots[loops] = centre + (spots[loops] - centre) * size
+        uv.foreach_set("vector", spots.ravel())
+
     def _export(self, whole, about):
         folder = os.path.join(WORK, self.name)
         os.makedirs(folder, exist_ok=True)
-        names = {g.index: g.name for g in whole.vertex_groups}
         pieces = []
-        for index, part in names.items():
+        for index, part in enumerate(self.names):
             copy = whole.copy()
             copy.data = whole.data.copy()
             copy.name = copy.data.name = part
             bpy.context.scene.collection.objects.link(copy)
             bm = bmesh.new()
             bm.from_mesh(copy.data)
-            layer = bm.verts.layers.deform.active
-            gone = [v for v in bm.verts if index not in v[layer]]
+            layer = bm.verts.layers.int["part"]
+            gone = [v for v in bm.verts if v[layer] != index]
             bmesh.ops.delete(bm, geom=gone, context="VERTS")
             bm.to_mesh(copy.data)
             bm.free()
-            copy.vertex_groups.clear()
             pieces.append(copy)
         bpy.ops.object.select_all(action="DESELECT")
         for piece in pieces:
@@ -587,7 +685,10 @@ class Gun:
         bpy.ops.export_scene.gltf(filepath=os.path.join(folder, "model.glb"), use_selection=True, export_format="GLB",
             export_materials="PLACEHOLDER", export_normals=True, export_tangents=True, export_yup=True, export_apply=False)
         # Points in the game's space: x right, y up, -z towards the muzzle.
-        points = {k: [round(v[0], 5), round(v[2], 5), round(-v[1], 5)] for k, v in self.points.items()}
+        def turned(v):
+            return [round(v[0], 5), round(v[2], 5), round(-v[1], 5)]
+        points = {k: turned(v) for k, v in self.points.items()}
+        about = {k: turned(v) if isinstance(v, (tuple, list)) else v for k, v in about.items()}
         with open(os.path.join(folder, "gun.json"), "w") as f:
             json.dump({"points": points, **about}, f, indent=1)
         print("written", folder, {p.name: sum(len(f.vertices) - 2 for f in p.data.polygons) for p in pieces})
@@ -616,8 +717,35 @@ def _show(m, what):
     tree.links.new(glow.outputs[0], out.inputs[0])
 
 
+class _Oven:
+    """Only one bake at a time on this PC: several at once would each take several times as long."""
+    path = os.path.join(ROOT, "build", "oven.lock")
+
+    def __enter__(self):
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        while True:
+            try:
+                os.close(os.open(self.path, os.O_CREAT | os.O_EXCL))
+                return
+            except (FileExistsError, PermissionError):
+                try:
+                    if time.time() - os.path.getmtime(self.path) > 600:
+                        os.remove(self.path)
+                except OSError:
+                    pass
+                time.sleep(1.0)
+
+    def __exit__(self, *_):
+        os.remove(self.path)
+
+
 def bake(name, obj, size):
     """Colour, normal and shade/roughness/metal pictures for the whole gun."""
+    with _Oven():
+        return _bake(name, obj, size)
+
+
+def _bake(name, obj, size):
     folder = os.path.join(OUT, name)
     os.makedirs(folder, exist_ok=True)
     _only(obj)
@@ -636,7 +764,9 @@ def bake(name, obj, size):
             else:
                 _show(m, "surface")
         _cycles(samples)
+        began = time.time()
         bpy.ops.object.bake(type=kind)
+        print("pass", what, round(time.time() - began, 1), "s")
         pixels = np.empty(image.size[0] * image.size[1] * 4, dtype=np.float32)
         image.pixels.foreach_get(pixels)
         return pixels.reshape(image.size[1], image.size[0], 4)
@@ -740,6 +870,7 @@ def render(name, obj, quick=False):
         "left": (middle + Vector((-1.0, 0.0, 0.1)) * length * 1.9, middle, 34),
         "right": (middle + Vector((1.0, 0.75, 0.45)) * length * 1.35, middle, 34),
         "shoulder": (Vector((-0.13, -0.36, 0.2)), Vector((0.0, 0.22, 0.02)), 62),
+        "top": (middle + Vector((-0.45, -0.75, 0.9)) * length * 1.2, middle, 34),
     }
     scene.render.engine = "BLENDER_WORKBENCH" if quick else "CYCLES"
     if quick:

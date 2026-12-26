@@ -1,7 +1,7 @@
 extends SceneTree
 ## Tool: runs the gun build scripts in weapons/models/build and saves each as weapons/models/<id>.res.
 ## All of them, or only those named after "--":
-## godot --headless --path game --script res://weapons/models/bake.gd -- harrier merlin
+## godot --headless --path game --script res://weapons/models/bake.gd -- m16 enfield
 
 const Build := preload("res://weapons/viewmodel/build_hands.gd")
 const Hands := preload("res://weapons/viewmodel/hands.gd")

@@ -20,10 +20,11 @@ var _seen: Array[Transform3D] = []
 var _shown := PackedByteArray()
 
 
-func setup(shader: Shader, atlas: Texture2D) -> void:
+func setup(shader: Shader, atlas: Texture2D, normals: Texture2D) -> void:
 	material = ShaderMaterial.new()
 	material.shader = shader
 	material.set_shader_parameter(&"atlas", atlas)
+	material.set_shader_parameter(&"normals", normals)
 	material.set_shader_parameter(&"ring", RING)
 	material.render_priority = -1
 	multimesh = MultiMesh.new()
@@ -44,16 +45,16 @@ func setup(shader: Shader, atlas: Texture2D) -> void:
 
 
 ## across is the mark's sideways direction, size its width and height in metres.
-func add(at: Vector3, normal: Vector3, across: Vector3, size: float, tile: int, shine: float,
+func add(at: Vector3, normal: Vector3, across: Vector3, size: float, tile: int,
 		collider: Object) -> void:
-	_put(_head, at, normal, across, size, tile, shine, collider)
+	_put(_head, at, normal, across, size, tile, collider)
 	_head = (_head + 1) % RING
 	material.set_shader_parameter(&"head", _head)
 
 
 func add_scorch(at: Vector3, normal: Vector3, across: Vector3, size: float, tile: int,
 		collider: Object) -> void:
-	_put(RING + _scorch_head, at, normal, across, size, tile, 0.0, collider)
+	_put(RING + _scorch_head, at, normal, across, size, tile, collider)
 	_scorch_head = (_scorch_head + 1) % SCORCHES
 
 
@@ -94,11 +95,11 @@ func clear() -> void:
 
 
 func _put(slot: int, at: Vector3, normal: Vector3, across: Vector3, size: float, tile: int,
-		shine: float, collider: Object) -> void:
+		collider: Object) -> void:
 	var side := (across - normal * across.dot(normal)).normalized()
 	var xf := Transform3D(Basis(side * size, normal.cross(side) * size, normal), at + normal * 0.002)
 	multimesh.set_instance_transform(slot, xf)
-	multimesh.set_instance_custom_data(slot, Color(tile, shine, 0.0, 0.0))
+	multimesh.set_instance_custom_data(slot, Color(tile, 0.0, 0.0, 0.0))
 	_owner[slot] = 0
 	var body := collider as Node3D
 	if body != null and body.is_inside_tree():

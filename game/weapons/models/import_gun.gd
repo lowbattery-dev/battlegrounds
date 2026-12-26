@@ -7,7 +7,7 @@ const SKIN := preload("res://weapons/viewmodel/skin.gdshader")
 const FOLDER := "res://weapons/models/"
 const MOST_TRIANGLES := 32000
 ## Named points in gun.json that are simply a field of GunModel.
-const POINTS: Array[String] = ["muzzle", "port", "breech", "load_point", "handle", "trigger_pivot"]
+const POINTS: Array[String] = ["muzzle", "port", "breech", "load_point", "handle", "trigger_pivot", "grip"]
 
 
 func _init() -> void:
@@ -76,10 +76,14 @@ func _skin(id: String) -> ShaderMaterial:
 
 func _describe(id: String, model: GunModel, about: Dictionary) -> bool:
 	var points: Dictionary = about.points
+	if not points.has("port"):
+		model.port = Vector3.INF
 	for key: String in points:
 		var at := Vector3(points[key][0], points[key][1], points[key][2])
 		if key in POINTS:
 			model.set(key, at)
+		elif key == "guard":
+			model.support = at
 		elif key == "sight_rear":
 			model.sight_height = at.y
 			model.rear_sight_z = at.z
@@ -87,6 +91,9 @@ func _describe(id: String, model: GunModel, about: Dictionary) -> bool:
 			model.front_sight_z = at.z
 		elif key.begins_with("hinge_"):
 			model.hinges[StringName(key.trim_prefix("hinge_"))] = at
+		else:
+			push_error("%s: no use for a point called \"%s\"" % [id, key])
+			return false
 	for key: String in about:
 		if key == "points":
 			continue

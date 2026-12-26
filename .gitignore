@@ -3,13 +3,13 @@
 *.translation
 
 # Finished builds
-build/
+/build/
 *.exe
 *.pck
 
 # Downloaded tools and raw asset packs
-tools/
-downloads/
+/tools/
+/downloads/
 
 # Windows and secrets
 Thumbs.db

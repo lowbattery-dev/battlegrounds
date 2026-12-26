@@ -3,7 +3,7 @@ extends TestDriver
 ## Run with --test=screens --out=<folder>; add --resolution WxH before the -- for other shapes.
 ## --only=hud, scopes or menus takes just that part.
 
-const GROUP_PICKS: Array[StringName] = [&"kestrel", &"shrike", &"cassowary", &"heron", &"ptarmigan", &"rook", &"fulmar", &"crossbill"]
+const GROUP_PICKS: Array[StringName] = [&"m4a1", &"mp5k", &"m60", &"l96a1", &"spas12", &"cz75", &"strela3", &"crossbow"]
 
 var _hud: Node
 var _home := Vector3.ZERO
@@ -33,28 +33,28 @@ func _run() -> void:
 
 
 func _hud_states() -> void:
-	await _ready_with(&"kestrel", 0.0)
+	await _ready_with(&"m4a1", 0.0)
 	await snap("hud_start")
-	await _ready_with(&"kestrel", 35.0)
+	await _ready_with(&"m4a1", 35.0)
 	player.weapon.ammo = 6
 	await ticks(5)
 	await snap("hud_low_bright")
-	await _ready_with(&"cassowary", -50.0)
+	await _ready_with(&"m60", -50.0)
 	player.weapon.ammo = 22
 	player.weapon.infinite_reserve = false
 	await ticks(5)
 	await snap("hud_100_dark")
 	player.weapon.infinite_reserve = true
-	await _ready_with(&"gyrfalcon", 0.0)
+	await _ready_with(&"g11", 0.0)
 	player.weapon.ammo = 11
 	await ticks(5)
 	await snap("hud_48")
-	for entry: Array in [[&"grouse", 1], [&"heron", 2], [&"robin", 7], [&"puffin", 1]]:
+	for entry: Array in [[&"olympia", 1], [&"l96a1", 2], [&"m1911", 7], [&"chinalake", 1]]:
 		await _ready_with(entry[0], 0.0)
 		player.weapon.ammo = entry[1]
 		await ticks(5)
 		await snap("hud_%s" % entry[0])
-	await _ready_with(&"skua", 0.0)
+	await _ready_with(&"rpg7", 0.0)
 	player.weapon.ammo = 0
 	player.weapon.infinite_reserve = false
 	player.weapon.reserve = 0
@@ -66,13 +66,13 @@ func _hud_states() -> void:
 
 
 func _loading() -> void:
-	await _ready_with(&"ptarmigan", 0.0)
+	await _ready_with(&"spas12", 0.0)
 	player.weapon.ammo = 2
 	player.weapon.start_reload()
 	await ticks(150)
 	await snap("hud_loading_shells")
 	player.weapon.cancel_reload()
-	await _ready_with(&"kestrel", 0.0)
+	await _ready_with(&"m4a1", 0.0)
 	player.weapon.ammo = 12
 	player.weapon.start_reload()
 	await ticks(70)
@@ -80,7 +80,7 @@ func _loading() -> void:
 
 
 func _hands() -> void:
-	await _ready_with(&"kestrel", 0.0)
+	await _ready_with(&"m4a1", 0.0)
 	hold([&"grenade"])
 	await ticks(75)
 	await snap("hud_cooking")
@@ -88,7 +88,7 @@ func _hands() -> void:
 	await snap("hud_cooking_late")
 	hold([])
 	await ticks(150)
-	await _ready_with(&"kestrel", 0.0)
+	await _ready_with(&"m4a1", 0.0)
 	hold([&"crouch"])
 	await ticks(30)
 	await snap("hud_crouched")
@@ -101,14 +101,14 @@ func _hands() -> void:
 	await ticks(45)
 	hold([])
 	await ticks(30)
-	await _ready_with(&"robin", 0.0)
+	await _ready_with(&"m1911", 0.0)
 	player.switch_to(0)
 	await ticks(int(player.weapon.data.lower_time * 60.0) + 8)
 	await snap("hud_switching")
 
 
 func _lock_on() -> void:
-	await _ready_with(&"fulmar", 4.0)
+	await _ready_with(&"strela3", 4.0)
 	hold([&"aim"])
 	await ticks(60)
 	await snap("lock_no_target")
@@ -129,7 +129,7 @@ func _lock_on() -> void:
 
 
 func _scopes() -> void:
-	for id: StringName in [&"egret", &"ibis", &"heron", &"crane"]:
+	for id: StringName in [&"dragunov", &"wa2000", &"l96a1", &"psg1"]:
 		await _ready_with(id, 0.0)
 		hold([&"aim"])
 		await ticks(50)
@@ -146,7 +146,7 @@ func _scopes() -> void:
 
 
 func _menus() -> void:
-	await _ready_with(&"kestrel", 0.0)
+	await _ready_with(&"m4a1", 0.0)
 	_hud.menu.pause()
 	await ticks(5)
 	await snap("menu_pause")
@@ -158,8 +158,8 @@ func _menus() -> void:
 
 
 func _armoury() -> void:
-	player.give(0, Arsenal.data(&"kestrel"))
-	player.give(1, Arsenal.data(&"robin"))
+	player.give(0, Arsenal.data(&"m4a1"))
+	player.give(1, Arsenal.data(&"m1911"))
 	await ticks(40)
 	_hud.menu.press_armoury()
 	var screen: Control = _hud.menu._armoury

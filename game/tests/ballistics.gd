@@ -31,15 +31,15 @@ func check(label: String, value: float, low: float, high: float) -> void:
 
 
 func _through_walls() -> void:
-	check("rifle, open air", await _hurt_through(&"vulture", 0.0, &"wood"), 40, 40)
-	check("rifle, 3 cm of wood", await _hurt_through(&"vulture", 0.03, &"wood"), 30, 39.5)
-	check("rifle, 2 cm of steel", await _hurt_through(&"vulture", 0.02, &"metal"), 25, 38)
-	check("rifle, 40 cm of concrete", await _hurt_through(&"vulture", 0.4, &"concrete"), 0, 0)
-	check("machine gun, 20 cm of concrete", await _hurt_through(&"condor", 0.2, &"concrete"), 10, 35)
-	check("submachine gun, 20 cm of concrete", await _hurt_through(&"jay", 0.2, &"concrete"), 0, 0)
-	check("shotgun, 3 cm of wood", await _hurt_through(&"bittern", 0.03, &"wood", 4.0), 10, 100)
+	check("rifle, open air", await _hurt_through(&"ak47", 0.0, &"wood"), 40, 40)
+	check("rifle, 3 cm of wood", await _hurt_through(&"ak47", 0.03, &"wood"), 30, 39.5)
+	check("rifle, 2 cm of steel", await _hurt_through(&"ak47", 0.02, &"metal"), 25, 38)
+	check("rifle, 40 cm of concrete", await _hurt_through(&"ak47", 0.4, &"concrete"), 0, 0)
+	check("machine gun, 20 cm of concrete", await _hurt_through(&"hk21", 0.2, &"concrete"), 10, 35)
+	check("submachine gun, 20 cm of concrete", await _hurt_through(&"uzi", 0.2, &"concrete"), 0, 0)
+	check("shotgun, 3 cm of wood", await _hurt_through(&"stakeout", 0.03, &"wood", 4.0), 10, 100)
 	# One bullet, two people in a row: the second gets half.
-	await _ready_gun(&"vulture")
+	await _ready_gun(&"ak47")
 	var first := _person(6.0)
 	var second := _person(8.0)
 	await _shoot()
@@ -49,7 +49,7 @@ func _through_walls() -> void:
 
 
 func _body_parts() -> void:
-	for part: Array in [[&"heron", &"chest", 100.0], [&"heron", &"stomach", 70.0], [&"heron", &"limb", 70.0], [&"crane", &"stomach", 100.0], [&"egret", &"head", 100.0], [&"vulture", &"head", 56.0]]:
+	for part: Array in [[&"l96a1", &"chest", 100.0], [&"l96a1", &"stomach", 70.0], [&"l96a1", &"limb", 70.0], [&"psg1", &"stomach", 100.0], [&"dragunov", &"head", 100.0], [&"ak47", &"head", 56.0]]:
 		await _ready_gun(part[0])
 		var health := _person(20.0, 0.0, part[1])
 		await _shoot()
@@ -58,7 +58,7 @@ func _body_parts() -> void:
 
 
 func _blasts() -> void:
-	var gun := Arsenal.data(&"skua")
+	var gun := Arsenal.data(&"rpg7")
 	for distance: float in [1.0, 3.6, 4.6, 5.5, 6.5]:
 		var health := _person(distance)
 		await ticks(2)
@@ -74,30 +74,30 @@ func _blasts() -> void:
 
 
 func _flying() -> void:
-	await _ready_gun(&"skua")
+	await _ready_gun(&"rpg7")
 	var far := _person(25.0)
 	await _shoot(90)
 	check("rocket hits at 25 m", 100.0 - far.current, 100, 100)
 	_clear()
-	await _ready_gun(&"skua")
+	await _ready_gun(&"rpg7")
 	var close := _person(2.0)
 	await _shoot(60)
 	check("rocket too close to arm only knocks", 100.0 - close.current, 40, 60)
 	_clear()
-	await _ready_gun(&"crossbill")
+	await _ready_gun(&"crossbow")
 	var stuck := _person(15.0)
 	await _shoot(30)
 	check("bolt sticks and hurts", 100.0 - stuck.current, 50, 50)
 	await ticks(80)
 	check("then it explodes", float(stuck.dead), 1, 1)
 	_clear()
-	await _ready_gun(&"talon")
+	await _ready_gun(&"ballistic_knife")
 	var stabbed := _person(12.0)
 	player.pitch = 0.8
 	await _shoot(60)
 	check("fired blade kills at 12 m", float(stabbed.dead), 1, 1)
 	_clear()
-	await _ready_gun(&"puffin")
+	await _ready_gun(&"chinalake")
 	player.pitch = 6.0
 	var lobbed := _person(38.0, -0.4)
 	await _shoot(200)
@@ -109,7 +109,7 @@ func _locking() -> void:
 	var craft := _person(70.0, 14.0)
 	var body := craft.get_parent() as Node3D
 	body.add_to_group(&"aircraft")
-	await _ready_gun(&"fulmar")
+	await _ready_gun(&"strela3")
 	await _shoot(20)
 	check("will not fire without a lock", player.weapon.ammo, 1, 1)
 	player.pitch = rad_to_deg(atan2(13.7, 70.0))

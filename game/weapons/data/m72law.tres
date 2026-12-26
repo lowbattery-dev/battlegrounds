@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://weapons/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"m72law"
+display_name = "M72 LAW"
+blurb = "One-shot rocket tube. Can follow aircraft."
+group = 6
+damage_near = 0.0
+damage_far = 0.0
+penetration = 0.0
+fire_mode = 1
+rounds_per_minute = 60.0
+magazine = 1
+reserve = 0
+shot = 1
+shot_speed = 55.0
+shot_drop = 0.0
+arm_distance = 4.0
+direct_damage = 1000.0
+blast_radius = 5.7
+blast_near = 160.0
+blast_far = 70.0
+lock = 1
+aim_time = 0.5
+raise_time = 0.95
+lower_time = 0.5
+sprint_out_time = 0.4
+move_multiplier = 0.8
+aim_move_multiplier = 0.4
+aim_zoom = 0.75
+reload_time = 3.0
+reload_empty_time = 3.0
+reload_commit = 1.7
+hip_spread = 3.0
+hip_spread_max = 6.0
+hip_spread_moving = 2.0
+hip_spread_air = 3.0
+hip_spread_per_shot = 1.0
+kick_up = Vector2(60, 80)
+kick_side = Vector2(-20, 20)
+center_speed = 900.0
+gun_kick = 1.8

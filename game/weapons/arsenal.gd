@@ -4,14 +4,14 @@ extends Object
 
 const FOLDER := "res://weapons/data/"
 const IDS: Array[StringName] = [
-	&"kestrel", &"harrier", &"merlin", &"goshawk", &"lanner", &"saker", &"osprey", &"buzzard", &"vulture", &"peregrine", &"gyrfalcon",
-	&"shrike", &"swift", &"martin", &"starling", &"jay", &"plover", &"nightjar", &"skylark", &"kingfisher",
-	&"condor", &"albatross", &"cassowary", &"gannet",
-	&"egret", &"ibis", &"heron", &"crane",
-	&"grouse", &"bittern", &"ptarmigan", &"corncrake",
-	&"finch", &"robin", &"wren", &"raven", &"rook",
-	&"petrel", &"skua", &"fulmar", &"puffin",
-	&"talon", &"crossbill",
+	&"m4a1", &"m16", &"enfield", &"m14", &"famas", &"galil", &"aug", &"fnfal", &"ak47", &"commando", &"g11",
+	&"mp5k", &"skorpion", &"mac11", &"ak74u", &"uzi", &"pm63", &"mpl", &"spectre", &"kiparis",
+	&"hk21", &"rpk", &"m60", &"stoner63",
+	&"dragunov", &"wa2000", &"l96a1", &"psg1",
+	&"olympia", &"stakeout", &"spas12", &"hs10",
+	&"asp", &"m1911", &"makarov", &"python", &"cz75",
+	&"m72law", &"rpg7", &"strela3", &"chinalake",
+	&"ballistic_knife", &"crossbow",
 ]
 
 

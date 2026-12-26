@@ -10,8 +10,8 @@ var _passed := 0
 
 func _run() -> void:
 	_build()
-	player.give(0, Arsenal.data(&"kestrel"))
-	player.give(1, Arsenal.data(&"robin"))
+	player.give(0, Arsenal.data(&"m4a1"))
+	player.give(1, Arsenal.data(&"m1911"))
 	for gun in player.weapons:
 		gun.infinite_reserve = false
 	await _movement()
@@ -253,14 +253,14 @@ func _handling() -> void:
 	hold([&"weapon_2"])
 	await ticks(2)
 	hold([])
-	var frames := await _frames_until(func() -> bool: return player.weapon.data.id == &"robin" and player.weapon.state == Weapon.State.READY)
+	var frames := await _frames_until(func() -> bool: return player.weapon.data.id == &"m1911" and player.weapon.state == Weapon.State.READY)
 	check("switch to the pistol", frames / 60.0, 0.45, 0.8, "s")
 	check("the pistol is full", player.weapon.ammo, 7, 7)
 	hold([&"weapon_1"])
 	await ticks(2)
 	hold([])
 	await ticks(70)
-	check("and back to the rifle", float(player.weapon.data.id == &"kestrel"), 1, 1)
+	check("and back to the rifle", float(player.weapon.data.id == &"m4a1"), 1, 1)
 
 
 func _hands() -> void:
@@ -302,7 +302,7 @@ func _recoil_rate() -> void:
 	for rate: float in [30.0, 60.0, 144.0]:
 		var recoil := Recoil.new()
 		recoil._rng.seed = 99
-		var gun := Arsenal.data(&"vulture")
+		var gun := Arsenal.data(&"ak47")
 		var clock := 0.0
 		var next := 0.0
 		var peak := 0.0

@@ -1,7 +1,7 @@
 extends TestDriver
 ## Takes pictures of one gun in every pose and tiles them into sheets, so a modeller can check
 ## the work in one go. Run (add --full to also keep every picture at full size):
-## godot --fixed-fps 60 --position 4000,4000 --path game -- --test=gun_preview --gun=kestrel --out=C:/some/folder
+## godot --fixed-fps 60 --position 4000,4000 --path game -- --test=gun_preview --gun=m4a1 --out=C:/some/folder
 
 const GunView := preload("res://weapons/viewmodel/gun_view.gd")
 const GUN_SHADER := preload("res://weapons/viewmodel/gun.gdshader")
@@ -12,7 +12,7 @@ const FRAG_HOLD := 1.0
 
 var _cells: Array[Image] = []
 var _label := Label.new()
-var _id: StringName = &"kestrel"
+var _id: StringName = &"m4a1"
 var _full := false
 ## Which sheets to make, from --only=model,part,empty,moves.
 var _only := PackedStringArray(["model", "part", "empty", "moves"])
@@ -99,7 +99,7 @@ func _outside(data: WeaponData) -> void:
 	var environment := WorldEnvironment.new()
 	environment.environment = Environment.new()
 	environment.environment.background_mode = Environment.BG_COLOR
-	environment.environment.background_color = Color("9aa4ad")
+	environment.environment.background_color = Color("5d6468")
 	environment.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.environment.ambient_light_color = Color.WHITE
 	environment.environment.ambient_light_energy = 0.5
@@ -117,8 +117,13 @@ func _outside(data: WeaponData) -> void:
 	for each: ShaderMaterial in [material, soft]:
 		each.set_shader_parameter(&"view_fov", camera.fov)
 		each.set_shader_parameter(&"depth_scale", 1.0)
+	var model := Viewmodel.model_for(data).duplicate() as GunModel
+	if model.skin:
+		model.skin = model.skin.duplicate() as ShaderMaterial
+		(model.skin as ShaderMaterial).set_shader_parameter(&"view_fov", camera.fov)
+		(model.skin as ShaderMaterial).set_shader_parameter(&"depth_scale", 1.0)
 	var view := GunView.new()
-	view.setup(Viewmodel.model_for(data), material, soft)
+	view.setup(model, material, soft)
 	stage.add_child(view)
 	for part: StringName in view.parts:
 		view.set_part(part, Transform3D.IDENTITY, not (part in [&"round", &"round2"]))
@@ -130,7 +135,8 @@ func _outside(data: WeaponData) -> void:
 			box = bounds if box.size == Vector3.ZERO else box.merge(bounds)
 	var middle := box.get_center()
 	var far := maxf(box.size.z / 1.78, box.size.y) * 0.62 / tan(deg_to_rad(camera.fov * 0.5))
-	for shot: Array in [["side", Vector3(-1, 0, 0), false], ["three quarter", Vector3(-0.8, 0.45, 0.6), false],
+	for shot: Array in [["side", Vector3(-1, 0, 0), false], ["right", Vector3(1, 0.08, -0.12), false],
+		["behind left", Vector3(-0.62, 0.42, 0.75), false], ["front right", Vector3(0.7, 0.35, -0.7), false],
 		["hands left", Vector3(-1, 0.05, 0), true], ["hands above right", Vector3(0.55, 0.6, 0.55), true]]:
 		for side in 2:
 			if shot[2]:

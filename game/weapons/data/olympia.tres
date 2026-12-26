@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://weapons/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"olympia"
+display_name = "Olympia"
+blurb = "Two barrels, two shots, no arguments."
+group = 4
+damage_near = 40.0
+damage_far = 10.0
+range_near = 10.0
+range_far = 15.0
+max_range = 15.0
+pellets = 8
+head_multiplier = 1.0
+penetration = 0.05
+fire_mode = 1
+rounds_per_minute = 212.0
+magazine = 2
+reserve = 18
+aim_time = 0.2
+raise_time = 0.55
+lower_time = 0.35
+sprint_out_time = 0.25
+move_multiplier = 1.0
+aim_move_multiplier = 0.4
+aim_zoom = 0.85
+reload_time = 3.3
+reload_empty_time = 3.9
+reload_commit = 2.5
+hip_spread = 3.4
+hip_spread_max = 4.2
+hip_spread_moving = 0.3
+hip_spread_air = 0.6
+hip_spread_per_shot = 0.3
+aim_spread = 3.7
+kick_up = Vector2(55, 90)
+kick_side = Vector2(-25, 35)
+center_speed = 1200.0
+gun_kick = 2.2
