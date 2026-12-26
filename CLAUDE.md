@@ -1,0 +1,26 @@
+# Rules for working on Battlegrounds
+
+The owner set these on 27 December 2026 as strict, permanent rules for this project. They hold in every milestone, for
+everyone who works on it: the main session, every agent and every crew. The quoted words are the owner's.
+
+1. **"I will notice small details like if one tree or the water in the background looks fake."**
+   So check them first: trees, grass, water, hills, sky, far buildings, birds, signs, the back of props, what lies at the edge of the map.
+   Something small or far away has to look as real as the gun in the hands. If it cannot, take it out or hide it; never leave a stand-in in view.
+2. **"Take your time. If a question comes up, make your best decision so that I can review it in the end."**
+   Quality before speed. Do not stop to ask about design or taste: decide, go on, and write the decision with its reason into
+   `docs/DECISIONS.md` for the owner to review. (Still ask before downloading or installing anything, and before spending money.)
+3. **"Zoom in and compare your references and fix whatever looks off, then look again."**
+   Take pictures at full size, cut out details and enlarge them two to four times, and lay them next to the reference frames or real photographs of
+   the thing. Write down what is off, fix it, take the same picture again. Repeat until nothing stands out. One look is never enough.
+4. **Check "here's what I asked for" against "here's what I get", and fix the difference.**
+   `docs/ASKED_AND_GOT.md` lists every wish of the owner next to what the game does today. Go through it at every milestone, honestly, by looking at the running
+   game and not at the plan, and fix the gaps before calling the milestone done.
+5. **"Tell me what feels rough and you couldn't fix."**
+   Every report ends with that list, in plain words: what is rough, why it could not be fixed, and what it would take. Never hide it or make it sound better than it is.
+
+Also standing, from earlier: write to the owner in short, plain English, they are not a developer; only CC0 or similar free assets, listed in `CREDITS.md`; copy no
+map, character, story, logo, sound or art from other games (real gun names are fine); smooth play on this laptop comes before effects; no AI co-author line in commits;
+commit and push regularly; keep `LOG.md` current; nothing private in this public repository; remove files that are no longer needed.
+
+Where to look: `LOG.md` (state and next steps), `docs/DESIGN.md` (what the game is), `docs/LOOK.md` (art rules), `docs/GRAPHICS.md` (the owner's graphics list),
+`docs/GUNS.md` (making a gun), `docs/story/` (the campaign).

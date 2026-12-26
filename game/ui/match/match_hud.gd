@@ -60,6 +60,7 @@ func _ready() -> void:
 	end_screen.again.connect(again.emit)
 	end_screen.leave.connect(leave.emit)
 	add_child(end_screen)
+	add_child(Announcer.new(game))
 	var guns: Array[WeaponData] = []
 	for who in game.fighters:
 		for gun in who.weapons:

@@ -1,0 +1,19 @@
+# Decisions made for you to review
+
+Rule 2 of this project (`CLAUDE.md`): when a question comes up, the best decision is made and written down here, and work goes on. Tell me which ones you want changed.
+Newest first.
+
+| Date | Question | Decision | Why |
+|---|---|---|---|
+| 27 Dec | Who talks to you during a match? | Your sergeant, Marrow, if you fight for Lantern. Vesk, the polite villain, if you fight for Corvane | You already chose their voices, and it ties the matches to the story |
+| 27 Dec | Where are the bomb sites on Drydock? | Both on the east side. The defenders start there, also after the sides swap | Otherwise one site would lie on the attackers' doorstep |
+| 27 Dec | How do soldiers move? | Every step is worked out by our own code, not taken from the animation packs you allowed | Feet stay planted, and any gun fits their hands. The packs are not used; they can be deleted |
+| 27 Dec | How do pistols reload when empty? | The thumb lets the slide go, instead of a hand pulling it | Quicker, truer, and the gun stays in view |
+| 27 Dec | How shiny are the guns? | Calm, grey steel; the reflected sky lost most of its blue | They looked navy blue under a blue sky |
+| 27 Dec | What accents do the voices have? | Marrow northern English, Nan Scottish, Bas West Country, Captain Reyle slightly Irish, the others neutral or educated English | So that you know who speaks without looking |
+| 27 Dec | How dark may the story get? | Bas, the medic, dies in level 3, and the boss turns out to be guilty. No cruelty is shown | It gives the last two levels their weight |
+| 27 Dec | Does the story end one way? | The last choice is yours: answer the man who betrayed you, or do not. Nobody judges it | It ties up the question asked since the first level: "Where are you?" |
+| 27 Dec | How high does the sun stand on the range? | Low, 19 degrees | Long shadows and sun beams look best, and the guns read well |
+| 26 Dec | How long is a round of Bomb? | 2 minutes, not 2 and a half | Waiting alone after your death is dull |
+| 26 Dec | How does Zone work? | One marked place that moves every 60 seconds | It keeps the fight moving on small maps |
+| 26 Dec | Which team size is standard? | 5 against 5, with you in it. You can choose 1 to 6 a side | Fits the size of the maps and this laptop |

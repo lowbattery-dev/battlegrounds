@@ -19,6 +19,7 @@ const RANGES := {
 	&"volume_weapons": [1.0, 0.0, 1.0],
 	&"volume_world": [1.0, 0.0, 1.0],
 	&"volume_ui": [1.0, 0.0, 1.0],
+	&"volume_voices": [1.0, 0.0, 1.0],
 	&"render_scale": [0.67, 0.4, 1.0],
 }
 const SWITCHES := {
@@ -109,6 +110,7 @@ func _apply(key: StringName) -> void:
 		&"volume_weapons": _bus(&"Weapons", values[key])
 		&"volume_world": _bus(&"World", values[key])
 		&"volume_ui": _bus(&"UI", values[key])
+		&"volume_voices": _bus(&"Voices", values[key])
 		&"render_scale": root.scaling_3d_scale = values[key]
 		&"vsync":
 			var sync := DisplayServer.VSYNC_ENABLED if values[key] else DisplayServer.VSYNC_DISABLED

@@ -27,6 +27,7 @@ const SECTIONS := [
 		[&"volume_weapons", "Gun volume", "Shots and reloading."],
 		[&"volume_world", "World volume", "Footsteps, bullet impacts and surroundings."],
 		[&"volume_ui", "Hit and menu sounds", "The tick when you hit, and menu clicks."],
+		[&"volume_voices", "Voices", "Your team's radio, and everyone in the story."],
 	]],
 	["PICTURE AND SPEED", [
 		[&"render_scale", "Picture sharpness", "Lower is faster."],
@@ -53,6 +54,7 @@ const SLIDERS := {
 	&"volume_master": [0.05, "percent"],
 	&"volume_weapons": [0.05, "percent"],
 	&"volume_world": [0.05, "percent"],
+	&"volume_voices": [0.05, "percent"],
 	&"volume_ui": [0.05, "percent"],
 	&"render_scale": [0.01, "percent"],
 }
