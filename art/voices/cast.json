@@ -1,0 +1,230 @@
+{
+	"tam": {
+		"name": "Tam Orrin",
+		"about": "You. About 22, soft and neutral, facts only.",
+		"chosen": "A",
+		"takes": {
+			"A": {
+				"voice": { "bf_lily": 0.5, "am_eric": 0.5 },
+				"accent": "british",
+				"speed": 1,
+				"about": "could be a young man or a young woman"
+			},
+			"B": {
+				"voice": { "af_heart": 0.5, "bf_lily": 0.5 },
+				"accent": "british",
+				"speed": 1,
+				"about": "a young woman"
+			},
+			"C": {
+				"voice": { "bm_fable": 0.6, "am_eric": 0.4 },
+				"accent": "british",
+				"speed": 1,
+				"pitch": 1,
+				"size": 0.97,
+				"about": "a young man"
+			}
+		}
+	},
+	"marrow": {
+		"name": "Sergeant Ilse Marrow",
+		"about": "Your sergeant. 45, northern English, low and slow, dry.",
+		"chosen": "A",
+		"takes": {
+			"A": {
+				"voice": { "bf_emma": 0.55, "af_kore": 0.45 },
+				"accent": "northern",
+				"speed": 0.92,
+				"pitch": -1,
+				"size": 1.03,
+				"about": "calm and worn"
+			},
+			"B": {
+				"voice": { "bf_emma": 0.6, "af_nova": 0.4 },
+				"accent": "northern",
+				"speed": 0.9,
+				"pitch": -2.2,
+				"size": 1.05,
+				"rough": 0.25,
+				"about": "lower, with more grit"
+			}
+		}
+	},
+	"pell": {
+		"name": "Dov Pell",
+		"about": "Radios. 30, light, quick, talks too much.",
+		"chosen": "A",
+		"takes": {
+			"A": {
+				"voice": { "bm_fable": 0.6, "am_fenrir": 0.4 },
+				"accent": "british",
+				"speed": 1.1,
+				"pitch": 1,
+				"size": 0.98,
+				"about": "bright and nervous"
+			},
+			"B": {
+				"voice": { "am_puck": 0.5, "bm_george": 0.5 },
+				"accent": "british",
+				"speed": 1.12,
+				"pitch": 1,
+				"about": "rounder, more of a clown"
+			}
+		}
+	},
+	"ruta": {
+		"name": "Ruta Sall",
+		"about": "Engineer. 28, London, clipped and quick. Trusts no one new.",
+		"chosen": "A",
+		"takes": {
+			"A": {
+				"voice": { "bf_isabella": 0.6, "af_sarah": 0.4 },
+				"accent": "british",
+				"speed": 1.08,
+				"about": "sharp"
+			},
+			"B": {
+				"voice": { "bf_alice": 0.55, "af_river": 0.45 },
+				"accent": "british",
+				"speed": 1.1,
+				"pitch": -1,
+				"about": "cooler"
+			}
+		}
+	},
+	"bas": {
+		"name": "Bas Aune",
+		"about": "Medic. 55, deep, slow, West Country warmth.",
+		"chosen": "A",
+		"takes": {
+			"A": {
+				"voice": { "bm_lewis": 0.6, "am_onyx": 0.4 },
+				"accent": "western",
+				"speed": 0.92,
+				"size": 1.07,
+				"about": "deep and round",
+				"pitch": -2.5
+			},
+			"B": {
+				"voice": { "bm_george": 0.5, "am_onyx": 0.5 },
+				"accent": "western",
+				"speed": 0.92,
+				"pitch": -3,
+				"size": 1.03,
+				"about": "lighter, more of an uncle"
+			}
+		}
+	},
+	"nan": {
+		"name": "Nan Corrie",
+		"about": "Steers the boat. 58, rough Scottish, unhurried.",
+		"chosen": "A",
+		"takes": {
+			"A": {
+				"voice": { "bf_alice": 0.45, "af_kore": 0.55 },
+				"accent": "scottish",
+				"speed": 0.95,
+				"pitch": -3,
+				"size": 1.05,
+				"rough": 0.4,
+				"about": "salt and gravel"
+			},
+			"B": {
+				"voice": { "bf_emma": 0.5, "af_sky": 0.5 },
+				"accent": "scottish",
+				"speed": 0.94,
+				"pitch": -1.5,
+				"size": 1.02,
+				"rough": 0.15,
+				"about": "softer"
+			}
+		}
+	},
+	"hale": {
+		"name": "Director Edwin Hale",
+		"about": "The boss on the radio. 61, educated, soft, warm, slow.",
+		"chosen": "A",
+		"takes": {
+			"A": {
+				"voice": { "bm_george": 0.6, "bm_daniel": 0.4 },
+				"accent": "rp",
+				"speed": 0.92,
+				"pitch": -3.5,
+				"size": 1.03,
+				"about": "fatherly"
+			},
+			"B": {
+				"voice": { "bm_lewis": 0.5, "am_michael": 0.5 },
+				"accent": "rp",
+				"speed": 0.94,
+				"pitch": -1.5,
+				"about": "tired and kind"
+			}
+		}
+	},
+	"gade": {
+		"name": "Ottoline Gade",
+		"about": "Harbour master. 67, precise, dry, slow.",
+		"chosen": "A",
+		"takes": {
+			"A": {
+				"voice": { "bf_emma": 0.7, "bf_isabella": 0.3 },
+				"accent": "rp",
+				"speed": 0.86,
+				"pitch": -1,
+				"size": 0.98,
+				"tremble": 0.45,
+				"about": "thin and exact"
+			},
+			"B": {
+				"voice": { "bf_lily": 0.6, "af_nicole": 0.4 },
+				"accent": "rp",
+				"speed": 0.92,
+				"pitch": -0.5,
+				"tremble": 0.3,
+				"about": "quieter"
+			}
+		}
+	},
+	"vesk": {
+		"name": "Vesk",
+		"about": "Runs things for Corvane. 45, smooth, the courtesy of a shop assistant.",
+		"chosen": "A",
+		"takes": {
+			"A": {
+				"voice": { "am_michael": 0.55, "bm_daniel": 0.45 },
+				"accent": "rp",
+				"speed": 0.98,
+				"about": "smiling",
+				"pitch": -0.8
+			},
+			"B": {
+				"voice": { "am_adam": 0.4, "bm_fable": 0.6 },
+				"accent": "rp",
+				"speed": 1,
+				"pitch": 0.5,
+				"about": "sharper"
+			}
+		}
+	},
+	"reyle": {
+		"name": "Captain Reyle",
+		"about": "Master of the night ferry. 40s, formal, clear, slightly Irish.",
+		"chosen": "A",
+		"takes": {
+			"A": {
+				"voice": { "af_aoede": 0.5, "bf_isabella": 0.5 },
+				"accent": "irish",
+				"speed": 0.96,
+				"pitch": -1,
+				"about": "firm"
+			},
+			"B": {
+				"voice": { "af_river": 0.6, "bf_lily": 0.4 },
+				"accent": "irish",
+				"speed": 0.96,
+				"about": "warmer"
+			}
+		}
+	}
+}

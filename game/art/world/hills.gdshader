@@ -6,6 +6,8 @@ render_mode specular_disabled;
 uniform sampler2DArray albedo_maps : filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
 
+#include "res://sky/cloud_shade.gdshaderinc"
+
 varying vec3 spot;
 varying vec3 facing;
 
@@ -26,5 +28,6 @@ void fragment() {
 	col *= 0.7 + patches.a * 0.6;
 	col *= mix(0.55, 1.0, smoothstep(-3.9, -2.2, spot.y));
 	ALBEDO = pow(col, vec3(2.2));
+	ALBEDO *= cloud_light(spot);
 	ROUGHNESS = 1.0;
 }

@@ -59,6 +59,38 @@ textures/vram_compression/import_s3tc_bptc=true
 
 [shader_globals]
 
+cloud_map={
+"type": "sampler2D",
+"value": "res://sky/cloud_map.res"
+}
+cloud_shade_at={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cloud_shade_sun={
+"type": "vec4",
+"value": Vector4(0, 0, 1400, 0.5)
+}
+cloud_sun={
+"type": "float",
+"value": 1.0
+}
+cloud_blend={
+"type": "vec3",
+"value": Vector3(1, 0, 0)
+}
+cloud_moved_x={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+cloud_moved_z={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+cloud_drift={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
 surroundings={
 "type": "sampler2D",
 "value": "res://weapons/viewmodel/surroundings_day.res"
@@ -82,4 +114,20 @@ surroundings_strength={
 surroundings_turn={
 "type": "float",
 "value": 0.0
+}
+weather_wet={
+"type": "float",
+"value": 0.0
+}
+weather_snow={
+"type": "float",
+"value": 0.0
+}
+weather_heights={
+"type": "sampler2D",
+"value": "res://art/world/noise.res"
+}
+weather_area={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }

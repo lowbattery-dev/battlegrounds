@@ -29,6 +29,11 @@ const SWITCHES := {
 	&"shadows": true,
 	&"smooth_edges": true,
 	&"grade": true,
+	&"clouds": true,
+	&"sun_beams": true,
+	&"lens": true,
+	&"reflections": true,
+	&"weather_detail": true,
 	&"vsync": true,
 	&"show_fps": false,
 }

@@ -3,6 +3,7 @@ extends RefCounted
 ## weight, and dust that hangs and drifts off. Colours, speeds and sizes all live here.
 
 const T := preload("res://fx/textures.gd")
+const Bits := preload("res://fx/weather/bits.gd")
 ## Drop given to chips when there is no floor to land on.
 const NO_FLOOR := 100.0
 ## One gun lands a hit every 86 ms. When hits come much faster than that, as in a big
@@ -11,6 +12,8 @@ const BUSY_GAP := 0.04
 const BUSY_SHARE := 0.55
 
 var _fx: Node
+## Sparks, embers and drops that are really simulated (the "weather_detail" switch).
+var _bits := Bits.new()
 var _rng := RandomNumberGenerator.new()
 var _ray := PhysicsRayQueryParameters3D.new()
 ## Set for each effect: things far away are made a little bigger so they still read.
@@ -30,6 +33,8 @@ func _init(fx: Node) -> void:
 	_fx = fx
 	_rng.seed = 1234
 	_ray.collision_mask = 1
+	_bits.name = "Bits"
+	fx.add_child(_bits)
 
 
 func hit(at: Vector3, normal: Vector3, surface: StringName, direction: Vector3, collider: Object) -> void:
@@ -144,7 +149,33 @@ func explosion(at: Vector3, radius: float) -> void:
 		var shade := _rng.randf_range(0.1, 0.28)
 		_chip(up, _dome() * _rng.randf_range(3.0, 11.0), _rng.randf_range(1.0, 2.2), _rng.randf_range(0.04, 0.11),
 				Color(shade, shade * 0.9, shade * 0.75), 1.0)
+	_embers(at, r)
 	_scorch(at, r)
+
+
+## Take away what is still flying.
+func clear() -> void:
+	_bits.clear()
+
+
+func _detailed() -> bool:
+	return Settings.values.get(&"weather_detail", true)
+
+
+## Embers and ash that the hot air of a blast carries up and round, and a push for whatever
+## lies loose nearby.
+func _embers(at: Vector3, radius: float) -> void:
+	if not _detailed():
+		return
+	for i in 26:
+		var out := _dome()
+		_bits.emit(Bits.Kind.EMBER, at + out * radius * 0.12 + Vector3.UP * 0.2, out * _rng.randf_range(1.0, 5.5),
+				_rng.randf_range(1.2, 4.0), _rng.randf_range(0.018, 0.04), _rng.randf_range(0.0, 0.25))
+	for i in 18:
+		var out := _dome()
+		_bits.emit(Bits.Kind.ASH, at + out * radius * 0.25 + Vector3.UP * 0.6, out * _rng.randf_range(0.5, 3.0),
+				_rng.randf_range(2.5, 6.0), _rng.randf_range(0.012, 0.035), _rng.randf_range(0.1, 0.7))
+	_fx.get_tree().call_group(&"blown", &"blast", at, radius)
 
 
 # ---------------------------------------------------------------- surfaces
@@ -294,6 +325,11 @@ func _flash(at: Vector3, size: float) -> void:
 
 
 func _spark(at: Vector3, velocity: Vector3, life: float, width: float) -> void:
+	if _detailed():
+		# Simulated ones live longer: long enough to fall, bounce and cool.
+		if _share > 0.0:
+			_bits.emit(Bits.Kind.SPARK, at, velocity, life * 2.6, width * 0.8 * _scale)
+		return
 	_sprite(at, velocity, life, 9.8, 1.6, width * 1.6, width, Color(1.0, _rng.randf_range(0.62, 0.86), 0.28, 1.0),
 			T.STREAK + 256, 0.0, 0.0, 0.9, 0.028)
 

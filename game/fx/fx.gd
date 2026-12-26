@@ -115,6 +115,7 @@ func explosion(at: Vector3, radius: float) -> void:
 	_flash.position = at + Vector3.UP * 0.5
 	_flash.omni_range = radius * 2.5
 	_flash_left = 0.3
+	Lens.flash(at + Vector3.UP * 0.5, clampf(radius / 5.0, 0.5, 1.5))
 	var camera := get_viewport().get_camera_3d()
 	if camera != null:
 		var near := 1.0 - camera.global_position.distance_to(at) / (radius * 5.0)
@@ -155,6 +156,7 @@ func clear() -> void:
 	tracers.clear()
 	marks.clear()
 	casings.clear()
+	_impacts.clear()
 	_flash_left = 0.0
 	_flash.visible = false
 

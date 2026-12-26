@@ -1,17 +1,21 @@
 class_name MapAtmosphere
 extends Node3D
-## Sky, fog, ambient light and the one sun of a map. The sky is a photograph, turned so
-## that its sun stands where the sun light comes from; it also lights the shade and is what
-## wet and metal things reflect. Set the values before adding it.
+## Sky, fog, ambient light and the one sun of a map. With clouds on, the sky is drawn from the
+## map's weather: living clouds that drift and throw their shadows on the ground. With clouds
+## off it is a photograph, turned so that its sun stands where the sun light comes from. The
+## sky also lights the shade and is what wet and metal things reflect. Set the values before
+## adding it.
 
 ## The photograph, and how far round it its sun is (a share of the whole turn).
 var sky_picture: String = "res://art/world/sky.hdr"
 var picture_sun_at: float = 0.5
+## Clouds, sky colours and haze when clouds are on. The range's: fair broken cloud.
+var weather: SkyWeather = SkyWeather.fair()
 ## How high the sun stands, and degrees round the compass (0 puts it behind a player facing -z).
-var sun_height: float = 31.0
+var sun_height: float = 19.0
 var sun_turn: float = 58.0
-var sun_color := Color("ffe9cf")
-var sun_energy: float = 1.55
+var sun_color := Color("ffe0b8")
+var sun_energy: float = 1.75
 var sky_energy: float = 0.95
 var ambient_energy: float = 1.7
 var fog_color := Color("b4bfc8")
@@ -20,13 +24,32 @@ var fog_density: float = 0.0024
 var hands_light: float = 2.4
 
 var _sun := DirectionalLight3D.new()
+var _environment := Environment.new()
+var _photo := ShaderMaterial.new()
+var _dome: SkyDome
+
+
+## Towards the sun.
+func sun_way() -> Vector3:
+	return _sun.global_basis.z.normalized()
+
+
+## How much of the sun gets through the clouds to a place, 0 to 1.
+func sun_through(place: Vector3) -> float:
+	return _dome.sun_at(place) if _dome != null else 1.0
+
+
+## The cloud pictures, or null with clouds off.
+func dome() -> SkyDome:
+	return _dome
 
 
 func _ready() -> void:
 	# Where on the compass the sun light comes from.
 	var toward := Basis.from_euler(Vector3(deg_to_rad(-sun_height), deg_to_rad(sun_turn), 0.0)).z
 	var bearing := atan2(toward.x, -toward.z)
-	var sky_material := ShaderMaterial.new()
+	add_to_group(&"atmosphere")
+	var sky_material := _photo
 	sky_material.shader = load("res://art/world/sky.gdshader")
 	sky_material.set_shader_parameter(&"picture", load(sky_picture))
 	sky_material.set_shader_parameter(&"turn", TAU * picture_sun_at - bearing)
@@ -36,7 +59,7 @@ func _ready() -> void:
 	sky.radiance_size = Sky.RADIANCE_SIZE_64
 	sky.process_mode = Sky.PROCESS_MODE_QUALITY
 
-	var environment := Environment.new()
+	var environment := _environment
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	# The picture the gun and hands are lit by has its sun at six tenths of the turn.
@@ -73,11 +96,42 @@ func _ready() -> void:
 	_sun.shadow_enabled = Settings.on(&"shadows")
 	add_child(_sun)
 	Settings.changed.connect(_on_setting)
+	_show_clouds()
 
 
 func _on_setting(key: StringName) -> void:
 	if key == &"shadows":
 		_sun.shadow_enabled = Settings.on(&"shadows")
+	elif key == &"clouds":
+		_show_clouds()
+
+
+## Living clouds or the photograph.
+func _show_clouds() -> void:
+	var on: bool = Settings.values.get(&"clouds", true)
+	if on == (_dome != null):
+		return
+	if not on:
+		remove_child(_dome)
+		_dome.queue_free()
+		_dome = null
+		_environment.sky.sky_material = _photo
+		_environment.fog_light_color = fog_color
+		return
+	_dome = SkyDome.new(weather, sun_way())
+	add_child(_dome)
+	var material := ShaderMaterial.new()
+	material.shader = load("res://sky/sky.gdshader")
+	var pictures := _dome.textures()
+	for i in pictures.size():
+		material.set_shader_parameter([&"dome_a", &"dome_b", &"dome_c"][i], pictures[i])
+	material.set_shader_parameter(&"sun_way", sun_way())
+	material.set_shader_parameter(&"cover", weather.cover)
+	material.set_shader_parameter(&"middle", weather.base + weather.thickness * 0.35)
+	for key: StringName in [&"zenith", &"horizon", &"cloud_light", &"glow", &"glow_power", &"disc_power", &"sky_power"]:
+		material.set_shader_parameter(key, weather.get(key))
+	_environment.sky.sky_material = material
+	_environment.fog_light_color = weather.fog
 
 
 ## Soft cloud noise for the sea.

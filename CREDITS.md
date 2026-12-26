@@ -9,21 +9,15 @@ Everything here is CC0 (public domain): no payment, permission or credit is requ
 |---|---|---|---|
 | [Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) | Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney | CC0 1.0 | All gun shots, echoes and distant shots, and the pump clicks in shots, reloading and handling |
 
-## Hands
+## Hands and soldiers
 
 | Asset | Made by | Licence | Used for |
 |---|---|---|---|
-| [Human Base Meshes](https://www.blender.org/download/demo-files/) ("Hand - Realistic") | Blender Studio | CC0 1.0 | The hand inside both gloves |
-
-## Soldiers
-
-| Asset | Made by | Licence | Used for |
-|---|---|---|---|
-| [Universal Animation Library](https://quaternius.itch.io/universal-animation-library) and [Universal Animation Library 2](https://quaternius.itch.io/universal-animation-library-2), Standard | Quaternius | CC0 1.0 | How soldiers walk, run, crouch, jump, climb and fall |
+| [Human Base Meshes](https://www.blender.org/download/demo-files/) ("Hand - Realistic", "Body Male - Realistic") | Blender Studio | CC0 1.0 | The hand inside both gloves, and the body inside the soldiers' clothes |
 
 ## Photographed surfaces
 
-From [ambientCG](https://ambientcg.com) by Lennart Demes, CC0 1.0. Used on guns, gloves and sleeves.
+From [ambientCG](https://ambientcg.com) by Lennart Demes, CC0 1.0. Used on guns, gloves, sleeves and soldiers.
 
 - Fabric061, Fabric066, Fingerprints002, Fingerprints006, Leather026, Leather030, Metal009, Metal048B, Plastic012A, Wood026, Wood027
 
@@ -39,6 +33,9 @@ From [Poly Haven](https://polyhaven.com), CC0 1.0. Used on the maps.
 |---|---|
 | [Godot Engine](https://godotengine.org) 4.8 | MIT |
 | [Blender](https://www.blender.org) 5.3.1, for modelling | GPL (the tool only; what is made with it is ours) |
+| [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) 82M v1.0, which speaks the voices | Apache 2.0 (the recordings made with it are ours) |
+| [ONNX Runtime](https://onnxruntime.ai) 1.32, which runs it | MIT |
+| [phonemizer.js](https://github.com/xenova/phonemizer.js) 1.2.1, which turns spelling into sounds | Apache 2.0 |
 
 The real firearm names are used to describe the weapons. This game is not connected with, or approved by, any of their makers,
 nor by the makers of *Call of Duty*.

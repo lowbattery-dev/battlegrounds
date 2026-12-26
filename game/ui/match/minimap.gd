@@ -1,0 +1,95 @@
+extends "res://ui/match/match_widget.gd"
+## Top left: the ground round you, turning as you turn. Team mates show as arrows; enemies show for a
+## moment when they fire.
+
+const SHADER := preload("res://ui/match/minimap.gdshader")
+const RADIUS := 88.0
+## Metres from the middle to the rim.
+const REACH := 26.0
+const HEARD_SECONDS := 2.0
+const CORNERS := 48
+
+var _ground := Control.new()
+var _marks := Control.new()
+
+
+func _ready() -> void:
+	var material_ := ShaderMaterial.new()
+	material_.shader = SHADER
+	_ground.material = material_
+	_ground.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	for part: Control in [_ground, _marks]:
+		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		part.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(part)
+	_ground.draw.connect(_draw_ground)
+	_marks.draw.connect(_draw_marks)
+
+
+func _process(_delta: float) -> void:
+	_ground.queue_redraw()
+	_marks.queue_redraw()
+
+
+func _centre() -> Vector2:
+	return Vector2.ONE * (HudStyle.MARGIN + RADIUS)
+
+
+## Which way the player faces, and to their right, on the ground (x, z).
+func _facing() -> Array[Vector2]:
+	var turn := deg_to_rad(game.player.yaw)
+	return [Vector2(-sin(turn), -cos(turn)), Vector2(cos(turn), -sin(turn))]
+
+
+func _draw_ground() -> void:
+	var map := game.map
+	var centre := _centre()
+	var way := _facing()
+	var here := Vector2(game.player.global_position.x, game.player.global_position.z)
+	var points := PackedVector2Array()
+	var places := PackedVector2Array()
+	for i in CORNERS:
+		var out := Vector2.from_angle(TAU * i / CORNERS)
+		points.append(centre + out * RADIUS)
+		var world := here + (way[1] * out.x - way[0] * out.y) * REACH
+		places.append((world - map.plan_rect.position) / map.plan_rect.size)
+	if map.plan:
+		_ground.draw_polygon(points, PackedColorArray([Color.WHITE]), places, map.plan)
+
+
+## Where something in the world sits on the map, held at the rim when it is further off.
+func _spot(world: Vector3) -> Vector2:
+	var way := _facing()
+	var off := Vector2(world.x - game.player.global_position.x, world.z - game.player.global_position.z)
+	var at := Vector2(off.dot(way[1]), -off.dot(way[0])) * RADIUS / REACH
+	return _centre() + at.limit_length(RADIUS - 5.0)
+
+
+func _draw_marks() -> void:
+	var centre := _centre()
+	_marks.draw_arc(centre, RADIUS + 1.0, 0.0, TAU, 64, Color(HudStyle.INK, 0.6), 3.0, true)
+	_marks.draw_arc(centre, RADIUS, 0.0, TAU, 64, Color(HudStyle.WHITE, 0.4), 1.2, true)
+	var north := _spot(game.player.global_position + Vector3(0.0, 0.0, -1000.0))
+	HudStyle.text(_marks, north + Vector2(0.0, 4.0), "N", 11, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Type.caps())
+	for entry in game.cards:
+		var who := entry.fighter
+		if who == game.player or who.down:
+			continue
+		if who.team == own_team():
+			_arrow(_spot(who.global_position), deg_to_rad(game.player.yaw - who.yaw), Teams.OWN_COLOR, 6.0)
+		else:
+			var alpha := clampf((HEARD_SECONDS - (game.play_time - entry.heard_at)) / 0.6, 0.0, 1.0)
+			if alpha > 0.0:
+				var at := _spot(entry.heard_from)
+				_marks.draw_circle(at, 5.2, Color(HudStyle.INK, 0.7 * alpha))
+				_marks.draw_circle(at, 3.8, Color(Teams.ENEMY_COLOR, alpha))
+	_arrow(centre, 0.0, HudStyle.GOLD, 8.0)
+
+
+func _arrow(at: Vector2, turn: float, tint: Color, reach: float) -> void:
+	var shape := PackedVector2Array([Vector2(0.0, -reach), Vector2(reach * 0.72, reach * 0.75), Vector2(0.0, reach * 0.35), Vector2(-reach * 0.72, reach * 0.75)])
+	var turned := Transform2D(turn, at) * shape
+	var rim := turned.duplicate()
+	rim.append(turned[0])
+	_marks.draw_polyline(rim, Color(HudStyle.INK, 0.8), 2.4, true)
+	_marks.draw_colored_polygon(turned, tint)

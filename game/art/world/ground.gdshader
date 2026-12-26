@@ -12,6 +12,8 @@ const float EARTH = 17.0;
 const float STONES = 16.0;
 const float TURF = 19.0;
 
+#include "res://sky/cloud_shade.gdshaderinc"
+
 varying vec3 spot;
 varying vec3 weights;
 
@@ -55,6 +57,7 @@ void fragment() {
 	vec4 bump = texture(normal_maps, vec3(p * scale + (layer == EARTH ? 0.3 : 0.0), layer));
 
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
+	ALBEDO *= cloud_light(spot);
 	ROUGHNESS = mix(0.95, 0.45, damp);
 	SPECULAR = mix(0.12, 0.25, damp);
 	NORMAL_MAP = vec3(bump.a, bump.g, 1.0);

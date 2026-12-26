@@ -1,0 +1,111 @@
+extends CanvasLayer
+## Everything on screen that belongs to a match, drawn over the game's usual display, which it quietens
+## while you are dead or watching a replay.
+
+signal again
+signal leave
+
+const Widget := preload("res://ui/match/match_widget.gd")
+const GunMarks := preload("res://ui/match/gun_marks.gd")
+const Grey := preload("res://ui/match/grey.gd")
+const NameTags := preload("res://ui/match/name_tags.gd")
+const Minimap := preload("res://ui/match/minimap.gd")
+const ScorePanel := preload("res://ui/match/score_panel.gd")
+const KillFeed := preload("res://ui/match/kill_feed.gd")
+const DeathCard := preload("res://ui/match/death_card.gd")
+const Banners := preload("res://ui/match/banners.gd")
+const Scoreboard := preload("res://ui/match/scoreboard.gd")
+const EndScreen := preload("res://ui/match/end_screen.gd")
+const PauseDress := preload("res://ui/match/pause_dress.gd")
+const Menu := preload("res://ui/menu.gd")
+const Crosshair := preload("res://ui/crosshair.gd")
+
+var game: Match
+## The game's usual display (ui/hud.gd).
+var core: CanvasLayer
+var scoreboard := Scoreboard.new()
+var end_screen := EndScreen.new()
+
+var _root := Control.new()
+var _marks := GunMarks.new()
+var _tags := NameTags.new()
+var _map := Minimap.new()
+var _score := ScorePanel.new()
+var _feed := KillFeed.new()
+var _card := DeathCard.new()
+var _menu_view: Menu.View = Menu.View.CLOSED
+
+
+func _init(of: Match, core_hud: CanvasLayer) -> void:
+	game = of
+	core = core_hud
+	layer = 1
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_root)
+	var grey := Grey.new()
+	grey.game = game
+	_root.add_child(grey)
+	_root.add_child(_marks)
+	_feed.marks = _marks
+	_card.marks = _marks
+	for part: Widget in [_tags, _map, _score, _feed, _card, Banners.new(), scoreboard]:
+		part.watch(game)
+		_root.add_child(part)
+	end_screen.game = game
+	end_screen.again.connect(again.emit)
+	end_screen.leave.connect(leave.emit)
+	add_child(end_screen)
+	var guns: Array[WeaponData] = []
+	for who in game.fighters:
+		for gun in who.weapons:
+			if gun.data and not guns.has(gun.data):
+				guns.append(gun.data)
+	_marks.want(guns)
+	PauseDress.dress(core.menu, game.title().to_upper(), ["RESTART RANGE", "QUIT GAME"], "Leave match", func() -> void:
+		core.menu.close()
+		leave.emit())
+	core.menu.opened.connect(_on_menu)
+	game.phase_changed.connect(_on_phase)
+
+
+func _on_menu(view: Menu.View) -> void:
+	var was := _menu_view
+	_menu_view = view
+	var armoury := [Menu.View.ARMOURY, Menu.View.PAUSE_ARMOURY]
+	if view in armoury and was not in armoury:
+		game.armoury_opened()
+	elif was in armoury and view not in armoury:
+		game.armoury_closed()
+	_root.visible = view == Menu.View.CLOSED or view == Menu.View.TUNING
+
+
+func _on_phase(phase: Match.Phase) -> void:
+	if phase != Match.Phase.RESULT:
+		return
+	core.menu.close()
+	core.visible = false
+	core.set_process_unhandled_input(false)
+	_root.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	end_screen.open()
+
+
+func _process(_delta: float) -> void:
+	var replaying := game.replay.playing
+	var away := replaying or game.phase == Match.Phase.FINAL_CAM
+	var busy := away or scoreboard.up or game.phase >= Match.Phase.ENDING
+	_map.visible = not busy
+	_score.visible = not away and game.phase != Match.Phase.ENDING
+	_feed.visible = not away and not scoreboard.up and game.phase != Match.Phase.ENDING
+	_tags.visible = not busy
+	# The crosshair, ammunition and hurt edges belong to someone alive and looking.
+	core._play.modulate.a = 0.0 if busy or game.player.down else 1.0
+	# Nothing to aim at until the match has begun.
+	for part: HudWidget in core._parts:
+		if part is Crosshair:
+			part.visible = game.phase != Match.Phase.COUNTDOWN

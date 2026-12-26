@@ -24,6 +24,13 @@ var gun_state: int = Weapon.State.READY
 ## How far a reload is, 0 to 1.
 var reload: float = 0.0
 var cooking: bool = false
+## Which thrown thing is in the hand or just left it.
+var held: StringName = &"frag"
+## Down with a pistol and one more chance.
+var last_stand: bool = false
+## 0 to 1: blinded by a flash; reeling from a stun or gas.
+var blind: float = 0.0
+var daze: float = 0.0
 ## Both hands at work on something in front: arming a bomb, opening a crate.
 var using: bool = false
 var shots: int = 0
@@ -52,6 +59,10 @@ func copy_from(other: BodyState) -> void:
 	gun_state = other.gun_state
 	reload = other.reload
 	cooking = other.cooking
+	held = other.held
+	last_stand = other.last_stand
+	blind = other.blind
+	daze = other.daze
 	using = other.using
 	shots = other.shots
 	stabs = other.stabs

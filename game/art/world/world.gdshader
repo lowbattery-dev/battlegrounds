@@ -13,6 +13,8 @@ uniform float metal_of[26];
 
 // Layer, height of the top of the thing, height of its foot, what the face is (0 flat,
 // 1 bevelled edge, 2 paint on a surface).
+#include "res://sky/cloud_shade.gdshaderinc"
+
 varying flat vec4 info;
 varying vec3 spot;
 varying vec3 facing;
@@ -72,6 +74,7 @@ void fragment() {
 	}
 
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
+	ALBEDO *= cloud_light(spot);
 	ROUGHNESS = clamp(rough, 0.25, 1.0);
 	METALLIC = metal;
 	SPECULAR = 0.3;

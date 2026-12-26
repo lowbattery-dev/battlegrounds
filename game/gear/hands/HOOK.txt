@@ -1,0 +1,43 @@
+Lines that hang gear into files other people own. Each is exact; all were run in gear's copy.
+
+weapons/viewmodel/viewmodel.gd (new hands: what is held, the axe throw, placing, the detonator)
+  with the preloads:          const GearHands := preload("res://gear/hands/gear_hands.gd")
+  in _on_grenade_thrown:      _add(&"throw", GearHands.throw(player))                        # was Other.throw()
+  in _tick_cook:              layer = _add(&"cook", GearHands.cook(player), EASE_IN_SECONDS * 1.6)   # was Other.cook()
+  in _tick_layers, after _tick_cook(into):   GearHands.tick(self, into)
+  end of _pose, after _pose_props(pose):     GearHands.dress(self, pose)
+
+bots/bot_world.gd (without this bots see through smoke)
+  in clear(), after "rays += 1":
+      if GearCloud.blocks(from, to):
+          return false
+
+ui/match/gun_marks.gd (without this a sticky, axe, mine or charge kill has no picture)
+  at the top of of():
+      if notice.weapon and Gear.about(notice.weapon.id) and notice.weapon.id != &"frag":
+          return Gear.icon(notice.weapon.id)
+
+characters/soldier/soldier_arms.gd (hands to the face when blinded, reeling)
+  in before_trunk, after "var bend := Basis.from_euler(...)":
+      # Reeling: the trunk will not stay upright.
+      var sway := Time.get_ticks_msec() * 0.001
+      bend = bend * Basis.from_euler(Vector3(-0.3, sin(sway * 1.3) * 0.25, sin(sway * 2.1) * 0.2) * maxf(state.daze, state.blind * 0.6) * 1.5)
+  in after_trunk, after the "_grenade(pose, rig, chest)" branch:
+      # Blinded: both hands to the face.
+      if state.blind > 0.05:
+          for side in 2:
+              var face := Transform3D(Basis.from_euler(Vector3(1.1, 0.5 - float(side), 0.0)), rig.eye() + Vector3(0.09 - 0.18 * side, -0.06, -0.14))
+              pose.blend_hand(side, face, smoothstep(0.0, 0.6, state.blind))
+
+characters/soldier_body.gd (the right thing in a soldier's hand, and Last Word's lean)
+  with the variables:         var _held: StringName = &"frag"
+  in show_state, after "rotation = Vector3(0.0, deg_to_rad(state.yaw), 0.0)":
+      # Last Word: rolled onto one side, pistol up.
+      if state.last_stand:
+          rotation.z = 0.55
+          global_position.y += 0.12
+  in _pose_body, after "_grenade.visible = _arms.grenade_shown":
+      if _grenade.visible and state.held != _held:
+          _held = state.held
+          _grenade.mesh = Gear.whole(_held)
+          _grenade.material_override = Gear.model(_held).world_skin()

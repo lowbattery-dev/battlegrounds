@@ -1,25 +1,70 @@
 extends Node
-## Starts the game: loads the map, puts the player in it, adds the screen display.
+## Starts the game and moves between its places: the start screen, the firing range and a match.
 
 const PLAYER := preload("res://player/player.tscn")
 const HUD := preload("res://ui/hud.tscn")
+const StartScreen := preload("res://ui/match/start_screen.gd")
+const MatchHud := preload("res://ui/match/match_hud.gd")
+const PauseDress := preload("res://ui/match/pause_dress.gd")
 ## On the range nobody stays dead for long.
 const BACK_AFTER := 2.2
 
+## The range restarts itself by loading this scene again, so where we were is remembered.
+static var _on_range := false
+
 var map: Node3D
 var player: Player
+var game: Match
+var start_screen: StartScreen
+var match_hud: MatchHud
+
+var _hud: CanvasLayer
+var _test := ""
 
 
 func _ready() -> void:
-	var seen := DisplayServer.get_name() != "headless"
-	var cover := LoadingCover.new()
-	add_child(cover)
-	if seen:
-		# Let the cover reach the screen before the slow part starts.
-		await RenderingServer.frame_post_draw
-		await RenderingServer.frame_post_draw
-	var hud := HUD.instantiate()
-	add_child(hud)
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--test="):
+			_test = argument.trim_prefix("--test=")
+	if _test == "match":
+		var setup := MatchSetup.new()
+		setup.team_size = 6
+		setup.length = 0
+		setup.side = Teams.LANTERN
+		await start_match(setup)
+	elif _test != "" or _on_range:
+		await start_range()
+	else:
+		open_start_screen()
+	if _test != "":
+		_run_test()
+
+
+func _run_test() -> void:
+	get_window().unfocusable = true
+	# Test runs live in res://tests and drive the player themselves.
+	var test: Node = (load("res://tests/%s.gd" % _test) as GDScript).new()
+	test.set(&"main", self)
+	add_child(test)
+
+
+# ---------------------------------------------------------------- the three places
+
+func open_start_screen() -> void:
+	leave()
+	_on_range = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	start_screen = StartScreen.new()
+	add_child(start_screen)
+	start_screen.range_wanted.connect(start_range, CONNECT_DEFERRED)
+	start_screen.play.connect(start_match, CONNECT_DEFERRED)
+
+
+func start_range() -> void:
+	leave()
+	_on_range = true
+	var cover := await _cover("FIRING RANGE")
+	_add_hud()
 	map = (load("res://maps/range/range.tscn") as PackedScene).instantiate()
 	add_child(map)
 	player = PLAYER.instantiate()
@@ -30,24 +75,86 @@ func _ready() -> void:
 	for gun in player.weapons:
 		gun.infinite_reserve = true
 	player.infinite_grenades = true
-	if seen:
-		await cover.rehearse(player, hud)
-	cover.lift()
+	PauseDress.dress(_hud.menu, "FIRING RANGE", [], "Main menu", func() -> void:
+		_hud.menu.close()
+		open_start_screen.call_deferred())
+	await _show(cover)
 	player.weapon.raise()
-	var testing := false
-	for argument in OS.get_cmdline_user_args():
-		if argument.begins_with("--test="):
-			testing = true
-			get_window().unfocusable = true
-			# Test runs live in res://tests and drive the player themselves.
-			var test: Node = (load("res://tests/%s.gd" % argument.trim_prefix("--test=")) as GDScript).new()
-			test.set(&"main", self)
-			add_child(test)
-	if not testing:
+	_take_mouse()
+
+
+func start_match(setup: MatchSetup) -> void:
+	leave()
+	var cover := await _cover(MatchMaps.LIST[setup.map].title.to_upper())
+	_add_hud()
+	game = TeamDeathmatch.new(setup)
+	add_child(game)
+	map = game.map
+	player = game.player
+	match_hud = MatchHud.new(game, _hud)
+	add_child(match_hud)
+	# The pause screens belong over the match's display.
+	move_child(_hud, -1)
+	match_hud.again.connect(start_match.bind(setup), CONNECT_DEFERRED)
+	match_hud.leave.connect(open_start_screen, CONNECT_DEFERRED)
+	await _show(cover)
+	_take_mouse()
+	game.begin()
+
+
+## Take down whatever is up.
+func leave() -> void:
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	for node: Node in [start_screen, match_hud, _hud, game, player if game == null else null, map if game == null else null]:
+		if is_instance_valid(node):
+			remove_child(node)
+			node.queue_free()
+	start_screen = null
+	match_hud = null
+	_hud = null
+	game = null
+	player = null
+	map = null
+	Fx.clear()
+
+
+# ---------------------------------------------------------------- shared
+
+func _cover(place: String) -> LoadingCover:
+	var cover := LoadingCover.new()
+	cover.set(&"place", place)
+	add_child(cover)
+	if _seen():
+		# Let the cover reach the screen before the slow part starts.
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+	return cover
+
+
+func _add_hud() -> void:
+	_hud = HUD.instantiate()
+	add_child(_hud)
+
+
+func _show(cover: LoadingCover) -> void:
+	if _seen():
+		await cover.rehearse(player, _hud)
+	cover.lift()
+
+
+func _seen() -> bool:
+	return DisplayServer.get_name() != "headless"
+
+
+## Test runs never grab the real mouse.
+func _take_mouse() -> void:
+	if _test == "":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _on_player_fell(_hit: HitInfo) -> void:
+	var fallen := player
 	await get_tree().create_timer(BACK_AFTER, false).timeout
-	if is_instance_valid(player) and player.down:
-		player.revive((map.get_node("PlayerSpawn") as Node3D).global_transform)
+	if is_instance_valid(fallen) and fallen == player and fallen.down:
+		fallen.revive((map.get_node("PlayerSpawn") as Node3D).global_transform)

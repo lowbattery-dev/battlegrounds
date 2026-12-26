@@ -15,6 +15,9 @@ global uniform float muzzle_glow;
 // Red: how open to the light. Green: roughness. Blue: metal.
 uniform sampler2D orm_map : filter_linear_mipmap_anisotropic, repeat_disable;
 
+// How much of the sun gets through the clouds to where the player stands.
+global uniform float cloud_sun;
+
 void vertex() {
 	#include "res://weapons/viewmodel/view_vertex.gdshaderinc"
 }
@@ -25,6 +28,7 @@ void fragment() {
 	vec2 tilt = texture(normal_map, UV).rg * 2.0 - 1.0;
 	NORMAL = normalize(TANGENT * tilt.x + BINORMAL * tilt.y + NORMAL * sqrt(max(1.0 - dot(tilt, tilt), 0.0)));
 	ALBEDO = colour;
+	ALBEDO *= mix(vec3(0.66, 0.69, 0.76), vec3(1.0), cloud_sun);
 	ROUGHNESS = orm.g;
 	METALLIC = orm.b;
 	EMISSION = surroundings_light(NORMAL, VIEW, INV_VIEW_MATRIX, colour, orm);

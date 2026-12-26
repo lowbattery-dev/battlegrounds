@@ -65,8 +65,6 @@ const MELEE_DAMAGE := 150.0
 const FRAG := preload("res://weapons/data/frag.tres")
 ## The most a blast moves the view, in metres.
 const SHAKE := 0.04
-const GRENADE_PULL := 0.3
-const GRENADE_RECOVER := 0.5
 const GRENADES := 2
 const HITBOX_MASK := 0b101
 
@@ -164,10 +162,14 @@ var _mantle_length: float = 0.0
 var _next_slot: int = 0
 var _bolt_left: float = 0.0
 var _melee_done: bool = true
-var _throw_left: float = 0.0
+## Seconds the throwing hand is still busy.
+var throw_left: float = 0.0
+## Throwing, gadgets, what gets to them and Last Word (gear/fighter_gear.gd).
+var gear: FighterGear
 
 
 func _ready() -> void:
+	gear = FighterGear.new(self)
 	add_to_group(&"fighters")
 	collision_layer = 2
 	collision_mask = 1
@@ -277,6 +279,12 @@ func _fit_boxes(_height: float) -> void:
 ## Take up everything in this kit, the main gun in hand.
 func equip(with: Kit) -> void:
 	kit = with
+	# Only Kitted Out carries two attachments.
+	if not kit.has_perk(&"kitted_out") and (kit.primary_parts.size() > 1 or kit.secondary_parts.size() > 1):
+		kit = kit.copy()
+		kit.primary_parts = kit.primary_parts.slice(0, 1)
+		kit.secondary_parts = kit.secondary_parts.slice(0, 1)
+	gear.refill()
 	give(1, kit.second())
 	give(0, kit.first())
 
@@ -287,13 +295,19 @@ func has_perk(perk: StringName) -> bool:
 
 ## Put a gun in a slot: 0 is the main weapon, 1 the second. If that slot is out, it comes up at once.
 func give(to_slot: int, gun: WeaponData) -> void:
-	weapons[to_slot].equip(gun)
+	weapons[to_slot].equip(Gear.tune(gun, kit))
 	if to_slot == slot:
 		_draw(to_slot)
 
 
+## That gun up at once, without putting the other away first.
+func draw_now(to_slot: int) -> void:
+	weapon.cancel_reload()
+	_draw(to_slot)
+
+
 func switch_to(to_slot: int) -> void:
-	if to_slot == _next_slot or weapons[to_slot].data == null:
+	if to_slot == _next_slot or weapons[to_slot].data == null or gear.last_stand:
 		return
 	_next_slot = to_slot
 	if weapon.is_out():
@@ -319,7 +333,7 @@ func _draw(to_slot: int) -> void:
 
 ## Hands are doing something else, so the gun has to wait.
 func hands_busy() -> bool:
-	return melee_time >= 0.0 or cook_time >= 0.0 or _throw_left > 0.0 or diving or _dive_recover > 0.0 or mantling or using != null
+	return melee_time >= 0.0 or cook_time >= 0.0 or throw_left > 0.0 or gear.busy() or diving or _dive_recover > 0.0 or mantling or using != null
 
 
 func _on_fired(shot: int, end_point: Vector3) -> void:
@@ -344,6 +358,7 @@ func _physics_process(delta: float) -> void:
 		_note_state()
 		return
 	_think(delta)
+	gear.tick(delta)
 	_tick_use(delta)
 	var stick := Vector2.ZERO if using and using.kneel else _stick()
 	_tick_recoil(delta)
@@ -378,6 +393,10 @@ func _note_state() -> void:
 	state.reload = weapon.reload_elapsed / maxf(weapon.reload_length, 0.01) if weapon.state == Weapon.State.RELOADING else 0.0
 	state.cooking = cook_time >= 0.0
 	state.using = using != null
+	state.held = gear.held
+	state.last_stand = gear.last_stand
+	state.blind = gear.effects.blind()
+	state.daze = maxf(gear.effects.daze(), gear.effects.choke_now())
 
 
 func _tick_stance(delta: float, stick: Vector2) -> void:
@@ -397,6 +416,8 @@ func _tick_stance(delta: float, stick: Vector2) -> void:
 			_lie_down = false
 
 	_tick_sprint(delta, stick, want_crouch)
+	if gear.last_stand:
+		_lie_down = true
 
 	var kneeling := using != null and using.kneel
 	var target := 1.0 if kneeling else (2.0 if _lie_down else (1.0 if want_crouch else 0.0))
@@ -414,7 +435,8 @@ func _tick_sprint(delta: float, stick: Vector2, want_crouch: bool) -> void:
 		_sprint_pause = SPRINT_PAUSE
 	_sprint_pause -= delta
 	var wanted := pressed(&"sprint") and stick.y > 0.5 and absf(stick.x) < 0.8 and _sprint_pause <= 0.0 \
-			and not pressed(&"fire") and not _wants_aim() and not hands_busy()
+			and not pressed(&"fire") and not _wants_aim() and not hands_busy() \
+			and gear.effects.daze() < 0.3 and not gear.last_stand
 	if wanted and weapon.state == Weapon.State.RELOADING:
 		if weapon.reload_can_be_cut():
 			weapon.cancel_reload()
@@ -436,8 +458,18 @@ func _tick_sprint(delta: float, stick: Vector2, want_crouch: bool) -> void:
 		_run_out = _sprint_left <= 0.0
 		sprinting = wanted and not _run_out
 	else:
-		_sprint_left = minf(_sprint_left + delta * SPRINT_RECOVERY, SPRINT_SECONDS)
+		_sprint_left = minf(_sprint_left + delta * SPRINT_RECOVERY, sprint_most())
 		sprinting = wanted and not _run_out and _sprint_left > SPRINT_AGAIN and on_ground and level < 0.5
+
+
+## Seconds of running in one breath.
+func sprint_most() -> float:
+	return SPRINT_SECONDS * (2.0 if has_perk(&"long_legs") else 1.0)
+
+
+## Rested, as at the start of a life.
+func catch_breath() -> void:
+	_sprint_left = sprint_most()
 
 
 func _wants_aim() -> bool:
@@ -461,7 +493,7 @@ func _tick_movement(delta: float, stick: Vector2) -> void:
 	if just_pressed(&"jump"):
 		_jump_buffer = 0.12
 	_jump_buffer -= delta
-	if diving or _dive_recover > 0.0:
+	if diving or _dive_recover > 0.0 or gear.last_stand:
 		stick = Vector2.ZERO
 
 	var facing := Basis(Vector3.UP, deg_to_rad(yaw))
@@ -527,7 +559,9 @@ func _top_speed(push: Vector2) -> float:
 	if sprinting:
 		top *= SPRINT_SHARE
 	top *= lerpf(lerpf(1.0, CROUCH_SHARE, crouch), PRONE_SHARE, prone)
-	return top * weapon.data.move_multiplier * lerpf(1.0, weapon.data.aim_move_multiplier, aim)
+	if has_perk(&"light_kit"):
+		top *= Gear.LIGHT_KIT_PACE
+	return top * gear.effects.move_share() * weapon.data.move_multiplier * lerpf(1.0, weapon.data.aim_move_multiplier, aim)
 
 
 func _grip(flat: Vector3, delta: float) -> Vector3:
@@ -557,6 +591,11 @@ func _tick_steps(delta: float) -> void:
 	_last_step = int(stride)
 	var loudness := clampf(speed / (WALK_SPEED * SPRINT_SHARE), 0.2, 1.0) * lerpf(1.0, 0.45, crouch)
 	var surface := _floor_surface()
+	if has_perk(&"soft_soles"):
+		# Nobody else hears a thing; their own boots only whisper.
+		if own_ears:
+			Sfx.footstep(surface, global_position, loudness * 0.2, true)
+		return
 	footstep.emit(surface, loudness)
 	Sfx.footstep(surface, global_position, loudness, own_ears)
 
@@ -611,7 +650,7 @@ func _stop_using() -> void:
 # ---------------------------------------------------------------- knife and grenades
 
 func _tick_hands(delta: float) -> void:
-	_throw_left -= delta
+	throw_left -= delta
 	_dive_recover -= delta
 	if melee_time >= 0.0:
 		melee_time += delta
@@ -620,7 +659,7 @@ func _tick_hands(delta: float) -> void:
 			_stab()
 		if melee_time >= MELEE_SECONDS:
 			melee_time = -1.0
-	elif just_pressed(&"melee") and not hands_busy():
+	elif just_pressed(&"melee") and not hands_busy() and not gear.last_stand:
 		melee_time = 0.0
 		_melee_done = false
 		state.stabs += 1
@@ -628,17 +667,8 @@ func _tick_hands(delta: float) -> void:
 		_lunge()
 		melee_started.emit()
 		Sfx.play(&"knife_swing")
-	if cook_time >= 0.0:
-		cook_time += delta
-		if cook_time >= FRAG.shot_fuse:
-			_let_go(true)
-		elif cook_time >= GRENADE_PULL and not pressed(&"grenade"):
-			_let_go(false)
-	elif just_pressed(&"grenade") and not hands_busy() and (grenades > 0 or infinite_grenades):
-		cook_time = 0.0
-		weapon.cancel_reload()
-		grenade_started.emit()
-		Sfx.play(&"grenade_pin")
+	gear.tick_throwing(delta)
+	gear.tick_gadget(delta)
 
 
 ## Rush the last couple of metres to someone right in front.
@@ -697,23 +727,6 @@ func _ahead(reach: float) -> Dictionary:
 			nearest = distance
 			best = found
 	return best
-
-
-func _let_go(too_late: bool) -> void:
-	if not infinite_grenades:
-		grenades -= 1
-	var thing := Projectile.new()
-	var eye := view()
-	var way := (-eye.basis.z + Vector3.UP * 0.12).normalized()
-	thing.setup(FRAG, self, eye.origin + way * 0.4, way, weapon.ignore)
-	thing.fuse = 0.0 if too_late else FRAG.shot_fuse - cook_time
-	thing.velocity += velocity * 0.5
-	get_parent().add_child(thing)
-	cook_time = -1.0
-	_throw_left = GRENADE_RECOVER
-	state.throws += 1
-	grenade_thrown.emit()
-	Sfx.play(&"grenade_throw")
 
 
 # ---------------------------------------------------------------- the body
@@ -906,7 +919,8 @@ func _on_died(hit: HitInfo) -> void:
 	usable = null
 	if cook_time >= 0.0:
 		# The hand lets go of a live grenade.
-		_let_go(false)
+		gear.let_go(false)
+	gear.on_died()
 	fell.emit(hit)
 	Events.fighter_died.emit(self, hit)
 
@@ -924,10 +938,10 @@ func revive(at: Transform3D) -> void:
 	down = false
 	collision_layer = 2
 	health.reset()
-	grenades = GRENADES
+	gear.refill()
 	level = 0.0
 	_fit_body()
-	teleport(at)
+	teleport(gear.come_back_at(at))
 	for gun in weapons:
 		if gun.data:
 			gun.equip(gun.data)

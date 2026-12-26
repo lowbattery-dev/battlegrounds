@@ -1,12 +1,20 @@
-// The last pass over the picture, under the screen display: contrast with a gentle
-// S-curve, warm lights against cool shade, a soft dark edge, fine moving grain, and while
-// aiming a blur of the lower part and the outer edges, so the rear of the gun goes soft
-// and the middle stays sharp. One read of the screen (five while aiming, in the blurred part).
+// The last pass over the picture, under the screen display. In order:
+//   the lens: a slight bend and colour fringe towards the edges,
+//   the colour grade: contrast with a gentle S-curve, warm lights against cool shade,
+//   sunbeams: light smeared out from the sun through the gaps in whatever is in front of it,
+//   a soft dark edge, grain, and the black bars of film moments.
+// The lens streaks and ghosts are drawn after this as small added strips (sky/lens_glint.gdshader),
+// so that they cost nothing across the rest of the screen.
+// While aiming, the lower part and the outer edges are blurred (in upright ovals, as a wide
+// cinema lens does), so the rear of the gun goes soft and the middle stays sharp.
+// Every part is skipped by a uniform when it has nothing to do. One read of the screen in the
+// middle; three at the edges (fringe), four where blurred, three more near the sun for beams.
 shader_type canvas_item;
 render_mode unshaded, blend_disabled;
 
 uniform sampler2D screen : hint_screen_texture, repeat_disable, filter_linear;
 uniform float aim = 0.0;
+uniform bool graded = true;
 uniform float contrast = 1.03;
 uniform float curve = 0.1;
 uniform float saturation = 0.93;
@@ -16,9 +24,25 @@ uniform float lift = 0.026;
 uniform float vignette = 0.17;
 uniform float grain = 0.018;
 
+// Set every frame by core/lens.gd.
+uniform float lens = 0.0;
+uniform float film = 0.0;
+// xy: the sun on the screen (may be a little off it). z: strength of the beams.
+uniform vec3 rays = vec3(0.0);
+uniform vec3 rays_tint : source_color = vec3(1.0, 0.86, 0.62);
+
 void fragment() {
 	vec2 uv = SCREEN_UV;
-	vec2 from = (uv - 0.5) * vec2(1.0 / (SCREEN_PIXEL_SIZE.x / SCREEN_PIXEL_SIZE.y), 1.0);
+	float aspect = SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
+	vec2 wide = vec2(aspect, 1.0);
+	vec2 centre = uv - 0.5;
+	vec2 from = centre * wide;
+	float edge = 0.0;
+	if (lens > 0.0) {
+		// The middle is left exactly as it was drawn.
+		edge = smoothstep(0.42, 1.05, length(from)) * lens;
+		uv = 0.5 + centre * (1.0 - 0.016 * edge * edge);
+	}
 	float blur = 0.0;
 	if (aim > 0.01) {
 		// Below the sights, and far out at the sides.
@@ -29,22 +53,68 @@ void fragment() {
 	vec3 col;
 	if (blur > 0.02) {
 		// Four taps turned off the pixel grid; no mipmaps, which would cost a copy every frame.
-		vec2 step = SCREEN_PIXEL_SIZE * blur * 3.6;
+		vec2 step = SCREEN_PIXEL_SIZE * blur * 3.6 * mix(vec2(1.0), vec2(0.62, 1.5), lens);
 		col = (textureLod(screen, uv + step * vec2(1.0, 0.4), 0.0).rgb + textureLod(screen, uv + step * vec2(-0.4, 1.0), 0.0).rgb
 				+ textureLod(screen, uv + step * vec2(-1.0, -0.4), 0.0).rgb + textureLod(screen, uv + step * vec2(0.4, -1.0), 0.0).rgb) * 0.25;
 	} else {
 		col = textureLod(screen, uv, 0.0).rgb;
+		if (edge > 0.02) {
+			// Red bends a hair more than blue.
+			vec2 apart = centre * edge * 0.0025;
+			col.r = textureLod(screen, uv + apart, 0.0).r;
+			col.b = textureLod(screen, uv - apart, 0.0).b;
+		}
 	}
 
-	col = (col - 0.45) * contrast + 0.45;
-	col = clamp(col, 0.0, 1.0);
-	col = mix(col, col * col * (3.0 - 2.0 * col), curve);
-	float light = dot(col, vec3(0.299, 0.587, 0.114));
-	col = mix(vec3(light), col, saturation);
-	col *= mix(shadow_tint, light_tint, smoothstep(0.12, 0.72, light));
-	col += lift * (1.0 - light);
+	if (graded) {
+		col = (col - 0.45) * contrast + 0.45;
+		col = clamp(col, 0.0, 1.0);
+		col = mix(col, col * col * (3.0 - 2.0 * col), curve);
+		float tone = dot(col, vec3(0.299, 0.587, 0.114));
+		col = mix(vec3(tone), col, saturation);
+		col *= mix(shadow_tint, light_tint, smoothstep(0.12, 0.72, tone));
+		col += lift * (1.0 - tone);
+	}
+
+	if (rays.z > 0.001) {
+		float away = max(length((rays.xy - SCREEN_UV) * wide), 0.001);
+		float reach = 1.0 - smoothstep(0.08, 0.55, away);
+		// Whether this is the left or the right pixel of a pair.
+		float side = mod(floor(FRAGCOORD.x), 2.0);
+		float beam = 0.0;
+		// Where the sky is already white there is nothing to add.
+		if (reach > 0.0 && min(col.r, col.b) < 0.92) {
+			// Walk towards the sun; what is bright near it (open sky) throws light this way, what
+			// is dark (cloud, roof, crane) leaves a shaft of shade. Only the stretch near the sun
+			// matters, so the steps are spent there. Left and right pixels take different steps and
+			// share what they find. (Only side by side: the chip measures the difference once for
+			// each little square of four.)
+			vec2 to = rays.xy - SCREEN_UV;
+			float first = max(0.0, 1.0 - 0.34 / away);
+			float phase = side * 0.5 + 0.25;
+			for (int i = 0; i < 3; i++) {
+				vec2 at = SCREEN_UV + to * mix(first, 1.0, (float(i) + phase) / 3.0);
+				float inside = step(abs(at.x - 0.5), 0.5) * step(abs(at.y - 0.5), 0.5);
+				vec3 c = textureLod(screen, at, 0.0).rgb;
+				vec2 d = (rays.xy - at) * wide;
+				beam += smoothstep(0.78, 0.97, dot(c, vec3(0.3, 0.59, 0.11))) * exp(-dot(d, d) * 18.0) * inside;
+			}
+			// The share of the whole way that was walked keeps the strength the same everywhere.
+			beam *= reach * rays.z * 0.64 * min(away, 0.34) / min(away, 0.55);
+		}
+		beam += dFdx(beam) * (0.5 - side);
+		col += rays_tint * clamp(beam, 0.0, 0.6) * (1.0 - col);
+	}
+
 	col *= 1.0 - vignette * smoothstep(0.35, 1.0, length(from));
+
+	float light = dot(col, vec3(0.299, 0.587, 0.114));
 	float noise = fract(sin(dot(FRAGCOORD.xy + fract(TIME * 7.13) * 311.0, vec2(12.9898, 78.233))) * 43758.5453);
-	col += (noise - 0.5) * grain * (1.0 - light * 0.6);
+	col += (noise - 0.5) * grain * (1.0 + film * 0.9) * (1.0 - light * 0.6);
+	if (film > 0.0) {
+		// Bars slide in from above and below: the wide frame of a film.
+		float bar = film * 0.118;
+		col *= step(bar, SCREEN_UV.y) * step(SCREEN_UV.y, 1.0 - bar);
+	}
 	COLOR = vec4(col, 1.0);
 }

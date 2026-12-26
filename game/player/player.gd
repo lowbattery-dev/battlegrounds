@@ -27,6 +27,7 @@ var _sway_clock: float = 0.0
 var _sway_amount: float = 0.0
 ## How far the view has sunk to the ground after dying, 0 to 1.
 var _fallen: float = 0.0
+var _reel_clock: float = 0.0
 
 
 func _ready() -> void:
@@ -36,6 +37,7 @@ func _ready() -> void:
 	Fx.shake.connect(_on_shake)
 	give(1, Loadout.secondary())
 	give(0, Loadout.primary())
+	add_child(GearScreen.new(self))
 	Events.player_spawned.emit.call_deferred(self)
 
 
@@ -59,6 +61,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		# screen_relative keeps the mouse the same at any window size.
 		var turn := (event as InputEventMouseMotion).screen_relative * 0.022 * Settings.num(&"mouse_sensitivity")
 		turn *= lerpf(1.0, Settings.num(&"aim_sensitivity") * current_zoom(), aim)
+		turn *= gear.effects.turn_share()
 		look(Vector2(turn.x, turn.y if Settings.on(&"invert_y") else -turn.y))
 	elif event.is_action_pressed(&"weapon_next") or event.is_action_pressed(&"weapon_previous"):
 		switch_to(1 - _next_slot)
@@ -103,7 +106,7 @@ func _tick_breath(delta: float) -> void:
 		Sfx.play(&"breath_in")
 	if holding_breath:
 		breath -= delta
-		if breath <= 0.0:
+		if breath <= (-BREATH_SECONDS if has_perk(&"long_breath") else 0.0):
 			_winded = true
 			Sfx.play(&"breath_out")
 	else:
@@ -172,6 +175,9 @@ func _process(delta: float) -> void:
 		left -= step
 
 	var speed_share := clampf(Vector2(velocity.x, velocity.z).length() / (WALK_SPEED * SPRINT_SHARE), 0.0, 1.0) if on_ground else 0.0
+	# Gassed or stunned, the head will not stay still.
+	var reel := maxf(gear.effects.daze(), gear.effects.choke_now())
+	_reel_clock += delta
 	var bob := Settings.num(&"view_bob") * speed_share * lerpf(1.0, 0.25, aim)
 	var bob_y := -absf(sin(stride * PI)) * 0.035 * bob
 	var bob_roll := sin(stride * PI) * 0.35 * bob
@@ -186,6 +192,9 @@ func _process(delta: float) -> void:
 	var mantle_tilt := sin(clampf(_mantle_time / maxf(_mantle_length, 0.01), 0.0, 1.0) * PI) * 3.0 if mantling else 0.0
 	rig.global_rotation_degrees = Vector3(0.0, yaw - recoil.angle.x - sway.x, 0.0)
 	camera.rotation_degrees = Vector3(clampf(pitch + recoil.angle.y + sway.y + _dip * 14.0 - mantle_tilt, -89.0, 89.0), 0.0, bob_roll + recoil.roll + mantle_tilt * 0.6 + sunk * 58.0)
+	camera.rotation_degrees += Vector3(sin(_reel_clock * 2.1) * 1.6, sin(_reel_clock * 1.3) * 2.0, sin(_reel_clock * 0.9) * 4.0) * reel
+	if gear.last_stand:
+		camera.rotation_degrees.z += 14.0
 
 	var zoom := lerpf(1.0, current_zoom(), smoothstep(0.0, 1.0, aim))
 	camera.fov = vertical_fov(Settings.num(&"fov")) * zoom

@@ -12,6 +12,9 @@ const vec3 GROUND = vec3(0.2, 0.17, 0.13);
 // Where the soft lamp that picks out edges sits, seen from the eye.
 const vec3 GLINT_FROM = vec3(-0.5, 0.75, 0.43);
 
+// How much of the sun gets through the clouds to where the player stands.
+global uniform float cloud_sun;
+
 void vertex() {
 	#include "res://weapons/viewmodel/view_vertex.gdshaderinc"
 }
@@ -22,6 +25,7 @@ void fragment() {
 	float dark = 1.0 - smoothstep(0.03, 0.14, dot(colour, vec3(0.3, 0.6, 0.1)));
 	colour += (colour * 0.6 + 0.01) * dark;
 	ALBEDO = colour;
+	ALBEDO *= mix(vec3(0.66, 0.69, 0.76), vec3(1.0), cloud_sun);
 	METALLIC = UV.x;
 	ROUGHNESS = UV.y;
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
