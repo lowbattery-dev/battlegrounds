@@ -28,7 +28,7 @@ How far the game has come, and where to pick it up. Newest entry first.
 | Knife, grenade, rockets, crossbow, explosions | Done, checked | `game/weapons/` |
 | Test range, screen display, effects | Done | `game/maps/`, `game/ui/`, `game/fx/` |
 | Freeze on the first shot | Fixed | `game/core/loading_cover.gd` |
-| Code review by four reviewers and four sceptics | Done, all 17 confirmed findings fixed | |
+| Code review by four reviewers and four sceptics | Done: 20 confirmed findings, 19 fixed, 1 waits for bots | |
 | System that shows and animates any gun | Being built | |
 | Sounds for all 43 guns | Being built | |
 | Armoury screen and sniper scopes | Being built | |
@@ -57,12 +57,13 @@ How far the game has come, and where to pick it up. Newest entry first.
 ```
 tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path game -- --test=mechanics
 tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path game -- --test=arsenal
+tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path game -- --test=ballistics
 tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path game -- --test=roam
 tools\godot\Godot_v4.8-stable_win64_console.exe --path game -- --test=perf
 tools\godot\Godot_v4.8-stable_win64_console.exe --fixed-fps 60 --path game -- --test=tour --out=C:/some/folder
 ```
 
-In order: movement and shooting (56 checks), every gun against its numbers (about 420 checks), a robot running wild to find holes in the map, the frame rate, and pictures of the main views.
+In order: movement and shooting (56 checks), every gun against its numbers (about 420 checks), walls, blasts, rockets and bolts (30 checks), a robot running wild to find holes in the map, the frame rate, and pictures of the main views.
 
 ## Entries
 
@@ -79,4 +80,4 @@ In order: movement and shooting (56 checks), every gun against its numbers (abou
 - Evening: fixed the freeze. The driver prepares each material twice, for plain light and for being lit by a flash, and the old warm-up only did one.
 - You asked for the full weapon range of the original. Collected the numbers of all 42 guns from the wiki and rebuilt the rules for them: bursts, pump and bolt action, loading one by one, rockets, bolts, bullets through walls.
 - Rebuilt recoil and ground feel on the principles of the original, and added lying down, diving, the knife and grenades.
-- Reviewers found 17 real problems. The worst: a gate post let you climb out of the map and fall forever, and recoil changed with the frame rate. All fixed.
+- Reviewers confirmed 20 problems. The worst: a gate post let you climb out of the map and fall forever, and recoil changed with the frame rate. 19 are fixed. The last one, bullets cracking past your head, needs bots that shoot at you.

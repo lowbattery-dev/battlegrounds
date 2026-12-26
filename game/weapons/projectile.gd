@@ -5,7 +5,8 @@ extends Node3D
 const MASK := 0b101
 const GRAVITY := 20.0
 const LIFE := 12.0
-const HOMING := 2.6
+## How sharply a locked rocket can turn, in radians a second.
+const TURN := 3.0
 const BOUNCE := 0.42
 const REST_SPEED := 0.6
 ## Stuck blades and spent rounds lie about this long.
@@ -79,7 +80,10 @@ func _steer(delta: float) -> void:
 	velocity.y -= GRAVITY * data.shot_drop * delta
 	if is_instance_valid(target):
 		var wanted := (target.global_position - global_position).normalized()
-		velocity = velocity.normalized().slerp(wanted, clampf(HOMING * delta, 0.0, 1.0)).normalized() * data.shot_speed
+		var way := velocity.normalized()
+		var off := way.angle_to(wanted)
+		if off > 0.0001:
+			velocity = way.slerp(wanted, minf(TURN * delta / off, 1.0)).normalized() * data.shot_speed
 	if data.shot == WeaponData.Shot.ROCKET:
 		Fx.puff(global_position, -velocity.normalized(), 0.9, Color(0.78, 0.76, 0.72, 0.5))
 	if _spin != Vector3.ZERO:
