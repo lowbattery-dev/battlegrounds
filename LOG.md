@@ -2,7 +2,7 @@
 
 How far the game has come, and where to pick it up. Newest entry first.
 
-**Now:** milestone 2 of 9, movement and the rifle on a test range. All parts are built and joined together. Paused on 26 December 2026 while fixing a freeze on the first shot.
+**Now:** milestone 2 of 9: movement and all the guns on a test range. The rules for all 43 guns work. Their models, animations and sounds are being built.
 **To resume, tell Claude:** "Read LOG.md and carry on from where you left off."
 
 ## Milestones
@@ -10,12 +10,12 @@ How far the game has come, and where to pick it up. Newest entry first.
 | # | Milestone | Status |
 |---|---|---|
 | 1 | Research and design | Done |
-| 2 | Movement and one rifle on a test range | Nearly done |
+| 2 | Movement and all the guns on a test range | In progress |
 | 3 | Bots | Not started |
 | 4 | Team Deathmatch on Drydock | Not started |
 | 5 | Bomb, Zone and kill replays | Not started |
 | 6 | Menu, settings and ranks | Not started |
-| 7 | All weapons, two more maps, killstreaks and perks | Not started |
+| 7 | Two more maps, loadouts with attachments, killstreaks and perks | Not started |
 | 8 | Story with voices | Not started |
 | 9 | Polish and the Windows .exe | Not started |
 
@@ -23,51 +23,46 @@ How far the game has come, and where to pick it up. Newest entry first.
 
 | Part | Status | Where |
 |---|---|---|
-| Movement: walk, sprint, crouch, jump, climb, stairs | Done, checked | `game/player/` |
-| Rifle rules: fire rate, recoil, spread, reload, damage | Done, checked | `game/weapons/` |
-| Health and body-part damage | Done, checked | `game/core/` |
-| Screen display, tuning panel (F1), pause menu (Esc) | Done | `game/ui/` |
-| Rifle model, hands and animation | Done | `game/weapons/viewmodel/` |
-| Sounds | Built, but nobody has listened to them yet | `game/audio/` |
-| Test range: lanes, moving targets, timed yard, climbing course | Done | `game/maps/` |
-| Impacts, bullet marks, tracers, brass | Done | `game/fx/` |
-| Joined together | Done | |
-| Freeze on the first shot | **Cause found, not fixed** | see below |
-| Code review | Not started | |
+| Movement: walk, sprint, crouch, lie down, dive, jump, climb, stairs | Done, checked | `game/player/` |
+| Rules for all 43 guns: fire rate, recoil, damage, reloads, bullets through walls | Done, checked | `game/weapons/` |
+| Knife, grenade, rockets, crossbow, explosions | Done, checked | `game/weapons/` |
+| Test range, screen display, effects | Done | `game/maps/`, `game/ui/`, `game/fx/` |
+| Freeze on the first shot | Fixed | `game/core/loading_cover.gd` |
+| Code review by four reviewers and four sceptics | Done, all 17 confirmed findings fixed | |
+| System that shows and animates any gun | Being built | |
+| Sounds for all 43 guns | Being built | |
+| Armoury screen and sniper scopes | Being built | |
+| Range extras: drone, long shots, walls to shoot through | Being built | |
+| Models for the other 39 guns | Next | |
 | Your playtest | Waiting | |
-
-### Frame rate on this PC, full screen
-
-| Test | Average | Slowest 1% | Worst frame |
-|---|---|---|---|
-| Normal run | 87 fps | 40 fps | 49 ms |
-| First ever launch | 85 fps | 17 fps | 548 ms |
-
-The target is 60 fps and never below 30. Normal runs meet it. The first launch does not, because of the freeze below.
 
 ### Known problems
 
-1. **The game freezes for about half a second on the first shot after a first launch.** The graphics driver prepares each effect the first time it appears: the first brass case takes 251 ms, the first bullet impact 253 ms, getting hurt 63 ms and the first headshot marker 36 ms. The warm-up in `game/fx/fx.gd` runs but does not cover these.
-2. The sounds were judged only by measurements. The gunshot most of all needs your ears.
-3. The most triangles in view is about 180,000 counting shadows, over the 150,000 budget. It runs fine now, but bots will add more.
+1. Until the models are in, every gun looks like the Kestrel, and there is no screen to pick one.
+2. The sounds were judged only by measurements. They need your ears.
+3. The first ever launch took up to 30 s on a busy PC while the graphics driver prepares everything. To be measured again when nothing else is running.
+4. The most triangles in view is about 180,000 counting shadows, over the 150,000 budget. It runs fine now, but bots will add more.
 
 ### Next steps, in order
 
-1. Fix the freeze: show a short loading cover at start, and behind it play every effect once at full size in front of the camera (each impact surface, a brass case, a tracer, the muzzle flash, the hit markers and the red screen edges). Then clear them and lift the cover. To check, delete the `shader_cache` folder in the game's user folder first, then run the frame rate test.
-2. Have the code reviewed for bugs, and fix what is found.
-3. Look at the yard and the climbing course in pictures with the finished rifle.
-4. You playtest. Double-click `Play Battlegrounds.bat`, press F1 to adjust how it feels, and say what is wrong.
-5. Once you are happy with the sounds, delete the `downloads/` folder (about 520 MB). It is kept until then in case the gunshot has to be remade.
+1. Join the four parts being built. If the PC was switched off midway, their working copies may be gone. The task descriptions are saved in `downloads/arsenal/` on this PC.
+2. Build the other 39 gun models, following `docs/GUNS.md`.
+3. Test every gun in the hands, then review the new code.
+4. Measure the frame rate and the first launch again.
+5. You playtest. Double-click `Play Battlegrounds.bat`, press B for the armoury and F1 to adjust how it feels.
+6. Once you are happy with the sounds, delete the `downloads/` folder.
 
 ### Commands
 
 ```
 tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path game -- --test=mechanics
+tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path game -- --test=arsenal
+tools\godot\Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path game -- --test=roam
 tools\godot\Godot_v4.8-stable_win64_console.exe --path game -- --test=perf
 tools\godot\Godot_v4.8-stable_win64_console.exe --fixed-fps 60 --path game -- --test=tour --out=C:/some/folder
 ```
 
-The first measures movement and shooting (39 checks). The second measures the frame rate. The third saves pictures of the main views.
+In order: movement and shooting (56 checks), every gun against its numbers (about 420 checks), a robot running wild to find holes in the map, the frame rate, and pictures of the main views.
 
 ## Entries
 
@@ -81,3 +76,7 @@ The first measures movement and shooting (39 checks). The second measures the fr
 - Built the screen display, tuning panel, pause menu, rifle with hands and two reload animations, 106 sound files, the test range and all bullet effects.
 - Joined everything together. Then brightened the rifle, moved it to a proper shoulder position, made the brass a sensible size, made the flash visible when aiming, and made the lane signs and score panel readable.
 - Measured the frame rate and found the first-shot freeze.
+- Evening: fixed the freeze. The driver prepares each material twice, for plain light and for being lit by a flash, and the old warm-up only did one.
+- You asked for the full weapon range of the original. Collected the numbers of all 42 guns from the wiki and rebuilt the rules for them: bursts, pump and bolt action, loading one by one, rockets, bolts, bullets through walls.
+- Rebuilt recoil and ground feel on the principles of the original, and added lying down, diving, the knife and grenades.
+- Reviewers found 17 real problems. The worst: a gate post let you climb out of the map and fall forever, and recoil changed with the frame rate. All fixed.

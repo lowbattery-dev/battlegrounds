@@ -1,6 +1,6 @@
 # Battlegrounds: research and design
 
-Status: approved on 26 December 2026. Milestone 2 (movement and the rifle on a test range) is in progress.
+Status: approved on 26 December 2026, then widened the same day to the full weapon range of the original. Milestone 2 is in progress.
 
 Battlegrounds is an offline first-person shooter for Windows. One player fights with and against bots in three team modes, or plays a five-level story. It is inspired by how *Call of Duty: Black Ops* (2010) plays. It uses none of that game's maps, characters, story, names, logos, sounds or art.
 
@@ -90,35 +90,132 @@ Two approaches appear in the series. The older one spawns you near teammates and
 | Action | Key |
 |---|---|
 | Move / jump and climb low walls | WASD / Space |
-| Sprint / crouch | Shift / Ctrl |
+| Sprint (holds your breath while using a sniper scope) | Shift |
+| Crouch / lie down | Ctrl or C / Z |
+| Dive to the ground | Crouch or lie down while sprinting |
 | Fire / aim | Left mouse / right mouse |
 | Reload / interact (plant, defuse) | R / F |
-| Swap weapon | 1, 2 or mouse wheel |
-| Grenade (hold to cook) / melee | G / V |
+| Switch weapon | 1, 2 or mouse wheel |
+| Knife / grenade (hold to cook) | V / G |
+| Armoury (on the range) | B |
 | Scoreboard / pause | Tab / Esc |
 
 All keys can be changed in Settings, along with mouse speed, field of view, volume, subtitles and picture quality.
 
+### Movement
+
+| | |
+|---|---|
+| Walking / sideways / backwards | 4.8 / 3.9 / 3.4 m a second, less with heavy guns |
+| Sprint | 1.5 times walking, for 4 s |
+| Crouched / crawling | 65% / 15% of walking |
+| Jump | 1 m high. Ledges up to 1.75 m can be climbed. |
+
+Starting and stopping have a little weight, as if the boots grip the ground. Diving throws you about 3 m forward and flat.
+
 ### Weapons
 
-These names and numbers are ours. They are starting points and will change after your playtests.
+Every gun of the original game has a counterpart here that plays the same way, plus the Kestrel, which is our own. The numbers below follow the ones measured by players of the original. **Names, models and sounds are ours.** "Plays like" is only a guide for people who know the original; it is not shown in the game.
 
-| Weapon | Type | Damage near / far | Fire rate | Magazine | Aim time | Reload / from empty |
-|---|---|---|---|---|---|---|
-| Kestrel | Assault rifle | 36 / 26 | 700 per min | 30 | 0.24 s | 2.4 / 3.0 s |
-| Shrike | SMG | 34 / 18 | 850 per min | 32 | 0.19 s | 2.0 / 2.6 s |
-| Bittern | Pump shotgun | 8 pellets of 26 / 8 | 75 per min | 7 | 0.20 s | 0.6 s + 0.55 s per shell |
-| Heron | Bolt sniper | 95 (chest and head kill) | 46 per min | 5 | 0.40 s | 3.2 s |
-| Wren | Pistol | 38 / 20 | 400 per min max | 10 | 0.16 s | 1.5 s |
-| Grenade | Thrown | Kills within 4 m, hurts to 7.5 m | n/a | 2 per life | n/a | 3.5 s fuse |
+You carry two guns: a main weapon, and a pistol, launcher or special weapon.
 
-The rifle kills in 3 hits up close (0.17 s of steady fire) and 4 at range (0.26 s). The SMG kills in 3 hits up close (0.14 s) but needs 6 far away (0.35 s).
+**Assault rifles**
+
+| Gun | Plays like | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
+|---|---|---|---|---|---|---|---|---|
+| Kestrel | Our own rifle | Automatic | 700 | 36 / 26 | 30 / 50 m | 30 + 90 | 2.4 / 3 s | 0.24 s |
+| Harrier | M16 | Three-round burst | 938 | 40 / 30 | 50 / 62.5 m | 30 + 90 | 2.03 / 2.36 s | 0.25 s |
+| Merlin | Enfield | Automatic | 750 | 35 / 25 | 37.5 / 50 m | 30 + 90 | 2.45 / 3 s | 0.2 s |
+| Goshawk | M14 | Single shots | 625 | 50 / 40 | 37.5 / 50 m | 20 + 60 | 2.4 / 3.45 s | 0.25 s |
+| Lanner | FAMAS | Automatic | 938 | 35 / 25 | 37.5 / 50 m | 30 + 90 | 2.5 / 3.3 s | 0.35 s |
+| Saker | Galil | Automatic | 750 | 40 / 30 | 37.5 / 50 m | 35 + 105 | 2.8 / 3.8 s | 0.25 s |
+| Osprey | AUG | Automatic | 938 | 35 / 25 | 37.5 / 50 m | 30 + 90 | 2.6 / 3.05 s | 0.25 s |
+| Buzzard | FN FAL | Single shots | 625 | 50 / 40 | 37.5 / 50 m | 20 + 60 | 2.5 / 3.1 s | 0.25 s |
+| Vulture | AK-47 | Automatic | 750 | 40 / 30 | 37.5 / 50 m | 30 + 90 | 2.5 / 3.25 s | 0.25 s |
+| Peregrine | Commando | Automatic | 750 | 40 / 30 | 37.5 / 50 m | 30 + 90 | 2.05 / 2.55 s | 0.25 s |
+| Gyrfalcon | G11 | Three-round burst | 1250 | 35 / 25 | 37.5 / 50 m | 48 + 144 | 2.7 / 3.85 s | 0.25 s |
+
+**Submachine guns**
+
+| Gun | Plays like | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
+|---|---|---|---|---|---|---|---|---|
+| Shrike | MP5K | Automatic | 750 | 40 / 20 | 18.75 / 25 m | 30 + 90 | 2.9 / 3.2 s | 0.2 s |
+| Swift | Skorpion | Automatic | 750 | 50 / 20 | 5 / 10 m | 20 + 60 | 2.35 / 3.2 s | 0.2 s |
+| Martin | MAC-11 | Automatic | 938 | 30 / 20 | 17.5 / 25 m | 20 + 60 | 2.1 / 2.8 s | 0.2 s |
+| Starling | AK-74u | Automatic | 750 | 35 / 20 | 18.75 / 25 m | 30 + 90 | 2.1 / 2.8 s | 0.2 s |
+| Jay | Uzi | Automatic | 938 | 30 / 20 | 17.5 / 25 m | 32 + 96 | 2.4 / 3.25 s | 0.2 s |
+| Plover | PM63 | Automatic | 938 | 30 / 20 | 17.5 / 25 m | 20 + 60 | 2.05 / 2.85 s | 0.2 s |
+| Nightjar | MPL | Automatic | 938 | 30 / 20 | 17.5 / 25 m | 32 + 96 | 2.25 / 3 s | 0.25 s |
+| Skylark | Spectre | Automatic | 938 | 30 / 20 | 17.5 / 25 m | 30 + 90 | 2.3 / 3 s | 0.2 s |
+| Kingfisher | Kiparis | Automatic | 938 | 30 / 20 | 17.5 / 25 m | 20 + 60 | 2.1 / 2.65 s | 0.25 s |
+
+**Machine guns**
+
+| Gun | Plays like | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
+|---|---|---|---|---|---|---|---|---|
+| Condor | HK21 | Automatic | 750 | 40 | Any distance | 30 + 90 | 3.75 / 4.75 s | 0.35 s |
+| Albatross | RPK | Automatic | 750 | 40 | Any distance | 40 + 120 | 4 / 5.5 s | 0.35 s |
+| Cassowary | M60 | Automatic | 535 | 50 / 40 | 25 / 37.5 m | 100 + 100 | 9.7 / 9.7 s | 0.35 s |
+| Gannet | Stoner 63 | Automatic | 938 | 40 | Any distance | 30 + 90 | 3.2 / 3.8 s | 0.25 s |
+
+**Sniper rifles**
+
+| Gun | Plays like | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
+|---|---|---|---|---|---|---|---|---|
+| Egret | Dragunov | Single shots | 234 | 70 | Any distance | 10 + 30 | 2.95 / 3.75 s | 0.4 s |
+| Ibis | WA2000 | Single shots | 234 | 70 | Any distance | 6 + 18 | 3.2 / 3.85 s | 0.4 s |
+| Heron | L96A1 | Bolt action | 50 | 70 | Any distance | 5 + 15 | 3.3 / 3.5 s | 0.4 s |
+| Crane | PSG1 | Single shots | 234 | 70 | Any distance | 5 + 15 | 3.2 / 3.5 s | 0.4 s |
+
+**Shotguns**
+
+| Gun | Plays like | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
+|---|---|---|---|---|---|---|---|---|
+| Grouse | Olympia | Single shots | 212 | 8 × 40 / 10 | 10 / 15 m | 2 + 18 | 3.3 / 3.9 s | 0.2 s |
+| Bittern | Stakeout | Pump action | 63 | 8 × 40 / 10 | 7 / 16 m | 4 + 12 | 1 s, then 0.57 s each | 0.2 s |
+| Ptarmigan | SPAS-12 | Single shots | 312 | 8 × 30 / 10 | 7.5 / 15 m | 8 + 24 | 1.5 s, then 0.57 s each | 0.2 s |
+| Corncrake | HS-10 | Single shots | 341 | 8 × 30 / 10 | 7.5 / 15 m | 4 + 12 | 1.35 s, then 0.65 s each | 0.2 s |
+
+**Pistols**
+
+| Gun | Plays like | Fires | Rounds a minute | Damage near / far | Full until / least from | Magazine + spare | Reload / from empty | Aim |
+|---|---|---|---|---|---|---|---|---|
+| Finch | ASP | Single shots | 938 | 40 / 20 | 8.75 / 22.5 m | 7 + 21 | 1.25 / 1.4 s | 0.13 s |
+| Robin | M1911 | Single shots | 625 | 40 / 20 | 8.75 / 22.5 m | 7 + 21 | 1.63 / 1.8 s | 0.1 s |
+| Wren | Makarov | Single shots | 625 | 40 / 20 | 8.75 / 22.5 m | 8 + 24 | 1.63 / 1.92 s | 0.15 s |
+| Raven | Python | Single shots | 625 | 50 / 30 | 8.75 / 30 m | 6 + 18 | 1.6 s, then 0.65 s each | 0.15 s |
+| Rook | CZ75 | Single shots | 625 | 40 / 20 | 11.25 / 25 m | 12 + 36 | 1.63 / 2.01 s | 0.15 s |
+
+**Launchers**
+
+| Gun | Plays like | What it does | Hit / blast damage | Blast radius | Magazine + spare | Reload | Aim |
+|---|---|---|---|---|---|---|---|
+| Petrel | M72 LAW | One-shot rocket tube. Can follow aircraft. | 1000 / 160 to 70 | 5.7 m | 1 + 0 | None | 0.5 s |
+| Skua | RPG-7 | Shoulder rocket with one reload. Flies straight and wobbles. | 150 / 160 to 70 | 5.7 m | 1 + 1 | 3.3 s | 0.5 s |
+| Fulmar | Strela-3 | Aircraft killer. Locks on, and will not fire at anything else. | 1000 / 160 to 70 | 5.7 m | 1 + 1 | 3 s | 0.5 s |
+| Puffin | China Lake | Pump-action grenade launcher. Lob it round corners. | 135 / 155 to 25 | 7.62 m | 2 + 0 | 1.3 s, then 0.45 s | 0.5 s |
+
+**Special**
+
+| Gun | Plays like | What it does | Hit / blast damage | Blast radius | Magazine + spare | Reload | Aim |
+|---|---|---|---|---|---|---|---|
+| Talon | Ballistic knife | A knife that fires its blade. Silent, slow and always lethal. | 250 | None | 1 + 1 | 1.5 s | 0.25 s |
+| Crossbill | Crossbow | Crossbow. The bolt sticks, beeps, then explodes. | 50 / 200 to 75 | 4 m | 1 + 2 | 2.75 s | 0.25 s |
+
+How damage works:
+
+- Everyone has 100 health. Damage falls evenly between the two distances.
+- Headshots do 1.4 times the damage, 1.5 with the Goshawk, and 2 with sniper rifles. Snipers do 1.5 times to the chest, and the Crane to the stomach too.
+- Shotguns do nothing beyond 15 or 16 m.
+- Bullets go through thin things and lose strength: wood best, concrete and metal worst. Machine guns and snipers go through the most.
+- The knife always kills. It reaches about 2 m, with a short rush at someone right in front.
+- The grenade goes off 3.5 s after the pin is pulled and kills within about 4 m.
 
 ### What makes a shot feel right
 
 Every shot triggers all of these, and each can be tuned alone:
 
-1. View kick that follows a learnable pattern with a little randomness, then settles back.
+1. View kick: each shot throws the view at a random speed within that gun's limits, up and sideways, and a steady pull brings it back. Fast guns climb, slower ones bounce on the spot. This is the principle the original uses.
 2. Gun kick on the model, separate from the view, with the sights still centred when aiming.
 3. A muzzle flash for a frame or two, with a brief light.
 4. Brass thrown to the right.
@@ -131,7 +228,7 @@ Also included: a crosshair that widens when you move, gun sway and bob, reloads 
 
 ### Health and damage
 
-100 health. Healing starts 5 s after the last hit and takes about 1.5 s. Headshots do 1.4× damage with automatic guns. A red mark shows where a hit came from.
+100 health. Healing starts 5 s after the last hit and takes about 1.5 s. A red mark shows where a hit came from.
 
 ### Bots
 
@@ -156,18 +253,35 @@ Also included: a crosshair that widens when you move, gun sway and bob, reloads 
 
 **Zone.** One marked area moves every 60 s between fixed places, and the next place is shown 10 s early. Your team earns 1 point per second while only your side is inside. Respawns are always on. Match length: first to 100, 150 or 250.
 
+### Loadouts
+
+Before a match you choose a main weapon, a second weapon, attachments, a grenade, a gadget and three perks, and save up to five sets.
+
+| Part | Choices |
+|---|---|
+| Attachments | Red dot sight, open reflex sight, 4× scope, heat sight, variable zoom, silencer, bigger magazine, taped double magazine, front grip, faster trigger (SMGs), under-barrel grenade launcher, under-barrel shotgun, speed loader, two pistols at once |
+| Lethal | Frag grenade (done), sticky grenade, throwing axe |
+| Tactical | Flash, stun, smoke, gas, decoy |
+| Gadget | Tripwire mine, remote charge, motion sensor, spawn beacon |
+
 ### Killstreaks
 
-Kills in one life, without dying, earn a reward. Bots earn them too.
+Kills in one life, without dying, earn a reward. Bots earn them too. You pick three before a match.
 
 | Kills | Reward | What it does |
 |---|---|---|
 | 3 | Sweep | Shows enemies on your team's minimap for 25 s |
-| 5 | Supply Drop | A crate lands where you mark it: full ammo, grenades and armour |
-| 7 | Mortar Run | Pick a spot on the map, and shells land there after a short warning |
-| 9 | Overwatch | A drone circles for 30 s and fires at enemies in the open |
+| 3 | Scuttler | A small remote-controlled car with a bomb |
+| 4 | Static | Scrambles the enemy minimap for 30 s |
+| 5 | Supply Drop | A crate with a random reward lands where you mark it |
+| 5 | Firewall | A strip of ground burns for 10 s |
+| 6 | Sentry | A gun on legs that guards a spot |
+| 6 | Mortar Run | Shells land on three spots you pick on the map |
+| 7 | Gunhawk | A helicopter circles and fires at enemies |
+| 8 | High Sweep | Like Sweep, but also shows which way enemies face |
+| 9 | Overwatch | You fire from the helicopter's door yourself |
 
-You pick three of the four before a match. Bomb mode keeps its count between rounds, but only while you stay alive.
+Bomb mode keeps its count between rounds, but only while you stay alive.
 
 ### Perks
 
@@ -175,9 +289,9 @@ One from each group.
 
 | Group | Choices |
 |---|---|
-| Body | **Pack Mule** (start with full reserve ammo and an extra grenade), **Light Kit** (move 5% faster), **Padding** (35% less blast damage) |
-| Hands | **Quick Hands** (reload 30% faster), **Steady Grip** (tighter hip fire), **Fast Sights** (aim 25% faster) |
-| Senses | **Soft Soles** (quiet footsteps), **Low Profile** (hidden from Sweep and Overwatch), **Second Wind** (healing starts 1.5 s sooner) |
+| Body | **Light Kit** (move faster), **Pack Mule** (pick up ammo from the fallen), **Low Profile** (hidden from Sweep, Sentry and Gunhawk), **Padding** (35% less blast damage), **Head Start** (rewards need one kill fewer) |
+| Hands | **Deep Cut** (bullets go through more), **Long Breath** (steadier scopes), **Steady Grip** (35% tighter hip fire), **Quick Hands** (reload in half the time), **Kitted Out** (two attachments) |
+| Senses | **Clear Head** (flash, stun and gas hurt less), **Long Legs** (sprint twice as long), **Soft Soles** (silent steps), **Last Word** (a pistol and one more chance when you fall), **Tinkerer** (see and disarm gadgets) |
 
 ### Ranks
 
@@ -264,12 +378,12 @@ Target: 60 fps at 720p on Intel UHD 620, never below 30.
 ## Part 5. Build order
 
 1. Research and design. *Done.*
-2. Movement and the rifle on a test range. *In progress.*
+2. Movement and all the guns on a test range, with an armoury to pick from. *In progress.*
 3. Bots that move, take cover, shoot and work as teams.
 4. Team Deathmatch on Drydock, with HUD, score and match end. Movement is recorded from here on, so kill replays can use it.
 5. Bomb and Zone, plus kill replays.
 6. Main menu, settings, and saved ranks.
-7. All weapons, two more maps, killstreaks and perks.
+7. Two more maps, loadouts with attachments and gadgets, killstreaks and perks.
 8. Story with voices and subtitles.
 9. Polish, performance pass and the Windows .exe.
 
