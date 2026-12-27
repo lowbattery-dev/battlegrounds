@@ -5,6 +5,8 @@ render_mode skip_vertex_transform, cull_back, specular_disabled, shadows_disable
 uniform float now;
 
 varying vec4 tint;
+// Where on the piece, for its grain.
+varying vec3 grain;
 
 // custom: x = length factor, y = spin in rad/s, w = drop from the start down to the floor.
 void vertex() {
@@ -28,8 +30,16 @@ void vertex() {
 		float c = cos(angle);
 		float s = sin(angle);
 		float size = MODEL_MATRIX[2].y * (1.0 - smoothstep(0.75, 1.0, t / life));
+		// One that flies at the eye must not grow into a slab across the view.
+		size *= smoothstep(0.15, 1.1, -(VIEW_MATRIX * vec4(at, 1.0)).z);
+		grain = VERTEX * vec3(3.0, 11.0, 11.0) + axis * 7.0;
 		vec3 local = VERTEX * size * vec3(INSTANCE_CUSTOM.x, 1.0, 1.0);
+		// Drawn out along its flight while it is fast, as a camera would see it.
+		vec3 flight = (MODEL_MATRIX[0].xyz - settle) * exp(-drag * t) + settle;
+		float speed = length(flight);
+		vec3 way = flight / max(speed, 0.001);
 		local = local * c + cross(axis, local) * s + axis * dot(axis, local) * (1.0 - c);
+		local += way * dot(local, way) * clamp(speed * 0.22 - 0.3, 0.0, 1.2) * float(!landed);
 		vec3 n = NORMAL * c + cross(axis, NORMAL) * s + axis * dot(axis, NORMAL) * (1.0 - c);
 		VERTEX = (VIEW_MATRIX * vec4(at + local, 1.0)).xyz;
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
@@ -38,8 +48,10 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = tint.rgb;
+	// Broken faces are never one flat colour.
+	float fleck = fract(sin(dot(floor(grain), vec3(12.99, 78.23, 37.72))) * 43758.5453);
+	ALBEDO = tint.rgb * (0.65 + 0.6 * fleck);
 	// A little of its own light, or the shaded side of a small bit reads as a black dot.
-	EMISSION = ALBEDO * 0.3;
+	EMISSION = ALBEDO * 0.18;
 	ROUGHNESS = 0.9;
 }

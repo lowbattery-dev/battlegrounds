@@ -41,6 +41,7 @@ func _init(fx: Node) -> void:
 	_stains.material_override = _material
 	_stains.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_stains)
+	add_child(preload("res://fx/own_death.gd").new())
 	_at.resize(STAINS)
 	clear()
 
