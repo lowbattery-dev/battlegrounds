@@ -12,7 +12,7 @@ An offline first-person shooter for Windows, inspired by the shooters of 2010. F
 |---|---|
 | ![Aiming](docs/pictures/aiming.jpg) | ![The armoury](docs/pictures/armoury.jpg) |
 
-**Status:** in development. The firing range and Team Deathmatch with bots on the first map are playable: double-click `Play Battlegrounds.bat` with Godot 4.8 in `tools/godot`. Progress is in [LOG.md](LOG.md).
+**Status:** in development. The firing range and Team Deathmatch with bots on the first map are playable: double-click `Play Battlegrounds.bat` with Godot 4.8 in `tools/godot`. Progress is in [LOGS.md](LOGS.md).
 
 ## What is in it
 

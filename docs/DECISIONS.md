@@ -5,6 +5,11 @@ Newest first.
 
 | Date | Question | Decision | Why |
 |---|---|---|---|
+| 27 Dec | How does the left hand hold a rifle? | Turned 40 degrees forward along the barrel and rising with the forearm, thumb along the gun | So it is in the original and in real life; square across the barrel the wrist breaks |
+| 27 Dec | Do you see a grenade that can hurt you? | Yes: its picture with an arrow round the middle of the screen, redder as it comes nearer. Your own too, once it has left you | The original does it, and a hidden grenade feels unfair |
+| 27 Dec | How do you tell your side's mines from the enemy's? | Yours glow blue with faint beams and a small sign, theirs glow red | Both looked the same |
+| 27 Dec | When does a fallen fighter drop ammunition? | Only when someone on the other side has the perk to take it, and only they see it | The floor was full of pouches nobody could use |
+| 27 Dec | How does the background of Drydock become real? | From a photograph of a real harbour (free, CC0), not modelled hills | Nothing looks as real as a photograph, and it costs the laptop almost nothing |
 | 27 Dec | What do you carry until there is a page to choose it? | Your two guns, two frag grenades, two flashes, two tripwire mines, and three perks that do not change how guns feel: ammunition from the fallen, bullets that go through more, less trouble from flash and gas | So that you can try the gear at once, while every gun still feels as it was tuned |
 | 27 Dec | How high are the mountains behind the range, and what colour is the grass? | Two thirds of the first height; greyish straw and olive | Higher they looked like the Alps, not like a coast. The low sun turns the grass golden by itself |
 | 27 Dec | Two crews made sounds for Drydock. Which set stays? | The one that also covers the other maps | It muffles the outside when you go indoors, and its loudness is matched to the guns. The other one is deleted |
