@@ -7,7 +7,7 @@ uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform sampler2D mirror : source_color, filter_linear, repeat_disable;
 uniform float mirrored = 0.0;
 // The island: x and z of its north west corner and of its south east one.
-uniform vec4 shore = vec4(-37.0, -23.0, 37.0, 30.0);
+uniform vec4 shore = vec4(-40.9, -22.0, 40.9, 31.9);
 uniform vec3 to_sun = vec3(0.35, 0.28, -0.9);
 uniform vec3 sun_colour : source_color = vec3(1.0, 0.88, 0.68);
 uniform vec3 deep : source_color = vec3(0.09, 0.17, 0.19);
@@ -69,15 +69,20 @@ void fragment() {
 		vec2 bend = SCREEN_UV + slope * 0.11 * min(thick, 0.8) / (1.0 + far * 0.2);
 		float bent_depth = textureLod(depth_picture, bend, 0.0).r;
 		vec4 bent = INV_PROJECTION_MATRIX * vec4(vec3(bend, bent_depth) * 2.0 - 1.0, 1.0);
-		// Never drag into the water what stands in front of it.
-		if (VERTEX.z - bent.z / bent.w <= 0.0) {
+		// Never drag into the water what stands in front of it, or what is above the surface.
+		bent /= bent.w;
+		if (VERTEX.z - bent.z <= 0.0 || (INV_VIEW_MATRIX * bent).y > spot.y) {
 			bend = SCREEN_UV;
 		} else {
-			thick = max(VERTEX.z - bent.z / bent.w, 0.0);
+			thick = max(VERTEX.z - bent.z, 0.0);
 		}
 		vec3 under = textureLod(screen_picture, bend, 0.0).rgb;
+		vec4 seen = INV_PROJECTION_MATRIX * vec4(vec3(bend, textureLod(depth_picture, bend, 0.0).r) * 2.0 - 1.0, 1.0);
+		float sunk = spot.y - (INV_VIEW_MATRIX * (seen / seen.w)).y;
 		// The water takes the red first, then the blue.
 		vec3 let_through = exp(-thick * vec3(1.5, 0.75, 0.9));
+		// Gone into the murk before the foot of the wall, so that no edge of it shows.
+		let_through *= 1.0 - smoothstep(0.15, 0.85, sunk);
 		body = mix(body, under * vec3(0.7, 0.92, 0.82), let_through * 0.9);
 		soft = smoothstep(0.0, 0.14, thick);
 	}
@@ -89,11 +94,16 @@ void fragment() {
 	float spark = texture(noise, spot.xz * 0.43 + slope * 2.0 + TIME * vec2(0.03, 0.02)).b;
 	col += sun_colour * (pow(toward, 300.0) * 3.5 * smoothstep(0.35, 0.75, spark) + pow(toward, 30.0) * 0.12) * soft;
 
-	// Weed and dark under the wall, and a thin broken line of foam against it.
-	float grain = texture(noise, spot.xz * 0.61 + slope * 0.5 + TIME * vec2(0.012, -0.008)).r;
+	// The far quay has its wall too.
+	out_from = min(out_from, max(abs(spot.z + 68.85), max(-67.0 - spot.x, spot.x - 83.0)));
+	// Weed and dark under the walls; a thin broken line of foam where the water touches them, which
+	// creeps up and back, and a few soft patches drifting close by.
+	float grain = texture(noise, spot.xz * 0.21 + TIME * vec2(0.011, -0.006)).r;
 	float weed = smoothstep(0.9, 0.0, out_from + (grain - 0.5) * 0.9);
 	col = mix(col, vec3(0.012, 0.022, 0.012), weed * 0.45);
-	float foam = smoothstep(0.34, 0.02, out_from + (grain - 0.55) * 0.7) * smoothstep(0.42, 0.68, texture(noise, spot.xz * 1.7 - TIME * 0.03).g);
-	col = mix(col, vec3(0.45, 0.48, 0.47), foam * 0.6);
+	float lap = sin(TIME * 1.4 + spot.x * 1.9 + spot.z * 1.9) * 0.014 + (texture(noise, spot.xz * 0.9 + TIME * 0.02).g - 0.5) * 0.09;
+	float line = smoothstep(0.075, 0.015, abs(out_from - 0.05 - lap)) * smoothstep(0.38, 0.62, texture(noise, spot.xz * 0.33 - TIME * 0.009).b);
+	float patches = smoothstep(0.62, 0.8, grain) * smoothstep(0.8, 0.1, out_from) * (0.4 + 0.6 * texture(noise, spot.xz * 1.3 + TIME * 0.015).g);
+	col = mix(col, vec3(0.5, 0.53, 0.52), min(line * 0.75 + patches * 0.3, 0.8));
 	ALBEDO = col;
 }
