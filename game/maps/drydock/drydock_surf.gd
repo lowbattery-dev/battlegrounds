@@ -15,6 +15,7 @@ const THINGS: Array[String] = ["window_wide", "window_square", "window_narrow", 
 		"fuse_cabinet", "power_box", "door_lamp", "caged_lamp", "tube_light", "hanging_lamp", "desk_lamp",
 		"desk", "drawers", "chair", "tyre", "gas_bottle", "trash_bag", "carton", "bin", "wall_clock",
 		"hand_truck", "radio", "extinguisher"]
+const LITTER: Array[String] = ["yd_stone", "yd_chip", "yd_leaf", "yd_litter"]
 ## Things from the shared set that the yard lights in its own way.
 const SHARED: Array[String] = ["crate"]
 
@@ -27,22 +28,29 @@ static func register() -> void:
 	for name: String in THINGS:
 		var scene := (load(DIR + "props/" + name + ".glb") as PackedScene).instantiate()
 		var found: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
-		MapModels.register("yd_" + name, _lit(found.mesh))
+		# Only the yard draws these, so their own materials are swapped in place (copying a mesh is slow).
+		_light(found.mesh)
+		MapModels.register("yd_" + name, found.mesh)
 		scene.free()
 	for name: String in SHARED:
-		MapModels.register("yd_" + name, _lit(MapModels.mesh(name)))
+		# The range draws this one too, in its own way.
+		var copy := MapModels.mesh(name).duplicate() as Mesh
+		_light(copy)
+		MapModels.register("yd_" + name, copy)
 	DrydockScatter.register()
 
 
-## A copy of a mesh that takes the yard's baked light like the walls do.
-static func _lit(from: Mesh) -> Mesh:
-	var mesh := from.duplicate() as Mesh
+## Make a mesh take the yard's baked light like the walls do.
+static func _light(mesh: Mesh) -> void:
 	for i in mesh.get_surface_count():
-		var was := from.surface_get_material(i) as BaseMaterial3D
-		var material := material_for(was.albedo_texture if was else null,
-				was.normal_texture if was else null, was.roughness_texture if was else null)
-		mesh.surface_set_material(i, material)
-	return mesh
+		var was := mesh.surface_get_material(i)
+		if was is ShaderMaterial:
+			# Kept from the last time the yard was loaded.
+			_made.append(was)
+			continue
+		var scanned := was as BaseMaterial3D
+		mesh.surface_set_material(i, material_for(scanned.albedo_texture if scanned else null,
+				scanned.normal_texture if scanned else null, scanned.roughness_texture if scanned else null))
 
 
 static func material_for(albedo: Texture2D, normal: Texture2D, arm: Texture2D) -> ShaderMaterial:
@@ -76,15 +84,21 @@ static func dress(map: Node3D, light_path: String) -> void:
 	for material in _made:
 		for name: StringName in [&"light_volume", &"light_from", &"light_span"]:
 			material.set_shader_parameter(name, yard.get_shader_parameter(name))
-	_untint(map, load(light_path) as DrydockLight)
+	_copies(map, load(light_path) as DrydockLight)
 
 
 ## The light pass dims whatever stands out of the sky, for things with no baked light. Ours have it.
-static func _untint(map: Node3D, light: DrydockLight) -> void:
+## And none of our copies is worth drawing a second time for its shadow (crates have plain stand-ins).
+static func _copies(map: Node3D, light: DrydockLight) -> void:
 	for view: Node in map.find_children("*", "MultiMeshInstance3D", true, false):
-		var many := (view as MultiMeshInstance3D).multimesh
-		if not str(view.get_meta(&"model", "")).begins_with("yd_") or not many.use_colors:
+		var copies := view as MultiMeshInstance3D
+		var many := copies.multimesh
+		var model := str(view.get_meta(&"model", ""))
+		if not model.begins_with("yd_") or not many.use_colors:
 			continue
+		copies.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if model in LITTER:
+			copies.visibility_range_end = 24.0
 		for i in many.instance_count:
 			var at := many.get_instance_transform(i).origin + Vector3.UP * 0.6
 			var tone := many.get_instance_color(i) / lerpf(0.5, 1.0, light.sky_at(at))
