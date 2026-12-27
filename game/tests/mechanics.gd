@@ -114,7 +114,8 @@ func _stances() -> void:
 	hold([&"sprint"], Vector2(0, 1))
 	await ticks(40)
 	var from := player.global_position
-	hold([&"sprint", &"crouch"], Vector2(0, 1))
+	# The dive is on the lie-down key: running and crouching slides (tests/slide.gd).
+	hold([&"sprint", &"prone"], Vector2(0, 1))
 	await ticks(90)
 	hold([])
 	check("dive distance", player.global_position.distance_to(from), 2.5, 5.0, "m")

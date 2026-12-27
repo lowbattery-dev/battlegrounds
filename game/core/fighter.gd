@@ -41,7 +41,7 @@ const SPRINT_PAUSE := 0.4
 
 const HEIGHTS := [1.8, 1.2, 0.6]
 const EYES := [1.62, 1.02, 0.36]
-const CROUCH_SECONDS := 0.2
+const CROUCH_SECONDS := 0.18
 const PRONE_SECONDS := 0.38
 const RADIUS := 0.34
 const STEP_HEIGHT := 0.42
@@ -67,6 +67,11 @@ const FRAG := preload("res://weapons/data/frag.tres")
 const SHAKE := 0.04
 const GRENADES := 2
 const HITBOX_MASK := 0b101
+## What the boots throw up in a slide, by surface.
+const SLIDE_DUST := {
+	&"concrete": Color(0.62, 0.6, 0.56, 0.3), &"dirt": Color(0.46, 0.37, 0.27, 0.5),
+	&"wood": Color(0.55, 0.47, 0.37, 0.24), &"metal": Color(0.6, 0.62, 0.64, 0.16),
+}
 
 @onready var shape: CollisionShape3D = $Shape
 @onready var health: Health = $Health
@@ -101,6 +106,10 @@ var crouch: float = 0.0
 var prone: float = 0.0
 var sprinting: bool = false
 var diving: bool = false
+## The slide: its rules and how far along it is (core/fighter_slide.gd).
+var slide: FighterSlide
+## Seconds the run has gone on without a break.
+var sprint_for: float = 0.0
 ## 0 while sprinting, 1 when the gun is up and can fire.
 var gun_ready: float = 1.0
 var on_ground: bool = true
@@ -147,8 +156,14 @@ var _aim_toggled: bool = false
 var _crouch_toggled: bool = false
 var _lie_down: bool = false
 var _dive_recover: float = 0.0
-## Where the body was a tick ago, to draw it smoothly between ticks.
+var _scrape: SlideSound
+var _was_sliding: bool = false
+var _scrape_left: float = 0.0
+## Where the body and eyes were a tick ago, to draw them smoothly between ticks.
 var _prev_position := Vector3.ZERO
+var _prev_eye: float = EYES[0]
+## The height of the eyes the hitboxes were last fitted to.
+var _boxes_eye: float = EYES[0]
 var _fall_speed: float = 0.0
 var _air_time: float = 0.0
 ## Height of the last ground stood on.
@@ -171,6 +186,7 @@ var gear: FighterGear
 ## Here and not in _ready: a replay's puppet is a fighter too, and never gets that far.
 func _init() -> void:
 	gear = FighterGear.new(self)
+	slide = FighterSlide.new(self)
 
 
 func _ready() -> void:
@@ -219,11 +235,19 @@ func teleport(to: Transform3D) -> void:
 	diving = false
 	_dive_recover = 0.0
 	_lie_down = false
+	slide.clear()
+	_prev_eye = eye_height()
 
 
 ## Where the eyes are. Bullets leave from here.
 func eyes() -> Vector3:
-	return global_position + Vector3.UP * _between(EYES)
+	return global_position + Vector3.UP * eye_height()
+
+
+## How far above the feet the eyes are: by stance, and lower still in a slide.
+func eye_height() -> float:
+	var usual := _between(EYES)
+	return minf(usual, lerpf(usual, FighterSlide.EYE, smoothstep(0.0, 1.0, slide.low)))
 
 
 ## The eyes and which way they point. Forward is -Z. Bullets and grenades follow this.
@@ -357,6 +381,7 @@ func _on_action_worked(duration: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_prev_position = global_position
+	_prev_eye = eye_height()
 	if down:
 		_tick_down(delta)
 		_note_state()
@@ -374,6 +399,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_tick_movement(delta, stick)
 	_tick_weapon()
+	_tick_slide_signs(delta)
 	_just_thawed = false
 	if scripted:
 		_script_last = script_buttons.duplicate()
@@ -391,6 +417,8 @@ func _note_state() -> void:
 	state.on_ground = on_ground
 	state.mantling = mantling
 	state.diving = diving
+	state.sliding = slide.on
+	state.slide = slide.low
 	state.down = down
 	state.gun = weapon.data.key if weapon.data else &""
 	state.gun_state = weapon.state
@@ -406,32 +434,79 @@ func _note_state() -> void:
 func _tick_stance(delta: float, stick: Vector2) -> void:
 	var want_crouch := pressed(&"crouch")
 	var crouch_tapped := just_pressed(&"crouch")
-	if not Settings.on(&"hold_to_crouch") and not scripted:
+	var toggles := not Settings.on(&"hold_to_crouch") and not scripted
+	# Just out of a slide with the key still down: that is a wish to stay down.
+	if _was_sliding and not slide.on and toggles and want_crouch:
+		_crouch_toggled = true
+	_was_sliding = slide.on
+	# Running and then crouching slides. Running and then lying down is a dive.
+	if crouch_tapped and sprinting:
+		slide.ask()
+	if toggles:
 		if crouch_tapped and not sprinting:
 			_crouch_toggled = not _crouch_toggled or _lie_down
 		want_crouch = _crouch_toggled
 	var prone_tapped := just_pressed(&"prone")
-	if sprinting and on_ground and (crouch_tapped or prone_tapped):
+	if sprinting and on_ground and prone_tapped:
+		slide.due(delta)
 		_dive()
+	elif slide.due(delta):
+		_start_slide()
 	elif _dive_recover <= 0.0 and not diving:
 		if prone_tapped:
 			_lie_down = not _lie_down
+			slide.end()
 		elif crouch_tapped:
 			_lie_down = false
+	# Asked for and never started: then it was an ordinary crouch.
+	if slide.lapsed(delta) and toggles and sprinting:
+		_crouch_toggled = true
+	if slide.coming():
+		want_crouch = false
 
 	_tick_sprint(delta, stick, want_crouch)
 	if gear.last_stand:
 		_lie_down = true
+		slide.end()
 
 	var kneeling := using != null and using.kneel
-	var target := 1.0 if kneeling else (2.0 if _lie_down else (1.0 if want_crouch else 0.0))
+	var target := 1.0 if kneeling or slide.on or slide.falling else (2.0 if _lie_down else (1.0 if want_crouch else 0.0))
 	var rate := 1.0 / (PRONE_SECONDS if level > 1.0 or target > 1.0 and level >= 1.0 else CROUCH_SECONDS)
 	if diving:
 		rate = 1.0 / 0.16
+	elif slide.on:
+		rate = 1.0 / FighterSlide.SINK
 	if target < level and not _room_for(target):
 		target = 1.0 if _room_for(1.0) else 2.0
 	level = move_toward(level, target, rate * delta)
 	_fit_body()
+
+
+func _start_slide() -> void:
+	slide.start()
+	sprinting = false
+	_lie_down = false
+	_crouch_toggled = false
+	_sprint_left = maxf(_sprint_left - FighterSlide.BREATH, 0.0)
+	state.slides += 1
+	Sfx.land(_floor_surface(), global_position, 0.3)
+
+
+## Dust off the boots and the scrape, for as long as it goes on.
+func _tick_slide_signs(delta: float) -> void:
+	if slide.on:
+		_scrape_left -= delta
+		if _scrape_left <= 0.0 and slide.pace > 4.0:
+			_scrape_left = 0.07
+			var surface := _floor_surface()
+			var at := global_position + slide.way * 0.75 + Vector3.UP * 0.08
+			Fx.puff(at, (Vector3.UP * 0.35 - slide.way * 0.45), 0.55 * slide.pace / slide.top, SLIDE_DUST.get(surface, SLIDE_DUST[&"concrete"]))
+		if _scrape == null:
+			_scrape = SlideSound.new(own_ears)
+			add_child(_scrape)
+		_scrape.run(_floor_surface(), slide.pace / maxf(slide.top, 0.1))
+	elif _scrape:
+		_scrape.stop()
 
 
 func _tick_sprint(delta: float, stick: Vector2, want_crouch: bool) -> void:
@@ -440,7 +515,7 @@ func _tick_sprint(delta: float, stick: Vector2, want_crouch: bool) -> void:
 	_sprint_pause -= delta
 	var wanted := pressed(&"sprint") and stick.y > 0.5 and absf(stick.x) < 0.8 and _sprint_pause <= 0.0 \
 			and not pressed(&"fire") and not _wants_aim() and not hands_busy() \
-			and gear.effects.daze() < 0.3 and not gear.last_stand
+			and gear.effects.daze() < 0.3 and not gear.last_stand and not slide.on and not slide.falling
 	if wanted and weapon.state == Weapon.State.RELOADING:
 		if weapon.reload_can_be_cut():
 			weapon.cancel_reload()
@@ -453,8 +528,9 @@ func _tick_sprint(delta: float, stick: Vector2, want_crouch: bool) -> void:
 	if wanted and level > 0.0:
 		# Sprinting stands you up, unless a crouch key is being held.
 		_lie_down = false
-		_crouch_toggled = false
 		wanted = not (want_crouch and pressed(&"crouch"))
+		if wanted:
+			_crouch_toggled = false
 	if not pressed(&"sprint"):
 		_run_out = false
 	if sprinting:
@@ -462,8 +538,16 @@ func _tick_sprint(delta: float, stick: Vector2, want_crouch: bool) -> void:
 		_run_out = _sprint_left <= 0.0
 		sprinting = wanted and not _run_out
 	else:
-		_sprint_left = minf(_sprint_left + delta * SPRINT_RECOVERY, sprint_most())
+		if not slide.on:
+			_sprint_left = minf(_sprint_left + delta * SPRINT_RECOVERY, sprint_most())
 		sprinting = wanted and not _run_out and _sprint_left > SPRINT_AGAIN and on_ground and level < 0.5
+	sprint_for = sprint_for + delta if sprinting else 0.0
+
+
+## The pace of a flat-out run with this gun.
+func sprint_pace() -> float:
+	var top := WALK_SPEED * SPRINT_SHARE * gear.effects.move_share() * weapon.data.move_multiplier
+	return top * Gear.LIGHT_KIT_PACE if has_perk(&"light_kit") else top
 
 
 ## Seconds of running in one breath.
@@ -505,10 +589,21 @@ func _tick_movement(delta: float, stick: Vector2) -> void:
 	var wish := (facing * Vector3(push.x, 0.0, -push.y)).normalized()
 	var top := _top_speed(push)
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	if slide.on and _jump_buffer > 0.0:
+		# Out of the slide and into the air, at no more than sprint pace.
+		_jump_buffer = 0.0
+		if on_ground and _room_for(0.0):
+			flat = slide.way * minf(slide.pace, sprint_pace())
+			velocity = Vector3(flat.x, velocity.y, flat.z)
+			slide.end()
+			_jump()
 	if on_ground:
 		_ground_y = global_position.y
-		flat = _grip(flat, delta)
-		flat = _push(flat, wish, top, PUSH, delta)
+		if slide.on:
+			flat = slide.advance(delta)
+		else:
+			flat = _grip(flat, delta)
+			flat = _push(flat, wish, top, PUSH, delta)
 		velocity.y = 0.0
 	else:
 		var before := flat.length()
@@ -528,11 +623,8 @@ func _tick_movement(delta: float, stick: Vector2) -> void:
 			if _dive_recover <= 0.0:
 				_lie_down = false
 		elif on_ground:
-			velocity.y = JUMP_SPEED
 			_jump_buffer = 0.0
-			on_ground = false
-			jumped.emit()
-			Sfx.footstep(_floor_surface(), global_position, 0.8, own_ears)
+			_jump()
 	elif not on_ground and not diving and pressed(&"jump") and stick.y > 0.3 and _try_mantle(facing):
 		return
 
@@ -549,10 +641,20 @@ func _tick_movement(delta: float, stick: Vector2) -> void:
 		var drop := global_position.y - height
 		if absf(drop) > 0.06 and (not is_on_floor() or get_floor_normal().y > 0.99):
 			_smooth_step(drop)
+	slide.after_move(Vector2(global_position.x - _prev_position.x, global_position.z - _prev_position.z).length(), delta)
+	if on_ground:
+		slide.falling = false
 	if on_ground and not was_on_ground:
 		_on_landed()
 	_air_time = 0.0 if on_ground else _air_time + delta
 	_tick_steps(delta)
+
+
+func _jump() -> void:
+	velocity.y = JUMP_SPEED
+	on_ground = false
+	jumped.emit()
+	Sfx.footstep(_floor_surface(), global_position, 0.8, own_ears)
 
 
 func _top_speed(push: Vector2) -> float:
@@ -586,7 +688,7 @@ func _push(flat: Vector3, wish: Vector3, top: float, strength: float, delta: flo
 
 func _tick_steps(delta: float) -> void:
 	var speed := Vector2(velocity.x, velocity.z).length()
-	if not on_ground or speed < 0.4 or diving or _dive_recover > 0.0:
+	if not on_ground or speed < 0.4 or diving or _dive_recover > 0.0 or slide.on:
 		return
 	var fast := clampf((speed - WALK_SPEED) / (WALK_SPEED * (SPRINT_SHARE - 1.0)), 0.0, 1.0)
 	stride += speed * delta / lerpf(lerpf(STRIDE_WALK, STRIDE_SPRINT, fast), 0.7, prone)
@@ -711,6 +813,11 @@ func _stab() -> void:
 	Sfx.play(&"knife_hit")
 
 
+## A range target has no health of its own, so it is never dead.
+func _is_corpse(box: Hitbox) -> bool:
+	return box.health != null and box.health.dead
+
+
 ## The nearest body part in front, a little either side of the middle of the screen.
 func _ahead(reach: float) -> Dictionary:
 	var space := get_world_3d().direct_space_state
@@ -724,7 +831,7 @@ func _ahead(reach: float) -> Dictionary:
 		query.collide_with_areas = true
 		query.exclude = weapon.ignore
 		var found := space.intersect_ray(query)
-		if found.is_empty() or not found.collider is Hitbox or (found.collider as Hitbox).health.dead:
+		if found.is_empty() or not found.collider is Hitbox or _is_corpse(found.collider):
 			continue
 		var distance := from.distance_to(found.position)
 		if distance < nearest:
@@ -739,9 +846,14 @@ func _fit_body() -> void:
 	crouch = clampf(level, 0.0, 1.0)
 	prone = clampf(level - 1.0, 0.0, 1.0)
 	var height := _between(HEIGHTS)
-	if not is_equal_approx(height, _shape.height):
+	# A slide is under low things from its first instant.
+	if slide.on:
+		height = minf(height, HEIGHTS[1])
+	var eye := eye_height()
+	if not is_equal_approx(height, _shape.height) or not is_equal_approx(eye, _boxes_eye):
 		_shape.height = height
 		shape.position.y = height * 0.5
+		_boxes_eye = eye
 		_fit_boxes(height)
 
 
@@ -843,6 +955,7 @@ func _try_mantle(facing: Basis) -> bool:
 	if not space.intersect_shape(query, 1).is_empty():
 		return false
 	mantling = true
+	slide.end()
 	_mantle_from = feet
 	_mantle_to = spot
 	_mantle_time = 0.0
@@ -914,6 +1027,10 @@ func _on_died(hit: HitInfo) -> void:
 	sprinting = false
 	diving = false
 	mantling = false
+	# The view falls from where it was, so how low it is stays.
+	slide.on = false
+	if _scrape:
+		_scrape.stop()
 	aim = 0.0
 	melee_time = -1.0
 	weapon.trigger = false
@@ -944,6 +1061,7 @@ func revive(at: Transform3D) -> void:
 	health.reset()
 	gear.refill()
 	level = 0.0
+	slide.clear()
 	_fit_body()
 	teleport(gear.come_back_at(at))
 	for gun in weapons:

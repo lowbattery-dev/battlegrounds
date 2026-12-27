@@ -58,13 +58,15 @@ func pose(seen: BodyState, delta: float) -> void:
 	on_ground = seen.on_ground
 	mantling = seen.mantling
 	diving = seen.diving
+	slide.on = seen.sliding
+	slide.low = seen.slide
 	cook_time = maxf(cook_time, 0.0) + delta if seen.cooking else -1.0
 	if melee_time >= 0.0:
 		melee_time = melee_time + delta if melee_time < MELEE_SECONDS else -1.0
 	if on_ground:
 		stride += Vector2(velocity.x, velocity.z).length() * delta / STRIDE_WALK
 	global_position = seen.at
-	rig.global_position = seen.at + Vector3.UP * _between(EYES)
+	rig.global_position = seen.at + Vector3.UP * eye_height()
 	rig.global_rotation_degrees = Vector3(0.0, yaw, 0.0)
 	camera.rotation_degrees = Vector3(pitch, 0.0, 0.0)
 	camera.fov = vertical_fov(Settings.num(&"fov")) * lerpf(1.0, weapon.data.aim_zoom, smoothstep(0.0, 1.0, aim))

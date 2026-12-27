@@ -28,6 +28,13 @@ static func sprint(group: WeaponData.Group) -> Array[Vector3]:
 	return [Vector3(0.085, -0.118, -0.38), Vector3(19.0, 48.0, 22.0)]
 
 
+## Added to the hip pose while sliding.
+static func slide(group: WeaponData.Group) -> Array[Vector3]:
+	if group == G.PISTOL:
+		return [Vector3(0.012, 0.004, 0.01), Vector3(1.0, 3.0, 12.0)]
+	return [Vector3(0.012, 0.002, 0.012), Vector3(1.0, 4.0, 15.0)]
+
+
 ## Out of sight below, when being drawn or put away.
 static func lowered(group: WeaponData.Group) -> Array[Vector3]:
 	match group:
