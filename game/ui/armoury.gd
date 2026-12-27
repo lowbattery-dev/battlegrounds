@@ -1,8 +1,7 @@
 extends Control
-## The weapon screen, the showpiece: the picked gun large and slowly turning under studio light,
-## classes along the top, that class's guns with their pictures down the left, the gun's figures
-## on the right and both carried guns along the bottom.
-## Equip with the button, a double click or Enter.
+## The guns for one of the two places of a kit: classes along the top, that class's guns with their
+## pictures down the left, the picked gun large and slowly turning under the studio's lamps, its figures
+## on the right. Take it with the button, a double click or Enter.
 
 signal closed
 
@@ -17,18 +16,19 @@ const LIST_WIDTH := 262.0
 const CARD_WIDTH := 300.0
 const EDGE := 36.0
 const TOP := 100.0
-const FOOT := 108.0
+const FOOT := 90.0
 const ROW_HEIGHT := 46.0
 const SLOT_TAGS: Array[String] = ["PRIMARY", "SECONDARY"]
 const TABS: Array[String] = ["ASSAULT", "SMG", "MACHINE GUN", "SNIPER", "SHOTGUN", "PISTOL", "LAUNCHER", "SPECIAL"]
 
-var player: Player
+## 0 for the primary gun, 1 for the secondary.
+var slot: int = 0
 
 var _guns := {}
+## The classes offered for this place.
+var _groups: Array[int] = []
 var _group := 0
 var _picked: WeaponData
-## The last gun looked at in each group.
-var _last := {}
 var _tabs: Array[Button] = []
 var _gun_rows: Array[Row] = []
 var _list := VBoxContainer.new()
@@ -43,9 +43,6 @@ var _tab_line := HBoxContainer.new()
 var _hint := Label.new()
 var _take: Button
 var _close: Button
-var _slots: Array[Row] = []
-var _opened := false
-var _rehearsing := false
 
 
 func _ready() -> void:
@@ -54,9 +51,10 @@ func _ready() -> void:
 	for group in WeaponData.GROUP_NAMES.size():
 		_guns[group] = Arsenal.in_group(group)
 	_build()
-	_thumbs.made.connect(_on_picture)
+	_thumbs.made.connect(func(_key: StringName) -> void:
+		for row in _gun_rows:
+			row.queue_redraw())
 	resized.connect(_layout)
-	visibility_changed.connect(_on_visibility)
 	_layout()
 
 
@@ -68,7 +66,6 @@ func _build() -> void:
 	add_child(_wall)
 	add_child(_thumbs)
 	add_child(_view)
-	_title.text = "ARMOURY"
 	_title.theme_type_variation = &"Heading"
 	add_child(_title)
 	_tab_line.add_theme_constant_override(&"separation", 2)
@@ -85,22 +82,13 @@ func _build() -> void:
 	_list.add_theme_constant_override(&"separation", 0)
 	_scroll.add_child(_list)
 	add_child(_card)
-	for slot in 2:
-		var row := Row.new(null, 56.0)
-		# Pressing a carried gun looks it up.
-		row.pressed.connect(func() -> void:
-			Sfx.play(&"ui_select")
-			_look_up(player.weapons[slot].data))
-		row.mouse_entered.connect(Sfx.play.bind(&"ui_move"))
-		_slots.append(row)
-		add_child(row)
-	_take = _button("EQUIP", &"Take", self)
+	_take = _button("TAKE", &"Take", self)
 	_take.pressed.connect(take)
-	_close = _button("BACK", &"Button", self)
+	_close = _button("BACK  (Esc)", &"Button", self)
 	_close.pressed.connect(func() -> void:
 		Sfx.play(&"ui_select")
 		closed.emit())
-	_hint.text = "Drag to turn     Arrows choose     Enter equip     Esc close"
+	_hint.text = "Drag to turn     Arrows choose     Enter take     Esc back"
 	_hint.theme_type_variation = &"Hint"
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_hint)
@@ -122,10 +110,10 @@ func _layout() -> void:
 	var left := roundf((size.x - wide) * 0.5) + EDGE
 	var right := left + wide - EDGE * 2.0
 	_title.position = Vector2(left, 24.0)
-	_tab_line.position = Vector2(left + 190.0, 36.0)
-	_tab_line.size = Vector2(right - left - 190.0, 34.0)
+	_tab_line.position = Vector2(left + 320.0, 36.0)
+	_tab_line.size = Vector2(right - left - 320.0, 34.0)
 	_scroll.position = Vector2(left - 10.0, TOP)
-	_scroll.size = Vector2(LIST_WIDTH, size.y - TOP - FOOT)
+	_scroll.size = Vector2(LIST_WIDTH, size.y - TOP - 30.0)
 	_card.position = Vector2(right - CARD_WIDTH, TOP + 4.0)
 	_card.size = Vector2(CARD_WIDTH, size.y - TOP - FOOT)
 	var stage := Rect2(left + LIST_WIDTH + 4.0, TOP, right - CARD_WIDTH - left - LIST_WIDTH - 36.0, size.y - TOP - FOOT - 36.0)
@@ -133,34 +121,35 @@ func _layout() -> void:
 	_view.size = stage.size
 	_hint.position = Vector2(stage.position.x, stage.end.y + 8.0)
 	_hint.size = Vector2(stage.size.x, 20.0)
-	for slot in 2:
-		_slots[slot].position = Vector2(left - 10.0 + slot * (LIST_WIDTH + 12.0), size.y - 36.0 - 56.0)
-		_slots[slot].size = Vector2(LIST_WIDTH, 56.0)
 	_take.position = Vector2(right - CARD_WIDTH, size.y - 36.0 - 50.0)
 	_take.size = Vector2(CARD_WIDTH, 50.0)
-	_close.position = Vector2(_take.position.x - 104.0, _take.position.y + 7.0)
-	_close.size = Vector2(88.0, 36.0)
-	_wall_material.set_shader_parameter(&"spot", Vector2(stage.get_center().x / size.x, 0.45))
-	_wall_material.set_shader_parameter(&"floor_at", (stage.position.y + stage.size.y * 0.8) / size.y)
+	_close.position = Vector2(_take.position.x - 150.0, _take.position.y + 7.0)
+	_close.size = Vector2(134.0, 36.0)
+	_wall_material.set_shader_parameter(&"spot", Vector2(stage.get_center().x / maxf(size.x, 1.0), 0.45))
+	_wall_material.set_shader_parameter(&"floor_at", (stage.position.y + stage.size.y * 0.8) / maxf(size.y, 1.0))
 	_wall_material.set_shader_parameter(&"shadow", 1.0)
 	_wall_material.set_shader_parameter(&"aspect", size.x / maxf(size.y, 1.0))
 
 
-## Nothing behind shows, so the world need not be drawn while this is up.
-func _on_visibility() -> void:
-	# Behind the loading cover the world must keep drawing, so its effects get prepared.
-	if _rehearsing or visible == _opened:
-		return
-	_opened = visible
-	get_viewport().disable_3d = visible
-	if visible and is_instance_valid(player):
-		Sfx.play(&"armoury_open")
-		_open_group(_group)
+## Offer the guns for this place, starting at the one the kit holds.
+func open(for_slot: int) -> void:
+	slot = for_slot
+	_title.text = "%s GUN" % SLOT_TAGS[slot]
+	_groups.clear()
+	for group: int in _guns:
+		var guns: Array[WeaponData] = _guns[group]
+		var offered := not guns.is_empty() and Arsenal.is_secondary(guns[0]) == (slot == 1)
+		_tabs[group].visible = offered
+		if offered:
+			_groups.append(group)
+	var held := _held()
+	_open_group(held.group)
+	_layout()
 
 
-func _exit_tree() -> void:
-	if _opened:
-		get_viewport().disable_3d = false
+func _held() -> WeaponData:
+	var kit := Loadout.current()
+	return Arsenal.data(kit.secondary if slot == 1 else kit.primary)
 
 
 func _open_group(group: int) -> void:
@@ -179,36 +168,16 @@ func _open_group(group: int) -> void:
 		row.mouse_entered.connect(Sfx.play.bind(&"ui_move"))
 		_gun_rows.append(row)
 		_list.add_child(row)
-	# Back to the gun last looked at here, else a carried one, else the first.
-	var choice: WeaponData = _last.get(group)
-	if choice == null:
-		choice = guns[0]
-		for held: Weapon in player.weapons:
-			if held.data.group == group:
-				choice = held.data
-				break
+	var choice := guns[0]
+	for gun in guns:
+		if gun.id == _held().id:
+			choice = gun
+	_thumbs.want(guns)
 	_pick(choice)
-	if not _rehearsing:
-		_thumbs.want(_carried_guns())
-		_thumbs.want(guns)
-		for other: int in _guns:
-			_thumbs.want_later(_guns[other])
-
-
-func _carried_guns() -> Array[WeaponData]:
-	return [player.weapons[0].data, player.weapons[1].data]
-
-
-func _on_picture(_id: StringName) -> void:
-	for row in _gun_rows:
-		row.queue_redraw()
-	for row in _slots:
-		row.queue_redraw()
 
 
 func _pick(gun: WeaponData) -> void:
 	_picked = gun
-	_last[_group] = gun
 	_view.show_gun(gun)
 	_refresh()
 
@@ -226,35 +195,20 @@ func _on_row_input(event: InputEvent, gun: WeaponData) -> void:
 		take()
 
 
-func _look_up(gun: WeaponData) -> void:
-	_last[gun.group] = gun
-	_open_group(gun.group)
-
-
-func _slot_of(gun: WeaponData) -> int:
-	return 1 if Arsenal.is_secondary(gun) else 0
-
-
-func _carried(gun: WeaponData) -> bool:
-	return player.weapons[_slot_of(gun)].data.id == gun.id
-
-
 ## Everything that depends on what is carried.
 func _refresh() -> void:
 	var guns: Array[WeaponData] = _guns[_group]
+	var held := _held()
 	for i in _gun_rows.size():
-		var held := _carried(guns[i])
+		var mine := guns[i].id == held.id
 		_gun_rows[i].picked = guns[i].id == _picked.id
-		_gun_rows[i].note = "EQUIPPED" if held else GunStats.mode_word(guns[i])
-		_gun_rows[i].marked = held
+		_gun_rows[i].note = "IN THIS KIT" if mine else GunStats.mode_word(guns[i])
+		_gun_rows[i].marked = mine
 		if _gun_rows[i].picked:
 			_show_row(_gun_rows[i])
-	_card.show_gun(_picked, player.weapons[_slot_of(_picked)].data)
-	for slot in 2:
-		_slots[slot].gun = player.weapons[slot].data
-		_slots[slot].note = "%s  \u00b7  KEY %d" % [SLOT_TAGS[slot], slot + 1]
-	_take.disabled = _carried(_picked)
-	_take.text = "EQUIPPED" if _take.disabled else "EQUIP AS %s" % SLOT_TAGS[_slot_of(_picked)]
+	_card.show_gun(_picked, held)
+	_take.disabled = _picked.id == held.id
+	_take.text = "IN THIS KIT" if _take.disabled else "TAKE THE %s" % _picked.display_name.to_upper()
 
 
 ## Scroll the list so the picked gun is in sight, once the rows have their places.
@@ -264,16 +218,14 @@ func _show_row(row: Row) -> void:
 		_scroll.ensure_control_visible(row)
 
 
+## Put the picked gun in the kit and go back.
 func take() -> void:
-	if not visible or _picked == null or _carried(_picked):
+	if not is_visible_in_tree() or _picked == null:
 		return
-	var slot := _slot_of(_picked)
-	player.give(slot, _picked)
-	Loadout.choose(_picked)
-	# Come out of the armoury holding what was just taken.
-	player.switch_to(slot)
-	Sfx.play(&"armoury_take")
-	_refresh()
+	if _picked.id != _held().id:
+		Loadout.choose(_picked)
+		Sfx.play(&"armoury_take")
+	closed.emit()
 
 
 func _step_gun(by: int) -> void:
@@ -286,7 +238,7 @@ func _step_gun(by: int) -> void:
 
 func _step_group(by: int) -> void:
 	Sfx.play(&"ui_select")
-	_open_group(posmod(_group + by, WeaponData.GROUP_NAMES.size()))
+	_open_group(_groups[posmod(_groups.find(_group) + by, _groups.size())])
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -305,21 +257,3 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	else:
 		return
 	get_viewport().set_input_as_handled()
-
-
-# ---------------------------------------------------------------- behind the loading cover
-
-## Draw the screen with the carried guns once, so the first real opening does not stall.
-func rehearse(step: int) -> void:
-	var gun: WeaponData = player.weapons[step % 2].data
-	_view.load_now(gun.id)
-	_rehearsing = true
-	visible = true
-	_look_up(gun)
-
-
-func end_rehearsal() -> void:
-	_last.clear()
-	_group = 0
-	visible = false
-	_rehearsing = false

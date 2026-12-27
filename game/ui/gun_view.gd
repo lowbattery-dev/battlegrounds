@@ -50,13 +50,13 @@ func _ready() -> void:
 	_viewport.add_child(_tilt)
 	_tilt.add_child(_spin)
 	_spin.add_child(_model)
-	Studio.light(_viewport)
+	Studio.air(_viewport)
 	_holder.visible = false
 	resized.connect(_fit)
 
 
 func show_gun(gun: WeaponData) -> void:
-	if _gun and _gun.id == gun.id and _holder.visible:
+	if _gun and _gun.key == gun.key and _holder.visible:
 		return
 	_gun = gun
 	_dragging = false
@@ -65,7 +65,7 @@ func show_gun(gun: WeaponData) -> void:
 	_holder.visible = false
 	var path := Studio.path_of(gun.id)
 	if _models.has(gun.id):
-		_build(_models[gun.id])
+		_build(_models[gun.id] if gun.fitted.is_empty() else Viewmodel.model_for(gun))
 	elif path.is_empty():
 		_build(Viewmodel.model_for(gun), true)
 	elif not _loading.has(gun.id) and ResourceLoader.load_threaded_request(path) == OK:
@@ -106,7 +106,7 @@ func _process(delta: float) -> void:
 		if model:
 			_keep(id, model)
 		if _gun and _gun.id == id:
-			_build(model if model else Viewmodel.model_for(_gun), model == null)
+			_build(model if model and _gun.fitted.is_empty() else Viewmodel.model_for(_gun), model == null)
 			queue_redraw()
 	if not _dragging:
 		var off := sin(_spin.rotation.y - SIDE)
@@ -115,7 +115,7 @@ func _process(delta: float) -> void:
 
 func _build(model: GunModel, stand_in: bool = false) -> void:
 	_stand_in = stand_in
-	_box = Studio.dress(_model, model, VIEW_FOV)
+	_box = Studio.dress(_model, model)
 	if _box.size == Vector3.ZERO:
 		return
 	_holder.visible = true

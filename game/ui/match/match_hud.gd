@@ -71,6 +71,7 @@ func _ready() -> void:
 		core.menu.close()
 		leave.emit())
 	core.menu.opened.connect(_on_menu)
+	core.menu.take_kit = _take_kit
 	game.phase_changed.connect(_on_phase)
 
 
@@ -82,7 +83,18 @@ func _on_menu(view: Menu.View) -> void:
 		game.armoury_opened()
 	elif was in armoury and view not in armoury:
 		game.armoury_closed()
+	if view in armoury:
+		core.menu.kit_note("The match has not begun: your kit is ready at once." if game.phase == Match.Phase.COUNTDOWN
+				else "Your new kit comes with your next life.")
 	_root.visible = view == Menu.View.CLOSED or view == Menu.View.TUNING
+
+
+## A kit changed in a match: at once before it has begun, else at the next spawn.
+func _take_kit() -> void:
+	if game.phase == Match.Phase.COUNTDOWN:
+		game.player.equip(Loadout.kit())
+	else:
+		game.told.emit("New kit when you next spawn")
 
 
 func _on_phase(phase: Match.Phase) -> void:

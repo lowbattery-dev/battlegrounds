@@ -33,7 +33,7 @@ func of(notice: KillNotice) -> Texture2D:
 		return _marks[id]
 	var picture: Texture2D = Thumbs.picture(id)
 	if picture == null:
-		_thumbs.want([notice.weapon])
+		_thumbs.want([Arsenal.data(id)])
 		return null
 	var image := picture.get_image()
 	image.clear_mipmaps()
