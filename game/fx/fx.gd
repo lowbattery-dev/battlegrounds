@@ -180,7 +180,9 @@ func rehearse(camera: Camera3D, lit: bool) -> void:
 	casing(Transform3D(view.basis, ahead), Vector3.ZERO)
 	_blasts.explosion(ahead, 5.0, &"frag")
 	_blasts.backblast(ahead, view.basis.x)
-	_trials = [Steam.make(self, ahead + view.basis.x), Flames.make(self, ahead - view.basis.x)]
+	# Added, not replaced: a rehearsal may come twice before the clean-up, and a forgotten fire burns on in the match.
+	_trials.append(Steam.make(self, ahead + view.basis.x))
+	_trials.append(Flames.make(self, ahead - view.basis.x))
 	if lit:
 		_flash.position = view.origin
 		# Far enough to touch everything in sight.
