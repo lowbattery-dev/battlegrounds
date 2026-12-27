@@ -12,6 +12,79 @@ const LAMP_SCALE := 2.0
 
 @export var data := PackedByteArray()
 
+## Where the morning sun stands: degrees up, and round the compass as a light is turned.
+const SUN_HEIGHT := 16.0
+const SUN_TURN := 158.0
+
+
+## The sun's place as a bearing, in degrees from -z towards +x.
+static func sun_bearing() -> float:
+	var toward := Basis.from_euler(Vector3(deg_to_rad(-SUN_HEIGHT), deg_to_rad(SUN_TURN), 0.0)).z
+	return rad_to_deg(atan2(toward.x, -toward.z))
+
+
+## The sky, the sun, the fill in the shade and the grade: a clear early morning, the low sun pale
+## and warm from one side, a cool grey sky filling the shadows, haze over the water.
+static func morning(map: Node3D) -> void:
+	var air := MapAtmosphere.new()
+	# Living cloud when it is switched on, the photograph when not.
+	air.weather = _weather()
+	air.sky_picture = "res://maps/drydock/sky.hdr"
+	# The sun of this photograph is this far round it.
+	air.picture_sun_at = 0.647
+	air.sun_height = SUN_HEIGHT
+	air.sun_turn = SUN_TURN
+	air.sun_color = Color(1.0, 0.85, 0.66)
+	air.sun_energy = 1.9
+	air.sky_energy = 1.0
+	air.ambient_energy = 2.0
+	air.fog_color = Color("aab6c2")
+	air.fog_density = 0.0022
+	air.hands_light = 1.3
+	map.add_child(air)
+	for child in air.get_children():
+		if child is WorldEnvironment:
+			var environment := (child as WorldEnvironment).environment
+			# The shade: a grey sky blue, strong enough that nothing is ever black.
+			environment.ambient_light_color = Color("98a6bc")
+			environment.fog_sun_scatter = 0.18
+			environment.fog_aerial_perspective = 0.5
+			var sky := environment.sky.sky_material as ShaderMaterial
+			if not Settings.values.get(&"clouds", true):
+				sky.set_shader_parameter(&"haze", Color("c9d0d6"))
+				sky.set_shader_parameter(&"sun_glow", Color("ffe2b8"))
+		elif child is DirectionalLight3D:
+			(child as DirectionalLight3D).directional_shadow_max_distance = 28.0
+	if ResourceLoader.exists("res://maps/drydock/surroundings.res"):
+		RenderingServer.global_shader_parameter_set(&"surroundings", load("res://maps/drydock/surroundings.res"))
+	map.add_child(Grade.new({&"contrast": 1.03, &"saturation": 0.92, &"lift": 0.03,
+			&"shadow_tint": Vector3(0.97, 1.0, 1.04), &"light_tint": Vector3(1.025, 1.005, 0.97)}))
+
+
+## Fair, high broken cloud with the sun clear of it.
+static func _weather() -> SkyWeather:
+	var w := SkyWeather.new()
+	w.cover = 0.36
+	w.base = 1100.0
+	w.thickness = 500.0
+	w.wind = Vector2(9.0, -4.0)
+	w.shade = 0.22
+	w.cirrus = 0.8
+	w.start = Vector2(8100.0, 4950.0)
+	w.zenith = Color("5c7ea8")
+	w.horizon = Color("c3ccd3")
+	w.sun_side = Color("ecdcc2")
+	w.cloud_sun = Color("fff0d6")
+	w.cloud_sun_power = 1.15
+	w.cloud_light = Color("b4bdc8")
+	w.cloud_dark = Color("778192")
+	w.glow = Color("ffe6bc")
+	w.glow_power = 1.0
+	w.fog = Color("aeb9c4")
+	w.rays = 1.0
+	w.streak = 0.8
+	return w
+
 
 ## Hand the light to the shaders of everything the kit built.
 static func apply(map: Node3D, path: String) -> void:
