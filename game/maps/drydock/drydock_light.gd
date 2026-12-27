@@ -47,7 +47,7 @@ static func morning(map: Node3D) -> void:
 			var environment := (child as WorldEnvironment).environment
 			# The shade: a grey sky blue, strong enough that nothing is ever black.
 			environment.ambient_light_color = Color("98a6bc")
-			environment.fog_sun_scatter = 0.18
+			environment.fog_sun_scatter = 0.08
 			environment.fog_aerial_perspective = 0.5
 			var sky := environment.sky.sky_material as ShaderMaterial
 			if not Settings.values.get(&"clouds", true):
@@ -81,8 +81,8 @@ static func _weather() -> SkyWeather:
 	w.glow = Color("ffe6bc")
 	w.glow_power = 1.0
 	w.fog = Color("aeb9c4")
-	w.rays = 1.0
-	w.streak = 0.8
+	w.rays = 0.6
+	w.streak = 0.4
 	return w
 
 
