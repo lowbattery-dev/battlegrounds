@@ -19,7 +19,7 @@ static func pose(local: Vector3, pitch: float) -> SoldierPose:
 	# The chest stays up and ready, turned back towards what they look at.
 	out.chest = Basis(Vector3.UP, turn * 0.4) * Basis(Vector3.RIGHT, 0.16 + clampf(pitch * 0.45, -0.4, 0.4))
 	out.head = Basis(Vector3.RIGHT, clampf(pitch * 0.9, -0.6, 0.6) - 0.06)
-	out.feet = [way * Vector3(0.1, 0.115, -0.74), way * Vector3(-0.3, 0.1, -0.16)]
+	out.feet = [way * Vector3(0.1, 0.115, -0.74), way * Vector3(-0.04, 0.09, -0.36)]
 	out.foot_turns = [way * Basis(Vector3.RIGHT, 0.55), way * Basis(Vector3.UP, 1.1) * Basis(Vector3.RIGHT, -0.15)]
-	out.knees = [way * Vector3(0.15, 1.0, -0.5), way * Vector3(-1.0, 0.45, -0.55)]
+	out.knees = [way * Vector3(0.15, 1.0, -0.5), way * Vector3(-1.0, -0.2, -0.45)]
 	return out
