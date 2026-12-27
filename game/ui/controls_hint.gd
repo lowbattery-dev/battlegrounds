@@ -10,11 +10,11 @@ const HINTS := [
 	[&"sprint", "Shift", "Sprint"],
 	[&"reload", "R", "Reload"],
 	[&"armoury", "B", "Change kit"],
-	[&"crouch", "C", "Crouch"],
+	[&"crouch", "C", "Crouch; running: slide"],
 	[&"prone", "Z", "Lie down"],
 	[&"grenade", "G", "Grenade"],
-	[&"melee", "V", "Knife"],
-	[&"switch", "1  2", "Swap weapon"],
+	[&"melee", "V", "Knife (or wheel click)"],
+	[&"switch", "1  2  3", "Swap weapon"],
 	[&"menu", "Esc", "Menu and all keys"],
 ]
 const AT_ONCE := 2

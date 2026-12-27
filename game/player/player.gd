@@ -70,7 +70,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		turn *= gear.effects.turn_share()
 		look(Vector2(turn.x, turn.y if Settings.on(&"invert_y") else -turn.y))
 	elif event.is_action_pressed(&"weapon_next") or event.is_action_pressed(&"weapon_previous"):
-		switch_to(1 - _next_slot)
+		# The wheel goes round all three.
+		switch_to(posmod(_next_slot + (1 if event.is_action_pressed(&"weapon_next") else -1), weapons.size()))
 
 
 ## Turn by this many degrees: x right, y up.

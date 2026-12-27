@@ -16,13 +16,14 @@ const KEYS := {
 	&"grenade": [KEY_G],
 	&"tactical": [KEY_Q],
 	&"gadget": [KEY_X],
-	&"streak_1": [KEY_3],
-	&"streak_2": [KEY_4],
-	&"streak_3": [KEY_5],
-	&"underbarrel": [KEY_6],
+	&"streak_1": [KEY_4],
+	&"streak_2": [KEY_5],
+	&"streak_3": [KEY_6],
+	&"underbarrel": [KEY_E],
 	&"scoreboard": [KEY_TAB],
 	&"weapon_1": [KEY_1],
 	&"weapon_2": [KEY_2],
+	&"weapon_3": [KEY_3],
 	&"armoury": [KEY_B],
 	&"tuning": [KEY_F1],
 	&"reset_range": [KEY_T],
@@ -34,6 +35,9 @@ const BUTTONS := {
 	&"aim": MOUSE_BUTTON_RIGHT,
 	&"weapon_next": MOUSE_BUTTON_WHEEL_UP,
 	&"weapon_previous": MOUSE_BUTTON_WHEEL_DOWN,
+	# The knife, on the wheel's button as well as on its key.
+	&"melee": MOUSE_BUTTON_MIDDLE,
+	&"weapon_last": MOUSE_BUTTON_XBUTTON1,
 }
 
 
@@ -45,7 +49,8 @@ static func apply() -> void:
 			event.physical_keycode = code
 			InputMap.action_add_event(action, event)
 	for action: StringName in BUTTONS:
-		_action(action)
+		if not KEYS.has(action):
+			_action(action)
 		var event := InputEventMouseButton.new()
 		event.button_index = BUTTONS[action]
 		InputMap.action_add_event(action, event)

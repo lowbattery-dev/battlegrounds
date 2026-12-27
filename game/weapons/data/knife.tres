@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://weapons/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"knife"
+display_name = "Knife"
+blurb = "Always with you. One cut is enough."
+group = 7
+magazine = 0
+reserve = 0
+aim_time = 0.2
+raise_time = 0.45
+lower_time = 0.25
+sprint_out_time = 0.18
+move_multiplier = 1.05
+aim_move_multiplier = 1.0
+aim_zoom = 1.0
+hip_spread = 0.0
+hip_spread_moving = 0.0
+hip_spread_air = 0.0
+hip_spread_per_shot = 0.0

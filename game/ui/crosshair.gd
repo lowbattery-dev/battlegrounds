@@ -60,6 +60,9 @@ func _process(delta: float) -> void:
 		if player.cook_time >= 0.0:
 			_shape = Shape.DOT
 			_alpha = 1.0
+		elif player.knife_out():
+			_shape = Shape.DOT
+			_alpha = 0.7
 		if player.melee_time >= 0.0 or player.diving or player.mantling:
 			_alpha = 0.0
 		_gap = lerpf(_gap, spread_pixels(), 1.0 - exp(-28.0 * delta))

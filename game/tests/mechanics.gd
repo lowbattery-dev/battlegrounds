@@ -20,6 +20,7 @@ func _run() -> void:
 	await _shooting()
 	await _handling()
 	await _hands()
+	await _knife()
 	await _using()
 	_kits()
 	_recoil_rate()
@@ -257,7 +258,8 @@ func _handling() -> void:
 	await ticks(2)
 	hold([])
 	var frames := await _frames_until(func() -> bool: return player.weapon.data.id == &"m1911" and player.weapon.state == Weapon.State.READY)
-	check("switch to the pistol", frames / 60.0, 0.45, 0.8, "s")
+	# Changing is quicker than before: the owner wants it quick.
+	check("switch to the pistol", frames / 60.0, 0.35, 0.65, "s")
 	check("the pistol is full", player.weapon.ammo, 7, 7)
 	hold([&"weapon_1"])
 	await ticks(2)
@@ -297,6 +299,112 @@ func _hands() -> void:
 	target.queue_free()
 	await ticks(30)
 	check("gun is back after a throw", float(player.hands_busy()), 0, 0)
+
+
+## The knife: the quick cut while running past, never through a wall, and as the third weapon.
+func _knife() -> void:
+	await fresh_gun()
+	await place(Vector3(0, 0.05, 0))
+	# Somebody a metre to the side of the way, passed at a full run.
+	var passed := _dummy(5.0)
+	passed.global_position.x += 1.1
+	var health := passed.get_node("Health") as Health
+	hold([&"sprint"], Vector2(0, 1))
+	await _frames_until(func() -> bool: return player.global_position.z - passed.global_position.z < 1.4, 120)
+	var pace := _speed()
+	var from := player.global_position.x
+	hold([&"sprint", &"melee"], Vector2(0, 1))
+	var frames := await _frames_until(func() -> bool: return health.dead, 30)
+	check("running past: cut after", frames / 60.0, 0.08, 0.15, "s")
+	await ticks(20)
+	check("still at full pace", _speed() / pace, 0.97, 1.03)
+	check("not pulled off the way", player.global_position.x - from, -0.05, 0.05, "m")
+	hold([])
+	passed.queue_free()
+	await ticks(60)
+
+	# A step in to somebody right in front, a little too far to reach.
+	await place(Vector3(0, 0.05, 0))
+	var ahead := _dummy(2.7)
+	await ticks(3)
+	hold([&"melee"])
+	await ticks(30)
+	check("steps in to 2.7 m and cuts", float((ahead.get_node("Health") as Health).dead), 1, 1)
+	check("by a step, not a leap", SITE.z - player.global_position.z, 0.3, 1.8, "m")
+	hold([])
+	ahead.queue_free()
+	await ticks(60)
+
+	await place(Vector3(0, 0.05, 0))
+	var hidden := _dummy(1.6)
+	_block(Vector3(0, 1.5, -1.0), Vector3(3, 3, 0.2))
+	var wall := get_child(get_child_count() - 1)
+	await ticks(3)
+	hold([&"melee"])
+	await ticks(30)
+	check("never through a wall", float((hidden.get_node("Health") as Health).dead), 0, 0)
+	hold([])
+	wall.queue_free()
+	hidden.queue_free()
+	await ticks(60)
+
+	await place(Vector3(0, 0.05, 0))
+	hold([&"weapon_3"])
+	await ticks(2)
+	hold([])
+	frames = await _frames_until(func() -> bool: return player.knife_out() and player.weapon.state == Weapon.State.READY)
+	check("the knife is out after", frames / 60.0, 0.4, 0.75, "s")
+	hold([], Vector2(0, 1))
+	await ticks(60)
+	check("a little faster with it", _speed(), 4.95, 5.2, "m/s")
+	hold([])
+	await ticks(30)
+	await place(Vector3(0, 0.05, 0))
+	for attack: StringName in [&"fire", &"aim"]:
+		var near := _dummy(1.5)
+		await ticks(3)
+		hold([attack])
+		await ticks(2)
+		hold([])
+		frames = await _frames_until(func() -> bool: return (near.get_node("Health") as Health).dead, 40)
+		check("knife in hand, %s click kills" % ("left" if attack == &"fire" else "right"), (frames + 2) / 60.0, 0.08, 0.34, "s")
+		near.queue_free()
+		await ticks(80)
+	# Two quick clicks: two cuts, from one side and then the other.
+	var cuts: Array[StringName] = []
+	var note := func() -> void: cuts.append(player.melee_kind)
+	player.melee_started.connect(note)
+	for i in 2:
+		hold([&"fire"])
+		await ticks(2)
+		hold([])
+		await ticks(12)
+	await ticks(60)
+	player.melee_started.disconnect(note)
+	check("a click during a cut is remembered", cuts.size(), 2, 2)
+	truth_of("from the other side", cuts.size() == 2 and cuts[0] != cuts[1])
+	hold([&"weapon_3"])
+	await ticks(2)
+	hold([])
+	await ticks(60)
+	truth_of("the knife's key again: the gun is back", player.weapon.data.id == &"m4a1")
+	# A click while changing is remembered and fires as the gun comes up.
+	await fresh_gun()
+	hold([&"weapon_2"])
+	await ticks(2)
+	hold([&"fire"])
+	await ticks(2)
+	hold([])
+	await ticks(60)
+	check("a click while changing fires once", player.weapon.data.magazine - player.weapon.ammo, 1, 1)
+	hold([&"weapon_1"])
+	await ticks(2)
+	hold([])
+	await ticks(60)
+
+
+func truth_of(label: String, value: bool) -> void:
+	check(label, float(value), 1, 1)
 
 
 ## Holding the use key on a thing, and in a place.

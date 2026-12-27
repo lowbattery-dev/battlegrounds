@@ -65,6 +65,9 @@ func _draw() -> void:
 	var split := corner.x - RESERVE_WIDTH
 	var low := is_low(weapon) or weapon.ammo == 0
 	HudStyle.shade(self, Vector2(corner.x - 50.0, base - 12.0), Vector2(170.0, 80.0), 0.3)
+	if player.knife_out():
+		HudStyle.text(self, Vector2(corner.x, base), "KNIFE", 32, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, Type.sign())
+		return
 
 	var colour := HudStyle.WHITE
 	if weapon.ammo == 0:
