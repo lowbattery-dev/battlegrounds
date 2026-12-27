@@ -5,6 +5,8 @@ extends SceneTree
 
 const SKIN := preload("res://weapons/viewmodel/skin.gdshader")
 const FOLDER := "res://weapons/attachments/models/"
+## Its pictures stay under this name.
+const SHEET := "extras"
 
 
 func _init() -> void:
@@ -44,5 +46,29 @@ func _import(name: String, folder: String) -> void:
 	for key: String in about.points:
 		var at: Array = about.points[key]
 		model.hinges[StringName(key)] = Vector3(at[0], at[1], at[2])
+	if name == SHEET:
+		_hand_out(model)
+	else:
+		_save(model, name)
+	print("%-18s %6d triangles" % [name, total])
+
+
+## The common sheet holds many things: each part and point is named "thing__part". Every thing gets a
+## model of its own, and all of them share the one skin.
+func _hand_out(sheet: GunModel) -> void:
+	var things := {}
+	for from: Array in [[sheet.parts, false], [sheet.hinges, true]]:
+		for key: StringName in from[0]:
+			var names := String(key).split("__")
+			if not things.has(names[0]):
+				var model := GunModel.new()
+				model.skin = sheet.skin
+				things[names[0]] = model
+			var into: Dictionary = things[names[0]].hinges if from[1] else things[names[0]].parts
+			into[StringName(names[1])] = from[0][key]
+	for thing: String in things:
+		_save(things[thing], thing)
+
+
+func _save(model: GunModel, name: String) -> void:
 	ResourceSaver.save(model, FOLDER + name + ".res", ResourceSaver.FLAG_COMPRESS)
-	print("%-18s %6d triangles  (%s)" % [name, total, ", ".join(PackedStringArray(model.parts.keys()))])

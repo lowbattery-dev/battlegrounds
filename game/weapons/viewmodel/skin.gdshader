@@ -12,6 +12,9 @@ uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic, re
 // The flash of a shot: where it is, seen from the eye, and how bright right now.
 global uniform vec3 muzzle_at;
 global uniform float muzzle_glow;
+// Looking through a short scope, the gun itself must not show inside the glass: nothing of it further
+// than "y" metres is drawn within "x" screen heights of the middle. Set by attachments/gadgets.gd.
+uniform vec2 scope_hole = vec2(0.0);
 // Red: how open to the light. Green: roughness. Blue: metal.
 uniform sampler2D orm_map : filter_linear_mipmap_anisotropic, repeat_disable;
 
@@ -23,6 +26,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (scope_hole.x > 0.0 && -VERTEX.z > scope_hole.y && length(FRAGCOORD.xy - VIEWPORT_SIZE * 0.5) < scope_hole.x * VIEWPORT_SIZE.y) {
+		discard;
+	}
 	vec3 colour = texture(colour_map, UV).rgb;
 	vec3 orm = texture(orm_map, UV).rgb;
 	vec2 tilt = texture(normal_map, UV).rg * 2.0 - 1.0;

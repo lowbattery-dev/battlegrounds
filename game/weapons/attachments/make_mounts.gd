@@ -28,7 +28,7 @@ func _init() -> void:
 	var out := {}
 	for id in Arsenal.IDS:
 		var gun := Arsenal.data(id)
-		if Attachments.for_gun(gun).is_empty():
+		if gun.group in [WeaponData.Group.LAUNCHER, WeaponData.Group.SPECIAL]:
 			continue
 		out[id] = _work_out(gun, load("res://weapons/models/%s.res" % id) as GunModel, OWN.get(id, {}))
 	var file := FileAccess.open(OUT, FileAccess.WRITE)
@@ -56,11 +56,10 @@ func _work_out(gun: WeaponData, model: GunModel, own: Dictionary) -> Dictionary:
 	var trimmed: GunModel = model.duplicate()
 	trimmed.parts = model.parts.duplicate()
 	var gone := {}
-	if not gun.scoped:
-		for part: StringName in [&"body", &"bolt", &"handle"]:
+	for part: StringName in [&"body", &"bolt", &"handle"]:
 			if trimmed.parts.has(part):
 				# A new sight also means clearing whatever is boxed off on this gun.
-				gone[part] = Surgery.runs(trimmed.parts[part], func(box: AABB) -> bool: return is_iron_sight(box, model) or part == &"body" and in_boxes(box, own.get("cut", [])))
+				gone[part] = Surgery.runs(trimmed.parts[part], func(box: AABB) -> bool: return is_iron_sight(box, model) or part == &"body" and (in_boxes(box, own.get("cut", [])) or gun.scoped and is_telescope(box, model)))
 				var made := Surgery.without(trimmed.parts[part], gone[part])
 				if made:
 					trimmed.parts[part] = made
@@ -112,6 +111,7 @@ func _work_out(gun: WeaponData, model: GunModel, own: Dictionary) -> Dictionary:
 		"silencer": own.get("silencer", silencer),
 		"gone": gone,
 	}
+	made.merge(_beyond(gun, model, trimmed, z, made))
 	if own.has("cut"):
 		made["cut_gone"] = Surgery.runs(model.parts[&"body"], func(box: AABB) -> bool: return in_boxes(box, own.cut))
 	for key: String in ["side", "cut"]:
@@ -120,8 +120,110 @@ func _work_out(gun: WeaponData, model: GunModel, own: Dictionary) -> Dictionary:
 	if pistol:
 		made.erase("under")
 		made.erase("grip")
-	print("%-12s z %.3f deck %.3f clear %.3f old sight %.3f under %.3f %.3f grip %.3f %.3f" % [gun.id, z, deck, clear, model.sight_height, under_y, under_z, grip_y, grip_z])
+		# A small sight just ahead of the old notch.
+		made["z"] = _round(model.rear_sight_z - 0.028)
+		var top := -INF
+		for step in 7:
+			top = maxf(top, Surgery.top_at(soup, 0.0, model.rear_sight_z - 0.028 + (step - 3) * 0.006, -INF))
+		made["deck"] = _round(top)
+	print("%-12s barrel %s stock %s cheek %s deck %.3f sight %.3f" % [gun.id, made.get("barrel", "-"), "yes" if made.has("stock") else "-", made.get("cheek", "-"), made.deck, model.sight_height])
 	return made
+
+
+## A piece of the telescope that is part of a sniper rifle's body: its tube, glass, dials and the feet
+## it stands on, all well above the receiver and within its own length.
+static func is_telescope(box: AABB, model: GunModel) -> bool:
+	var middle := box.get_center()
+	return middle.y > model.sight_height - 0.048 and box.size.z < 0.45 \
+		and middle.z > model.front_sight_z - 0.06 and middle.z < model.rear_sight_z + 0.04
+
+
+## Where the things of 28 December go: laser and lamp on the left of the fore-end (under a pistol's
+## nose), the bipod under the barrel, the pad and the open stock at the back, and the bare stretch of
+## barrel that can be made longer or shorter.
+func _beyond(gun: WeaponData, model: GunModel, trimmed: GunModel, _z: float, made: Dictionary) -> Dictionary:
+	var out := {}
+	var whole := Surgery.soup(model, [&"body", &"barrels", &"pump"])
+	var bore := model.muzzle.y
+	if gun.group == WeaponData.Group.PISTOL:
+		var at_z := model.muzzle.z + 0.04
+		var low := -Surgery.top_at(Surgery.flipped(Surgery.middle_slice(whole)), 0.0, at_z, -(bore - 0.02))
+		out["rail"] = [_round(low), _round(at_z)]
+	else:
+		var at_z := clampf(model.support.z - 0.085, model.muzzle.z + 0.06, -0.1)
+		var at_y := bore - 0.004
+		var turned := PackedVector3Array()
+		for p in whole:
+			turned.append(Vector3(p.y, -p.x, p.z))
+		var flank := -Surgery.top_at(turned, at_y, at_z, 0.012)
+		for step: float in [-0.02, 0.02]:
+			flank = minf(flank, -Surgery.top_at(turned, at_y, at_z + step, 0.0))
+		out["flank"] = [_round(flank), _round(at_y), _round(at_z)]
+		var front := maxf(model.support.z - 0.09, model.muzzle.z + 0.04)
+		var under := -Surgery.top_at(Surgery.flipped(Surgery.middle_slice(whole)), 0.0, front, -(bore - 0.012))
+		out["bipod"] = [_round(under), _round(front)]
+		_back(model, trimmed, out)
+		_bare(model, out)
+	return out
+
+
+func _back(model: GunModel, trimmed: GunModel, out: Dictionary) -> void:
+	var body := trimmed.parts[&"body"]
+	var whole := body.get_aabb()
+	if whole.end.z < 0.2:
+		return
+	var soup := Surgery.middle_slice(Surgery.soup(trimmed, [&"body"]))
+	var z := whole.end.z - 0.14
+	var top := -INF
+	for step in 5:
+		top = maxf(top, Surgery.top_at(soup, 0.0, z + (step - 2) * 0.02, -INF))
+	if top > -INF and top < model.sight_height - 0.008:
+		out["cheek"] = [_round(top), _round(z)]
+	# A stock that is made of its own pieces can come off for the open one.
+	var arrays := body.surface_get_arrays(0)
+	var boxes := Surgery.bounds_of(arrays, Surgery.pieces(arrays))
+	var behind := AABB()
+	for piece: int in boxes:
+		var box: AABB = boxes[piece]
+		if box.position.z > 0.09:
+			behind = box if behind.size == Vector3.ZERO else behind.merge(box)
+	if behind.size.z > 0.14 and whole.end.z - behind.position.z > 0.16:
+		var gone := Surgery.runs(model.parts[&"body"], func(box: AABB) -> bool: return box.position.z > 0.09)
+		out["stock"] = {"gone": gone, "from": _round(behind.position.z), "to": _round(whole.end.z), "top": _round(behind.end.y)}
+
+
+## The longest stretch ahead of the hands where nothing but the barrel is: [from, to], muzzle end first.
+func _bare(model: GunModel, out: Dictionary) -> void:
+	var soup := Surgery.soup(model, [&"body", &"barrels", &"pump", &"bolt", &"handle"])
+	var reach := PackedFloat32Array()
+	var places := PackedFloat32Array()
+	var z := model.muzzle.z + 0.012
+	while z < minf(model.support.z + 0.03, -0.1):
+		var r := 0.0
+		for t in range(0, soup.size(), 3):
+			for k in 3:
+				var a := soup[t + k]
+				var b := soup[t + (k + 1) % 3]
+				if (a.z - z) * (b.z - z) < 0.0:
+					var p := a.lerp(b, (z - a.z) / (b.z - a.z))
+					r = maxf(r, Vector2(p.x, p.y - model.muzzle.y).length())
+		reach.append(r)
+		places.append(z)
+		z += 0.006
+	var thin := INF
+	for r in reach:
+		if r > 0.004:
+			thin = minf(thin, r)
+	var best := Vector2(0.0, 0.0)
+	var from := 0
+	for i in reach.size() + 1:
+		if i < reach.size() and reach[i] > 0.004 and reach[i] <= thin + 0.0045:
+			continue
+		if i - from > 1 and places[i - 1] - places[from] > best.y - best.x:
+			best = Vector2(places[from], places[i - 1])
+		from = i + 1
+	if best.y - best.x >= 0.01:
+		out["barrel"] = [_round(best.x), _round(best.y)]
 
 
 ## Whether a small piece sits inside one of these boxes: [y from, y to, z from, z to].

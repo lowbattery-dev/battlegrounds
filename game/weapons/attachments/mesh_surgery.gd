@@ -108,6 +108,26 @@ static func _built(arrays: Array) -> ArrayMesh:
 	return made
 
 
+## Everything near the bore ahead of "from" moves "by" metres back along the gun (forward if "by" is
+## less than none), so that a bare barrel gets shorter or longer. What a shorter one takes in is
+## pressed flat.
+static func moved_end(mesh: Mesh, from: float, by: float, bore: float) -> Mesh:
+	var arrays := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var past := from + maxf(by, 0.0)
+	for i in points.size():
+		var z := points[i].z
+		# A front sight or a lug up to a hand's width off the bore goes with its barrel.
+		if Vector2(points[i].x, points[i].y - bore).length() > 0.09:
+			continue
+		if z < from:
+			points[i].z = z + by
+		elif z < past:
+			points[i].z = past
+	arrays[Mesh.ARRAY_VERTEX] = points
+	return _built(arrays)
+
+
 ## The magazine drawn out to hold half as many again. "way" is the way it leaves the gun. The lower half
 ## moves along the line its own bottom already follows, so a curved magazine stays curved.
 static func longer(mesh: Mesh, way: Vector3, share: float) -> Mesh:

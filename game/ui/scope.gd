@@ -3,6 +3,7 @@ extends HudWidget
 ## own reticle, and a thin breath line for holding it steady. Mounted sights look through here too: the
 ## four-times scope, the variable zoom (the wheel changes it) and the heat sight, which paints warm bodies.
 
+const Gadgets := preload("res://weapons/attachments/gadgets.gd")
 const SHADER := preload("res://ui/scope.gdshader")
 ## Which reticle each rifle has; see the shader.
 const RETICLES := {&"dragunov": 0, &"wa2000": 1, &"l96a1": 2, &"psg1": 3, &"intervention": 1, &"barrett": 2}
@@ -34,9 +35,12 @@ var _warm: Array[MeshInstance3D] = []
 ## 0 the rifle's own tube, 1 a mounted sight's round eyepiece, 2 the heat sight's square one.
 var _frame := 0
 var _label := ""
+var _gadgets: Node3D
 
 
 func _ready() -> void:
+	_gadgets = Gadgets.new()
+	add_child(_gadgets)
 	# After the player, so the gun it shows again every frame stays hidden behind the glass.
 	process_priority = 100
 	_material.shader = SHADER
@@ -52,6 +56,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_gadgets.player = player if has_player() else null
 	var looking := has_player() and player.weapon.data.scoped and player.aim > AT
 	if looking != _looking:
 		_looking = looking
@@ -105,7 +110,9 @@ func _process(delta: float) -> void:
 
 ## A rifle's own telescope fills the screen with its tube; a sight clamped on leaves the sides in view.
 static func _frame_of(data: WeaponData) -> int:
-	if Arsenal.data(data.id).scoped or _reticle(data) < MOUNTED[&"scope4x"]:
+	var mounted := _reticle(data)
+	# A heat sight or zoom ring sits on a sniper rifle's own telescope; a 4x takes its place.
+	if mounted < MOUNTED[&"scope4x"] or Arsenal.data(data.id).scoped and mounted != MOUNTED[&"scope4x"]:
 		return 0
 	return 2 if _reticle(data) == MOUNTED[&"heat"] else 1
 

@@ -13,6 +13,8 @@ sys.path.insert(0, os.path.dirname(HERE))
 import kit
 from parts import *
 
+# A working copy has no downloads of its own: SOURCES says where they are.
+kit.SOURCES = os.environ.get("SOURCES", kit.SOURCES)
 kit.OUT = os.path.join(kit.GAME, "weapons", "attachments", "models")
 kit.WORK = os.environ.get("ATTACH_WORK", os.path.join(kit.GAME, "..", "build", "attachments"))
 
@@ -41,21 +43,21 @@ def round_frame(y, z, inner, outer, deep, n=32):
 
 def red_dot(g):
     H = 0.034
-    body = [round_frame(-0.028, H, 0.0185, 0.0218, 0.056, 32)]
+    body = [round_frame(-0.028, H, 0.0218, 0.0238, 0.056, 40)]
     g.add("body", "anod", bevel(body[0], 0.0004, 1))
-    g.add("body", "paint_black", bevel(round_frame(-0.031, H, 0.0185, 0.0234, 0.007), 0.0006, 1), bevel(round_frame(0.025, H, 0.0185, 0.0238, 0.009), 0.0006, 1))
+    g.add("body", "paint_black", bevel(round_frame(-0.031, H, 0.0218, 0.0248, 0.005, 40), 0.0006, 1), bevel(round_frame(0.025, H, 0.0218, 0.0250, 0.007, 40), 0.0006, 1))
     g.add("body", "anod", clamp(-0.024, 0.022, H - 0.019))
-    for way, r in (((0, 0, 1), 0.0085), ((1, 0, 0), 0.0085)):
+    for way, r in (((0, 0, 1), 0.0060), ((1, 0, 0), 0.0060)):
         w = Vector(way)
         c = Vector((0, -0.002, H))
-        g.add("body", "anod", bevel(rod(c + w * 0.020, c + w * 0.0265, r + 0.0015, n=20), 0.0005, 1))
-        g.add("body", "paint_black", knob(c + w * 0.0262, c + w * 0.0335, r, 12))
-        g.add("body", "steel_grey", screw(c + w * 0.0333, way, 0.0032, 0.0005, "slot"))
-    g.add("body", "anod", bevel(rod((-0.030, 0.006, H - 0.008), (-0.0195, 0.006, H - 0.008), 0.0095, n=20), 0.0006, 1))
-    g.add("body", "paint_black", knob((-0.0345, 0.006, H - 0.008), (-0.029, 0.006, H - 0.008), 0.0085, 16))
-    g.add("body", "white_paint", text("KE-2", (-0.0221, -0.012, H + 0.002), 0.0046, (-1, 0, 0)))
+        g.add("body", "anod", bevel(rod(c + w * 0.0232, c + w * 0.0275, r + 0.0015, n=20), 0.0005, 1))
+        g.add("body", "paint_black", knob(c + w * 0.0272, c + w * 0.0325, r, 12))
+        g.add("body", "steel_grey", screw(c + w * 0.0323, way, 0.0024, 0.0005, "slot"))
+    g.add("body", "anod", bevel(rod((-0.0305, 0.006, H - 0.008), (-0.0222, 0.006, H - 0.008), 0.0070, n=20), 0.0006, 1))
+    g.add("body", "paint_black", knob((-0.034, 0.006, H - 0.008), (-0.030, 0.006, H - 0.008), 0.0062, 16))
+    g.add("body", "white_paint", text("KE-2", (-0.0239, -0.012, H + 0.002), 0.0046, (-1, 0, 0)))
     g.point("window", (0, 0.020, H))
-    g.point("window_size", (0.0372, 0.0372, 1.0))
+    g.point("window_size", (0.0436, 0.0436, 1.0))
     g.point("rear", (0, -0.031, H))
 
 
