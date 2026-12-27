@@ -49,6 +49,17 @@ static func morning(map: Node3D) -> void:
 			environment.ambient_light_color = Color("98a6bc")
 			environment.fog_sun_scatter = 0.08
 			environment.fog_aerial_perspective = 0.5
+			# What is brighter than white glows a little: the sun on water and wet steel, lamps,
+			# fire and tracers.
+			environment.glow_enabled = Settings.values.get(&"glow", true)
+			environment.glow_intensity = 0.55
+			environment.glow_strength = 0.9
+			environment.glow_bloom = 0.0
+			environment.glow_hdr_threshold = 0.95
+			environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+			Settings.changed.connect(func(key: StringName) -> void:
+				if key == &"glow":
+					environment.glow_enabled = Settings.on(&"glow"))
 			var sky := environment.sky.sky_material as ShaderMaterial
 			if not Settings.values.get(&"clouds", true):
 				sky.set_shader_parameter(&"haze", Color("c9d0d6"))

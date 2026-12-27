@@ -12,6 +12,7 @@ static func build(map: Drydock) -> void:
 	DrydockFar.build(map, DrydockLight.sun_bearing(), WATER)
 	_gulls(map)
 	_shafts(map)
+	_beams(map)
 	_motes(map)
 	_puffs(map, Vector3(14.6, -1.5, -7.6), Color(0.75, 0.74, 0.76, 0.14), 0.5, 1.6, 5.0, 14)
 	_puffs(map, Vector3(-9.6, 3.4, 12.0), Color(0.8, 0.76, 0.74, 0.12), 0.4, 1.3, 4.0, 12)
@@ -22,7 +23,7 @@ static func _water(map: Drydock) -> void:
 	var bearing := deg_to_rad(DrydockLight.sun_bearing())
 	var up := deg_to_rad(DrydockLight.SUN_HEIGHT)
 	var to_sun := Vector3(sin(bearing) * cos(up), sin(up), -cos(bearing) * cos(up))
-	map.add_child(DrydockHarbour.new(Rect2(-37.0, -23.0, 74.0, 53.0), WATER, to_sun))
+	map.add_child(DrydockHarbour.new(Rect2(-40.9, -22.0, 81.8, 53.9), WATER, to_sun))
 
 
 
@@ -110,6 +111,27 @@ static func _shafts(map: Drydock) -> void:
 	view.mesh = mesh
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	map.add_child(view)
+
+
+## Low sun through the doors and windows of the sheds' north faces, with dust in it. Switch
+## "sun_beams".
+static func _beams(map: Drydock) -> void:
+	var bearing := deg_to_rad(DrydockLight.sun_bearing())
+	var up := deg_to_rad(DrydockLight.SUN_HEIGHT)
+	var travels := -Vector3(sin(bearing) * cos(up), sin(up), -cos(bearing) * cos(up))
+	var all := Node3D.new()
+	all.name = "Beams"
+	map.add_child(all)
+	# Middle of the opening (x, y), its width and its height; all in the wall at z = 10.
+	for hole: Array in [[-17.4, 1.15, 1.8, 2.3], [-14.0, 1.6, 1.8, 1.2], [-10.6, 1.15, 1.8, 2.3],
+			[-3.4, 1.6, 1.4, 1.2], [1.0, 1.2, 1.9, 2.4], [5.6, 1.6, 1.4, 1.2]]:
+		var beam := LightShaft.new(Vector2(hole[2], hole[3]), 5.0, travels, Color("ffe2b8"), 0.3)
+		beam.position = Vector3(hole[0], hole[1], 10.14)
+		all.add_child(beam)
+	all.visible = Settings.values.get(&"sun_beams", true)
+	Settings.changed.connect(func(key: StringName) -> void:
+		if key == &"sun_beams" and is_instance_valid(all):
+			all.visible = Settings.on(&"sun_beams"))
 
 
 static func _motes(map: Drydock) -> void:
