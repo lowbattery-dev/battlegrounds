@@ -1,4 +1,4 @@
-// Smoke and gas: a few big camera-facing puffs from the effects atlas, lit by the map's sun and sky.
+// Smoke and gas: a few big camera-facing puffs of simulated smoke, lit by the map's sun and sky.
 // Instance origin is the puff's place in the cloud; custom is (picture, chance, width, brightness).
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, skip_vertex_transform,
@@ -36,8 +36,9 @@ void vertex() {
 	float pull = min(size * 0.3, depth * 0.3);
 	VERTEX = (centre + vec3(offset, 0.0)) * (1.0 - pull / depth);
 	on_card = UV * 2.0 - 1.0;
-	float cell = INSTANCE_CUSTOM.x + 4.0;
-	UV = (vec2(mod(cell, 16.0), floor(cell / 16.0)) + UV) / vec2(16.0, 8.0);
+	// The well-formed lumps of the smoky burst (cells 44 to 53 of fx/tex/blast.png).
+	float cell = INSTANCE_CUSTOM.x + 44.0;
+	UV = (vec2(mod(cell, 8.0), floor(cell / 8.0)) + UV) / vec2(8.0, 8.0);
 }
 
 void fragment() {
@@ -52,7 +53,7 @@ void fragment() {
 	if (cover < 0.01) {
 		discard;
 	}
-	vec3 colour = tint.rgb * shade * (sun_colour * tex.r * (0.12 + 0.5 * high) + sky_colour * (0.35 + tex.g * 0.55) + 0.03);
+	vec3 colour = tint.rgb * shade * (sun_colour * tex.r * (0.06 + 0.3 * high) + sky_colour * (0.35 + tex.g * 0.55) + 0.03);
 	ALBEDO = colour * cover;
 	ALPHA = cover;
 }

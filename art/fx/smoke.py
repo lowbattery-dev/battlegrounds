@@ -1,7 +1,6 @@
-# Volume-renders the smoke, dust and fire sprite sheets from shaped noise, lit from
-# above-left with self-shadow. Run (each part takes about a minute):
+# Volume-renders the smoke and dust sprite sheet from shaped noise, lit from
+# above-left with self-shadow. Run (about a minute):
 #   blender -b --factory-startup -t 3 -P art/fx/smoke.py -- sprites
-#   blender -b --factory-startup -t 3 -P art/fx/smoke.py -- fire
 # Channels: R = sunlight reaching the smoke, G = sky light, B = heat, A = cover.
 import os, sys
 import numpy as np
@@ -236,39 +235,4 @@ def sprites():
     png("sprites.png", sheet)
 
 
-def fire():
-    """A fireball that rolls up, boils and turns to black smoke: 48 frames."""
-    n = 160
-    x, y, z = grid(n, 72)
-    sheet = np.zeros((6 * n, 8 * n, 4), np.float32)
-    rng = np.random.default_rng(11)
-    centres, radii = cluster(rng, 16, 0.55, 0.2, 0.42)
-    for f in range(48):
-        t = f / 47.0
-        grow = 0.34 + 0.66 * (1 - (1 - t) ** 3)
-        lift = 0.14 * t - 0.08
-        # The ball turns itself inside out: the middle rises, the sides roll under.
-        r = np.sqrt(x * x + z * z) + 1e-3
-        swirl = t * 2.2 * np.exp(-((r / grow - 0.5) ** 2) * 6)
-        yy = (y - lift) / grow
-        sx, sz = x / grow, z / grow
-        ry = yy - swirl * 0.16 * np.sign(0.5 - r / grow)
-        px, py, pz = warped(sx, ry, sz, 2.6, 0.34, t * 1.4, 2)
-        body = blobs(px, py, pz, centres, radii)
-        n1 = fbm(px * 3.2, py * 3.2 - t * 2.2, pz * 3.2, 5, 0.6, billow=True)
-        fine = fbm(px * 8, py * 8 - t * 4, pz * 8, 3)
-        v = body + (n1 - 0.34) * 1.5 + (fine - 0.5) * 0.3
-        v -= smooth(0.55, 1.0, t) * (fbm(px * 2.0, py * 2.0 - t, pz * 2.0, 3) - 0.34) * 1.3
-        d = smooth(0.02, 0.2, v) * (0.7 + fine * 0.7) * (2.4 - 1.5 * t)
-        d *= smooth(1.0, 0.88, np.sqrt(x * x + y * y + z * z))
-        # Heat hides in the creases between the lumps and dies from the outside in.
-        hot = fbm(px * 2.8 + 8, py * 2.8 - t * 3.0, pz * 2.8, 4, 0.6, billow=True)
-        heat = smooth(0.46, 0.10, hot) * 1.1 + smooth(0.2, 0.9, v) * 0.55
-        heat = np.clip(heat * (1.35 - smooth(0.05, 0.75, t) * 1.35) + 0.6 * smooth(0.16, 0.0, t), 0, 1)
-        img = render(d, heat, 6.5, 4.5, 2.0)
-        row, col = divmod(f, 8)
-        sheet[row * n:(row + 1) * n, col * n:(col + 1) * n] = img
-    png("fire.png", sheet)
-
-
-{"sprites": sprites, "fire": fire}[ARGS[0]]()
+sprites()

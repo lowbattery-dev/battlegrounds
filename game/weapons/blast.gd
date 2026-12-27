@@ -6,7 +6,7 @@ const MASK := 0b100
 
 
 static func go_off(at: Vector3, data: WeaponData, shooter: Node, world: World3D, already: ShotReport = null) -> void:
-	Fx.explosion(at, data.blast_radius)
+	Fx.explosion(at, data.blast_radius, data.id)
 	Sfx.play_at(&"explosion", at)
 	var report := already if already else ShotReport.new()
 	var ball := SphereShape3D.new()
