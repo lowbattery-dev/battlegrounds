@@ -118,15 +118,16 @@ func pool(under: Vector3) -> void:
 	if found.is_empty() or (found.normal as Vector3).y < 0.85:
 		return
 	var centre: Vector3 = found.position
-	var size := randf_range(0.65, 0.92)
+	# Across the quad; the stain itself ends about 60 cm wide.
+	var size := randf_range(0.6, 0.78)
 	# On a step or an edge it stays small, or it would hang in the air.
 	for side: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
 		var edge := centre + side * size * 0.35
 		var there := _cast(space, edge + Vector3.UP * 0.2, edge + Vector3.DOWN * 0.2)
 		if there.is_empty() or absf((there.position as Vector3).y - centre.y) > 0.04:
-			size = 0.4
+			size = 0.34
 			break
-	_put(centre, found.normal, Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU), size, 6.0)
+	_put(centre, found.normal, Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU), size, 11.0)
 
 
 ## The dust a body knocks up where it lands.
