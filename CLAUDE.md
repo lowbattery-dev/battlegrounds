@@ -23,7 +23,7 @@ everyone who works on it: the main session, every agent and every crew. The quot
 
 Also standing, from earlier: write to the owner in short, plain English, they are not a developer; only CC0 or similar free assets, listed in `CREDITS.md`; copy no
 map, character, story, logo, sound or art from other games (real gun names are fine); smooth play on this laptop comes before effects; no AI co-author line in commits;
-commit and push regularly; keep `LOG.md` current; nothing private in this public repository; remove files that are no longer needed.
+commit and push regularly; keep `LOGS.md` current; nothing private in this public repository; remove files that are no longer needed.
 
-Where to look: `LOG.md` (state and next steps), `docs/DESIGN.md` (what the game is), `docs/LOOK.md` (art rules), `docs/GRAPHICS.md` (the owner's graphics list),
+Where to look: `LOGS.md` (state and next steps), `docs/DESIGN.md` (what the game is), `docs/LOOK.md` (art rules), `docs/GRAPHICS.md` (the owner's graphics list),
 `docs/GUNS.md` (making a gun), `docs/story/` (the campaign).

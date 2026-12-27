@@ -105,6 +105,28 @@ func _set_muffle(amount: float) -> void:
 		filter.cutoff_hz = 18000.0 * pow(450.0 / 18000.0, amount)
 
 
+## A small sign over what belongs to the player's side, and over their own axe where it lies.
+func _mark_own(camera: Camera3D) -> void:
+	for gadget: Gadget in get_tree().get_nodes_in_group(Gadget.GROUP):
+		if not gadget.is_enemy(player):
+			_mark(camera, gadget.global_position + Vector3.UP * 0.35, Gear.icon(gadget.kind), Teams.OWN_COLOR, 14.0)
+	for thing: Node3D in get_tree().get_nodes_in_group(&"projectiles"):
+		var axe := thing as Thrown
+		if axe and axe.lies and axe.shooter == player:
+			_mark(camera, axe.global_position + Vector3.UP * 0.25, Gear.icon(&"axe"), HudStyle.AMBER, 18.0)
+
+
+## Fades with distance and close to the sights, so it never sits on what one aims at.
+func _mark(camera: Camera3D, at: Vector3, picture: Texture2D, colour: Color, seen_from: float) -> void:
+	var far := camera.global_position.distance_to(at)
+	if far > seen_from or camera.is_position_behind(at):
+		return
+	var spot := camera.unproject_position(at)
+	var clear := smoothstep(40.0, 120.0, spot.distance_to(_marks.size * 0.5))
+	var alpha := (1.0 - smoothstep(seen_from * 0.6, seen_from, far)) * lerpf(0.15, 0.8, clear)
+	HudStyle.icon(_marks, picture, spot, 17.0, Color(colour, alpha))
+
+
 func _draw_marks() -> void:
 	if player.down:
 		return
@@ -115,9 +137,10 @@ func _draw_marks() -> void:
 		HudStyle.text(_marks, at + Vector2(0.0, 22.0), "One kill gets you up", 14, HudStyle.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 		HudStyle.bar(_marks, Rect2(at.x - 80.0, at.y + 32.0, 160.0, 4.0), Color(HudStyle.WHITE, 0.2))
 		_marks.draw_rect(Rect2(at.x - 80.0, at.y + 32.0, 160.0 * player.gear.bleed / FighterGear.LAST_SECONDS, 4.0), HudStyle.RED)
+	var camera := player.camera
+	_mark_own(camera)
 	if not player.has_perk(&"tinkerer"):
 		return
-	var camera := player.camera
 	for gadget: Gadget in get_tree().get_nodes_in_group(Gadget.GROUP):
 		var at := gadget.global_position + Vector3.UP * 0.15
 		if not gadget.is_enemy(player) or camera.is_position_behind(at) or camera.global_position.distance_to(at) > 25.0:

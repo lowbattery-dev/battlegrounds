@@ -5,6 +5,10 @@ extends Projectile
 
 const AXE_SPIN := 17.0
 const PICK_UP := 1.3
+## An axe in a wall can be pulled out from this far below it.
+const STRETCH := 2.8
+## It shows this long after leaving the hand: until then the hand on the screen still holds it.
+const LEAVES := 0.05
 const AXE_LIES := 40.0
 
 var id: StringName = &"frag"
@@ -19,6 +23,11 @@ func arm(of: StringName, by: CollisionObject3D, from: Vector3, way: Vector3, ign
 	_spin = Vector3(9.0, 3.0, 5.0) if of != &"axe" else Vector3.ZERO
 
 
+## Seconds since it left the hand.
+func flying_for() -> float:
+	return _age
+
+
 func _show() -> void:
 	_view = MeshInstance3D.new()
 	_view.mesh = Gear.whole(id)
@@ -28,6 +37,7 @@ func _show() -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
+	_view.visible = lies or _age > LEAVES
 	if lies:
 		_wait_to_be_taken()
 		return
@@ -114,7 +124,9 @@ func _wait_to_be_taken() -> void:
 	if _age < 0.4:
 		return
 	for who: Fighter in get_tree().get_nodes_in_group(&"fighters"):
-		if not who.down and who.global_position.distance_to(global_position - Vector3.UP * 0.5) < PICK_UP and who.gear.take_axe():
+		var off := global_position - who.global_position
+		var beside := Vector2(off.x, off.z).length() < PICK_UP and off.y > -0.6 and off.y < STRETCH
+		if beside and not who.down and who.gear.take_axe():
 			GearSound.at(&"pick_up", global_position)
 			queue_free()
 			return
@@ -157,6 +169,7 @@ func _burst(at: Vector3, by: Fighter) -> void:
 			who.gear.effects.stun(near)
 		else:
 			var facing := (-who.view().basis.z).dot((at - eye).normalized())
-			who.gear.effects.flash(near * (1.0 if facing > 0.5 else (0.7 if facing > -0.1 else 0.3)))
+			# Turned away in time, it only dazzles.
+			who.gear.effects.flash(near * (1.0 if facing > 0.5 else (0.42 if facing > -0.1 else 0.15)))
 		if who != by:
 			who.gear.marked_by(by)

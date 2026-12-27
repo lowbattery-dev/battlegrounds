@@ -167,6 +167,13 @@ func _part_thrown() -> void:
 	yes("axe: lies where it fell", is_instance_valid(thing) and thing.lies)
 	await place_at(thing.global_position * Vector3(1, 0, 1) + Vector3(0, 0.05, 0.3))
 	check("axe: walking over it takes it back", player.grenades, 1, 1)
+	# High in the end wall of the yard, further up than a hand held out.
+	await place_at(SITE + Vector3(30, 0.05, -3.5))
+	thing = await toss(&"grenade", 24, 22.0)
+	await ticks(30)
+	check("axe: stuck this high, m", thing.global_position.y - SITE.y if is_instance_valid(thing) else 0.0, 1.9, 2.9)
+	await place_at(SITE + Vector3(30, 0.05, -5.1))
+	check("axe: pulled out of the wall from below", player.grenades, 1, 1)
 
 	# Flash.
 	await ready_up(&"frag", &"flash")
@@ -216,6 +223,19 @@ func _part_thrown() -> void:
 	yes("smoke: and everything past it", not GearCloud.blocks(centre + Vector3(-10, 1.6, 8), centre + Vector3(10, 1.2, 8)))
 	await ticks(int(14.0 * 60))
 	yes("smoke: gone after a quarter of a minute", GearCloud.live.is_empty())
+	# Behind the wall: it must stay there, for the eye, for the haze and for the lungs.
+	var beyond := GearCloud.make(main.map, SITE + Vector3(30, 0.1, -7.6), &"smoke", player)
+	await ticks(180)
+	check("smoke: haze on the other side of a wall", beyond.thickness(SITE + Vector3(30, 1.6, -4.9)), 0.0, 0.0)
+	yes("smoke: hides nobody on the other side of a wall", not GearCloud.blocks(SITE + Vector3(26, 1.6, -4.9), SITE + Vector3(34, 1.4, -4.9)))
+	yes("smoke: hides them on its own side", GearCloud.blocks(SITE + Vector3(25, 1.6, -8.2), SITE + Vector3(35, 1.4, -8.2)))
+	beyond.queue_free()
+	await ready_up()
+	foe = dummy(Vector3(30, 0, -5.0))
+	beyond = GearCloud.make(main.map, SITE + Vector3(30, 0.1, -7.6), &"gas", player)
+	await ticks(180)
+	check("gas: seconds of choking through a wall", foe.gear.effects.choke_left, 0.0, 0.0)
+	beyond.queue_free()
 
 	# Gas.
 	await ready_up(&"frag", &"gas")
@@ -239,12 +259,17 @@ func _part_thrown() -> void:
 	var listen := func(_who: Node, from: Vector3, _loud: float) -> void:
 		heard[0] += 1
 		heard[1] = from
-	Events.shot_fired.connect(listen)
+	var fired := [0]
+	var count := func(_who: Node, _from: Vector3, _loud: float) -> void: fired[0] += 1
+	Events.decoy_fired.connect(listen)
+	Events.shot_fired.connect(count)
 	thing = await toss(&"tactical")
 	await wait_fuse(thing)
 	var lies := thing.global_position
 	await ticks(400)
-	Events.shot_fired.disconnect(listen)
+	Events.decoy_fired.disconnect(listen)
+	Events.shot_fired.disconnect(count)
+	check("decoy: real shots, which would flash at the owner's gun", fired[0], 0, 0)
 	check("decoy: fake shots heard", heard[0], 8, 60)
 	check("decoy: from where it lies, m off", (heard[1] as Vector3).distance_to(lies), 0.0, 1.0)
 
@@ -419,15 +444,25 @@ func _part_perks() -> void:
 	player.weapon.reserve = 10
 	player.grenades = 0
 	player.weapon.infinite_reserve = false
-	AmmoPack.drop(main.map, player.global_position)
+	AmmoPack.drop(main.map, dummy(Vector3(0, 0, -0.8)))
 	await ticks(5)
 	check("Pack Mule: rounds from the fallen", player.weapon.reserve, 40, 40)
 	check("Pack Mule: and a grenade", player.grenades, 1, 1)
 	await ready_up()
 	player.weapon.reserve = 10
-	AmmoPack.drop(main.map, player.global_position)
+	AmmoPack.drop(main.map, dummy(Vector3(0, 0, -0.8)))
 	await ticks(5)
-	check("without it the pouch stays shut", player.weapon.reserve, 10, 10)
+	check("without it nothing is picked up", player.weapon.reserve, 10, 10)
+	check("and no pouches lie about", get_tree().get_nodes_in_group(&"ammo_packs").size(), 0, 0)
+
+	await ready_up(&"frag", &"", &"sensor", [&"pack_mule"])
+	Gadget.place(player, &"sensor", Transform3D(Basis.IDENTITY, SITE + Vector3(0, 0, -3)))
+	player.gear.gadgets = 0
+	player.gear.resupply()
+	check("a gadget that stands somewhere is not handed out again", player.gear.gadgets, 0, 0)
+	player.gear.take_back(&"sensor")
+	player.gear.take_back(&"sensor")
+	check("never more gadgets than one can carry", player.gear.gadgets, 1, 1)
 
 	await ready_up(&"frag", &"", &"", [&"low_profile"])
 	yes("Low Profile: machines do not find them", not Gear.shows_to_machines(player))
@@ -822,7 +857,6 @@ func _part_film_gadgets() -> void:
 	await ready_up(&"frag", &"", &"", [&"tinkerer"])
 	var foe := dummy(Vector3(9, 0, 0))
 	Gadget.place(foe, &"tripwire", Transform3D(Basis(Vector3.UP, PI), SITE + Vector3(-0.6, 0, -3.5)))
-	AmmoPack.drop(main.map, SITE + Vector3(0.8, 0, -2.2))
 	player.pitch = -24.0
 	await ticks(90)
 	await snap("tinkerer_1")
