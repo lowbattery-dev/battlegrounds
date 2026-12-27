@@ -426,6 +426,9 @@ func _deaths() -> void:
 		["blast", &"chest", Vector3(1, 0, 0.3), 3.0, Vector3.ZERO, 0.0],
 		["crouched", &"chest", Vector3(0, 0, 1), 1.0, Vector3.ZERO, 1.0],
 		["lying", &"head", Vector3(0, 0, 1), 1.0, Vector3.ZERO, 2.0],
+		["pistol", &"chest", Vector3(0, 0, 1), 0.7, Vector3.ZERO, 0.0, &"pistol"],
+		["shotgun close", &"chest", Vector3(0, 0, 1), 1.0, Vector3.ZERO, 0.0, &"heavy"],
+		["knife", &"chest", Vector3(0, 0, 1), 2.7, Vector3.ZERO, 0.0, &"knife"],
 	]
 	var sheet := Image.create(CELL.x * COLUMNS, CELL.y * cases.size(), false, Image.FORMAT_RGB8)
 	for row in cases.size():
@@ -443,6 +446,8 @@ func _deaths() -> void:
 		state.hit_zone = case[1]
 		state.hit_way = case[2]
 		state.hit_force = case[3]
+		state.hit_kind = case[6] if case.size() > 6 else (&"blast" if case[3] >= 2.9 else &"rifle")
+		state.hit_at = state.at + Vector3(0.05, 1.3, 0.0)
 		var times := [0, 8, 16, 26, 40, 65, 110, 330]
 		var taken := 0
 		var at := state.at

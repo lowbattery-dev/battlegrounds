@@ -8,7 +8,7 @@ const STAINS := 40
 const SAME_PLACE := 0.25
 const REACH := 3.2
 const HIDDEN := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
-const DUST := Color(0.6, 0.54, 0.45, 0.4)
+const DUST := Color(0.3, 0.26, 0.2, 0.28)
 
 ## The impact effects, which draw the sprites.
 var impacts: RefCounted
@@ -112,7 +112,7 @@ func pool(under: Vector3) -> void:
 	if found.is_empty() or (found.normal as Vector3).y < 0.85:
 		return
 	var centre: Vector3 = found.position
-	var size := randf_range(0.95, 1.3)
+	var size := randf_range(0.65, 0.92)
 	# On a step or an edge it stays small, or it would hang in the air.
 	for side: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
 		var edge := centre + side * size * 0.35
@@ -131,9 +131,9 @@ func landed(at: Vector3) -> void:
 		return
 	var ground: Vector3 = found.position + Vector3.UP * 0.08
 	var turn := randf() * TAU
-	for i in 3:
-		var out := Vector3.RIGHT.rotated(Vector3.UP, turn + TAU * i / 3.0)
-		_fx.puff(ground + out * 0.25, out + Vector3.UP * 0.25, 0.75, DUST)
+	for i in 2:
+		var out := Vector3.RIGHT.rotated(Vector3.UP, turn + TAU * i / 2.0)
+		_fx.puff(ground + out * 0.3, out + Vector3.UP * 0.15, 0.65, DUST)
 
 
 func _cast(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dictionary:
