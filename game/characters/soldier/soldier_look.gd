@@ -6,6 +6,7 @@ extends Object
 const SIDES: Array[String] = ["lantern", "corvane"]
 const HEADS: Array[String] = ["head_a", "head_b", "head_c"]
 const PACKS: Array[String] = ["pack_0", "pack_1"]
+const RIMS: Array[float] = [0.12, 0.2, 0.4]
 
 static var _models := {}
 static var _materials := {}
@@ -18,8 +19,9 @@ static func model(side: String) -> SoldierModel:
 	return _models[side]
 
 
-static func material(side: String) -> Material:
-	if not _materials.has(side):
+static func material(side: String, level: int = 0) -> Material:
+	var key := "%s %d" % [side, level]
+	if not _materials.has(key):
 		var folder := "res://characters/models/%s/" % side
 		var made := ORMMaterial3D.new()
 		made.albedo_texture = load(folder + "colour.webp")
@@ -30,10 +32,11 @@ static func material(side: String) -> Material:
 		made.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		# A thin light round the edges lifts a soldier off a dark wall.
 		made.rim_enabled = true
-		made.rim = 0.12
+		# Stronger on the coarser levels: the further off, the more an outline is worth.
+		made.rim = RIMS[level]
 		made.rim_tint = 0.6
-		_materials[side] = made
-	return _materials[side]
+		_materials[key] = made
+	return _materials[key]
 
 
 ## The whole soldier at one level of detail; without a head when the camera is inside it.
@@ -47,7 +50,7 @@ static func mesh(side: String, head: int, pack: int, level: int, headless: bool 
 			names.append("%s %d" % [PACKS[pack], level])
 		var out := ArrayMesh.new()
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _join(parts, names))
-		out.surface_set_material(0, material(side))
+		out.surface_set_material(0, material(side, level))
 		_meshes[key] = out
 	return _meshes[key]
 

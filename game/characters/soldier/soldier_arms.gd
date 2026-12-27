@@ -76,7 +76,7 @@ func before_trunk(state: BodyState, delta: float, pose: SoldierPose) -> void:
 
 	var long := 0.0 if hold.stance == SoldierHold.Stance.PISTOL or hold.stance == SoldierHold.Stance.BLADE else 1.0
 	# The cheek goes down to the stock.
-	pose.head = pose.head * Basis(Vector3.BACK, -0.24 * state.aim * long) * Basis(Vector3.RIGHT, -0.07 * state.aim)
+	pose.head = pose.head * Basis(Vector3.BACK, -0.24 * state.aim * long) * Basis(Vector3.RIGHT, (-0.07 - 0.14 * long) * state.aim)
 	var bend := Basis.from_euler(Vector3(_flinch.x, _flinch.y, _flinch.z))
 	# Reeling: the trunk will not stay upright.
 	var sway := Time.get_ticks_msec() * 0.001
@@ -113,7 +113,8 @@ func _run(time: float, delta: float, length: float) -> float:
 func after_trunk(state: BodyState, delta: float, pose: SoldierPose, rig: SoldierRig, motion: SoldierMotion) -> void:
 	var lying := smoothstep(0.0, 1.0, clampf(state.level - 1.0, 0.0, 1.0))
 	_sprint = motion.sprint * (1.0 - lying)
-	var view := Basis(Vector3.RIGHT, deg_to_rad(state.pitch))
+	var pitch := deg_to_rad(state.pitch)
+	var view := Basis(Vector3.RIGHT, pitch)
 	var chest := pose.chest
 	var shoulder := rig.shoulder(0)
 	gun_shown = hold.data != null
@@ -124,9 +125,9 @@ func after_trunk(state: BodyState, delta: float, pose: SoldierPose, rig: Soldier
 	knife_shown = false
 	grenade_shown = false
 
-	gun = _ready_place(view, shoulder)
+	gun = _ready_place(pitch, rig)
 	var aim := smoothstep(0.0, 1.0, _aim)
-	var aimed := _aimed_place(view, rig) if aim > 0.0 else gun
+	var aimed := _aimed_place(pitch, rig) if aim > 0.0 else gun
 	gun = _between(gun, aimed, aim)
 	if lying > 0.0:
 		var flat := Transform3D(view, rig.eye() + view * Vector3(0.07, -0.19, -0.27))
@@ -156,8 +157,10 @@ func after_trunk(state: BodyState, delta: float, pose: SoldierPose, rig: Soldier
 	pose.hands[1] = gun * hold.left
 	pose.open_hands = [0.0, 0.0]
 	var rifle := hold.stance != SoldierHold.Stance.PISTOL
-	pose.elbows[0] = chest * Vector3(0.75, -0.65, 0.25).lerp(Vector3(1.0, -0.3, 0.15), aim if rifle else 0.0)
-	pose.elbows[1] = chest * Vector3(-0.55, -0.85, -0.05)
+	# Elbows down and a little out, and round with the gun when it points up or down.
+	var follow := chest * Basis(Vector3.RIGHT, pitch * 0.5)
+	pose.elbows[0] = follow * Vector3(0.6, -0.75, 0.25).lerp(Vector3(0.65, -0.75, 0.1), aim if rifle else 0.0)
+	pose.elbows[1] = follow * Vector3(-0.55, -0.85, -0.05)
 	if lying > 0.0:
 		pose.elbows[0] = pose.elbows[0].lerp(Vector3(0.75, -1.0, 0.1), lying)
 		pose.elbows[1] = pose.elbows[1].lerp(Vector3(-0.7, -1.0, 0.1), lying)
@@ -191,8 +194,8 @@ func _between(a: Transform3D, b: Transform3D, t: float) -> Transform3D:
 	return Transform3D(SoldierPose.mix(a.basis, b.basis, t), a.origin.lerp(b.origin, t))
 
 
-## From the hip: the stock under the arm, the muzzle a touch low and inward.
-func _ready_place(view: Basis, shoulder: Vector3) -> Transform3D:
+## From the hip: the stock under the arm, the muzzle a touch low and inward. It swings about the armpit.
+func _ready_place(pitch: float, rig: SoldierRig) -> Transform3D:
 	var at := Vector3(-0.075, -0.17, -0.27)
 	var turn := Basis(Vector3.UP, 0.07) * Basis(Vector3.RIGHT, -0.09) * Basis(Vector3.BACK, 0.06)
 	match hold.stance:
@@ -208,24 +211,30 @@ func _ready_place(view: Basis, shoulder: Vector3) -> Transform3D:
 		SoldierHold.Stance.SHOULDER:
 			at = Vector3(-0.01, 0.085, -0.2)
 			turn = Basis.IDENTITY
-	return Transform3D(view * turn, shoulder + view * at)
+	var shoulder := rig.shoulder(0)
+	return _swing(Transform3D(turn, shoulder + at), shoulder + Vector3(-0.06, -0.08, -0.1), pitch)
 
 
-## The sights in front of the eye, on the line the bullets take.
-func _aimed_place(view: Basis, rig: SoldierRig) -> Transform3D:
-	var model := hold.model
-	var relief := clampf(model.eye_relief, 0.1, 0.24)
-	var right := 0.035
+## The stock in the pocket of the right shoulder, sights up by the cheek; a pistol out at arm's length.
+func _aimed_place(pitch: float, rig: SoldierRig) -> Transform3D:
+	var shoulder := rig.shoulder(0)
 	match hold.stance:
 		SoldierHold.Stance.PISTOL, SoldierHold.Stance.BLADE:
-			relief = 0.44
-			right = 0.01
+			var middle := (shoulder + rig.shoulder(1)) * 0.5
+			var sights := Vector3(0.0, hold.model.sight_height, hold.model.rear_sight_z)
+			return _swing(Transform3D(Basis.IDENTITY, middle + Vector3(0.035, 0.19, -0.5) - sights), middle, pitch)
 		SoldierHold.Stance.SHOULDER:
-			return Transform3D(view, rig.shoulder(0) + view * Vector3(-0.015, 0.095, -0.22))
-	# A rifle gripped far back along its stock sits further out, or the right hand ends up in the face.
-	relief += maxf(model.grip.z - 0.065, 0.0) * 2.0
-	var rear := Vector3(0.0, model.sight_height, model.rear_sight_z)
-	return Transform3D(view, rig.eye() + view * (Vector3(right, -0.008, -relief) - rear))
+			return _swing(Transform3D(Basis.IDENTITY, shoulder + Vector3(-0.015, 0.095, -0.22)), shoulder, pitch)
+	var pocket := shoulder + Vector3(-0.07, 0.055, -0.145)
+	var stock := Vector3(0.0, hold.model.sight_height - 0.085, hold.butt)
+	return _swing(Transform3D(Basis.IDENTITY, pocket - stock), pocket, pitch)
+
+
+## Turn a gun held level up or down about the shoulder. Looking down, it moves out to clear the vest.
+func _swing(level: Transform3D, pivot: Vector3, pitch: float) -> Transform3D:
+	var view := Basis(Vector3.RIGHT, pitch)
+	var clear := Vector3(0.0, 0.0, -0.13) * maxf(-sin(pitch), 0.0)
+	return Transform3D(view * level.basis, pivot + view * (level.origin - pivot) + clear)
 
 
 ## Running flat out, long guns go across the chest and short ones pump with the arm.

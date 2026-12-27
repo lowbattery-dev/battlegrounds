@@ -5,6 +5,7 @@ const Rest := preload("res://weapons/viewmodel/rest.gd")
 ## See fx/muzzle_flash.gd: things in the hands are on a layer that the flash's lamp skips.
 const HELD_LAYER := 2
 const GLASS := preload("res://weapons/attachments/glass.gdshader")
+const GLASS_ON_TOP := 100
 ## Parts that are not simply drawn where they were modelled.
 const SPECIAL_PARTS: Array[StringName] = [&"round"]
 
@@ -43,7 +44,8 @@ func _add_mounted(item: Dictionary) -> void:
 		var holder := Node3D.new()
 		add_child(holder)
 		parts[on] = holder
-	var node := _mesh(item.mesh, parts[on], (item.model as GunModel).skin)
+	var skin := (item.model as GunModel).skin
+	var node := _mesh(item.mesh, parts[on], skin if skin else _material)
 	node.transform = item.at
 
 
@@ -54,6 +56,8 @@ func _build_glass() -> void:
 	glass.shader = GLASS
 	glass.set_shader_parameter(&"mark", 0 if model.optic.kind == &"red_dot" else 1)
 	glass.set_shader_parameter(&"round_window", model.optic.round)
+	# Last of all the see-through things, or a painted target or a sign behind it wipes the mark out.
+	glass.render_priority = GLASS_ON_TOP
 	_mesh(pane, parts[&"body"], glass).position = model.optic.at
 
 

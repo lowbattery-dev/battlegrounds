@@ -148,6 +148,11 @@ func refill() -> void:
 		_other = {"data": _other_data, "ammo": _other_data.magazine, "reserve": _other_data.reserve}
 
 
+## Taped magazines: whether the second of the pair is the one in the gun.
+func spare_in() -> bool:
+	return data != null and &"tape_mag" in data.fitted and not _flip_next
+
+
 ## Pistols one in each hand.
 func is_akimbo() -> bool:
 	return data != null and &"akimbo" in data.fitted

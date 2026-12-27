@@ -4,10 +4,15 @@ extends Node3D
 ## It decides nothing. Feed it a BodyState every frame with show_state().
 ## The parts that do the work are in characters/soldier.
 
-## Beyond these distances from the camera the pose is worked out every 2nd, 3rd or 4th time.
-const HALF_RATE := 9.0
-const THIRD_RATE := 24.0
-const QUARTER_RATE := 45.0
+## A soldier this many pixels tall or more is posed every time; smaller ones every 2nd, smallest every 3rd.
+## Height on screen, not distance, so a scope gets the full rate. Where they stand is set every time.
+const FULL_PIXELS := 70.0
+const HALF_PIXELS := 32.0
+const CLOSE_PIXELS := 150.0
+const MOST_EVERY_TIME := 5
+
+## How many soldiers were big on the screen in the frame before, and in this one so far.
+static var _big := [0, 0, -1]
 const MESH_RANGES: Array[float] = [0.0, 9.0, 26.0, 0.0]
 
 static var _made := [0, 0, 0]
@@ -18,7 +23,10 @@ var _health: Health
 var _rig: SoldierRig
 var _motion := SoldierMotion.new()
 var _arms := SoldierArms.new()
-var _pose: SoldierPose
+## The pose last worked out, and the one the arms' wishes for the trunk are gathered in.
+var _pose := SoldierPose.new()
+var _asked := SoldierPose.new()
+var _posed := false
 var _boxes: SoldierHitboxes
 var _ragdoll: SoldierRagdoll
 var _gun := SoldierGun.new()
@@ -36,9 +44,14 @@ var _inside := false
 var _waited := 0.0
 var _skip := 0
 var _was_down := false
-## Seconds left of the flinch before a dying body goes limp; negative once limp.
-var _dying := -1.0
-var _death := {}
+## The shape a dying body is falling into, how long it has been, and the blow that goes with it.
+var _fall: SoldierDeath
+var _dying := 0.0
+var _travelled := Vector3.ZERO
+var _velocity := Vector3.ZERO
+var _push := Vector3.ZERO
+var _hit_bone := ""
+var _lift := 0.0
 
 
 ## Make the body for a team. Its hitboxes feed "health"; leave it null for a replay's ghost.
@@ -113,58 +126,54 @@ func show_state(state: BodyState, delta: float) -> void:
 	if _was_down:
 		_stand_up()
 	_waited += delta
-	_skip -= 1
-	# A body in sight moves only when it is posed, or its planted feet would creep. One out of sight
-	# keeps up every time, so that its hitboxes are where its friends' bullets look.
-	if _skip > 0 and _seen():
-		return
 	global_position = state.at
 	rotation = Vector3(0.0, deg_to_rad(state.yaw), 0.0)
 	# Last Word: rolled onto one side, pistol up.
 	if state.last_stand:
 		rotation.z = 0.55
 		global_position.y += 0.12
+	var every := _interval()
+	# One that has just come into view does not wait out a long turn.
+	_skip = mini(_skip - 1, every)
 	if _skip > 0:
 		return
-	_skip = _interval()
+	_skip = every
 	_pose_body(state, _waited)
 	_waited = 0.0
 
 
-## In front of the camera, or close enough that a turn of the head would show them.
-func _seen() -> bool:
-	var camera := get_viewport().get_camera_3d()
-	if camera == null:
-		return true
-	var to := global_position - camera.global_position
-	return to.length() < 6.0 or to.dot(-camera.global_basis.z) > 0.0
-
-
-## How many calls pass between poses: fewer for those far off or out of sight.
+## How many calls pass between poses, from how tall the soldier stands on the screen. Every soldier that
+## is big enough to be posed every time is counted, so that a crowd can share the work.
 func _interval() -> int:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return 1
-	var far := global_position.distance_to(camera.global_position)
-	if far > QUARTER_RATE or not _seen():
-		return 4
-	if far > THIRD_RATE:
-		return 3
-	return 2 if far > HALF_RATE else 1
+	var to := global_position - camera.global_position
+	var far := maxf(to.length(), 0.1)
+	# Behind the camera only the hitboxes matter, and they ride along with the body.
+	if far > 6.0 and to.dot(-camera.global_basis.z) < 0.0:
+		return 6
+	var tall := 1.8 * get_viewport().get_visible_rect().size.y / (2.0 * far * tan(deg_to_rad(camera.fov) * 0.5))
+	if tall < FULL_PIXELS:
+		return 2 if tall >= HALF_PIXELS else 3
+	var frame := Engine.get_process_frames()
+	if frame != _big[2]:
+		_big = [_big[1], 0, frame]
+	_big[1] += 1
+	return 2 if tall < CLOSE_PIXELS and _big[0] > MOST_EVERY_TIME else 1
 
 
 func _pose_body(state: BodyState, delta: float) -> void:
 	if state.gun != _gun_id:
 		_take_gun(state.gun)
-	_pose = SoldierPose.new()
-	_arms.before_trunk(state, delta, _pose)
-	var aimed_head := _pose.head
-	var trunk := SoldierPose.new()
-	_motion.update(state, delta, trunk, _arms.blade)
+	_asked.reset()
+	_arms.before_trunk(state, delta, _asked)
+	_pose.reset()
+	_motion.update(state, delta, _pose, _arms.blade)
 	# What the arms asked of the head and chest goes on top of what the legs made of them.
-	trunk.head = trunk.head * aimed_head
-	trunk.chest = trunk.chest * _pose.chest
-	_pose = trunk
+	_pose.head = _pose.head * _asked.head
+	_pose.chest = _pose.chest * _asked.chest
+	_posed = true
 	_rig.solve_trunk(_pose)
 	_arms.after_trunk(state, delta, _pose, _rig, _motion)
 	_rig.solve_limbs(_pose)
@@ -196,21 +205,27 @@ func _show_down(state: BodyState, delta: float) -> void:
 	if not _was_down:
 		_was_down = true
 		_begin_dying(state)
-	if _dying >= 0.0:
-		_dying -= delta
-		# The last moment on their feet: carried on by their run, buckling under the blow.
-		global_position += _death.velocity * delta
-		var moment := state
-		_pose_body(moment, delta)
-		if _dying < 0.0:
-			_go_limp()
-		return
-	if _ragdoll.tick(delta) and _dropped:
+	if _fall != null:
+		_dying += delta
+		# Carried on by their run while the blow takes them.
+		var slide: Vector3 = _velocity * delta * (1.0 - clampf(_dying / _fall.seconds, 0.0, 1.0))
+		global_position += slide
+		_travelled += global_basis.inverse() * slide
+		_pose_fall(clampf(_dying / _fall.seconds, 0.0, 1.0))
+		if _dying >= _fall.seconds:
+			if _fall.goes_limp:
+				_ragdoll.start(_velocity * 0.6, _push, _hit_bone, _lift)
+			_fall = null
+	elif _ragdoll.running:
+		_ragdoll.tick(delta)
+	if _dropped and not _dropped.freeze and _dropped.sleeping:
 		_dropped.freeze = true
 
 
 func _begin_dying(state: BodyState) -> void:
-	if _rig == null or _pose == null:
+	if _rig == null:
+		return
+	if not _posed:
 		global_position = state.at
 		rotation = Vector3(0.0, deg_to_rad(state.yaw), 0.0)
 		_pose_body(state, 0.016)
@@ -218,29 +233,30 @@ func _begin_dying(state: BodyState) -> void:
 		_boxes.set_live(false)
 	var way := state.hit_way.normalized()
 	var blast := state.hit_force >= 2.9 and state.hit_zone != &"head"
-	var velocity := state.velocity.limit_length(8.0)
-	var push := way * clampf(state.hit_force, 0.6, 2.5) * (1.1 if not blast else 2.4)
-	var bone: String = {&"head": "Head", &"chest": "spine_03", &"stomach": "spine_01"}.get(state.hit_zone,
+	var lying := state.level > 1.2
+	_velocity = Vector3.ZERO if lying else state.velocity.limit_length(8.0)
+	_push = way * clampf(state.hit_force, 0.6, 2.5) * (1.1 if not blast else 0.7)
+	_hit_bone = {&"head": "Head", &"chest": "spine_03", &"stomach": "spine_01"}.get(state.hit_zone,
 			["thigh_r", "thigh_l", "upperarm_r", "upperarm_l"][randi() % 4])
-	var lift := 0.0
+	_lift = 0.0
 	if blast:
-		lift = randf_range(2.5, 4.0)
+		# Mostly along the ground: thrown off the feet, not launched.
+		_lift = randf_range(0.8, 1.5)
+		_velocity += Vector3(way.x, 0.0, way.z) * 2.0
 	elif state.hit_zone == &"head":
-		# Straight down: the legs simply stop holding.
-		push = way * 0.5
-		velocity *= 0.5
-		lift = -0.8
-	_death = {"velocity": velocity, "push": push, "bone": bone, "lift": lift}
-	_dying = 0.0 if blast or state.hit_zone == &"head" else randf_range(0.07, 0.22)
-	_drop_gun(velocity, push)
-	if _dying <= 0.0:
-		_pose_body(state, 0.016)
-		_go_limp()
+		_push = way * 0.6
+		_velocity *= 0.5
+		_lift = -0.5
+	_drop_gun(_velocity, _push * (1.6 if lying else 1.0))
+	_fall = SoldierDeath.new(_pose, global_basis.inverse() * way, state.hit_zone, blast, lying)
+	_dying = 0.0
+	_travelled = Vector3.ZERO
 
 
-func _go_limp() -> void:
-	_dying = -1.0
-	_ragdoll.start(_death.velocity, _death.push, _death.bone, _death.lift)
+func _pose_fall(t: float) -> void:
+	var shape: SoldierPose = _fall.pose(t, _travelled)
+	_rig.solve_trunk(shape)
+	_rig.solve_limbs(shape)
 
 
 ## The gun leaves the hands and falls on its own.
@@ -254,6 +270,7 @@ func _drop_gun(velocity: Vector3, push: Vector3) -> void:
 	_dropped.collision_layer = SoldierRagdoll.LAYER
 	_dropped.collision_mask = 1
 	_dropped.mass = 3.5
+	_dropped.angular_damp = 1.0
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = _gun.coarse_mesh()
 	mesh.visibility_range_end = 60.0
@@ -274,7 +291,7 @@ func _drop_gun(velocity: Vector3, push: Vector3) -> void:
 
 func _stand_up() -> void:
 	_was_down = false
-	_dying = -1.0
+	_fall = null
 	_ragdoll.stop()
 	if _dropped:
 		_dropped.queue_free()

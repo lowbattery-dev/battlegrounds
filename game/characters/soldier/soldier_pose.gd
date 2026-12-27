@@ -21,6 +21,23 @@ var elbows: Array[Vector3] = [Vector3(0.7, -0.6, 0.4), Vector3(-0.7, -0.6, 0.2)]
 var open_hands: Array[float] = [0.0, 0.0]
 
 
+## Back to standing, so that one pose serves frame after frame without new arrays being made.
+func reset() -> void:
+	hips_at = Vector3(0.0, 0.93, 0.0)
+	hips = Basis.IDENTITY
+	chest = Basis.IDENTITY
+	head = Basis.IDENTITY
+	for i in 2:
+		var side := 1.0 if i == 0 else -1.0
+		feet[i] = Vector3(side * 0.12, 0.095, 0.03)
+		foot_turns[i] = Basis.IDENTITY
+		knees[i] = Vector3.FORWARD
+		toes[i] = 0.0
+		hands[i] = Transform3D.IDENTITY
+		elbows[i] = Vector3(side * 0.7, -0.6, 0.4 if i == 0 else 0.2)
+		open_hands[i] = 0.0
+
+
 static func mix(a: Basis, b: Basis, t: float) -> Basis:
 	if t <= 0.0:
 		return a
@@ -50,3 +67,19 @@ func blend_hand(side: int, to: Transform3D, t: float) -> void:
 		return
 	var now := hands[side]
 	hands[side] = Transform3D(mix(now.basis, to.basis, t), now.origin.lerp(to.origin, t))
+
+
+func copy() -> SoldierPose:
+	var out := SoldierPose.new()
+	out.hips_at = hips_at
+	out.hips = hips
+	out.chest = chest
+	out.head = head
+	out.feet = feet.duplicate()
+	out.foot_turns = foot_turns.duplicate()
+	out.knees = knees.duplicate()
+	out.toes = toes.duplicate()
+	out.hands = hands.duplicate()
+	out.elbows = elbows.duplicate()
+	out.open_hands = open_hands.duplicate()
+	return out

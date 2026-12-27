@@ -7,6 +7,7 @@ extends Object
 
 const Surgery := preload("res://weapons/attachments/mesh_surgery.gd")
 const Mounts := preload("res://weapons/attachments/make_mounts.gd")
+const Leaf := preload("res://weapons/attachments/leaf_sight.gd")
 const DATA := "res://weapons/attachments/mounts.json"
 const PARTS := "res://weapons/attachments/models/%s.res"
 const GUNS := "res://weapons/models/%s.res"
@@ -16,6 +17,10 @@ const RELIEF := {&"red_dot": 0.17, &"reflex": 0.2, &"scope4x": 0.09, &"heat": 0.
 const CLEARANCE := 0.012
 ## A bigger magazine reaches this much of its own length further out.
 const LONGER := 0.4
+## Where the launcher's ladder sight stands: left of the gun, its bead this far above the gun's own sights.
+const LEAF_LEFT := -0.05
+const LEAF_OVER := 0.03
+const GRIP_HIP := Vector3(-0.022, 0.034, 0.0)
 ## The second pistol of a pair, seen from the first.
 const TWIN := Vector3(-0.24, 0.0, 0.0)
 
@@ -28,9 +33,11 @@ static func model(gun: WeaponData) -> GunModel:
 	var plain := _plain(gun)
 	if gun.fitted.is_empty():
 		return plain
-	if not _made.has(gun.key):
-		_made[gun.key] = _build(gun, plain)
-	return _made[gun.key]
+	# The ladder's marks depend on the field of view the player has chosen.
+	var made := "%s/%d" % [gun.key, Settings.num(&"fov")] if &"launcher" in gun.fitted else String(gun.key)
+	if not _made.has(made):
+		_made[made] = _build(gun, plain)
+	return _made[made]
 
 
 static func _plain(gun: WeaponData) -> GunModel:
@@ -70,7 +77,7 @@ static func _build(gun: WeaponData, plain: GunModel) -> GunModel:
 			&"big_mag": _longer(out)
 			&"tape_mag": _taped(out)
 			&"grip": _grip(out, at)
-			&"launcher", &"shotgun": _under(out, at, part)
+			&"launcher", &"shotgun": _under(out, gun, plain, at, part)
 			&"rapid": _rapid(out)
 			&"speed_loader": _mount(out, &"loader", part_model(&"loader"), &"body", Transform3D.IDENTITY)
 			&"akimbo": out.twin = true
@@ -169,16 +176,14 @@ static func _taped(out: GunModel) -> void:
 	var whole := single.get_aabb()
 	var made := Surgery.taped(single)
 	out.parts[&"magazine"] = made[0]
-	var axis: Vector3 = made[1]
-	# The pair turns about the line midway between them.
-	out.hinges[&"magazine"] = axis
-	# Wrap the tape round where both can be seen, below the gun.
+	var shift: Vector3 = made[1]
+	out.hinges[&"spare_shift"] = shift
+	# Wrap the tape round both, below the gun where it is seen.
 	var height := whole.position.y + whole.size.y * 0.3
 	var across := _across(single, height, whole)
-	var wide := (whole.end.x - axis.x) * 2.0 + 0.003
 	var tape := part_model(&"tape")
-	var size := Basis.from_scale(Vector3(wide, 0.032, (across.y - across.x) + 0.003))
-	_mount(out, &"magazine", tape, &"body", Transform3D(size, Vector3(axis.x, height, (across.x + across.y) * 0.5)))
+	var size := Basis.from_scale(Vector3(whole.size.x + shift.x + 0.003, 0.034, (across.y - across.x) + 0.004))
+	_mount(out, &"magazine", tape, &"body", Transform3D(size, Vector3(whole.get_center().x - shift.x * 0.5, height - shift.y * 0.5, (across.x + across.y) * 0.5)))
 
 
 ## How far a mesh reaches along the gun where it is cut at this height: x from, y to. A box has no corners
@@ -205,9 +210,11 @@ static func _grip(out: GunModel, at: Dictionary) -> void:
 	out.hold = GunModel.Hold.FOREGRIP
 	out.ride_pump = rides
 	out.fits.erase(&"hold")
+	# Held a little higher and further in from the edge, or the fist and its grip are off the bottom.
+	out.hip_offset += GRIP_HIP
 
 
-static func _under(out: GunModel, at: Dictionary, kind: StringName) -> void:
+static func _under(out: GunModel, gun: WeaponData, plain: GunModel, at: Dictionary, kind: StringName) -> void:
 	var thing := part_model(kind)
 	var top := Vector3(0.0, at.under[0], at.under[1])
 	for part: StringName in thing.parts:
@@ -222,6 +229,19 @@ static func _under(out: GunModel, at: Dictionary, kind: StringName) -> void:
 	out.support = top + thing.hinges.palm
 	out.hold = GunModel.Hold.GUARD
 	out.fits.erase(&"hold")
+	if kind == &"launcher":
+		_leaf(out, gun, plain, top)
+
+
+## The ladder sight, on a bracket from the launcher.
+static func _leaf(out: GunModel, gun: WeaponData, plain: GunModel, top: Vector3) -> void:
+	var data := Attachments.under_data(gun)
+	var bead := Vector3(LEAF_LEFT, plain.sight_height + LEAF_OVER, top.z + 0.02)
+	var drop := maxf(bead.y - top.y, Leaf.below(Leaf.MARKS[-1], data) + 0.012)
+	var sight := Leaf.model(data, drop)
+	_mount(out, &"leaf", sight, &"body", _place(bead))
+	out.hinges[&"leaf"] = bead + Vector3(0.0, -drop, 0.0)
+	out.hinges[&"leaf_bead"] = bead
 
 
 static func _rapid(out: GunModel) -> void:
@@ -240,7 +260,7 @@ static func world_parts(of: GunModel) -> Node3D:
 	if changed:
 		out.add_child(_world(of.parts[&"magazine"], of.world_skin(), Transform3D.IDENTITY))
 	for item: Dictionary in of.mounted:
-		if item.part in [&"ub_round", &"loader"]:
+		if item.part in [&"ub_round", &"loader", &"leaf"]:
 			continue
 		var node := _world(item.mesh, (item.model as GunModel).world_skin(), item.at)
 		out.add_child(node)

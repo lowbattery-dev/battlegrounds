@@ -17,6 +17,9 @@ everyone who works on it: the main session, every agent and every crew. The quot
    game and not at the plan, and fix the gaps before calling the milestone done.
 5. **"Tell me what feels rough and you couldn't fix."**
    Every report ends with that list, in plain words: what is rough, why it could not be fixed, and what it would take. Never hide it or make it sound better than it is.
+6. **"Anytime you are testing, test as a human and see if you find any hesitation or inconsistencies, then ... open up my Brave browser and do the research like an actual human or watch YouTube gameplays."** (added in the afternoon of 27 December)
+   Numbers and frozen pictures are not enough. Play in real time, with hands that move like a person's, and write down every stutter, delay, jump, pop and odd moment. A test that stops the clock between
+   moves cannot feel lag. When something seems off, look at how real gameplay does it, in Brave, and copy the feel, never the content.
 
 Also standing, from earlier: write to the owner in short, plain English, they are not a developer; only CC0 or similar free assets, listed in `CREDITS.md`; copy no
 map, character, story, logo, sound or art from other games (real gun names are fine); smooth play on this laptop comes before effects; no AI co-author line in commits;

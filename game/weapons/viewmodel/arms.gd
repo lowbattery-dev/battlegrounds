@@ -12,7 +12,7 @@ const CHANGE := 0.15
 ## For a left hand: the pose, the middle of the held thing seen from the touched point, and how far the hand is
 ## turned round it in degrees. The right hand mirrors these.
 const HOLDS := {
-	S.GRIP: [&"guard", Vector3(0.0, 0.025, 0.0), Vector3(0.0, -28.0, 0.0)],
+	S.GRIP: [&"guard", Vector3(0.0, 0.025, 0.0), Vector3(16.0, 40.0, 14.0)],
 	S.FOREGRIP: [&"foregrip", Vector3.ZERO, Vector3.ZERO],
 	S.PISTOL: [&"support", Vector3(0.0, 0.0, 0.03), Vector3(-10.0, 0.0, 0.0)],
 	S.MAG: [&"magazine", Vector3.ZERO, Vector3.ZERO],

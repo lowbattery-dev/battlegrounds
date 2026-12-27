@@ -10,6 +10,7 @@ extends TestDriver
 
 const GunView := preload("res://weapons/viewmodel/gun_view.gd")
 const AttachModels := preload("res://weapons/attachments/attach_models.gd")
+const Leaf := preload("res://weapons/attachments/leaf_sight.gd")
 const CELL := Vector2i(426, 240)
 const ROWS := 8
 ## Every sight on five guns or more, and every kind of gun.
@@ -114,7 +115,8 @@ func _numbers() -> void:
 	check("faster trigger: rate share", Arsenal.data(&"uzi+rapid").rounds_per_minute / Arsenal.data(&"uzi").rounds_per_minute, 1.19, 1.21)
 	check("red dot: zoom", Arsenal.data(&"m4a1+red_dot").aim_zoom, m4.aim_zoom - 0.05, m4.aim_zoom - 0.03)
 	check("reflex: wider than red dot", Arsenal.data(&"m4a1+reflex").aim_zoom - Arsenal.data(&"m4a1+red_dot").aim_zoom, 0.05, 0.1)
-	check("4x: zoom", Arsenal.data(&"m4a1+scope4x").aim_zoom, 0.3, 0.36)
+	var bare := tan(deg_to_rad(Player.vertical_fov(80.0)) * 0.5)
+	check("4x: magnification over the hip view", bare / tan(deg_to_rad(Player.vertical_fov(80.0) * Arsenal.data(&"m4a1+scope4x").aim_zoom) * 0.5), 3.7, 4.3)
 	check("4x: slower to aim", Arsenal.data(&"m4a1+scope4x").aim_time - m4.aim_time, 0.05, 0.1)
 	truth("magnifying sights fill the screen", Arsenal.data(&"m4a1+heat").scoped and Arsenal.data(&"m4a1+scope4x").scoped and not Arsenal.data(&"m4a1+reflex").scoped)
 	truth("fitting leaves the gun itself alone", m4.fitted.is_empty() and m4.magazine == 30 and not m4.scoped)
@@ -152,6 +154,8 @@ func _models() -> void:
 func _take(key: StringName) -> void:
 	var data := Arsenal.data(key)
 	hold([])
+	# Whatever kit the range hands out, its perks must not change the times measured here.
+	player.kit.perks = [&"", &"", &""] as Array[StringName]
 	player.give(0, Loadout.primary())
 	player.give(0, data)
 	player.switch_to(0)
@@ -191,6 +195,8 @@ func _in_hand() -> void:
 	var lens: Vector3 = player.viewmodel._gun.transform * (model.optic.at as Vector3)
 	check("aimed: the red dot is on the eye's line, sideways mm", lens.x * 1000.0, -2.5, 2.5)
 	check("aimed: the red dot is on the eye's line, up mm", lens.y * 1000.0, -2.5, 2.5)
+	var glass := (player.viewmodel._view.parts[&"body"] as Node3D).get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D and (n as MeshInstance3D).material_override is ShaderMaterial and (n as MeshInstance3D).mesh is QuadMesh)
+	check("aimed: the glass is drawn over everything see-through", (glass[0] as MeshInstance3D).material_override.render_priority, 100, 127)
 	await _take(&"ak74u+reflex")
 	hold([&"aim"])
 	await ticks(60)
@@ -231,6 +237,34 @@ func _in_hand() -> void:
 	await ticks(90)
 	truth("putting the gun away lets go of the launcher", not player.weapons[0].under and player.weapons[0].ammo == 17)
 
+	await _take(&"m4a1+launcher")
+	await _press(Attachments.UNDER_ACTION)
+	await ticks(30)
+	hold([&"aim"])
+	await ticks(60)
+	weapon = player.weapon
+	var held: GunModel = player.viewmodel._view.model
+	var bead: Vector3 = player.viewmodel._gun.transform * (held.hinges[&"leaf_bead"] as Vector3)
+	check("launcher aimed: the ladder's bead is on the eye's line, mm", Vector2(bead.x, bead.y).length() * 1000.0, 0.0, 3.0)
+	# Put the middle of the screen as far above the mark as the 35 bar says, and see where it comes down.
+	var lift := Leaf.elevation(35, weapon.data)
+	player.pitch = rad_to_deg(lift)
+	await ticks(2)
+	var from := player.camera.global_position
+	await _press(&"fire")
+	var far := 0.0
+	for i in 200:
+		var flying := get_tree().get_nodes_in_group(&"projectiles")
+		if flying.is_empty() or (flying[-1] as Node3D).global_position.y < from.y - 0.05:
+			break
+		var at: Vector3 = (flying[-1] as Node3D).global_position
+		far = Vector2(at.x - from.x, at.z - from.z).length()
+		await ticks(1)
+	check("the 35 m bar lands the grenade at, m", far, 32.0, 37.5)
+	player.pitch = 0.0
+	hold([])
+	await ticks(200)
+
 	await _take(&"ak47+shotgun")
 	weapon = player.weapon
 	await _press(Attachments.UNDER_ACTION)
@@ -267,6 +301,24 @@ func _in_hand() -> void:
 	truth("then the left", weapon.ammo == 14 and weapon.left_ammo == 7)
 	check("two pistols: whole reload, s", both, 2.2, 4.0)
 
+	await _take(&"m4a1+heat")
+	var body := SoldierBody.new()
+	add_child(body)
+	body.setup(1, null)
+	hold([&"aim"])
+	await ticks(60)
+	var late := SoldierBody.new()
+	add_child(late)
+	late.setup(2, null)
+	await ticks(3)
+	truth("heat: a soldier there before is painted", _painted(body) > 0)
+	truth("heat: and one who turns up while looking", _painted(late) > 0)
+	hold([])
+	await ticks(4)
+	truth("heat: the paint is gone as soon as the eye leaves", _painted(body) == 0 and _painted(late) == 0 and player.aim > 0.2)
+	body.queue_free()
+	late.queue_free()
+
 	await _take(&"python+speed_loader")
 	weapon = player.weapon
 	weapon.ammo = 0
@@ -287,6 +339,10 @@ func _in_hand() -> void:
 	truth("a variable sight has its own numbers in hand", weapon.data != Arsenal.data(&"l96a1+vzoom") and weapon.data.key == &"l96a1+vzoom")
 
 
+func _painted(body: Node) -> int:
+	return body.find_children("*", "MeshInstance3D", true, false).filter(func(m: Node) -> bool: return (m as MeshInstance3D).material_overlay != null).size()
+
+
 # ---------------------------------------------------------------- pictures
 
 func _dress() -> void:
@@ -303,6 +359,20 @@ func _dress() -> void:
 	_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
 	_label.add_theme_constant_override(&"outline_size", 10)
 	layer.add_child(_label)
+
+
+## Through a red dot or reflex sight the middle of the screen must be red, whatever is behind it.
+func _mark_shows(key: StringName) -> void:
+	var data := player.weapon.data
+	if not (&"red_dot" in data.fitted or &"reflex" in data.fitted):
+		return
+	var image := get_viewport().get_texture().get_image()
+	var reddest := 0.0
+	for x in range(-2, 3):
+		for y in range(-2, 3):
+			var seen := image.get_pixel(image.get_width() / 2 + x, image.get_height() / 2 + y)
+			reddest = maxf(reddest, seen.r - maxf(seen.g, seen.b))
+	truth_print("%s: the mark is seen, red %.2f" % [key, reddest], reddest > 0.35)
 
 
 func _cell(title: String, image: Image = null) -> void:
@@ -340,6 +410,7 @@ func _picture(key: StringName) -> void:
 	hold([&"aim"])
 	await ticks(75)
 	await _cell("%s aimed" % key)
+	_mark_shows(key)
 	hold([])
 	await ticks(20)
 
@@ -411,10 +482,21 @@ func _side(key: StringName) -> void:
 
 ## Rows of moments for everything that moves.
 func _moves() -> void:
+	if "--loader" in OS.get_cmdline_user_args():
+		await _take(&"python+speed_loader")
+		await ticks(10)
+		await _film("loader", [0.1, 0.22, 0.34, 0.46, 0.55, 0.64, 0.74, 0.88], 0)
+		_flush("moves_loader", 4)
+		return
 	await _take(&"m4a1+launcher")
 	await _press(Attachments.UNDER_ACTION)
 	await ticks(40)
 	await _cell("launcher held")
+	hold([&"aim"])
+	await ticks(60)
+	await _cell("launcher aimed")
+	hold([])
+	await ticks(40)
 	await _press(&"fire")
 	await ticks(2)
 	await _cell("fired")

@@ -1,9 +1,12 @@
 // The view through a telescopic sight, worked out in real screen pixels so it stays sharp at any
-// size: the tube, the glass with its bend and shading at the rim, and one of four fine reticles.
+// size: the tube, the glass with its bend and shading at the rim, and a fine reticle. A sight clamped on a
+// rifle is an eyepiece with the gun under it and the world round it, soft, instead of the tube.
 shader_type canvas_item;
 render_mode unshaded;
 
 uniform int reticle = 0;
+// 0 the tube, 1 a round mounted eyepiece, 2 the heat sight's square one.
+uniform int frame = 0;
 // The variable sight turned to its stronger magnification.
 uniform float close = 0.0;
 // Where the eye's shadow sits, in glass radiuses. It lags behind as the rifle swings.
@@ -163,13 +166,69 @@ float lit(vec2 p, float u, float R) {
 	return dot_at(p, vec2(0.0), reticle == 2 ? u * 1.7 : u * 1.2);
 }
 
+// How far p lies outside a box of this half size with rounded corners, in pixels.
+float box(vec2 p, vec2 half_size, float round_by) {
+	vec2 d = abs(p) - half_size + round_by;
+	return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - round_by;
+}
+
+// What the eye that is not at the sight sees: the world a little soft and dim.
+vec3 beside(vec2 at, float u, vec2 px) {
+	vec2 s = px * 3.5 * u;
+	vec3 sum = texture(screen, at).rgb;
+	sum += texture(screen, at + vec2(s.x, 0.0)).rgb + texture(screen, at - vec2(s.x, 0.0)).rgb;
+	sum += texture(screen, at + vec2(0.0, s.y)).rgb + texture(screen, at - vec2(0.0, s.y)).rgb;
+	sum += texture(screen, at + s * 0.7).rgb + texture(screen, at - s * 0.7).rgb;
+	sum += texture(screen, at + s * vec2(0.7, -0.7)).rgb + texture(screen, at - s * vec2(0.7, -0.7)).rgb;
+	return sum / 9.0;
+}
+
+// The metal of the sight and the top of the gun under it, seen close and out of focus.
+// Returns colour and how much of it covers the pixel.
+vec4 housing(vec2 p, float u, float R) {
+	float grain = fract(sin(dot(floor(p / u), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+	float window;
+	float outer;
+	if (frame == 2) {
+		window = box(p, vec2(R * 1.2, R * 0.9), R * 0.14);
+		outer = box(p - vec2(0.0, R * 0.02), vec2(R * 1.36, R * 1.08), R * 0.24);
+	} else {
+		window = length(p) - R;
+		outer = length(p) - R * 1.17;
+	}
+	// The mount below the eyepiece, and the receiver it sits on, widening off the screen.
+	float down = max(p.y - R * 0.9, 0.0);
+	float neck = box(p - vec2(0.0, R * 1.32), vec2(R * 0.46, R * 0.34), R * 0.05);
+	float deck = max(R * 1.5 - p.y, abs(p.x) - (R * 0.62 + down * 0.55));
+	outer = min(outer, min(neck, deck));
+	if (frame == 1) {
+		// The two turrets.
+		outer = min(outer, box(p - vec2(0.0, -R * 1.2), vec2(R * 0.17, R * 0.09), R * 0.03));
+		outer = min(outer, box(p - vec2(R * 1.2, 0.0), vec2(R * 0.09, R * 0.17), R * 0.03));
+	}
+	float soft = R * 0.012;
+	float cover = (1.0 - smoothstep(-soft, soft, outer)) * smoothstep(-u * 1.5, u * 1.5, window);
+	vec2 way = p / max(length(p), 1.0);
+	float lamp = 0.35 + 0.65 * clamp(dot(way, normalize(vec2(-0.45, -0.9))) * 0.5 + 0.5, 0.0, 1.0);
+	float lip = exp(-pow((window - R * 0.025) / (R * 0.012), 2.0)) * 0.16;
+	float ridge = exp(-pow((window - R * 0.11) / (R * 0.022), 2.0)) * 0.08;
+	float rim = exp(-pow((outer + R * 0.012) / (R * 0.01), 2.0)) * 0.07;
+	float teeth = step(R * 1.62, p.y) * step(abs(p.x), R * 0.3 + down * 0.3) * step(0.55, fract(p.y / (R * 0.11))) * 0.022;
+	vec3 metal = vec3(0.026 + (lip + ridge + rim) * lamp + teeth) * vec3(0.93, 0.98, 1.05) * (1.0 + grain * 0.22);
+	return vec4(metal, cover);
+}
+
 void fragment() {
 	vec2 whole = 1.0 / SCREEN_PIXEL_SIZE;
 	vec2 p = FRAGCOORD.xy - floor(whole * 0.5);
-	float R = whole.y * 0.465;
+	float R = whole.y * (frame == 0 ? 0.465 : (frame == 1 ? 0.36 : 0.34));
 	// One fine line: a pixel at 720p, growing with the screen.
 	float u = max(whole.y / 720.0, 1.0);
 	float r = length(p) / R;
+	// The square window: how near the edge counts the same way all round its frame.
+	if (frame == 2) {
+		r = 1.0 + box(p, vec2(R * 1.2, R * 0.9), R * 0.14) / (R * 0.9);
+	}
 
 	// The glass bends the picture near its edge, splits its colours a little and softens it.
 	float bend = pow(smoothstep(0.66, 1.03, r), 2.0);
@@ -187,10 +246,10 @@ void fragment() {
 		vec2 block = SCREEN_PIXEL_SIZE * 2.0 * u;
 		colour = thermal(texture(screen, (floor(at / block) + 0.5) * block).rgb, p, u, R);
 	}
-	colour *= 1.0 - 0.55 * pow(smoothstep(0.55, 1.0, r), 2.0);
+	colour *= 1.0 - (frame == 0 ? 0.55 : 0.3) * pow(smoothstep(0.55, 1.0, r), 2.0);
 	// The shadow of the eyepiece, which slides as the rifle swings.
 	float shadow = smoothstep(0.8, 1.04, length(p / R - eye));
-	colour *= 1.0 - shadow * 0.93;
+	colour *= 1.0 - shadow * (frame == 0 ? 0.93 : 0.45);
 	// A broad faint glare high on the left, the sign of real glass.
 	vec2 g = p / R - vec2(-0.34, -0.44);
 	colour += vec3(0.5, 0.62, 0.75) * 0.045 * exp(-dot(g, g) * 7.0);
@@ -203,14 +262,27 @@ void fragment() {
 	colour = mix(colour, vec3(0.012), black * 0.96);
 	colour = mix(colour, vec3(1.0, 0.24, 0.14), lit(p, u, R));
 
-	// The tube: a soft inner edge, the thick wall catching light on its bevel, then dark.
-	float wall = smoothstep(0.975, 1.012, r);
-	vec2 way = p / max(length(p), 1.0);
-	float lamp = 0.4 + 0.6 * clamp(dot(way, normalize(vec2(-0.45, -0.9))) * 0.5 + 0.5, 0.0, 1.0);
-	float bevel = exp(-pow((r - 1.035) / 0.012, 2.0)) * 0.13 + exp(-pow((r - 1.16) / 0.02, 2.0)) * 0.07;
-	float body = 0.032 * (1.0 - smoothstep(1.02, 1.3, r));
-	float grain = fract(sin(dot(floor(p / u), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-	vec3 metal = vec3(body + bevel * lamp) * vec3(0.93, 0.98, 1.05) * (1.0 + grain * 0.14);
-	colour = mix(colour, metal, wall);
+	if (frame != 0) {
+		float outside = frame == 2 ? box(p, vec2(R * 1.2, R * 0.9), R * 0.14) : length(p) - R;
+		if (outside > -u) {
+			vec3 around = beside(SCREEN_UV, u, SCREEN_PIXEL_SIZE);
+			if (frame == 2) {
+				around = thermal(around, p, u, R * 0.001);
+			}
+			around *= 0.72 - 0.3 * smoothstep(0.9, 2.4, length(p) / R);
+			vec4 metal = housing(p, u, R);
+			colour = mix(colour, mix(around, metal.rgb, metal.a), smoothstep(-u, u, outside));
+		}
+	} else {
+		// The tube: a soft inner edge, the thick wall catching light on its bevel, then dark.
+		float wall = smoothstep(0.975, 1.012, r);
+		vec2 way = p / max(length(p), 1.0);
+		float lamp = 0.4 + 0.6 * clamp(dot(way, normalize(vec2(-0.45, -0.9))) * 0.5 + 0.5, 0.0, 1.0);
+		float bevel = exp(-pow((r - 1.035) / 0.012, 2.0)) * 0.13 + exp(-pow((r - 1.16) / 0.02, 2.0)) * 0.07;
+		float body = 0.032 * (1.0 - smoothstep(1.02, 1.3, r));
+		float grain = fract(sin(dot(floor(p / u), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+		vec3 metal = vec3(body + bevel * lamp) * vec3(0.93, 0.98, 1.05) * (1.0 + grain * 0.14);
+		colour = mix(colour, metal, wall);
+	}
 	COLOR = vec4(colour, COLOR.a);
 }

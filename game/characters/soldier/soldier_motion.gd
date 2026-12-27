@@ -6,11 +6,17 @@ extends RefCounted
 
 ## Turned from the hips so the left shoulder leads, as when a long gun is shouldered.
 const BLADE := -22.0
+## How far the chest tips back and forward with the look, and the head beyond the chest.
+const MOST_ARCH := 0.42
+const MOST_BOW := 0.5
+const MOST_NECK := 0.6
 const STAND_HIPS := 0.935
 const CROUCH_HIPS := 0.6
 ## The most a leg reaches, hip joint to ankle, and the hip joint's drop from the hips bone.
 const LEG := 0.838
 const HIP_DROP := 0.035
+## The most the hips give to reach a planted foot.
+const MOST_SINK := 0.075
 
 var gait := SoldierGait.new()
 ## Weights of the special movements, 0 to 1.
@@ -104,6 +110,9 @@ func _turn_hips(delta: float, yaw: float, local: Vector3, level: float) -> void:
 			want = _hips_yaw
 		if level > 1.5:
 			want = yaw
+	# A flick right round is a hop: the hips go with it and both feet swing after them.
+	if speed <= 0.5 and absf(angle_difference(_hips_yaw, yaw)) > deg_to_rad(120.0):
+		_hips_yaw = yaw
 	_hips_yaw = rotate_toward(_hips_yaw, want, delta * (9.0 if speed > 0.5 else 4.5))
 	var limit := deg_to_rad(70.0)
 	_hips_yaw = yaw + clampf(angle_difference(yaw, _hips_yaw), -limit, limit)
@@ -129,8 +138,8 @@ func _upright(state: BodyState, pose: SoldierPose, local: Vector3, yaw: float, c
 	var shift := sin(_clock * 0.41) * (1.0 - going)
 	var hips := lerpf(STAND_HIPS, CROUCH_HIPS, crouch)
 	# Running rises in flight and sinks on each footfall; walking is the other way up.
-	var bob := lerpf(0.022, -0.042 - 0.012 * sprint, run) * cos(cycle * 2.0 - gait.pace(speed, SoldierGait.DOWN) * TAU) * going
-	hips += bob - land * 0.2 - run * 0.02 - 0.012 * going + breath * 0.003
+	var bob := lerpf(0.022, -0.034, run) * cos(cycle * 2.0 - gait.pace(speed, SoldierGait.DOWN) * TAU) * going
+	hips += bob - land * 0.2 - run * 0.02 - sprint * 0.025 - 0.012 * going + breath * 0.003
 	var sway := sin(cycle) * 0.022 * going + shift * 0.022
 
 	var hip_rel := angle_difference(yaw, _hips_yaw)
@@ -139,19 +148,23 @@ func _upright(state: BodyState, pose: SoldierPose, local: Vector3, yaw: float, c
 	var twist := sin(cycle) * deg_to_rad(9.0) * run
 	var turned := deg_to_rad(BLADE) * blade * (1.0 - sprint) * (1.0 - 0.3 * going)
 	var pitch := deg_to_rad(state.pitch)
+	# The back bends only so far; the neck, shoulders and arms take the rest of the look up or down.
+	var bend := clampf(pitch * 0.45, -MOST_BOW, MOST_ARCH)
 
 	pose.hips = Basis(Vector3.UP, hip_rel + turned * 0.55 + twist) * Basis(Vector3.RIGHT, -lean * 0.45) * Basis(Vector3.BACK, roll * 0.5 - shift * 0.035)
-	pose.chest = Basis(Vector3.UP, turned - twist * 0.55) * Basis(Vector3.RIGHT, pitch * 0.62 - lean - breath * 0.012) * Basis(Vector3.BACK, roll)
-	pose.head = Basis(Vector3.RIGHT, pitch * 0.94 - deg_to_rad(3.0))
+	pose.chest = Basis(Vector3.UP, turned - twist * 0.55) * Basis(Vector3.RIGHT, bend - lean - breath * 0.012) * Basis(Vector3.BACK, roll)
+	pose.head = Basis(Vector3.RIGHT, clampf(pitch * 0.9, bend - MOST_NECK, bend + MOST_NECK) - deg_to_rad(3.0))
 
 	# Hips sit back over bent knees, and never higher than the legs can reach.
 	pose.hips_at = Vector3(sway, hips, 0.02 + crouch * 0.09 + land * 0.05 - sprint * 0.05)
+	# A far foot may draw the hips down only so much; past that the foot gives, not the body.
+	var lowest := pose.hips_at.y - MOST_SINK
 	for i in 2:
 		var joint := pose.hips_at + pose.hips * Vector3(0.095 if i == 0 else -0.095, -HIP_DROP, 0.0)
 		var foot := pose.feet[i]
 		var off := Vector2(foot.x - joint.x, foot.z - joint.z).length()
 		var high := foot.y + sqrt(maxf(LEG * LEG - off * off, 0.09)) + HIP_DROP
-		pose.hips_at.y = minf(pose.hips_at.y, high)
+		pose.hips_at.y = maxf(minf(pose.hips_at.y, high), lowest)
 
 
 ## Feet off the ground: jumping, climbing and diving.

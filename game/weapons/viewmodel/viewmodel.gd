@@ -19,6 +19,14 @@ const Arms := preload("res://weapons/viewmodel/arms.gd")
 const Daylight := preload("res://weapons/viewmodel/daylight.gd")
 const Extra := preload("res://weapons/viewmodel/actions_extra.gd")
 const AttachModels := preload("res://weapons/attachments/attach_models.gd")
+const Leaf := preload("res://weapons/attachments/leaf_sight.gd")
+## With the launcher taken up the gun comes up a little, to bring its trigger and sight into view.
+const UNDER_HIP := Vector3(-0.012, 0.022, 0.0)
+## How far into a full reload the empty pair has gone and the fresh one is what shows.
+const NEW_PAIR_AT := 0.35
+## A reload of the pair: how long the flick takes, and when each gun is back up, as shares of the whole.
+const PAIR_FLICK := 0.16
+const PAIR_BACK: Array[float] = [0.66, 0.84]
 ## Each of a pair of pistols is held this much further out than one alone.
 const PAIR_SPREAD := 0.05
 const GUN_SHADER := preload("res://weapons/viewmodel/gun.gdshader")
@@ -564,7 +572,12 @@ func _pose_gun() -> void:
 	var aim := smoothstep(0.0, 1.0, player.aim)
 	var hip := Poses.hip(group)
 	var aim_at := Vector3(0.0, -model.sight_height, -model.eye_relief - model.rear_sight_z)
-	var at := (hip[0] + model.hip_offset).lerp(aim_at, aim)
+	# The launcher is aimed through its own ladder, which stands beside the gun.
+	var ladder := smoothstep(0.0, 1.0, _under_share) if model.hinges.has(&"leaf_bead") else 0.0
+	if ladder > 0.0:
+		var bead: Vector3 = model.hinges[&"leaf_bead"]
+		aim_at = aim_at.lerp(-bead - Vector3(0.0, 0.0, Leaf.EYE), ladder)
+	var at := (hip[0] + model.hip_offset + UNDER_HIP * ladder).lerp(aim_at, aim)
 	if _twin:
 		at.x += PAIR_SPREAD
 	var turn := (hip[1] + model.hip_turn) * (1.0 - aim)
@@ -618,8 +631,8 @@ func _pose_gun() -> void:
 	_gun.transform = base
 
 
-## Two pistols: the right one where one would be, the left one its mirror, each with its own kick and
-## its turn at being loaded.
+## Two pistols: the right one where one would be, the left one its mirror, each with its own kick. To load
+## them both drop out of sight with a flick that throws the empty magazines, and come back one at a time.
 func _pose_pair(at: Vector3, turn: Vector3) -> void:
 	var share := weapon.reload_elapsed / maxf(weapon.reload_length, 0.01) if weapon.state == Weapon.State.RELOADING else 0.0
 	var away := 0.0
@@ -630,11 +643,11 @@ func _pose_pair(at: Vector3, turn: Vector3) -> void:
 		var mirror := 1.0 if side == 0 else -1.0
 		var since := _side_shot[side]
 		var kick := since / 0.03 if since < 0.03 else exp(-(since - 0.03) * 17.0)
-		var dip := _pair_dip(share, side)
-		var down := smoothstep(0.0, 1.0, dip.x)
-		# Being loaded, a pistol comes in towards the middle and tips up, so the change is seen.
-		var place := Vector3(at.x * mirror, at.y, at.z) + Vector3(-mirror * 0.035, 0.022, -0.035) * down + Vector3(0.0, 0.004, 0.03) * kick
-		var lean := Vector3(turn.x + 20.0 * down + 7.5 * kick, turn.y * mirror + 10.0 * down * mirror, turn.z * mirror - 48.0 * down * mirror)
+		var down := _pair_dip(share, side)
+		# The flick: muzzle up and outwards as the hand starts down, then below the screen.
+		var flick := sin(clampf(share / PAIR_FLICK, 0.0, 1.0) * PI)
+		var place := Vector3(at.x * mirror, at.y, at.z) + Vector3(0.0, -0.3, 0.02) * down + Vector3(mirror * 0.012, 0.02, 0.0) * flick + Vector3(0.0, 0.004, 0.03) * kick
+		var lean := Vector3(turn.x + 34.0 * flick - 30.0 * down + 7.5 * kick, turn.y * mirror - 8.0 * flick * mirror, turn.z * mirror - 22.0 * flick * mirror)
 		if side == 1:
 			# The knife and the grenade need this hand: its pistol drops out of the way.
 			_pair_share = move_toward(_pair_share, away, get_process_delta_time() / 0.14)
@@ -643,11 +656,10 @@ func _pose_pair(at: Vector3, turn: Vector3) -> void:
 		node.transform = Transform3D(Action.basis_of(lean), place)
 
 
-## How far one of the pair is into its own loading: x how far it has dipped, y 0 to 1 through its turn.
-func _pair_dip(share: float, side: int) -> Vector2:
-	var from := 0.02 if side == 0 else 0.45
-	var at := clampf((share - from) / 0.48, 0.0, 1.0)
-	return Vector2(smoothstep(0.0, 0.25, at) * (1.0 - smoothstep(0.78, 1.0, at)), at)
+## How far below the screen one of the pair is, 0 to 1. They go down together; the right one is back first.
+func _pair_dip(share: float, side: int) -> float:
+	var back := PAIR_BACK[side]
+	return smoothstep(PAIR_FLICK * 0.4, 0.3, share) * (1.0 - smoothstep(back - 0.14, back + 0.06, share))
 
 
 ## The parts of one of a pair: the slide, hammer and trigger on its own clock, and its magazine.
@@ -663,18 +675,21 @@ func _pose_pair_parts(view: GunView, side: int) -> void:
 	view.set_part(&"trigger", trigger, true)
 	view.set_part(&"round", Transform3D.IDENTITY, false)
 	view.set_part(&"round2", Transform3D.IDENTITY, false)
-	var at := _pair_dip(weapon.reload_elapsed / maxf(weapon.reload_length, 0.01), side).y if weapon.state == Weapon.State.RELOADING else 0.0
-	# The old magazine drops free and a fresh one comes up from the belt.
-	var out := smoothstep(0.24, 0.44, at) if at < 0.5 else 1.0 - smoothstep(0.54, 0.72, at)
-	view.set_part(&"magazine", Transform3D(Basis.IDENTITY, model.load_way.normalized() * 0.28 * out), at < 0.44 or at > 0.54)
-	var open := smoothstep(0.2, 0.3, at) * (1.0 - smoothstep(0.7, 0.8, at))
+	var share := weapon.reload_elapsed / maxf(weapon.reload_length, 0.01) if weapon.state == Weapon.State.RELOADING else 0.0
+	# The empty magazine flies out of the grip on the way down; the fresh one is in when the gun is back.
+	var falling := smoothstep(PAIR_FLICK * 0.5, 0.3, share) if share < 0.3 else 0.0
+	view.set_part(&"magazine", Transform3D(Basis.IDENTITY, model.load_way.normalized() * 0.34 * falling), true)
+	var open := smoothstep(0.02, 0.1, share) * (1.0 - smoothstep(PAIR_BACK[side] - 0.1, PAIR_BACK[side], share))
 	view.set_part(&"cylinder", _about(&"cylinder", Reloads.CRANE_OPEN * open, Vector3.ZERO), true)
 	view.set_part(&"loader", Transform3D.IDENTITY, false)
-	var sounds := {0.26: &"reload_mag_out", 0.7: &"reload_mag_in", 0.86: &"reload_bolt"}
+	# Out, in, and the slide home, each gun heard in its turn.
+	var sounds := {0.08 + side * 0.05: &"reload_mag_out", PAIR_BACK[side] - 0.17: &"reload_mag_in", PAIR_BACK[side] + 0.02: &"reload_bolt"}
+	if share < _pair_heard[side]:
+		_pair_heard[side] = 0.0
 	for moment: float in sounds:
-		if at >= moment and _pair_heard[side] < moment:
+		if share >= moment and _pair_heard[side] < moment:
 			_play(sounds[moment])
-	_pair_heard[side] = at
+	_pair_heard[side] = share
 
 
 ## The parts as the gun itself leaves them, with no hands working on them.
@@ -803,6 +818,12 @@ func _pose(delta: float) -> void:
 	var view := _view
 	for layer in _layers:
 		_blend(pose, layer, _weight(layer))
+	_ride_spare(pose)
+	# The ladder lies flat along the gun until the launcher is taken up.
+	if view.model.hinges.has(&"leaf"):
+		var foot: Vector3 = view.model.hinges[&"leaf"]
+		var fold := Basis(Vector3.RIGHT, -PI * 0.5 * (1.0 - smoothstep(0.0, 1.0, _under_share)))
+		pose.at[&"leaf"] = Transform3D(fold, foot) * Transform3D(Basis.IDENTITY, -foot)
 	# A hand on a pump rides it.
 	if (view.model.hold == GunModel.Hold.PUMP or view.model.ride_pump) and _under_share == 0.0 and _playing(&"work") == null and _playing(&"reload") == null:
 		pose.wrist[0] += (pose.at.get(&"pump", Transform3D.IDENTITY) as Transform3D).origin
@@ -837,6 +858,19 @@ func _pose(delta: float) -> void:
 		_pose_pair_parts(_twin, 1)
 	_pose_props(pose)
 	GearHands.dress(self, pose)
+
+
+## Once a taped pair has been changed over, the spare is in the gun and the empty one hangs on the other
+## side, until a whole new pair comes from the pouch.
+func _ride_spare(pose: Pose) -> void:
+	var shift: Vector3 = _view.model.hinges.get(&"spare_shift", Vector3.ZERO)
+	if shift == Vector3.ZERO or not weapon.spare_in():
+		return
+	if weapon.state == Weapon.State.RELOADING:
+		# The quick change carries the pair across itself; a whole one swaps it while it is out of sight.
+		if weapon.flipping or weapon.reload_elapsed > weapon.reload_length * NEW_PAIR_AT:
+			return
+	pose.at[&"magazine"] = Transform3D(Basis.IDENTITY, shift) * (pose.at[&"magazine"] as Transform3D)
 
 
 ## The knife and the grenade ride in the left hand.
