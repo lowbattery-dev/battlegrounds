@@ -205,6 +205,7 @@ func sample(who: int, time: float, into: BodyState) -> void:
 	into.yaw = rad_to_deg(lerp_angle(deg_to_rad(a.yaw), deg_to_rad(b.yaw), share))
 	into.pitch = lerpf(a.pitch, b.pitch, share)
 	into.level = lerpf(a.level, b.level, share)
+	into.slide = lerpf(a.slide, b.slide, share)
 	into.aim = lerpf(a.aim, b.aim, share)
 	if b.gun == a.gun and b.gun_state == a.gun_state:
 		into.reload = lerpf(a.reload, b.reload, share)

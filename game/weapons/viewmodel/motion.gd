@@ -136,7 +136,11 @@ func update(delta: float, player: Player) -> void:
 
 ## A figure of eight, two steps wide, in time with the footsteps.
 func _bob(delta: float, player: Player, aim: float) -> void:
-	var speed := Vector2(player.velocity.x, player.velocity.z).length() if player.on_ground else 0.0
+	# No steps in a slide: the gun only shakes with the ground.
+	var speed := Vector2(player.velocity.x, player.velocity.z).length() if player.on_ground and not player.slide.on else 0.0
+	if player.slide.on:
+		var shake := player.slide.pace / maxf(player.slide.top, 0.1) * lerpf(1.0, 0.2, aim)
+		move += Vector3(sin(_clock * 71.0) * 0.0012, sin(_clock * 97.0 + 2.0) * 0.0018, 0.0) * shake
 	_pace = lerpf(_pace, minf(speed / Player.WALK_SPEED, 1.45), 1.0 - exp(-9.0 * delta))
 	var run := smoothstep(0.0, 1.0, 1.0 - player.gun_ready)
 	var amount := _pace * lerpf(1.0, 0.1, aim) * Settings.num(&"view_bob")

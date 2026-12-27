@@ -5,6 +5,9 @@ extends Fighter
 
 
 const BREATH_SECONDS := 4.5
+## Degrees the head leans in a slide, and how much wider the view opens.
+const SLIDE_LEAN := 2.5
+const SLIDE_WIDER := 0.07
 
 @onready var rig: Node3D = $Rig
 @onready var camera: Camera3D = $Rig/Camera
@@ -28,6 +31,9 @@ var _sway_amount: float = 0.0
 ## How far the view has sunk to the ground after dying, 0 to 1.
 var _fallen: float = 0.0
 var _reel_clock: float = 0.0
+## How much wider the view has opened for a slide, 0 to 1, and the clock of its bumps.
+var _wide: float = 0.0
+var _rough_clock: float = 0.0
 
 
 func _ready() -> void:
@@ -141,7 +147,7 @@ func _jolt(strength: float) -> void:
 
 func _fit_boxes(height: float) -> void:
 	($BodyHitbox as Node3D).position.y = height * 0.39 - 0.7
-	($HeadHitbox as Node3D).position.y = _between(EYES) - 1.62
+	($HeadHitbox as Node3D).position.y = eye_height() - 1.62
 
 
 func _on_fired(shot: int, end_point: Vector3) -> void:
@@ -174,7 +180,13 @@ func _process(delta: float) -> void:
 		_dip += _dip_velocity * step
 		left -= step
 
-	var speed_share := clampf(Vector2(velocity.x, velocity.z).length() / (WALK_SPEED * SPRINT_SHARE), 0.0, 1.0) if on_ground else 0.0
+	var speed_share := clampf(Vector2(velocity.x, velocity.z).length() / (WALK_SPEED * SPRINT_SHARE), 0.0, 1.0) if on_ground and not slide.on else 0.0
+	# Sliding, the ground is felt under the seat: small fast bumps that die with the pace.
+	_rough_clock += delta
+	var rough := slide.pace / maxf(slide.top, 0.1) if slide.on else 0.0
+	var bumps := (sin(_rough_clock * 67.0) + sin(_rough_clock * 101.0 + 1.0)) * 0.0035 * rough * Settings.num(&"view_bob")
+	var leaning := smoothstep(0.0, 1.0, slide.low)
+	_wide = lerpf(_wide, 1.0 if slide.on else 0.0, 1.0 - exp(-(14.0 if slide.on else 6.0) * delta))
 	# Gassed or stunned, the head will not stay still.
 	var reel := maxf(gear.effects.daze(), gear.effects.choke_now())
 	_reel_clock += delta
@@ -186,18 +198,19 @@ func _process(delta: float) -> void:
 	# Dead, the eyes sink to the ground and the head rolls over.
 	_fallen = move_toward(_fallen, 1.0 if down else 0.0, delta / 0.55)
 	var sunk := smoothstep(0.0, 1.0, _fallen)
-	rig.global_position = body + Vector3.UP * lerpf(_between(EYES) + _step_offset + _dip + bob_y, 0.22, sunk)
+	var eye := lerpf(_prev_eye, eye_height(), Engine.get_physics_interpolation_fraction())
+	rig.global_position = body + Vector3.UP * lerpf(eye + _step_offset + _dip + bob_y + bumps, 0.22, sunk)
 
 	sway = Vector2(sin(_sway_clock * 0.95) + 0.45 * sin(_sway_clock * 2.3 + 1.0), sin(_sway_clock * 1.35 + 2.0) + 0.4 * sin(_sway_clock * 0.6)) * _sway_amount
 	var mantle_tilt := sin(clampf(_mantle_time / maxf(_mantle_length, 0.01), 0.0, 1.0) * PI) * 3.0 if mantling else 0.0
 	rig.global_rotation_degrees = Vector3(0.0, yaw - recoil.angle.x - sway.x, 0.0)
-	camera.rotation_degrees = Vector3(clampf(pitch + recoil.angle.y + sway.y + _dip * 14.0 - mantle_tilt, -89.0, 89.0), 0.0, bob_roll + recoil.roll + mantle_tilt * 0.6 + sunk * 58.0)
+	camera.rotation_degrees = Vector3(clampf(pitch + recoil.angle.y + sway.y + _dip * 14.0 - mantle_tilt, -89.0, 89.0), 0.0, bob_roll + recoil.roll + mantle_tilt * 0.6 + sunk * 58.0 + leaning * SLIDE_LEAN * (1.0 - aim * 0.6))
 	camera.rotation_degrees += Vector3(sin(_reel_clock * 2.1) * 1.6, sin(_reel_clock * 1.3) * 2.0, sin(_reel_clock * 0.9) * 4.0) * reel
 	if gear.last_stand:
 		camera.rotation_degrees.z += 14.0
 
 	var zoom := lerpf(1.0, current_zoom(), smoothstep(0.0, 1.0, aim))
-	camera.fov = vertical_fov(Settings.num(&"fov")) * zoom
+	camera.fov = vertical_fov(Settings.num(&"fov")) * zoom * (1.0 + SLIDE_WIDER * _wide * (1.0 - aim))
 	# A blast near by rattles the view without moving the aim.
 	camera.h_offset = randf_range(-SHAKE, SHAKE) * _shake
 	camera.v_offset = randf_range(-SHAKE, SHAKE) * _shake

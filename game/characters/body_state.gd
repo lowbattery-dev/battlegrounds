@@ -17,6 +17,10 @@ var sprinting: bool = false
 var on_ground: bool = true
 var mantling: bool = false
 var diving: bool = false
+## Sliding, and how far down it, 0 to 1.
+var sliding: bool = false
+var slide: float = 0.0
+var slides: int = 0
 var down: bool = false
 ## The gun in hand, and what is being done with it (Weapon.State).
 var gun: StringName = &"m4a1"
@@ -71,6 +75,9 @@ func copy_from(other: BodyState) -> void:
 	on_ground = other.on_ground
 	mantling = other.mantling
 	diving = other.diving
+	sliding = other.sliding
+	slide = other.slide
+	slides = other.slides
 	down = other.down
 	gun = other.gun
 	gun_state = other.gun_state

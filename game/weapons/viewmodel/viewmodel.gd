@@ -109,6 +109,7 @@ var _mantle: float = 0.0
 ## How far into the running pose, 0 to 1.
 var _run: float = 0.0
 var _dive: float = 0.0
+var _slide: float = 0.0
 var _crawl: float = 0.0
 var _crawl_clock: float = 0.0
 var _cylinder: float = 0.0
@@ -560,6 +561,7 @@ func _tick_raise(delta: float) -> void:
 func _tick_body(delta: float) -> void:
 	_mantle = move_toward(_mantle, 1.0 if player.mantling else 0.0, delta / (0.12 if player.mantling else 0.26))
 	_dive = move_toward(_dive, 1.0 if player.diving else 0.0, delta / (0.14 if player.diving else 0.34))
+	_slide = move_toward(_slide, 1.0 if player.slide.on else 0.0, delta / (0.14 if player.slide.on else 0.24))
 	var speed := Vector2(player.velocity.x, player.velocity.z).length()
 	var crawling := player.level > 1.5 and speed > 0.25 and player.aim < 0.01 and not player.diving
 	_crawl = move_toward(_crawl, 1.0 if crawling else 0.0, delta / 0.28)
@@ -594,6 +596,11 @@ func _pose_gun() -> void:
 	var running := Poses.sprint(group)
 	at = at.lerp(running[0], sprint)
 	turn = turn.lerp(running[1], sprint)
+	# Sliding: the gun low at the right, rolled so that its top leans over, still ready.
+	var slid := smoothstep(0.0, 1.0, _slide) * (1.0 - aim) * (1.0 - mantle)
+	var sliding := Poses.slide(group)
+	at += sliding[0] * slid
+	turn += sliding[1] * slid
 	var crawl := smoothstep(0.0, 1.0, _crawl)
 	at = at.lerp(CRAWL_AT + Vector3(sin(_crawl_clock) * 0.022, absf(cos(_crawl_clock)) * 0.014, 0.0), crawl)
 	turn = turn.lerp(CRAWL_TURN + Vector3(0.0, sin(_crawl_clock) * 5.0, cos(_crawl_clock) * 4.0), crawl)

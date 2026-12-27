@@ -25,6 +25,7 @@ var air := 0.0
 var dive := 0.0
 var mantle := 0.0
 var land := 0.0
+var slide := 0.0
 
 var _clock := 0.0
 var _hips_yaw := 0.0
@@ -45,6 +46,7 @@ func reset() -> void:
 	dive = 0.0
 	mantle = 0.0
 	land = 0.0
+	slide = 0.0
 	_lean = Vector2.ZERO
 
 
@@ -67,6 +69,7 @@ func update(state: BodyState, delta: float, pose: SoldierPose, blade: float) -> 
 	sprint = move_toward(sprint, 1.0 if state.sprinting and flat.length() > 5.0 else 0.0, delta * 4.5)
 	dive = move_toward(dive, 1.0 if state.diving else 0.0, delta * 6.0)
 	mantle = move_toward(mantle, 1.0 if state.mantling else 0.0, delta * 8.0)
+	slide = move_toward(slide, 1.0 if state.sliding else 0.0, delta * (7.0 if state.sliding else 4.5))
 	var airborne := not state.on_ground and not state.diving and not state.mantling
 	_air_time = _air_time + delta if airborne else 0.0
 	if airborne:
@@ -84,6 +87,8 @@ func update(state: BodyState, delta: float, pose: SoldierPose, blade: float) -> 
 	_crawl += delta * flat.length() * lying / 0.7
 
 	_upright(state, pose, local, yaw, crouch, blade, delta, flat)
+	if slide > 0.0:
+		pose.blend_legs(SoldierSlide.pose(local, deg_to_rad(state.pitch)), smoothstep(0.0, 1.0, slide))
 	if air > 0.0 or mantle > 0.0 or dive > 0.0:
 		_aloft(state, pose)
 	if lying > 0.0:
@@ -122,7 +127,7 @@ func _upright(state: BodyState, pose: SoldierPose, local: Vector3, yaw: float, c
 		delta: float, flat: Vector3) -> void:
 	var speed := flat.length()
 	# A moment off the ground, as on a kerb, is not a jump.
-	if (state.on_ground or _air_time < 0.12) and state.level < 1.5 and not state.diving:
+	if (state.on_ground or _air_time < 0.12) and state.level < 1.5 and not state.diving and not state.sliding:
 		gait.update(delta, state.at, flat, _hips_yaw, crouch)
 	else:
 		# Lying or in the air, the feet wait under the body, ready for when it stands on them again.
