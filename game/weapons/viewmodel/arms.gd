@@ -21,7 +21,7 @@ const HOLDS := {
 	S.BELOW: [&"grenade", Vector3(0.0, 0.028, 0.0), Vector3(0.0, -40.0, 90.0)],
 	S.PUSH: [&"push", Vector3.ZERO, Vector3(0.0, -10.0, 0.0)],
 	S.OVERHAND: [&"slide", Vector3(0.0, -0.0145, 0.0), Vector3(0.0, 160.0, 0.0)],
-	S.FIST: [&"knife", Vector3.ZERO, Vector3(0.0, 0.0, 140.0)],
+	S.FIST: [&"knife", Vector3.ZERO, Vector3(0.0, 0.0, 200.0)],
 }
 ## Where the elbows like to be: low and close under the gun. A pistol is held out in both hands, the
 ## forearms rising to it in a narrow V. Changing these means fitting the hands again (art/hands/fit.py).
@@ -39,6 +39,10 @@ const GIVE := deg_to_rad(75.0)
 ## An old-style stock has the right hand on top, right before the eye when aiming. It sinks into the wood then.
 const STOCK_LEAN := 45.0
 const SINK := Vector3(0.012, -0.042, 0.0)
+
+
+## The widest screen the sleeves are kept whole on.
+const WIDEST := 21.0 / 9.0
 
 
 ## What one arm is doing: how it holds now, how it held before, and how far it is between them.
@@ -186,8 +190,34 @@ func _join(arm: ViewArm, at: Transform3D, elbow: Vector3) -> Transform3D:
 			placed.basis = Basis(axis, GIVE - give) * at.basis
 		liked = liked.rotated(axis, minf(give, GIVE))
 	arm.place_wrist(placed)
-	arm.aim_elbow(placed.origin + liked * reach.length())
+	arm.aim_elbow(placed.origin + liked * _out_of_sight(placed.origin, liked, reach.length()))
 	return placed * at.affine_inverse()
+
+
+## How far along the forearm the sleeve must reach for its open end to be out of the widest picture.
+func _out_of_sight(wrist: Vector3, along: Vector3, far: float) -> float:
+	var shortest := 0.06 + ViewArm.SLEEVE
+	var longest := 0.06 + ViewArm.SLEEVE * ViewArm.MOST_STRETCH
+	var reach := clampf(far, shortest, longest)
+	if not _in_view(wrist + along * reach):
+		return reach
+	if _in_view(wrist + along * longest):
+		return longest
+	# Halved down to where the end just leaves the picture, so it never jumps as the hand moves.
+	var low := reach
+	var high := longest
+	for i in 6:
+		var middle := (low + high) * 0.5
+		if _in_view(wrist + along * middle):
+			low = middle
+		else:
+			high = middle
+	return high
+
+
+func _in_view(at: Vector3) -> bool:
+	var tall := tan(deg_to_rad(Viewmodel.VIEW_FOV) * 0.5) * -at.z
+	return at.z < -0.03 and absf(at.y) < tall * 1.04 and absf(at.x) < tall * WIDEST * 1.04
 
 
 ## The sleeve points at an elbow kept off the bottom of the screen.

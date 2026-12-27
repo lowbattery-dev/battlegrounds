@@ -32,14 +32,15 @@ FOREARM_LEFT_PISTOL = C.unit((-0.3, -0.5, 0.81))
 # Degrees the wrist may be bent in a fit, and how deep the glove may be left in the metal.
 BEND = 14.0
 SINKS = 0.0045
-S.EFFORT[:] = [2, 420]
+S.EFFORT[:] = [2, 320]
 
 
 class Field:
     """How far every point near the hand is from the gun, measured once on a grid. Negative is inside."""
     STEP = 0.003
 
-    def __init__(self, trees, middle, reach=(0.10, 0.12, 0.14), cloud=None):
+    def __init__(self, parts, middle, reach=(0.10, 0.12, 0.14), cloud=None):
+        trees = [joined(parts)]
         self.low = np.array(middle, float) - reach
         self.shape = np.ceil(2 * np.array(reach) / self.STEP).astype(int) + 1
         coarse = self._measure(trees, cloud, self.STEP * 3, (self.shape + 5) // 3 + 1)
@@ -104,8 +105,18 @@ class Held:
         return self.field(self.world(p))
 
 
+def joined(parts):
+    """Several parts, each as points and faces, as one search tree."""
+    verts, faces = [], []
+    for more_verts, more_faces in parts:
+        base = len(verts)
+        verts += more_verts
+        faces += [tuple(base + i for i in f) for f in more_faces]
+    return BVHTree.FromPolygons(verts, faces)
+
+
 def load(folder):
-    """The gun's parts as search trees, in the game's axes, and the same mirrored for the left hand."""
+    """The gun's parts as points and faces, in the game's axes, and the same mirrored for the left hand."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=os.path.join(folder, "model.glb"))
     plain, mirrored = {}, {}
@@ -116,8 +127,8 @@ def load(folder):
         verts = [obj.matrix_world @ v.co for v in obj.data.vertices]
         verts = [(v.x, v.z, -v.y) for v in verts]
         faces = [tuple(p.vertices) for p in obj.data.polygons]
-        plain[name] = BVHTree.FromPolygons(verts, faces)
-        mirrored[name] = BVHTree.FromPolygons([(-x, y, z) for x, y, z in verts], [f[::-1] for f in faces])
+        plain[name] = (verts, faces)
+        mirrored[name] = ([(-x, y, z) for x, y, z in verts], [f[::-1] for f in faces])
     return plain, mirrored
 
 
@@ -253,22 +264,21 @@ def right_hand(trees, gun):
     # Over the wrist of an old stock the thumb lies down the near side, low, not up over the receiver.
     over = middle + np.array([-0.022, 0.004, -0.022])
     out = {}
-    for name, back in (("trigger", 0.0), ("trigger_pulled", 0.0045)):
-        pad = held.local((0.002, -0.0085, -0.0125 + back))
-        rules = {"index": {"target": pad, "pull": 9e4, "stiff": 0.12, "couple": 0.3},
-                 "thumb": {"touch": {1: 0.7, 2: 1.0}, "stiff": 0.6}}
-        if on_stock:
-            rules["thumb"] = {"target": held.local(over), "pull": 6e3, "touch": {2: 1.0}, "stiff": 0.3}
-        for finger in ("middle", "ring", "pinky"):
-            rules[finger] = {"touch": {0: 0.6, 1: 1.0, 2: 1.0}, "stiff": 0.9}
-        angles = wrap(held, rules, prefer, thumb)
-        if name == "trigger":
-            angles = settle(held, angles, lambda: wrap(held, rules, prefer, thumb))
-        if name == "trigger_pulled":
-            # Only the first finger moves.
-            angles = {**out["trigger"][1], **{b: v for b, v in angles.items() if b.startswith("index")}}
-        out[name] = (held, angles)
-        report(name, held, angles)
+    pad = held.local((0.002, -0.0085, -0.0125))
+    rules = {"index": {"target": pad, "pull": 9e4, "stiff": 0.12, "couple": 0.3},
+             "thumb": {"touch": {1: 0.7, 2: 1.0}, "stiff": 0.6}}
+    if on_stock:
+        rules["thumb"] = {"target": held.local(over), "pull": 6e3, "touch": {2: 1.0}, "stiff": 0.3}
+    for finger in ("middle", "ring", "pinky"):
+        rules[finger] = {"touch": {0: 0.6, 1: 1.0, 2: 1.0}, "stiff": 0.9}
+    angles = settle(held, wrap(held, rules, prefer, thumb), lambda: wrap(held, rules, prefer, thumb))
+    # A pull is the same hand with the first finger curled a little further.
+    pulled = {b: np.array(v, float) for b, v in angles.items()}
+    for bone, more in (("index2", 5.0), ("index3", 7.0)):
+        pulled[bone][0] += more
+    for name, posed_as in (("trigger", angles), ("trigger_pulled", pulled)):
+        out[name] = (held, posed_as)
+        report(name, held, posed_as)
     return out
 
 

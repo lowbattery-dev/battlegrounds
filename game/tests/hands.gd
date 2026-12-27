@@ -13,10 +13,12 @@ const MOMENT := 45.0
 ## Ticks a bend may stay above BUSY.
 const MOMENT_TICKS := 9
 ## Millimetres the glove may sink into the gun, and the palm may stand off it.
-const SINK := 9.0
+const SINK := 6.0
 const FLOAT := 7.0
 const ASPECTS: Array[float] = [16.0 / 9.0, 16.0 / 10.0, 21.0 / 9.0]
 const RESTING: Array[String] = ["hip", "aim", "sprint", "crawl"]
+## Degrees the forearm may turn in one tick before it counts as a pop. The quickest real move, a stab, stays under it.
+const POP := 30.0
 ## Metres: how far from the glove the gun is searched, and the size of the boxes it is sorted into.
 const NEAR := 0.012
 const CELL := 0.012
@@ -25,6 +27,8 @@ var _viewmodel: Viewmodel
 ## What this gun measured: state -> {bend, side, screen, over (ticks in a row), sleeve}.
 var _found := {}
 var _over: Array[int] = [0, 0]
+## Where each forearm pointed a tick ago, or zero when it was not in the picture.
+var _pointed: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 ## What broke, and its worst number, so each fault is said once.
 var _bad := {}
 var _lines: PackedStringArray = []
@@ -61,7 +65,8 @@ func _say(id: StringName) -> void:
 		if state == "touch":
 			parts.append("sinks %.0f/%.0f floats %.0f/%.0f mm" % [f.sink[0], f.sink[1], f.gap[0], f.gap[1]])
 		else:
-			parts.append("%s %.0f/%.0f (screen %.0f/%.0f)" % [state, f.bend[0], f.bend[1], f.screen[0], f.screen[1]])
+			parts.append("%s %.0f/%.0f (screen %.0f/%.0f, step %.0f/%.0f)" % [state, f.bend[0], f.bend[1], f.screen[0], f.screen[1],
+					f.step[0], f.step[1]])
 	var line := "%-14s %s" % [id, "; ".join(parts)]
 	_lines.append(line)
 	print(line)
@@ -151,6 +156,7 @@ func _reload(from: int) -> void:
 
 func _watch(state: String, count: int) -> void:
 	_over = [0, 0]
+	_pointed = [Vector3.ZERO, Vector3.ZERO]
 	for i in count:
 		await get_tree().physics_frame
 		_sample(state)
@@ -158,12 +164,13 @@ func _watch(state: String, count: int) -> void:
 
 func _sample(state: String) -> void:
 	if not _found.has(state):
-		_found[state] = {"bend": [0.0, 0.0], "screen": [0.0, 0.0]}
+		_found[state] = {"bend": [0.0, 0.0], "screen": [0.0, 0.0], "step": [0.0, 0.0]}
 	var found: Dictionary = _found[state]
 	var arms: Array = _viewmodel._arms._arms
 	for side in 2:
 		var arm: ViewArm = arms[side]
 		if not arm.is_visible_in_tree():
+			_pointed[side] = Vector3.ZERO
 			continue
 		var wrist := arm.transform.origin
 		var straight := arm.transform.basis.z.normalized()
@@ -171,6 +178,11 @@ func _sample(state: String) -> void:
 		# A hand wholly out of the picture cannot look broken.
 		if not _on_screen(wrist, 21.0 / 9.0, 0.25) and not _on_screen(wrist - straight * 0.09, 21.0 / 9.0, 0.25):
 			continue
+		var step := rad_to_deg(along.angle_to(_pointed[side])) if _pointed[side] != Vector3.ZERO else 0.0
+		_pointed[side] = along
+		found.step[side] = maxf(found.step[side], step)
+		if step > POP:
+			_fail("%s forearm pops %s, degrees in a tick" % ["left" if side == 0 else "right", state], step)
 		var bend := rad_to_deg(straight.angle_to(along))
 		found.bend[side] = maxf(found.bend[side], bend)
 		var seen := _seen_bend(wrist, straight, along)
@@ -232,6 +244,9 @@ func _touching() -> void:
 		for p: Vector3 in glove[0]:
 			box = box.expand(p)
 		var near := _triangles(guns, box.grow(0.02))
+		var metal := near.size()
+		if side == 0 and _viewmodel._view.model.hold == GunModel.Hold.PISTOL:
+			near.append_array(_hand_faces(arms[1]))
 		var grid := _grid(near)
 		var deepest := 0.0
 		var closest := 1.0
@@ -239,7 +254,7 @@ func _touching() -> void:
 		var palm: PackedByteArray = glove[1]
 		for i in points.size():
 			var hit := _nearest(points[i], near, grid.get(Vector3i((points[i] / CELL).floor()), PackedInt32Array()))
-			if hit.x < NEAR:
+			if hit.x < NEAR and (metal == near.size() or _nearest(points[i], near.slice(0, metal), PackedInt32Array(range(0, metal, 3))).y < 0.0):
 				deepest = maxf(deepest, -hit.y)
 			if palm[i]:
 				closest = minf(closest, hit.x)
@@ -253,56 +268,92 @@ func _touching() -> void:
 	_found["touch"] = {"sink": sink, "gap": gap}
 
 
-## Points of the posed glove in the view, and which of them are on the palm.
+## Every fourth point of the posed glove in the view, and which of them are on the palm.
 func _glove(arm: ViewArm) -> Array:
 	var points := PackedVector3Array()
 	var palm := PackedByteArray()
-	var skeleton: Skeleton3D = arm._skeleton
-	skeleton.force_update_all_bone_transforms()
-	for node: MeshInstance3D in arm.find_children("*", "MeshInstance3D", true, false):
-		if node.name.begins_with("Sleeve"):
-			continue
-		var skin := node.skin
-		var poses: Array[Transform3D] = []
-		var rests: Array[Transform3D] = []
-		var hand_bind := -1
-		for i in skin.get_bind_count():
-			var bone := skin.get_bind_bone(i)
-			if bone < 0:
-				bone = skeleton.find_bone(skin.get_bind_name(i))
-			if skeleton.get_bone_name(bone) == "hand":
-				hand_bind = i
-			poses.append(skeleton.get_bone_global_pose(bone) * skin.get_bind_pose(i))
-		var to_view := arm.global_transform.affine_inverse() * skeleton.global_transform
-		to_view = arm.transform * to_view
+	var local := arm.transform.affine_inverse()
+	for node in _gloves(arm):
 		for surface in node.mesh.get_surface_count():
-			var arrays := node.mesh.surface_get_arrays(surface)
-			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
-			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
-			var per := bones.size() / verts.size()
-			for v in range(0, verts.size(), 4):
-				var at := Vector3.ZERO
-				var on_hand := 0.0
-				for k in per:
-					var w := weights[v * per + k]
-					if w > 0.0:
-						at += (poses[bones[v * per + k]] * verts[v]) * w
-					if bones[v * per + k] == hand_bind:
-						on_hand += w
-				var placed := to_view * at
-				var local := arm.transform.affine_inverse() * placed
-				points.append(placed)
-				palm.append(1 if on_hand > 0.55 and local.y < -0.004 and local.z < -0.02 else 0)
+			var skinned := _skinned(arm, node, surface)
+			var placed: PackedVector3Array = skinned[0]
+			var on_hand: PackedFloat32Array = skinned[1]
+			for v in range(0, placed.size(), 4):
+				var at := local * placed[v]
+				points.append(placed[v])
+				palm.append(1 if on_hand[v] > 0.55 and at.y < -0.004 and at.z < -0.02 else 0)
 	return [points, palm]
 
 
-## The gun's triangles that reach into a box, three corners after each other, in the view.
+## The posed glove as triangles in the view, for the other hand to rest on.
+func _hand_faces(arm: ViewArm) -> PackedVector3Array:
+	var faces := PackedVector3Array()
+	if not arm.is_visible_in_tree():
+		return faces
+	for node in _gloves(arm):
+		for surface in node.mesh.get_surface_count():
+			var placed: PackedVector3Array = _skinned(arm, node, surface)[0]
+			for i: int in node.mesh.surface_get_arrays(surface)[Mesh.ARRAY_INDEX]:
+				faces.append(placed[i])
+	return faces
+
+
+func _gloves(arm: ViewArm) -> Array[MeshInstance3D]:
+	var found: Array[MeshInstance3D] = []
+	for node: MeshInstance3D in arm.find_children("*", "MeshInstance3D", true, false):
+		if not node.name.begins_with("Sleeve"):
+			found.append(node)
+	return found
+
+
+## Where each point of one surface of the glove is in the view, and how much of it moves with the hand itself.
+func _skinned(arm: ViewArm, node: MeshInstance3D, surface: int) -> Array:
+	var skeleton: Skeleton3D = arm._skeleton
+	skeleton.force_update_all_bone_transforms()
+	var skin := node.skin
+	var poses: Array[Transform3D] = []
+	var hand_bind := -1
+	for i in skin.get_bind_count():
+		var bone := skin.get_bind_bone(i)
+		if bone < 0:
+			bone = skeleton.find_bone(skin.get_bind_name(i))
+		if skeleton.get_bone_name(bone) == "hand":
+			hand_bind = i
+		poses.append(skeleton.get_bone_global_pose(bone) * skin.get_bind_pose(i))
+	var to_view := arm.transform * (arm.global_transform.affine_inverse() * skeleton.global_transform)
+	var arrays := node.mesh.surface_get_arrays(surface)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var per := bones.size() / verts.size()
+	var placed := PackedVector3Array()
+	var on_hand := PackedFloat32Array()
+	placed.resize(verts.size())
+	on_hand.resize(verts.size())
+	for v in verts.size():
+		var at := Vector3.ZERO
+		var share := 0.0
+		for k in per:
+			var w := weights[v * per + k]
+			if w > 0.0:
+				at += (poses[bones[v * per + k]] * verts[v]) * w
+				if bones[v * per + k] == hand_bind:
+					share += w
+		placed[v] = to_view * at
+		on_hand[v] = share
+	return [placed, on_hand]
+
+
+## The gun's triangles that reach into a box, three corners after each other, in the view. The trigger is left
+## out, which the first finger is meant to close round, and the loose round that is not in the gun at rest.
 func _triangles(guns: Array[Node3D], box: AABB) -> PackedVector3Array:
 	var out_ := PackedVector3Array()
 	for gun in guns:
+		var skip: Array = []
+		for part: StringName in [&"trigger", &"round", &"round2", &"projectile"]:
+			skip.append((gun as Viewmodel.GunView).parts.get(part))
 		for node: MeshInstance3D in gun.find_children("*", "MeshInstance3D", true, false):
-			if not node.is_visible_in_tree():
+			if not node.is_visible_in_tree() or node in skip:
 				continue
 			var at := _viewmodel.global_transform.affine_inverse() * node.global_transform
 			var faces := node.mesh.get_faces()
@@ -335,18 +386,24 @@ func _grid(faces: PackedVector3Array) -> Dictionary:
 
 
 ## x: distance to the nearest of these triangles. y: the same, negative when behind it (inside the metal).
+## Where several triangles share the nearest edge, the one that faces the point most squarely decides.
 func _nearest(p: Vector3, faces: PackedVector3Array, which: PackedInt32Array) -> Vector2:
 	var best := 1.0
 	var side := 1.0
+	var facing := 0.0
 	for i in which:
 		var a := faces[i]
 		var b := faces[i + 1]
 		var c := faces[i + 2]
 		var q := _closest_on(p, a, b, c)
 		var d := p.distance_squared_to(q)
-		if d < best:
-			best = d
-			side = signf((p - q).dot((c - a).cross(b - a)))
+		if d > best + 1e-9:
+			continue
+		var turn := (p - q).normalized().dot((c - a).cross(b - a).normalized())
+		if d < best - 1e-9 or absf(turn) > facing:
+			side = signf(turn)
+			facing = absf(turn)
+		best = minf(best, d)
 	best = sqrt(best)
 	return Vector2(best, best * side)
 

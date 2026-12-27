@@ -14,7 +14,7 @@ const QUICKEST := 0.05
 ## How long the sleeve is from wrist to elbow. It stretches to reach an elbow further off, or its
 ## open end would show when a hand goes far forward.
 const SLEEVE := 0.42
-const MOST_STRETCH := 1.7
+const MOST_STRETCH := 1.9
 
 static var _table: Dictionary = {}
 static var _materials: Dictionary = {}

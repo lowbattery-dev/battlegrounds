@@ -29,6 +29,8 @@ const PAIR_FLICK := 0.16
 const PAIR_BACK: Array[float] = [0.66, 0.84]
 ## Each of a pair of pistols is held this much further out than one alone.
 const PAIR_SPREAD := 0.05
+## How much further from the eye a pistol is aimed than its model says: at arm's length the two gloves stay small.
+const PISTOL_REACH := 0.1
 const GUN_SHADER := preload("res://weapons/viewmodel/gun.gdshader")
 const KNIFE := preload("res://weapons/viewmodel/meshes/knife.res")
 const GRENADE := preload("res://weapons/viewmodel/meshes/grenade.res")
@@ -571,7 +573,8 @@ func _pose_gun() -> void:
 	var group := weapon.data.group
 	var aim := smoothstep(0.0, 1.0, player.aim)
 	var hip := Poses.hip(group)
-	var aim_at := Vector3(0.0, -model.sight_height, -model.eye_relief - model.rear_sight_z)
+	var reach := PISTOL_REACH if model.hold == GunModel.Hold.PISTOL else 0.0
+	var aim_at := Vector3(0.0, -model.sight_height, -model.eye_relief - reach - model.rear_sight_z)
 	# The launcher is aimed through its own ladder, which stands beside the gun.
 	var ladder := smoothstep(0.0, 1.0, _under_share) if model.hinges.has(&"leaf_bead") else 0.0
 	if ladder > 0.0:
