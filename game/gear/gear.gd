@@ -31,10 +31,12 @@ const PERK_GROUPS: Array = [
 	[&"deep_cut", &"long_breath", &"steady_grip", &"quick_hands", &"kitted_out"],
 	[&"clear_head", &"long_legs", &"soft_soles", &"last_word", &"tinkerer"],
 ]
+## Without use until there are killstreaks: nobody is offered them.
+const WAITING: Array[StringName] = [&"head_start"]
 const PERKS := {
 	&"light_kit": {"title": "Light Kit", "line": "Move faster."},
 	&"pack_mule": {"title": "Pack Mule", "line": "Take ammunition from the fallen."},
-	&"low_profile": {"title": "Low Profile", "line": "Hidden from Sweep, Sentry, Gunhawk and sensors."},
+	&"low_profile": {"title": "Low Profile", "line": "Motion sensors do not see you."},
 	&"padding": {"title": "Padding", "line": "Blasts hurt 35% less."},
 	&"head_start": {"title": "Head Start", "line": "Rewards need one kill fewer."},
 	&"deep_cut": {"title": "Deep Cut", "line": "Bullets go through more."},

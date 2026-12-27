@@ -23,6 +23,7 @@ const PARTS: Array[GDScript] = [
 	Scope,
 	HealthEdges,
 	preload("res://ui/damage_direction.gd"),
+	preload("res://ui/grenade_warning.gd"),
 	Crosshair,
 	preload("res://ui/lock_marker.gd"),
 	preload("res://ui/hit_marker.gd"),

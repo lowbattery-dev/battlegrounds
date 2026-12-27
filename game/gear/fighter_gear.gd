@@ -238,7 +238,7 @@ func _put_down() -> void:
 
 func take_back(kind: StringName) -> void:
 	if kind == me.kit.gadget:
-		gadgets += 1
+		gadgets = mini(gadgets + 1, Gear.GADGETS[kind].count)
 
 
 ## The see-through copy where it would go: blue where it fits, red where it does not. Only the player needs it.
@@ -278,7 +278,8 @@ func resupply() -> bool:
 	if me.grenades < Gear.THROWN.get(me.kit.lethal, {}).get("count", 0):
 		me.grenades += 1
 		took = true
-	if gadgets < Gear.GADGETS.get(me.kit.gadget, {}).get("count", 0):
+	# Those already standing somewhere count too, or they could be picked up again on top.
+	if gadgets + Gadget.of_owner(me, me.kit.gadget).size() < Gear.GADGETS.get(me.kit.gadget, {}).get("count", 0):
 		gadgets += 1
 		took = true
 	return took
@@ -352,7 +353,7 @@ func on_died() -> void:
 	effects.clear()
 	_quiet_hands()
 	if me.is_inside_tree() and me.get_parent() is Match:
-		AmmoPack.drop(me.get_parent(), me.global_position)
+		AmmoPack.drop(me.get_parent(), me)
 
 
 ## The beacon they left, if nobody on the other side is standing over it; otherwise the place offered.

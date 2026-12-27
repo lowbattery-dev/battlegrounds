@@ -882,7 +882,7 @@ func _pose_props(pose: Pose) -> void:
 		_knife.transform = hand * Transform3D(Basis.IDENTITY, -Hands.WRISTS[Hands.Shape.FIST])
 	var throwing := _playing(&"throw") != null
 	var layer := _playing(&"throw") if throwing else _playing(&"cook")
-	_grenade.visible = layer != null and pose.shape[0] == Hands.Shape.BELOW and not (throwing and layer.time > 0.165)
+	_grenade.visible = layer != null and pose.shape[0] == Hands.Shape.BELOW and not (throwing and layer.time > Thrown.LEAVES)
 	_pin.visible = false
 	if not _grenade.visible:
 		return

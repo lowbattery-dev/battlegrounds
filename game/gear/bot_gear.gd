@@ -45,7 +45,7 @@ func _roll_kit() -> void:
 		kit.gadget = Gear.GADGETS.keys()[rng.randi() % Gear.GADGETS.size()]
 	if rng.randf() < grade * 0.4:
 		for i in 3:
-			var group: Array = Gear.PERK_GROUPS[i]
+			var group: Array = Gear.PERK_GROUPS[i].filter(func(perk: StringName) -> bool: return perk not in Gear.WAITING)
 			kit.perks[i] = group[rng.randi() % group.size()]
 	bot.kit = kit
 	bot.gear.refill()
