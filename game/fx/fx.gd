@@ -15,6 +15,7 @@ const TRACERS := 48
 const TRACER_SPEED := 300.0
 const TRACER_LENGTH := 7.0
 const TRACER_MIN_DISTANCE := 8.0
+const FLASH_SECONDS := 0.3
 
 ## Asks for the view to be shaken: amount 0 to 1, over so many seconds. The player listens.
 signal shake(amount: float, seconds: float)
@@ -33,6 +34,11 @@ var _impacts: Impacts
 var _blasts: Blasts
 var _flash: OmniLight3D
 var _flash_left: float = 0.0
+var _flash_full: float = 8.0
+## What went off where, so that a replay which only knows the radius plays the same blast.
+var _kinds := {}
+## The steam and fire shown once while loading.
+var _trials: Array[Node] = []
 var _sun: DirectionalLight3D
 ## When the map's light was last looked for.
 var _looked: float = -10.0
@@ -46,7 +52,9 @@ func _ready() -> void:
 	quad.size = Vector2.ONE
 	puffs = _pool(quad, preload("res://fx/puff.gdshader"), PUFFS)
 	puffs.material.set_shader_parameter(&"atlas", Textures.SPRITES)
-	puffs.material.set_shader_parameter(&"fire_atlas", Textures.FIRE)
+	puffs.material.set_shader_parameter(&"blast_atlas", Textures.BLAST)
+	puffs.material.set_shader_parameter(&"flow_atlas", Textures.BLAST_FLOW)
+	puffs.material.set_shader_parameter(&"loop_atlas", Textures.LOOPS)
 	puffs.material.render_priority = 1
 	chips = _pool(_chip_mesh(), preload("res://fx/chip.gdshader"), CHIPS)
 	tracers = _pool(quad, preload("res://fx/tracer.gdshader"), TRACERS)
@@ -58,7 +66,6 @@ func _ready() -> void:
 	casings.setup()
 	add_child(casings)
 	_flash = OmniLight3D.new()
-	_flash.light_color = Color(1.0, 0.68, 0.32)
 	_flash.visible = false
 	add_child(_flash)
 	_impacts = Impacts.new(self)
@@ -74,7 +81,10 @@ func _process(delta: float) -> void:
 	casings.advance(delta)
 	if _flash_left > 0.0:
 		_flash_left -= delta
-		_flash.light_energy = 7.0 * maxf(_flash_left / 0.3, 0.0)
+		# White at first, then the orange of the fire, dying fast but never with a pop.
+		var left := maxf(_flash_left / FLASH_SECONDS, 0.0)
+		_flash.light_energy = _flash_full * left * left
+		_flash.light_color = Color(1.0, 0.52, 0.18).lerp(Color(1.0, 0.93, 0.8), left * left)
 		_flash.visible = _flash_left > 0.0
 
 
@@ -111,19 +121,44 @@ func near_miss(at: Vector3, direction: Vector3 = Vector3.ZERO) -> void:
 		_streak(at - way * 6.0, way, 14.0, 4.0, 0.012)
 
 
-## A grenade going off: flash, fireball, smoke, flying debris and a burnt patch.
-func explosion(at: Vector3, radius: float) -> void:
+## Something going off. kind is the weapon or gadget (&"frag", &"rpg7", &"sticky", &"flash"...),
+## or &"bottle" for petrol and &"strike" for a big bomb; without one, a hand grenade.
+func explosion(at: Vector3, radius: float, kind: StringName = &"") -> void:
 	_read_light()
-	_blasts.explosion(at, radius)
-	_flash.position = at + Vector3.UP * 0.5
-	_flash.omni_range = radius * 2.5
-	_flash_left = 0.3
+	var spot := Vector3i(at.round())
+	if kind == &"":
+		kind = _kinds.get(spot, &"")
+	else:
+		_kinds[spot] = kind
+	_blasts.explosion(at, radius, kind)
+	_flash.position = at + Vector3.UP * 0.7
+	_flash.omni_range = maxf(radius * 3.0, 6.0)
+	_flash_full = clampf(radius * 1.6, 5.0, 18.0)
+	_flash_left = FLASH_SECONDS
 	Lens.flash(at + Vector3.UP * 0.5, clampf(radius / 5.0, 0.5, 1.5))
 	var camera := get_viewport().get_camera_3d()
 	if camera != null:
 		var near := 1.0 - camera.global_position.distance_to(at) / (radius * 5.0)
 		if near > 0.0:
 			shake.emit(near * near, 0.35 + near * 0.35)
+		if near > 0.55:
+			_shower(camera, near)
+
+
+## After a near one: crumbs rain down round the player and dust drifts past.
+func _shower(camera: Camera3D, near: float) -> void:
+	var eye := camera.global_position
+	var ahead := -camera.global_basis.z
+	ahead.y = 0.0
+	ahead = ahead.normalized()
+	for i in int(near * 30.0):
+		var at := eye + ahead * randf_range(0.7, 3.5) + Vector3(randf_range(-2.0, 2.0), randf_range(0.6, 1.8), randf_range(-2.0, 2.0))
+		var shade := randf_range(0.06, 0.2)
+		chips.emit(now + randf_range(0.15, 0.8), at, Vector3(randf_range(-0.4, 0.4), randf_range(-1.0, 0.0), randf_range(-0.4, 0.4)),
+				1.4, 9.8, 0.8, 0.016, 0.016, Color(shade, shade * 0.9, shade * 0.75), Color(1.0, randf_range(-12.0, 12.0), 0.0, at.y - eye.y + 1.6))
+	for i in 5:
+		var at := eye + ahead * randf_range(1.6, 4.0) + camera.global_basis.x * randf_range(-2.5, 2.5) + Vector3.UP * randf_range(-1.0, 0.4)
+		_impacts.smoke(at, Vector3(randf_range(-1.0, 1.0), 0.1, randf_range(-1.0, 1.0)), randf_range(0.8, 1.6), Color(0.45, 0.4, 0.33, 0.16))
 
 
 ## The smoke and sparks out of the back of a rocket launcher, at its rear end, going direction.
@@ -143,13 +178,14 @@ func rehearse(camera: Camera3D, lit: bool) -> void:
 		impact(ahead, view.basis.z, surface, -view.basis.z, null)
 	tracer(view.origin + view.basis.x * 0.3, ahead - view.basis.z * 40.0)
 	casing(Transform3D(view.basis, ahead), Vector3.ZERO)
-	_blasts.explosion(ahead, 5.0)
+	_blasts.explosion(ahead, 5.0, &"frag")
 	_blasts.backblast(ahead, view.basis.x)
+	_trials = [Steam.make(self, ahead + view.basis.x), Flames.make(self, ahead - view.basis.x)]
 	if lit:
 		_flash.position = view.origin
 		# Far enough to touch everything in sight.
 		_flash.omni_range = 200.0
-		_flash_left = 0.3
+		_flash_left = FLASH_SECONDS
 
 
 ## Remove marks, cases and puffs.
@@ -161,6 +197,11 @@ func clear() -> void:
 	casings.clear()
 	_impacts.clear()
 	_blasts.clear()
+	_kinds.clear()
+	for node: Node in _trials:
+		if is_instance_valid(node):
+			node.queue_free()
+	_trials.clear()
 	_flash_left = 0.0
 	_flash.visible = false
 
@@ -175,6 +216,7 @@ func _read_light() -> void:
 	if not suns.is_empty():
 		_sun = suns[0]
 		to_sun = _sun.global_basis.z.normalized()
+		puffs.material.set_shader_parameter(&"to_sun", to_sun)
 		_tone(&"sun_colour", _sun.light_color, _sun.light_energy)
 	for node: Node in root.find_children("*", "WorldEnvironment", true, false):
 		var environment := (node as WorldEnvironment).environment

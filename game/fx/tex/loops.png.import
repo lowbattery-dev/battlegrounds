@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cug0y7idwkiwg"
-path.bptc="res://.godot/imported/fire.png-e98113ea418881bf2bbbf7f9cb970f8a.bptc.ctex"
+uid="uid://23afay1mc3a2"
+path.bptc="res://.godot/imported/loops.png-70e9fc00f8302d817632575b7fefd0ba.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://fx/tex/fire.png"
-dest_files=["res://.godot/imported/fire.png-e98113ea418881bf2bbbf7f9cb970f8a.bptc.ctex"]
+source_file="res://fx/tex/loops.png"
+dest_files=["res://.godot/imported/loops.png-70e9fc00f8302d817632575b7fefd0ba.bptc.ctex"]
 
 [params]
 

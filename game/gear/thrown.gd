@@ -152,7 +152,7 @@ func _go_off() -> void:
 func _burst(at: Vector3, by: Fighter) -> void:
 	var reach := 15.0 if id == &"flash" else 9.0
 	GearSound.at(&"flash_bang" if id == &"flash" else &"stun_bang", at, 4.0, 14.0)
-	Fx.explosion(at, 1.1)
+	Fx.explosion(at, 1.1, id)
 	# The white heart of it, gone in a blink.
 	var wide := 4.5 if id == &"flash" else 2.6
 	Fx.puffs.emit(Fx.now, at + Vector3.UP * 0.2, Vector3.ZERO, 0.14, 0.0, 0.05, wide * 0.6, wide, Color(1.0, 0.95, 0.85, 1.0), Color(preload("res://fx/textures.gd").GLOW, 0.0, 0.0, 1.5))

@@ -7,7 +7,7 @@ const SHADER := preload("res://gear/cloud.gdshader")
 const PUFFS := 30
 const KINDS := {
 	&"smoke": {"seconds": 14.0, "radius": 4.6, "colour": Color(0.52, 0.53, 0.54, 1.0), "tall": 0.68, "sound": &"smoke_hiss"},
-	&"gas": {"seconds": 9.0, "radius": 3.8, "colour": Color(0.4, 0.43, 0.22, 0.6), "tall": 0.45, "sound": &"gas_hiss"},
+	&"gas": {"seconds": 9.0, "radius": 3.8, "colour": Color(0.54, 0.5, 0.34, 0.42), "tall": 0.45, "sound": &"gas_hiss"},
 }
 const SWELL := 1.6
 const THIN := 2.5
@@ -103,13 +103,14 @@ func _ready() -> void:
 		_spots.append(global_position + spot)
 		_reach.append(reach)
 		puffs.set_instance_transform(i, Transform3D(Basis.IDENTITY, spot))
-		puffs.set_instance_custom_data(i, Color(float(rng.randi() % 16), rng.randf(), reach / EDGE, rng.randf_range(0.82, 1.05)))
+		# Uneven: some knots of it are darker than others.
+		puffs.set_instance_custom_data(i, Color(float(rng.randi() % 10), rng.randf(), reach / EDGE, rng.randf_range(0.65, 1.15)))
 	var view := MultiMeshInstance3D.new()
 	view.multimesh = puffs
 	view.custom_aabb = AABB(Vector3.ONE * -radius * 2.0, Vector3.ONE * radius * 4.0)
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_material.shader = SHADER
-	_material.set_shader_parameter(&"atlas", preload("res://fx/textures.gd").SPRITES)
+	_material.set_shader_parameter(&"atlas", preload("res://fx/textures.gd").BLAST)
 	_material.set_shader_parameter(&"tint", about.colour)
 	for light: StringName in [&"sun_colour", &"sky_colour"]:
 		var found: Variant = Fx.puffs.material.get_shader_parameter(light)
