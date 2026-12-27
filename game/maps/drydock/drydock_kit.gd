@@ -11,6 +11,8 @@ var words: Array = []
 var fine: DrydockKit
 ## While set, nothing goes to the small-things kit: parts of the skyline must never be culled.
 var keep := false
+## What the walls now being built show outside: [layer, colour]; empty, the same as inside.
+var skin: Array = []
 ## Painted lower half of the walls now being built, and a point inside that room (alpha 0: none).
 var dado := Color(0, 0, 0, 0)
 var room := Vector3.ZERO
@@ -45,6 +47,13 @@ func _piece(from: Vector3, along: Vector3, start: float, end: float, low: float,
 	var at := from + along * (start + end) * 0.5 + Vector3.UP * (low + high) * 0.5
 	box(at, Vector3(end - start, high - low, thick), color, surface, yaw, 0.02)
 	var floor_y := from.y
+	if not skin.is_empty():
+		var away := along.cross(Vector3.UP)
+		away *= -signf(away.dot(room - from))
+		var worn := surf
+		surf = skin[0]
+		box(at + away * (thick * 0.5 + 0.006), Vector3(end - start, high - low, 0.012), skin[1], &"", yaw, 0.0)
+		surf = worn
 	if dado.a > 0.0 and low < DADO:
 		var out := along.cross(Vector3.UP)
 		out *= signf(out.dot(room - from))
@@ -77,11 +86,49 @@ func fence_off(centre: Vector3, size: Vector3) -> void:
 	collide_people(Transform3D(Basis.IDENTITY, centre), size)
 
 
-## A glowing shade with a lamp baked into the light below it.
-func lamp(at: Vector3, color: Color = Color("ffb060"), reach: float = 6.0, strength: float = 1.0) -> void:
-	box(at + Vector3.UP * 0.07, Vector3(0.34, 0.08, 0.22), Color("24282b"), &"", 0.0, 0.01, Kind.METAL)
-	box(at, Vector3(0.22, 0.05, 0.14), Color("ffe2b0"), &"", 0.0, 0.0, Kind.GLOW)
+## A printed sheet: one of the sixteen on drydock_surf's paper layer, facing the z axis of xf.
+func sheet(xf: Transform3D, size: Vector2, cell: int) -> void:
+	if fine and not keep:
+		fine.sheet(xf, size, cell)
+		return
+	if _skip:
+		return
+	var h := size * 0.5
+	var from := Vector2(cell % 4, (cell / 4) % 4) * 0.25 + Vector2(0.008, 0.008)
+	var span := Vector2(0.234, 0.234)
+	_layer = DrydockSurf.PAPER
+	_top = 1000.0
+	_foot = -1000.0
+	_mark = 0.0
+	var batch := _batch(Group.PLAIN, xf.origin)
+	var normal := xf.basis.z.normalized()
+	var across := xf.basis.x.normalized()
+	var corners := [[Vector2(-1, 1), Vector2(0, 0)], [Vector2(1, 1), Vector2(1, 0)], [Vector2(1, -1), Vector2(1, 1)], [Vector2(-1, -1), Vector2(0, 1)]]
+	for i: int in [0, 1, 2, 0, 2, 3]:
+		var corner: Vector2 = corners[i][0]
+		_vertex(batch, xf * Vector3(corner.x * h.x, corner.y * h.y, 0), normal, Color(0.82, 0.8, 0.76), from + (corners[i][1] as Vector2) * span, across)
+	_done()
+
+
+## A lamp one can see, with its light baked in under it: two tubes in a tray, or an enamel shade
+## hung on a chain from "ceiling".
+func lamp(at: Vector3, color: Color = Color("ffb060"), reach: float = 6.0, strength: float = 1.0,
+		ceiling: float = 0.0) -> void:
 	lamps.append([at + Vector3.DOWN * 0.12, color, reach, strength])
+	var was := keep
+	keep = true
+	if ceiling > 0.0:
+		var scale := 0.62
+		var foot := Vector3(at.x, minf(at.y - 0.12, ceiling - MapModels.size("yd_hanging_lamp").y * scale), at.z)
+		model("yd_hanging_lamp", Transform3D(Basis.from_scale(Vector3.ONE * scale), foot), Color(0.2, 0.24, 0.22))
+		box(foot + Vector3.UP * 0.07, Vector3(0.15, 0.04, 0.15), Color("fff0cc"), &"", 0.0, 0.0, Kind.GLOW)
+	else:
+		box(at + Vector3.UP * 0.07, Vector3(1.04, 0.05, 0.26), Color("8c8f7e"), &"", 0.0, 0.0, Kind.METAL)
+		for z: float in [-0.07, 0.07]:
+			box(at + Vector3(0, 0.02, z), Vector3(0.92, 0.035, 0.045), Color("fff4de"), &"", 0.0, 0.0, Kind.GLOW)
+		for x: float in [-0.49, 0.49]:
+			box(at + Vector3(x, 0.028, 0), Vector3(0.05, 0.065, 0.22), Color("4a5258"), &"", 0.0, 0.0, Kind.METAL)
+	keep = was
 
 
 ## Army crates nailed up from boards, stacked to fill a space. at is the middle of the underside.
@@ -90,18 +137,45 @@ func crate_stack(at: Vector3, size: Vector3, yaw: float = 0.0, color: Color = Co
 	collide_box(xf.translated_local(Vector3.UP * size.y * 0.5), size, &"wood")
 	if at.y < 0.06:
 		contact(at, Vector2(size.x, size.z), deg_to_rad(yaw), 0.45, 0.35)
+	var real := MapModels.size("yd_crate")
 	var rows := maxi(1, roundi(size.y / 0.55))
-	var tall := size.y / rows
+	var across := size.z > size.x * 1.05
+	var long := size.z if across else size.x
+	var deep := size.x if across else size.z
+	var along := maxi(1, roundi(long / 1.3))
+	var lines := maxi(1, roundi(deep / 0.66))
+	var cell := Vector3(long / along, size.y / rows, deep / lines)
+	var face := Basis(Vector3.UP, deg_to_rad(yaw + (90.0 if across else 0.0)))
+	# Weathered pine or faded army green, whichever the colour asked for is nearer.
+	var paint := Color(1.0, 0.9, 0.76) if color.r > color.g else Color(0.74, 0.86, 0.7)
+	var lid := Color("6e5d45") if color.r > color.g else Color("4a5040")
 	for r in rows:
-		# Each tier sits a little askew, as a fork lift leaves them.
-		var shift := Vector3(sin(r * 7.1 + at.x) * 0.02, tall * (r + 0.5), sin(r * 3.3 + at.z) * 0.02)
-		box_xf(xf.translated_local(shift), Vector3(size.x - 0.04, tall - 0.035, size.z - 0.04), color.darkened(0.06 * (r % 2)), &"", 0.0)
-		for side: float in [-1.0, 1.0]:
-			for x: float in [-0.36, 0.36]:
-				box_xf(xf.translated_local(shift + Vector3(x * size.x, 0, side * (size.z * 0.5 - 0.01))),
-						Vector3(0.09, tall - 0.03, 0.025), color.darkened(0.28), &"", 0.0)
-			box_xf(xf.translated_local(shift + Vector3(side * (size.x * 0.5 - 0.01), 0, 0)),
-					Vector3(0.025, 0.09, size.z - 0.1), color.darkened(0.28), &"", 0.0)
+		for i in along:
+			for k in lines:
+				var chance := fposmod(sin((r * 7.0 + i * 3.0 + k * 5.0 + at.x * 1.7 + at.z) * 12.9) * 43758.5, 1.0)
+				# Each sits a little askew, as a fork lift leaves them.
+				var local := Vector3(-long * 0.5 + cell.x * (i + 0.5) + (chance - 0.5) * 0.04, r * cell.y,
+						-deep * 0.5 + cell.z * (k + 0.5) + (fposmod(chance * 7.0, 1.0) - 0.5) * 0.04)
+				var turn := Basis(Vector3.UP, (PI if chance > 0.5 else 0.0) + (fposmod(chance * 13.0, 1.0) - 0.5) * 0.05)
+				var scale := Vector3(cell.x * 0.985 / real.x, cell.y * 0.995 / real.y, cell.z * 0.97 / real.z)
+				var tone := paint * (0.8 + 0.4 * fposmod(chance * 3.0, 1.0))
+				tone.a = 1.0
+				model("yd_crate", Transform3D(face * turn * Basis.from_scale(scale), at + face * local), tone)
+				_lid(Transform3D(face * turn, at + face * (local + Vector3.UP * cell.y * 0.9)), cell, lid * (0.85 + 0.3 * fposmod(chance * 11.0, 1.0)))
+				if chance > 0.72:
+					text(Transform3D(face, at + face * (local + Vector3(0, cell.y * 0.5, cell.z * 0.5 + 0.004))),
+							["KEEP DRY", "TESSALY YARD", "LOT 27"][i % 3], 0.07, Color("2b281f"))
+
+
+## Boards nailed across a crate, with two battens.
+func _lid(xf: Transform3D, cell: Vector3, color: Color) -> void:
+	var was := surf
+	surf = MapSurf.PLANKS
+	color.a = 1.0
+	box_xf(xf.translated_local(Vector3(0, cell.y * 0.06, 0)), Vector3(cell.x * 0.95, cell.y * 0.07, cell.z * 0.93), color, &"", 0.0)
+	for x: float in [-0.32, 0.32]:
+		box_xf(xf.translated_local(Vector3(x * cell.x, cell.y * 0.105, 0)), Vector3(0.08, 0.02, cell.z * 0.95), color.darkened(0.25), &"", 0.0)
+	surf = was
 
 
 ## A shipping container that cannot be stood on: real corrugated steel, door end and castings.
@@ -278,11 +352,39 @@ func contact(at: Vector3, size: Vector2, yaw_radians: float = 0.0, strength: flo
 ## With the drawing already kept, only the colliders are left to add.
 func finish() -> void:
 	if not _skip:
+		var numbers := _instance_numbers()
 		super()
+		# The bake runs without a window, which keeps no instance numbers, so they go on the nodes.
+		for view: Node in get_children():
+			if view is MultiMeshInstance3D:
+				view.set_meta(&"numbers", numbers.pop_front())
 		return
 	for surface: StringName in _bodies:
 		add_child(_bodies[surface])
 	_bodies.clear()
+
+
+## Each group of copies as the graphics card takes it, in the order MapKit makes the groups.
+func _instance_numbers() -> Array:
+	var groups: Array = []
+	for key: Array in _models:
+		groups.append(_models[key])
+	var squares := {}
+	for i in _tufts.size():
+		var square := Vector2i(floori(_tufts[i].origin.x / 24.0), floori(_tufts[i].origin.z / 24.0))
+		if not squares.has(square):
+			squares[square] = []
+		(squares[square] as Array).append([_tufts[i], _tints[i]])
+	groups.append_array(squares.values())
+	return groups.map(func(group: Array) -> PackedFloat32Array:
+		var numbers := PackedFloat32Array()
+		for copy: Array in group:
+			var xf: Transform3D = copy[0]
+			var tint: Color = copy[1]
+			for row in 3:
+				numbers.append_array(PackedFloat32Array([xf.basis.x[row], xf.basis.y[row], xf.basis.z[row], xf.origin[row]]))
+			numbers.append_array(PackedFloat32Array([tint.r, tint.g, tint.b, tint.a]))
+		return numbers)
 
 
 ## Small bevels cost four times the triangles of the box and cannot be seen on small things.
@@ -293,6 +395,7 @@ func box_xf(xf: Transform3D, size: Vector3, color: Color, surface: StringName = 
 	var middle := size.x + size.y + size.z - longest - minf(size.x, minf(size.y, size.z))
 	# Long thin things make outlines against the sky, so only short ones may be culled.
 	if fine and not keep and (longest < 1.0 or (middle < 0.14 and longest < 2.0)):
+		fine.surf = surf
 		fine.box_xf(xf, size, color, surface, chamfer, kind)
 		return
 	super(xf, size, color, surface, chamfer if minf(size.x, minf(size.y, size.z)) >= 0.3 else 0.0, kind)
@@ -302,6 +405,7 @@ func box_xf(xf: Transform3D, size: Vector3, color: Color, surface: StringName = 
 func cylinder(xf: Transform3D, radius: float, height: float, color: Color, surface: StringName = &"",
 		sides: int = 10, kind: Kind = Kind.MATTE, top_radius: float = -1.0) -> void:
 	if fine and not keep and radius < 0.16 and height < 1.3:
+		fine.surf = surf
 		fine.cylinder(xf, radius, height, color, surface, sides, kind, top_radius)
 		return
 	super(xf, radius, height, color, surface, mini(sides, 6) if radius < 0.1 else mini(sides, 14), kind, top_radius)

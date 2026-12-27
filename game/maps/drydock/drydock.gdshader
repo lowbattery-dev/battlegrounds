@@ -9,7 +9,19 @@ render_mode diffuse_lambert;
 uniform sampler2DArray albedo_maps : filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray normal_maps : filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
-uniform float metal_of[26];
+uniform float metal_of[38];
+// Drydock's own surfaces (drydock_surf.gd): layers from 26 on.
+uniform sampler2DArray yard_albedo : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray yard_normal : filter_linear_mipmap, repeat_enable;
+uniform float yard_scale[12];
+const int GLASS = 36;
+const int PAPER = 37;
+// Where hands and shoulders have polished paint and wood: the doors.
+const vec2 doors[11] = vec2[](vec2(-17.4, 10.0), vec2(-10.6, 10.0), vec2(-20.0, 15.0), vec2(-8.0, 13.0), vec2(1.0, 10.0), vec2(-6.0, 13.0),
+		vec2(8.0, 12.8), vec2(12.9, 10.0), vec2(18.7, 10.0), vec2(10.5, 12.2), vec2(21.0, 16.0));
+// The ways people walk, worn smooth: from and to.
+const vec4 paths[7] = vec4[](vec4(-27.0, -15.6, 27.0, -15.4), vec4(-27.0, 8.2, 27.0, 8.6), vec4(-26.0, -15.0, -25.0, 8.0),
+		vec4(26.0, -15.0, 25.0, 8.0), vec4(-18.0, 15.5, -8.0, 13.0), vec4(-6.0, 13.0, 8.0, 12.8), vec4(10.5, 12.2, 21.0, 16.0));
 #include "res://sky/cloud_shade.gdshaderinc"
 
 // Where oil has soaked in: x, z and how far across.
@@ -27,6 +39,14 @@ varying flat vec4 info;
 varying vec3 spot;
 varying vec3 facing;
 
+// Mostly on, with fits of stutter. The tube's own glass uses the same figure.
+float flicker() {
+	float tick = floor(TIME * 17.0);
+	float chance = fract(sin(tick * 91.7) * 43758.5);
+	float fit = step(0.78, fract(sin(floor(TIME * 0.7) * 12.9) * 4375.8));
+	return 1.0 - fit * step(0.45, chance) * 0.85;
+}
+
 void vertex() {
 	info = CUSTOM0;
 	spot = VERTEX;
@@ -36,9 +56,20 @@ void vertex() {
 void fragment() {
 	float layer = info.x;
 	int kind = int(info.x + 0.5);
-	vec4 near = texture(albedo_maps, vec3(UV, layer));
-	vec4 broad = texture(albedo_maps, vec3(UV * 0.21 + vec2(0.37, 0.13), layer));
-	vec4 bump = texture(normal_maps, vec3(UV, layer));
+	bool ours = kind >= 26;
+	vec4 near, broad, bump;
+	if (ours) {
+		// Sheets of paper are cut from one picture by their own corners, so they keep them.
+		vec3 at = vec3(UV * yard_scale[kind - 26], float(kind - 26));
+		near = texture(yard_albedo, at);
+		bump = texture(yard_normal, at);
+		// A second, larger laying would ghost the courses and ridges: none.
+		broad = vec4(0.5);
+	} else {
+		near = texture(albedo_maps, vec3(UV, layer));
+		broad = texture(albedo_maps, vec3(UV * 0.21 + vec2(0.37, 0.13), layer));
+		bump = texture(normal_maps, vec3(UV, layer));
+	}
 	vec4 patches = texture(noise_map, spot.xz * 0.041 + spot.y * vec2(0.029, 0.047));
 	vec4 streak = texture(noise_map, vec2(UV.x * 0.9, UV.y * 0.07 + UV.x * 0.003));
 
@@ -68,7 +99,9 @@ void fragment() {
 
 	float metal = metal_of[kind];
 	float rough = near.a;
-	if (metal > 0.1) {
+	// Roughness wanders: smears, wiped places and damp.
+	rough *= 0.8 + patches.g * 0.45;
+	if (metal > 0.1 && kind != GLASS) {
 		float rust = smoothstep(0.71, 0.82, patches.a * 0.55 + streak.b * 0.45 + foot * 0.22 + run * 0.08);
 		col = mix(col, vec3(0.4, 0.21, 0.11) * (0.4 + tone * 0.6), rust * 0.85);
 		metal *= 1.0 - rust;
@@ -105,6 +138,30 @@ void fragment() {
 		rough = mix(rough, 0.45, oil * 0.7);
 	}
 
+	// Doors and their frames are rubbed bright and smooth at the height of a hand.
+	if (upright > 0.5 && spot.y < 1.7) {
+		float near_door = 100.0;
+		for (int i = 0; i < 11; i++) {
+			near_door = min(near_door, length(spot.xz - doors[i]));
+		}
+		float rubbed = (1.0 - smoothstep(0.85, 1.35, near_door)) * (1.0 - smoothstep(0.2, 0.75, abs(spot.y - 1.15))) * smoothstep(0.35, 0.7, streak.r);
+		rough = mix(rough, 0.3, rubbed);
+		col *= 1.0 - rubbed * 0.12;
+	}
+	// The ways people walk are trodden pale and polished; the low sun slides over them.
+	if (up_flat > 0.5) {
+		float way = 100.0;
+		for (int i = 0; i < 7; i++) {
+			vec2 a = paths[i].xy;
+			vec2 run_of = paths[i].zw - a;
+			float t = clamp(dot(spot.xz - a, run_of) / dot(run_of, run_of), 0.0, 1.0);
+			way = min(way, length(spot.xz - a - run_of * t));
+		}
+		float trodden = 1.0 - smoothstep(0.35, 1.3, way + (patches.a - 0.5) * 1.4);
+		col *= 1.0 + trodden * 0.09;
+		rough = mix(rough, 0.48, trodden * smoothstep(0.3, 0.75, streak.b));
+	}
+
 	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = clamp(rough, 0.25, 1.0);
 	METALLIC = metal;
@@ -126,5 +183,11 @@ void fragment() {
 	AO = bump.b * mix(0.5, 1.0, smoothstep(0.0, 0.75, baked.a));
 	AO_LIGHT_AFFECT = 0.5;
 	NORMAL_MAP = vec3(bump.a, bump.g, 1.0);
-	NORMAL_MAP_DEPTH = 0.8;
+	NORMAL_MAP_DEPTH = ours ? 1.5 : 1.15;
+
+	// One tube in the paint shed is on its way out (drydock_fittings.gd).
+	if (spot.x > -19.8 && spot.x < -14.1 && spot.z > 10.2 && spot.z < 14.5 && spot.y < 3.3) {
+		float fall = max(1.0 - length(spot - vec3(-17.0, 2.6, 11.7)) / 4.0, 0.0);
+		EMISSION += pow(max(col, vec3(0.0)), vec3(2.2)) * vec3(0.75, 0.86, 1.0) * fall * fall * 7.0 * flicker();
+	}
 }

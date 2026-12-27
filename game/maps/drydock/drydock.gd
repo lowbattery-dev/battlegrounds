@@ -33,6 +33,7 @@ func _ready() -> void:
 	kit.fine.casts_shadows = false
 	kit.fine.chunk = 16.0
 	add_child(kit.fine)
+	DrydockSurf.register()
 	var kept := null if rebuild else DrydockBaked.load_kept()
 	if kept:
 		# The drawing is already made: the builders now only lay colliders.
@@ -43,6 +44,9 @@ func _ready() -> void:
 	DrydockQuay.build(self, kit)
 	DrydockSheds.build(self, kit)
 	DrydockYard.build(self, kit)
+	DrydockWalls.build(self, kit)
+	DrydockFittings.build(self, kit)
+	DrydockScatter.build(self, kit)
 	kit.finish()
 	kit.fine.finish()
 	if kept:
@@ -58,6 +62,8 @@ func _ready() -> void:
 	words = kit.words
 	DrydockSigns.hang(self, words)
 	DrydockLight.apply(self, DIR + "light.res")
+	DrydockSurf.dress(self, DIR + "light.res")
+	DrydockFittings.live(self)
 	DrydockScenery.build(self)
 	DrydockWater.build(self)
 	DrydockData.fill(self)
