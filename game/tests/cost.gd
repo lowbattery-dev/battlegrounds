@@ -55,11 +55,12 @@ func _run() -> void:
 	for part: Array in parts:
 		var back: Callable = part[1].call()
 		var now := await _measure()
-		_row(part[0], now, base)
 		if back.is_valid():
 			back.call()
-	var again := await _measure()
-	_row("nothing, once more (drift)", again, base)
+		# Timed again with all on: the PC's speed drifts, so each part is judged against its neighbours.
+		var after := await _measure()
+		_row(part[0], now, _between(base, after))
+		base = after
 	if OS.get_cmdline_user_args().has("--shots"):
 		for i in VIEWS.size():
 			_look(VIEWS[i])
@@ -68,6 +69,13 @@ func _run() -> void:
 			await snap(VIEWS[i][0])
 	if not out.is_empty():
 		FileAccess.open(out.path_join("cost.txt"), FileAccess.WRITE).store_string("\n".join(_lines) + "\n")
+
+
+func _between(a: Dictionary, b: Dictionary) -> Dictionary:
+	var out := {}
+	for key: String in a:
+		out[key] = (a[key] + b[key]) * 0.5
+	return out
 
 
 func _say(words: String) -> void:
@@ -148,6 +156,9 @@ func _parts() -> Array:
 		["sea", _hide.bind(_of_script("res://fx/weather/sea.gd"))],
 		["mirrors (reflections setting)", _setting.bind(&"reflections", false)],
 		["shadows", _setting.bind(&"shadows", false)],
+		["shadow edges hard (not soft)", _shadow_edges.bind(RenderingServer.SHADOW_QUALITY_HARD)],
+		["shadow picture 1024 (not 2048)", _shadow_size.bind(1024)],
+		["sharp slanted textures (off)", _anisotropy.bind(Viewport.ANISOTROPY_DISABLED)],
 		["fog", _environment.bind(&"fog_enabled", false)],
 		["glow", _environment.bind(&"glow_enabled", false)],
 		["soldiers", _hide.bind(_of_class("SoldierBody"))],
@@ -159,6 +170,7 @@ func _parts() -> Array:
 		["smooth edges (MSAA)", _setting.bind(&"smooth_edges", false)],
 		["3D drawn at 1.0 (adds)", _scale.bind(1.0)],
 		["3D drawn at 0.5", _scale.bind(0.5)],
+		["vsync on (adds)", _setting.bind(&"vsync", true)],
 	]
 
 
@@ -197,6 +209,24 @@ func _setting(key: StringName, value: Variant) -> Callable:
 	var was: Variant = Settings.values[key]
 	Settings.put(key, value)
 	return func() -> void: Settings.put(key, was)
+
+
+func _shadow_edges(quality: int) -> Callable:
+	RenderingServer.directional_soft_shadow_filter_set_quality(quality)
+	var was: int = ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality")
+	return func() -> void: RenderingServer.directional_soft_shadow_filter_set_quality(was)
+
+
+func _shadow_size(size: int) -> Callable:
+	RenderingServer.directional_shadow_atlas_set_size(size, true)
+	var was: int = ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size")
+	return func() -> void: RenderingServer.directional_shadow_atlas_set_size(was, true)
+
+
+func _anisotropy(level: int) -> Callable:
+	var was := get_viewport().anisotropic_filtering_level
+	get_viewport().anisotropic_filtering_level = level as Viewport.AnisotropicFiltering
+	return func() -> void: get_viewport().anisotropic_filtering_level = was
 
 
 func _scale(value: float) -> Callable:
