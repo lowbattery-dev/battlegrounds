@@ -52,13 +52,13 @@ void vertex() {
 		at = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
 	} else if (kind < 1.5) {
 		float tall = size * 4.2;
-		at = base + vec3(0.0, size * 0.5 + high * tall, 0.0) + side * VERTEX.x * size * (1.0 + high * 1.7)
+		at = base + vec3(0.0, size * 0.12 + high * tall, 0.0) + side * VERTEX.x * size * (1.0 + high * 1.7)
 				+ wind * high * high * tall * 0.9;
 		float run = TIME * 9.0 + phase * 64.0;
 		float frame = mod(floor(run), 64.0);
 		blend = fract(run);
 		float turn = sin(PI * fract(run / 64.0));
-		fade = turn * turn * smoothstep(0.0, 0.12, high);
+		fade = turn * turn * smoothstep(0.0, 0.05, high);
 		uv_a = cell(64.0 + frame, uv);
 		uv_b = cell(64.0 + mod(frame + 1.0, 64.0), uv);
 		at = (VIEW_MATRIX * vec4(at, 1.0)).xyz;

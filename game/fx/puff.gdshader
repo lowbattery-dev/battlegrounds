@@ -33,6 +33,7 @@ varying float heat_gain;
 varying float height;
 varying float soft;
 varying float fog;
+varying vec2 middle;
 
 vec2 cell(float index, vec2 uv, vec2 count) {
 	return (vec2(mod(index, count.x), floor(index / count.x)) + uv) / count;
@@ -85,6 +86,7 @@ void vertex() {
 		vec2 corner = VERTEX.xy;
 		vec2 offset;
 		vec2 uv = UV;
+		middle = UV - 0.5;
 		tint = COLOR;
 		height = 100.0;
 		soft = 1.0;
@@ -126,7 +128,8 @@ void vertex() {
 				uv.x = 1.0 - uv.x;
 			}
 			if (sheet < 1.5) {
-				float turn = (chance - 0.5) * 0.7;
+				// A burning ball has no up or down: turned any way, no two look alike.
+				float turn = (chance - 0.5) * (code < 32.0 && burn > 0.0 ? TAU : 0.7);
 				offset = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * corner * size;
 				// Dust that runs along the ground is wider than it is high.
 				if (burn < 0.0) {
@@ -189,6 +192,10 @@ void vertex() {
 		}
 		// Right in front of the eye it thins out instead of filling the screen.
 		tint.a *= glow > 0.0 ? 1.0 : smoothstep(0.15, 0.9, depth);
+		if (sheet > 0.5 && sheet < 1.5) {
+			// A burst close by must not wall off the view: its nearest clouds stay thin.
+			tint.a *= mix(0.3, 1.0, smoothstep(size * 0.35, size * 1.6, depth));
+		}
 		fog = 1.0 - exp(-fog_density * depth);
 		// Pull the sprite towards the eye without changing how it looks, so walls do not slice it.
 		float pull = min(min(size * 0.4, 0.9), depth * 0.4);
@@ -208,6 +215,10 @@ void fragment() {
 		tex = mix(texture(atlas, uv_a), texture(atlas, uv_b), blend);
 	}
 	float cover = tex.a * tint.a;
+	if (sheet > 0.5 && sheet < 1.5) {
+		// Thin smoke reaches the sides of its cell: faded round, so no straight edge ever shows.
+		cover *= smoothstep(0.5, 0.36, length(middle));
+	}
 	if (sheet > 0.5) {
 		// The ground takes the lower part.
 		cover *= smoothstep(-soft * 0.4, soft, height);
