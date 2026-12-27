@@ -36,6 +36,14 @@ const LEFT_ELBOW_PISTOL := Vector3(-0.1, -0.42, -0.02)
 const EASY := deg_to_rad(14.0)
 const LIMIT := deg_to_rad(24.0)
 const GIVE := deg_to_rad(75.0)
+## A forearm comes up from below: how much it falls for its length. Above FALL it is eased down, never past FLATTEST,
+## or a hand working on top of a gun would bring its sleeve across the view like a bar.
+const FALL := -0.45
+const FLATTEST := -0.25
+## The elbow stays this far in front of the eye (z), measured with a forearm of UPPER_REACH metres: a sleeve
+## brought to the eye would fill the picture.
+const ELBOW_DEPTH := -0.08
+const UPPER_REACH := 0.55
 ## An old-style stock has the right hand on top, right before the eye when aiming. It sinks into the wood then.
 const STOCK_LEAN := 45.0
 const SINK := Vector3(0.012, -0.042, 0.0)
@@ -189,9 +197,29 @@ func _join(arm: ViewArm, at: Transform3D, elbow: Vector3) -> Transform3D:
 		if give > GIVE:
 			placed.basis = Basis(axis, GIVE - give) * at.basis
 		liked = liked.rotated(axis, minf(give, GIVE))
+	# The right hand stays with the grip it holds; only the left one, which travels, is brought under.
+	var kept := _below(at.origin, liked) if arm.left else liked
+	if kept != liked:
+		# The hand turns with its forearm, so the wrist stays as it was.
+		placed.basis = Basis(Quaternion(liked, kept)) * placed.basis
+		liked = kept
 	arm.place_wrist(placed)
 	arm.aim_elbow(placed.origin + liked * _out_of_sight(placed.origin, liked, reach.length()))
 	return placed * at.affine_inverse()
+
+
+## The forearm's direction, eased so that it falls from the wrist and its elbow stays in front of the eye.
+func _below(wrist: Vector3, along: Vector3) -> Vector3:
+	var kept := along
+	if kept.y > FALL:
+		var lower := FALL + (FLATTEST - FALL) * (1.0 - exp(-(kept.y - FALL) / (FLATTEST - FALL)))
+		var across := Vector2(kept.x, kept.z).normalized() * sqrt(1.0 - lower * lower)
+		kept = Vector3(across.x, lower, across.y)
+	var back := clampf((ELBOW_DEPTH - wrist.z) / UPPER_REACH, 0.3, 1.0)
+	if kept.z > back:
+		var side := clampf(kept.x, -sqrt(1.0 - back * back), sqrt(1.0 - back * back))
+		kept = Vector3(side, -sqrt(maxf(1.0 - back * back - side * side, 0.0)), back)
+	return kept
 
 
 ## How far along the forearm the sleeve must reach for its open end to be out of the widest picture.
