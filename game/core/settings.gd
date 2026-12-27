@@ -34,6 +34,8 @@ const SWITCHES := {
 	&"sun_beams": true,
 	&"lens": true,
 	&"reflections": true,
+	# One sees into the harbour water at its edges (reads the screen once more).
+	&"water_refraction": true,
 	# The open sea mirroring what is on screen costs too much on a small graphics chip.
 	&"sea_reflections": false,
 	&"weather_detail": true,

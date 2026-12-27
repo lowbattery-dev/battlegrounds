@@ -21,21 +21,22 @@ static func build(map: Drydock) -> void:
 
 
 static func _water(map: Drydock) -> void:
-	var sea: MeshInstance3D = preload("res://fx/weather/sea.gd").new()
-	sea.position = Vector3(0, WATER - 1.0, 0)
-	sea.build(Rect2(-37.0, -23.0, 74.0, 53.0), MapAtmosphere.noise(), Color("1d2c34"), Color("4e4a52"))
-	# This basin is sheltered and mostly seen along its surface: a coarser sheet than the open
-	# sea does, at a sixth of the triangles.
-	var sheet := PlaneMesh.new()
-	sheet.size = Vector2(900, 900)
-	sheet.subdivide_width = 26
-	sheet.subdivide_depth = 26
-	sea.mesh = sheet
-	for node: Node in map.find_children("*", "DirectionalLight3D", true, false):
-		sea.light(node as DirectionalLight3D, null)
-	for node: Node in map.find_children("*", "WorldEnvironment", true, false):
-		sea.light(null, (node as WorldEnvironment).environment)
-	map.add_child(sea)
+	var bearing := deg_to_rad(DrydockLight.sun_bearing())
+	var up := deg_to_rad(DrydockLight.SUN_HEIGHT)
+	var to_sun := Vector3(sin(bearing) * cos(up), sin(up), -cos(bearing) * cos(up))
+	map.add_child(DrydockHarbour.new(Rect2(-37.0, -23.0, 74.0, 53.0), WATER, to_sun))
+
+
+
+## A chain: short links, every other one turned, so that it does not read as a rod.
+static func _chain(kit: MapKit, from: Vector3, to: Vector3, color: Color) -> void:
+	var links := int(from.distance_to(to) / 0.09)
+	for i in links:
+		var a := from.lerp(to, float(i) / links)
+		var b := from.lerp(to, float(i + 1) / links)
+		var off := Vector3(0.022, 0.0, 0.0) if i % 2 == 0 else Vector3(0.0, 0.0, 0.022)
+		Props.tube(kit, a + off, b + off, 0.01, color, 3)
+		Props.tube(kit, a - off, b - off, 0.01, color, 3)
 
 
 ## The middle distance: the second yard over the basin with its lattice cranes and sheds. Behind
@@ -61,10 +62,34 @@ static func _apron(kit: MapKit) -> void:
 	kit.box(Vector3(36.0, -1.9, 4.0), Vector3(9.8, 3.6, 52.0), stone, &"", 0.0, 0.3)
 	kit.box(Vector3(-36.0, -1.9, 4.0), Vector3(9.8, 3.6, 52.0), stone, &"", 0.0, 0.3)
 	kit.box(Vector3(0.0, -1.9, 27.0), Vector3(62.0, 3.6, 9.8), stone, &"", 0.0, 0.3)
-	for i in 46:
-		var x := -40.0 + i * 1.75
-		kit.box(Vector3(x, -2.5 + sin(i * 4.3) * 0.25, -22.6), Vector3(1.5, 0.9, 0.9), Color("52565a"), &"", sin(i * 7.7) * 30.0, 0.0)
 	kit.surf = MapSurf.SMOOTH
+	_fenders(kit)
+
+
+## Old tyres on chains against the north quay and two rusty ladders, standing half in the water.
+static func _fenders(kit: MapKit) -> void:
+	var rubber := Color("17181a")
+	var rust := Color("5a3a2a")
+	var random := RandomNumberGenerator.new()
+	random.seed = 12
+	for i in 13:
+		var x := -30.0 + i * 5.0 + random.randf_range(-1.2, 1.2)
+		var at := Vector3(x, WATER + random.randf_range(-0.05, 0.35), -23.25)
+		var sway := random.randf_range(-0.08, 0.08)
+		# A tyre: a ring of short thick pieces.
+		for k in 16:
+			var a := TAU * k / 16.0
+			var b := TAU * (k + 1) / 16.0
+			Props.tube(kit, at + Vector3(cos(a) * 0.42 + sin(a) * sway, sin(a) * 0.42, 0.0),
+					at + Vector3(cos(b) * 0.42 + sin(b) * sway, sin(b) * 0.42, 0.0), 0.14, rubber.lightened(random.randf() * 0.04), 6)
+		for side: float in [-0.28, 0.28]:
+			_chain(kit, at + Vector3(side, 0.34, 0.0), Vector3(x + side * 1.6, -0.25, -23.06), rust)
+	for x: float in [-17.0, 19.0]:
+		for side: float in [-0.25, 0.25]:
+			Props.tube(kit, Vector3(x + side, 0.45, -23.12), Vector3(x + side, WATER - 1.1, -23.12), 0.04, rust, 6)
+		for rung in 12:
+			var y := 0.0 - rung * 0.3
+			Props.tube(kit, Vector3(x - 0.25, y, -23.12), Vector3(x + 0.25, y, -23.12), 0.022, rust, 4)
 
 
 ## Sheds with pitched roofs, roof lights and windows, a slip with a hull on it and gantry cranes.

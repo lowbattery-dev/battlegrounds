@@ -31,6 +31,7 @@ static func build(map: Node3D, sun_bearing: float, water: float) -> void:
 		view.mesh = _quarter(quarter, deg_to_rad(sun_bearing), water)
 		view.mesh.surface_set_material(0, material)
 		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		view.layers |= DrydockHarbour.MIRRORED_LAYER
 		map.add_child(view)
 
 
