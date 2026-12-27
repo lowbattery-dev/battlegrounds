@@ -49,7 +49,7 @@ func _import(id: String, folder: String) -> bool:
 	model.skin = _skin(id)
 	if not _describe(id, model, about):
 		return false
-	_fit_hands(model, folder.path_join("hands.json"))
+	fit_hands(model, folder.path_join("hands.json"))
 	var error := ResourceSaver.save(model, FOLDER + id + ".res", ResourceSaver.FLAG_COMPRESS)
 	if error != OK:
 		push_error("%s: could not save: %s" % [id, error_string(error)])
@@ -78,7 +78,8 @@ func _skin(id: String) -> ShaderMaterial:
 	return skin
 
 
-func _fit_hands(model: GunModel, file: String) -> void:
+## Where both hands hold the gun, finger by finger, as art/hands/fit.py worked it out.
+static func fit_hands(model: GunModel, file: String) -> void:
 	if not FileAccess.file_exists(file):
 		return
 	var fits: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))

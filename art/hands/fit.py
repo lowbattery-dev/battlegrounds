@@ -1,7 +1,8 @@
 # Puts both hands on every gun: seats the palms on the real metal and wood, wraps each finger round it and lays the
 # first finger on the trigger. Reads build/guns/<id>/model.glb and gun.json (made by art/guns/<id>.py) and writes
 # hands.json next to them; the game's import tool stores the result with the gun.
-#   blender -b --factory-startup -t 3 -P art/hands/fit.py -- <build/guns folder> ak47 m16 ...
+#   blender -b --factory-startup -t 3 -P art/hands/fit.py -- <build/guns folder> ak47 m16 ... [--left]
+# Then: godot --headless --path game --script res://weapons/models/refit_hands.gd -- ak47 m16 ...
 import sys, os, json, math
 import bpy
 import numpy as np
@@ -14,6 +15,9 @@ import common as C
 import solver as S
 
 args = sys.argv[sys.argv.index("--") + 1:]
+# --left: only the left hand on the fore-end, the rest stays as it was.
+LEFT_ONLY = "--left" in args
+args = [a for a in args if a != "--left"]
 FOLDER, IDS = args[0], args[1:]
 MIRROR = np.array([-1.0, 1.0, 1.0])
 UP = np.array([0.0, 1.0, 0.0])
@@ -233,13 +237,16 @@ def right_on_knife(trees, gun):
 
 
 def left_under(trees, gun, kind):
-    """Cradling a fore-end, pump or tube from below, with the hand turned a little along the barrel."""
+    """Cradling a fore-end, pump or tube from below and left. The hand runs on in the line of the forearm, which comes
+    from behind and below: turned forward along the barrel and rising with it. Across the barrel the wrist would break."""
     point, half = np.array(gun["points"]["guard"], float) * MIRROR, gun.get("guard_half", 0.026)
     r = 0.040 if kind == "TUBE" else 0.025
     at = np.array((-0.006, S.PALM - r + 0.001, -0.071))
-    R = turned(S.AS_GUARD.T, 28, (0, 1, 0))
-    held = seat(Held(Field(trees, point + (0, 0.02, 0)), R, point + UP * r - R @ at), 0.02)
-    side = held.local(point + np.array([half + 0.010, 0.022, -0.030]))
+    R = turned(S.AS_GUARD.T, -40, (0, 1, 0))
+    R = turned(R, 22, C.unit(np.cross(R @ np.array([0.0, 0.0, -1.0]), UP)))
+    held = seat(Held(Field(trees, point + (0, 0.02, 0)), R, point + UP * r - R @ at), 0.03)
+    # The thumb lies along the side of the fore-end, pointing forward.
+    side = held.local(point + np.array([half + 0.006, 0.008, -0.075]))
     rules = {"thumb": {"target": side, "pull": 5e3, "touch": {1: 0.5, 2: 1.0}, "stiff": 0.3}}
     prefer = [[-3, 45, 55, 32], [0, 50, 60, 36], [1, 54, 62, 38], [3, 56, 60, 36]]
     return held, wrap(held, rules, prefer, [-6, 8, 0, 6, 8], ("index", "middle", "ring", "pinky", "thumb"))
@@ -266,6 +273,15 @@ def fit(name):
         return
     print("HANDS", name)
     plain, mirrored = load(folder)
+    if LEFT_ONLY:
+        if gun.get("hold", "GUARD") in ("GUARD", "PUMP", "TUBE") and "guard" in points:
+            file = os.path.join(folder, "hands.json")
+            out = json.load(open(file))
+            left = left_under([t for n, t in mirrored.items() if n != "trigger"], gun, gun.get("hold", "GUARD"))
+            report("hold", *left)
+            out["hold"] = saved(*left, left=True)
+            json.dump(out, open(file, "w"), separators=(",", ":"))
+        return
     steady = [t for n, t in plain.items() if n not in ("trigger",)]
     right = right_on_knife(steady, gun) if gun.get("feed") == "BLADE" else right_hand(steady, gun)
     out = {n: saved(h, a) for n, (h, a) in right.items()}
