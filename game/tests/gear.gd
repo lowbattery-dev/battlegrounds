@@ -499,10 +499,11 @@ func _part_perks() -> void:
 	var kit := Kit.new()
 	kit.primary_parts = [&"red_dot", &"silencer"]
 	player.equip(kit)
-	check("without Kitted Out: attachments on the gun", player.weapon.data.fitted.size(), 0, 1)
+	check("without any perk: both attachments on the gun", player.weapon.data.fitted.size(), 2, 2)
+	var usual := player.weapon.data.raise_time
 	kit.perks = [&"", &"kitted_out", &""]
 	player.equip(kit)
-	check("Kitted Out: attachments on the gun", player.weapon.data.fitted.size(), Attachments.fit(Arsenal.data(&"m4a1"), [&"red_dot", &"silencer"]).fitted.size(), 2)
+	check("Kitted Out: seconds to bring a gun up, times normal", player.weapon.data.raise_time / usual, 0.49, 0.51)
 
 	await ready_up(&"frag", &"", &"", [&"clear_head"])
 	player.gear.effects.flash(1.0)
