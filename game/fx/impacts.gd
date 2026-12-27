@@ -269,6 +269,10 @@ func _dirt(at: Vector3, normal: Vector3, bounce: Vector3) -> void:
 func wound(at: Vector3, way: Vector3, zone: StringName, fresh := true) -> void:
 	if fresh:
 		_set_up(at, -way)
+	# A hit on the player must not burst across their own eyes: the screen's red edges say it.
+	var camera: Camera3D = _fx.get_viewport().get_camera_3d()
+	if camera != null and camera.global_position.distance_to(at) < 1.1:
+		return
 	# Small things on a far man must still read.
 	_scale = 1.15 * _near_far(at, 1.3)
 	if _share <= 0.0:
@@ -300,7 +304,7 @@ func wound(at: Vector3, way: Vector3, zone: StringName, fresh := true) -> void:
 ## The killing shot: a dark splash half a metre across with drops flying up and away, hanging a third of a second.
 func splash(at: Vector3, way: Vector3, zone: StringName, kind: StringName) -> void:
 	_set_up(at, -way)
-	_scale = _near_far(at, 1.1)
+	_scale = _near_far(at, 1.7)
 	if _share <= 0.0:
 		return
 	var back := -way
