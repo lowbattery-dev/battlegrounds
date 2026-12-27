@@ -336,7 +336,7 @@ func hands_busy() -> bool:
 
 
 func _on_fired(shot: int, end_point: Vector3) -> void:
-	recoil.kick(weapon.data)
+	recoil.kick(weapon.data, Attachments.kick_share(self))
 	Sfx.shot(weapon.sound_id(), eyes(), own_ears)
 	state.shots += 1
 	fired.emit(shot, end_point)

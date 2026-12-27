@@ -54,7 +54,7 @@ func _build_glass() -> void:
 	pane.size = model.optic.size
 	var glass := ShaderMaterial.new()
 	glass.shader = GLASS
-	glass.set_shader_parameter(&"mark", 0 if model.optic.kind == &"red_dot" else 1)
+	glass.set_shader_parameter(&"mark", model.optic.mark)
 	glass.set_shader_parameter(&"round_window", model.optic.round)
 	# Last of all the see-through things, or a painted target or a sign behind it wipes the mark out.
 	glass.render_priority = GLASS_ON_TOP

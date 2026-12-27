@@ -50,8 +50,8 @@ func _run() -> void:
 		if "--soldiers" in args:
 			await _soldiers()
 		elif "--sides" in args:
-			for key: StringName in _everything():
-				await _side(key)
+			for key: Variant in (_everything() if only.is_empty() else keys):
+				await _side(StringName(str(key)))
 			_flush("sides", 4)
 		elif "--moves" in args:
 			await _moves()
@@ -143,7 +143,11 @@ func _models() -> void:
 			if part == &"big_mag":
 				fine = fine and model.parts[&"magazine"].get_aabb().size.y > plain.parts[&"magazine"].get_aabb().size.y * 1.15
 			var world := AttachModels.world_parts(model)
-			fine = fine and (part in [&"big_mag", &"speed_loader"] or world.get_child_count() > 0)
+			fine = fine and (part in [&"big_mag", &"speed_loader", &"long_barrel", &"short_barrel"] or world.get_child_count() > 0)
+			if part == &"long_barrel":
+				fine = fine and model.muzzle.z < plain.muzzle.z - 0.09
+			if part == &"short_barrel":
+				fine = fine and model.muzzle.z > plain.muzzle.z + 0.02
 			world.free()
 			if not fine:
 				bad.append(data.key)

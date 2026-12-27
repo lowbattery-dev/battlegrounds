@@ -33,6 +33,9 @@ var _next := 0
 var _age := 99.0
 var _fresh := false
 var _glowing := false
+## A muzzle brake throws the flame out to both sides.
+var side_jets := false
+var _jets: Array[MeshInstance3D] = []
 var _strength := 1.0
 ## Builds with each shot; after the last one it is spent as smoke.
 var _heat := 0.0
@@ -50,6 +53,10 @@ func _ready() -> void:
 		var side := _card(_quad(true), _material(FLASH, T.MUZZLE), self)
 		(side.material_override as ShaderMaterial).set_shader_parameter(&"edge_fade", 1.0)
 		_sides.append(side)
+	for i in 2:
+		var jet := _card(_quad(true), _material(FLASH, T.MUZZLE), self)
+		(jet.material_override as ShaderMaterial).set_shader_parameter(&"edge_fade", 1.0)
+		_jets.append(jet)
 	_light.light_color = Color(1.0, 0.66, 0.32)
 	_light.omni_attenuation = 1.5
 	_light.light_specular = 0.35
@@ -71,6 +78,7 @@ func _ready() -> void:
 func set_view_fov(fov: float) -> void:
 	var cards: Array[MeshInstance3D] = [_front]
 	cards.append_array(_sides)
+	cards.append_array(_jets)
 	cards.append_array(_wisps)
 	for card in cards:
 		(card.material_override as ShaderMaterial).set_shader_parameter(&"view_fov", fov)
@@ -98,6 +106,12 @@ func fire(size: float, aim: float) -> void:
 		var long := 0.35 * scale_now * _rng.randf_range(0.8, 1.3)
 		side.scale = Vector3(0.25 * scale_now, 0.25 * scale_now, long)
 		_show_cell(side, 16 + _rng.randi() % 16)
+	for i in 2:
+		var jet := _jets[i]
+		jet.position = Vector3(0.0, lift, -0.01)
+		jet.rotation = Vector3(0.0, (1.25 if i == 0 else -1.25), _rng.randf_range(-0.3, 0.3))
+		jet.scale = Vector3(0.18, 0.18, 0.24 * _rng.randf_range(0.8, 1.25)) * scale_now
+		_show_cell(jet, 16 + _rng.randi() % 16)
 	_light.omni_range = 4.5 * sqrt(size)
 	_heat = minf(_heat + size, 24.0)
 	_wait = 0.14
@@ -116,6 +130,9 @@ func update(delta: float) -> void:
 	_front.visible = on
 	for side in _sides:
 		side.visible = on
+	for jet in _jets:
+		jet.visible = on and side_jets
+		(jet.material_override as ShaderMaterial).set_shader_parameter(&"strength", _strength)
 	(_front.material_override as ShaderMaterial).set_shader_parameter(&"strength", _strength * 1.25)
 	for side in _sides:
 		(side.material_override as ShaderMaterial).set_shader_parameter(&"strength", _strength)

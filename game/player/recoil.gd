@@ -19,9 +19,10 @@ var _left_over: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
 
-func kick(data: WeaponData) -> void:
+## "share" is what is left of the kick, as when a bipod takes most of it.
+func kick(data: WeaponData, share: float = 1.0) -> void:
 	# Travel grows with the square of the speed, so this makes the slider read as distance.
-	var strength := sqrt(Settings.num(&"recoil"))
+	var strength := sqrt(Settings.num(&"recoil") * share)
 	_center = data.center_speed
 	_speed = Vector2(_rng.randf_range(data.kick_side.x, data.kick_side.y), _rng.randf_range(data.kick_up.x, data.kick_up.y)) * strength
 	roll -= signf(_speed.x) * absf(_speed.x) / 60.0 * ROLL_SHARE

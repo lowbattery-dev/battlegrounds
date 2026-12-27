@@ -82,6 +82,8 @@ const BARE_ZOOM := 0.8
 
 const SIGHTS: Array[StringName] = [&"red_dot", &"reflex", &"holo", &"scope2x", &"scope3x", &"scope4x", &"heat", &"vzoom"]
 const DOTS: Array[StringName] = [&"red_dot", &"reflex", &"holo"]
+## What is small enough to sit on a pistol.
+const SMALL_SIGHTS: Array[StringName] = [&"red_dot", &"reflex"]
 ## The key that switches to what hangs under the barrel, and back.
 const UNDER_ACTION := &"underbarrel"
 const UNDER_KEY := KEY_6
@@ -100,7 +102,7 @@ static var _kinds := {
 	WeaponData.Group.LMG: SIGHTS + MUZZLES + BARRELS + GRIPS + SIDES + STOCKS + [&"bipod", &"big_mag"],
 	WeaponData.Group.SNIPER: SIGHTS + MUZZLES + BARRELS + SIDES + STOCKS + [&"bipod", &"big_mag"],
 	WeaponData.Group.SHOTGUN: DOTS + SIDES + STOCKS + GRIPS + [&"scope2x", &"choke", &"silencer"],
-	WeaponData.Group.PISTOL: DOTS + SIDES + MUZZLES + [&"big_mag", &"akimbo"],
+	WeaponData.Group.PISTOL: SMALL_SIGHTS + SIDES + MUZZLES + [&"big_mag", &"akimbo"],
 }
 ## Guns that are not quite like their kind: what they cannot take.
 const WITHOUT := {
@@ -124,6 +126,19 @@ const WITHOUT := {
 	# A double barrel has no place for a grip, and its two mouths take no can.
 	&"olympia": GRIPS + [&"silencer"],
 }
+## The guns whose stock is a piece of its own and can come off for the open one. The rest have a wire or
+## tube stock already, none at all, or one carved in one piece with the grip.
+const OPENS: Array[StringName] = [&"m4a1", &"commando", &"ak47", &"scarh", &"hk21", &"rpk", &"m60", &"stoner63"]
+## Things the shape of a gun rules out.
+const NOT_ON := {
+	# No bare barrel to work on.
+	&"long_barrel": [&"ak47", &"rpk", &"stoner63", &"barrett", &"kar98k", &"mpl", &"mp40"],
+	&"short_barrel": [&"ak47", &"rpk", &"stoner63", &"barrett", &"kar98k", &"mpl", &"mp40", &"uzi", &"g11", &"intervention", &"skorpion"],
+	# No stock to lay a cheek on.
+	&"cheek_pad": [&"mp5k", &"skorpion", &"mac11", &"uzi", &"pm63", &"spectre", &"kiparis", &"mp40", &"stakeout", &"spas12"],
+	# These have legs of their own.
+	&"bipod": [&"rpk", &"stoner63", &"l96a1", &"intervention", &"barrett"],
+}
 ## The speed loader is for the one gun that loads round by round into a drum.
 const ALSO := {&"python": [&"speed_loader"]}
 
@@ -131,7 +146,7 @@ const ALSO := {&"python": [&"speed_loader"]}
 static func for_gun(gun: WeaponData) -> Array[StringName]:
 	var found: Array[StringName] = []
 	for part: StringName in _kinds.get(gun.group, []) + ALSO.get(gun.id, []):
-		if part not in WITHOUT.get(gun.id, []):
+		if part not in WITHOUT.get(gun.id, []) and gun.id not in NOT_ON.get(part, []) and (part != &"light_stock" or gun.id in OPENS):
 			found.append(part)
 	return found
 
@@ -294,6 +309,17 @@ static func zoom_steps(gun: WeaponData) -> Array[float]:
 	if gun.group == WeaponData.Group.SNIPER or Arsenal.data(gun.id).group == WeaponData.Group.SNIPER:
 		return [0.3, 0.14]
 	return [0.4, 0.2]
+
+
+## A bipod is standing when its owner is crouched or lying, and still.
+## (Untyped, so that the tools which read this file do not have to compile a whole fighter.)
+static func bipod_stands(who: Object) -> bool:
+	return &"bipod" in who.weapon.data.fitted and maxf(who.crouch, who.prone) > 0.8 and Vector2(who.velocity.x, who.velocity.z).length() < 0.4
+
+
+## How much of a shot's kick this fighter feels now.
+static func kick_share(who: Object) -> float:
+	return BIPOD_KICK if bipod_stands(who) else 1.0
 
 
 static func is_silenced(gun: WeaponData) -> bool:
