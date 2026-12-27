@@ -9,17 +9,17 @@ const Bits := preload("res://fx/weather/bits.gd")
 ## What each kind is made of. ball/smoke/earth sizes are shares of the radius; balls is how many
 ## fireballs, heat how hot (0 to 2), burn how long the fire lives in seconds.
 const KINDS := {
-	&"frag": {"flash": 0.75, "balls": 2, "ball": 0.44, "heat": 0.95, "burn": 0.42, "column": 10, "tone": Color(0.2, 0.17, 0.135),
+	&"frag": {"flash": 0.75, "balls": 3, "ball": 0.44, "heat": 0.9, "burn": 0.42, "column": 10, "tone": Color(0.2, 0.17, 0.135),
 			"dust": 26, "earth": 12, "specks": 5, "sparks": 60, "stones": 44, "scorch": 0.75},
 	&"m40": {"flash": 0.65, "balls": 2, "ball": 0.4, "heat": 1.05, "burn": 0.5, "column": 9, "tone": Color(0.19, 0.16, 0.13),
 			"dust": 24, "earth": 10, "specks": 5, "sparks": 60, "stones": 34, "scorch": 0.65},
 	&"sharp": {"flash": 0.95, "balls": 2, "ball": 0.42, "heat": 1.15, "burn": 0.3, "column": 9, "tone": Color(0.3, 0.3, 0.3),
 			"dust": 16, "earth": 5, "specks": 7, "sparks": 80, "stones": 30, "scorch": 0.6},
-	&"rocket": {"flash": 0.85, "balls": 4, "ball": 0.7, "heat": 1.25, "burn": 0.75, "column": 9, "tone": Color(0.07, 0.06, 0.055),
+	&"rocket": {"flash": 0.85, "balls": 6, "ball": 0.6, "heat": 1.02, "burn": 0.75, "column": 9, "tone": Color(0.07, 0.06, 0.055),
 			"dust": 22, "earth": 7, "specks": 6, "sparks": 70, "stones": 30, "scorch": 0.8},
 	&"bottle": {"flash": 0.5, "balls": 5, "ball": 0.95, "heat": 1.1, "burn": 1.1, "column": 10, "tone": Color(0.04, 0.035, 0.032),
 			"dust": 8, "earth": 0, "specks": 3, "sparks": 40, "stones": 8, "scorch": 0.9},
-	&"strike": {"flash": 0.8, "balls": 7, "ball": 0.62, "heat": 1.3, "burn": 1.3, "column": 22, "tone": Color(0.11, 0.095, 0.08),
+	&"strike": {"flash": 0.8, "balls": 7, "ball": 0.95, "heat": 1.0, "burn": 1.3, "column": 22, "tone": Color(0.11, 0.095, 0.08),
 			"dust": 36, "earth": 16, "specks": 9, "sparks": 110, "stones": 60, "scorch": 0.6},
 	&"burst": {"flash": 2.4, "balls": 0, "ball": 0.0, "heat": 0.0, "burn": 0.0, "column": 3, "tone": Color(0.62, 0.62, 0.62),
 			"dust": 0, "earth": 0, "specks": 2, "sparks": 24, "stones": 0, "scorch": 0.0},
@@ -88,21 +88,25 @@ func clear() -> void:
 
 ## The first picture: white, torn at the edges, black grit in front, and the glow the eye sees.
 func _flash(at: Vector3, size: float) -> void:
+	var camera: Camera3D = _fx.get_viewport().get_camera_3d()
+	if camera != null:
+		# Never a white screen, however near.
+		size = minf(size, camera.global_position.distance_to(at) * 0.45)
 	var up := at + Vector3.UP * size * 0.2
 	_still(up, Vector3.ZERO, 0.2, 0.0, 0.0, size * 1.3, size * 1.9, Color(1.0, 0.7, 0.36, 0.5), T.GLOW, 0.0, 0.5)
 	for i in 3:
 		_still(up + _jitter(size * 0.1), Vector3.ZERO, 0.055 + i * 0.012, 0.0, 0.0, size * (0.8 - i * 0.12), size * (1.05 - i * 0.12),
 				Color(1.0, 0.95, 0.84, 1.0), T.FLASH + _rng.randi() % 4, 0.0, 1.8)
-	_still(up, Vector3.ZERO, 0.11, 0.0, 0.0, size * 0.45, size * 1.25, Color(0.03, 0.025, 0.02, 0.9), T.SPECKS + _rng.randi() % 4)
+	_still(up, Vector3.ZERO, 0.11, 0.0, 0.0, size * 0.25, size * 0.75, Color(0.03, 0.025, 0.02, 0.75), T.SPECKS + _rng.randi() % 4)
 
 
 ## The burning gas: one ball in the middle, smaller ones thrown round it, each a little later, so
 ## that it has folds and lumps and no round edge. It stands on the floor, which takes its belly.
 func _fireballs(at: Vector3, radius: float, what: Dictionary) -> void:
 	for i in int(what.balls):
-		var size: float = radius * what.ball * (1.0 if i == 0 else _rng.randf_range(0.55, 0.85))
+		var size: float = radius * what.ball * (1.0 if i == 0 else _rng.randf_range(0.4, 0.8))
 		var out := Vector3.ZERO if i == 0 else _dome()
-		var at_ := at + out * size * 0.33 + Vector3.UP * size * 0.2
+		var at_ := at + out * size * 0.5 + Vector3.UP * size * 0.2
 		var burn: float = what.burn * _rng.randf_range(0.85, 1.15)
 		_sim(T.FIREBALL, at_, out * size * 1.1 + Vector3.UP * size * 0.45, burn * 2.0 + _rng.randf_range(0.2, 0.5), -0.3, 2.2,
 				size * 0.95, size * 1.3, Color(0.5, 0.44, 0.38, 1.0), burn, what.heat, 0.0 if i == 0 else 0.02 * i)
@@ -118,11 +122,11 @@ func _column(at: Vector3, radius: float, what: Dictionary) -> void:
 		var shade := _rng.randf_range(0.82, 1.2)
 		var colour := Color(tone.r * shade, tone.g * shade, tone.b * shade, 0.92 - high * 0.2)
 		var size := radius * _rng.randf_range(0.3, 0.46) * (1.0 if radius > 2.0 else 1.6)
-		var rise := _rng.randf_range(0.3, 1.0) + high * (7.0 if big else 2.6)
+		var rise := _rng.randf_range(0.3, 1.0) + high * (7.0 if big else 1.8)
 		var out := _dome()
 		_sim(T.SMOKEBURST, at + Vector3(out.x, 0.0, out.z) * size * 0.45 + Vector3.UP * (0.15 + high * radius * 0.14),
-				Vector3(out.x, 0.0, out.z) * radius * 0.22 + Vector3.UP * rise, _rng.randf_range(3.6, 6.0) * (1.6 if big else 1.0),
-				-0.14, 0.95, size * 0.55, size * (1.5 + high * 0.5), colour,
+				Vector3(out.x, 0.0, out.z) * radius * 0.16 + Vector3.UP * rise, _rng.randf_range(3.6, 6.0) * (1.6 if big else 1.0),
+				-0.14, 0.95, size * 0.8, size * (1.6 + high * 0.5), colour,
 				0.34 if i < 3 and what.burn > 0.0 else 0.0, what.heat * 0.7, 0.02 + high * (0.5 if big else 0.18))
 
 
@@ -144,7 +148,7 @@ func _dust_ring(at: Vector3, radius: float, count: int) -> void:
 		# A burn below zero lays the picture low and wide.
 		_sim(T.SMOKEBURST, at + out * 0.15 + Vector3.UP * size * 0.1, out * reach * 3.6 + Vector3.UP * 0.15,
 				_rng.randf_range(0.9, 2.2), 0.0, 3.6, size * 0.5, size * 1.4,
-				Color(0.36 * shade, 0.3 * shade, 0.23 * shade, 0.45), -1.0, 0.0, _rng.randf_range(0.0, 0.04))
+				Color(0.3 * shade, 0.25 * shade, 0.19 * shade, 0.38), -1.0, 0.0, _rng.randf_range(0.0, 0.04))
 
 
 ## Earth and grit thrown up in spurts that fall back.
@@ -176,11 +180,11 @@ func _debris(at: Vector3, radius: float, what: Dictionary) -> void:
 		var shade := _rng.randf_range(0.05, 0.2)
 		var large := _rng.randf()
 		_chip(up, (_dome() + Vector3.UP * 0.3) * _rng.randf_range(3.0, 13.0) * force, _rng.randf_range(1.6, 4.0),
-				0.025 + large * large * large * 0.14, Color(shade, shade * 0.9, shade * 0.76), _rng.randf_range(0.8, 1.6))
+				0.02 + large * large * large * 0.075, Color(shade, shade * 0.9, shade * 0.76), _rng.randf_range(0.8, 1.6))
 	for i in int(what.stones) / 7:
 		# The trail is laid along the path the clod will fly.
 		var velocity := (_dome() + Vector3.UP * 0.8) * _rng.randf_range(4.0, 9.0) * force
-		_chip(up, velocity, 2.4, 0.15, Color(0.09, 0.07, 0.05), 1.0)
+		_chip(up, velocity, 2.4, 0.09, Color(0.09, 0.07, 0.05), 1.0)
 		for step in 5:
 			var t := 0.05 + step * 0.09
 			_sim(T.SMOKEBURST, _flight(up, velocity, 9.8, 0.8, t), velocity * 0.05, _rng.randf_range(0.6, 1.1), 0.3, 2.0,
@@ -197,7 +201,7 @@ func _embers(at: Vector3, radius: float) -> void:
 	for i in 26:
 		var out := _dome()
 		_bits.emit(Bits.Kind.EMBER, at + out * radius * 0.12 + Vector3.UP * 0.2, out * _rng.randf_range(1.0, 5.5),
-				_rng.randf_range(1.2, 4.0), _rng.randf_range(0.018, 0.04), _rng.randf_range(0.0, 0.25))
+				_rng.randf_range(1.2, 4.0), _rng.randf_range(0.01, 0.022), _rng.randf_range(0.0, 0.25))
 	for i in 18:
 		var out := _dome()
 		_bits.emit(Bits.Kind.ASH, at + out * radius * 0.25 + Vector3.UP * 0.6, out * _rng.randf_range(0.5, 3.0),
