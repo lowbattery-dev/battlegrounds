@@ -7,6 +7,7 @@ const Marks := preload("res://fx/marks.gd")
 const Casings := preload("res://fx/casings.gd")
 const Textures := preload("res://fx/textures.gd")
 const Impacts := preload("res://fx/impacts.gd")
+const Blasts := preload("res://fx/blasts.gd")
 
 const PUFFS := 1536
 const CHIPS := 640
@@ -29,6 +30,7 @@ var now: float = 0.0
 var to_sun := Vector3(0.4, 0.55, 0.73).normalized()
 
 var _impacts: Impacts
+var _blasts: Blasts
 var _flash: OmniLight3D
 var _flash_left: float = 0.0
 var _sun: DirectionalLight3D
@@ -60,6 +62,7 @@ func _ready() -> void:
 	_flash.visible = false
 	add_child(_flash)
 	_impacts = Impacts.new(self)
+	_blasts = Blasts.new(self)
 
 
 func _process(delta: float) -> void:
@@ -111,7 +114,7 @@ func near_miss(at: Vector3, direction: Vector3 = Vector3.ZERO) -> void:
 ## A grenade going off: flash, fireball, smoke, flying debris and a burnt patch.
 func explosion(at: Vector3, radius: float) -> void:
 	_read_light()
-	_impacts.explosion(at, radius)
+	_blasts.explosion(at, radius)
 	_flash.position = at + Vector3.UP * 0.5
 	_flash.omni_range = radius * 2.5
 	_flash_left = 0.3
@@ -126,7 +129,7 @@ func explosion(at: Vector3, radius: float) -> void:
 ## The smoke and sparks out of the back of a rocket launcher, at its rear end, going direction.
 func backblast(at: Vector3, direction: Vector3) -> void:
 	_read_light()
-	_impacts.backblast(at, direction.normalized())
+	_blasts.backblast(at, direction.normalized())
 
 
 ## Play one of everything in front of the camera, for the loading cover. Call clear() after.
@@ -140,8 +143,8 @@ func rehearse(camera: Camera3D, lit: bool) -> void:
 		impact(ahead, view.basis.z, surface, -view.basis.z, null)
 	tracer(view.origin + view.basis.x * 0.3, ahead - view.basis.z * 40.0)
 	casing(Transform3D(view.basis, ahead), Vector3.ZERO)
-	_impacts.explosion(ahead, 5.0)
-	_impacts.backblast(ahead, view.basis.x)
+	_blasts.explosion(ahead, 5.0)
+	_blasts.backblast(ahead, view.basis.x)
 	if lit:
 		_flash.position = view.origin
 		# Far enough to touch everything in sight.
@@ -157,6 +160,7 @@ func clear() -> void:
 	marks.clear()
 	casings.clear()
 	_impacts.clear()
+	_blasts.clear()
 	_flash_left = 0.0
 	_flash.visible = false
 
