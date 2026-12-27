@@ -6,6 +6,7 @@ extends Node3D
 const LEVELS: Array[int] = [6000, 1800, 550]
 const RANGES: Array[float] = [0.0, 12.0, 30.0, 0.0]
 const MOVING: Array[StringName] = [&"magazine", &"bolt", &"handle", &"pump"]
+const AttachModels := preload("res://weapons/attachments/attach_models.gd")
 const MADE := "res://characters/guns/"
 
 static var _cache := {}
@@ -30,6 +31,8 @@ func take(of: GunModel) -> void:
 	var made := _meshes(of.plain if of.plain else of)
 	for level in made.whole.size():
 		_whole.append(_instance(made.whole[level], RANGES[level], RANGES[level + 1]))
+	if of.plain:
+		add_child(AttachModels.world_parts(of))
 
 
 func _instance(mesh: Mesh, from: float, to: float) -> MeshInstance3D:

@@ -9,7 +9,7 @@ const HINTS := [
 	[&"aim", "Right mouse", "Aim"],
 	[&"sprint", "Shift", "Sprint"],
 	[&"reload", "R", "Reload"],
-	[&"armoury", "B", "Change weapons"],
+	[&"armoury", "B", "Change kit"],
 	[&"crouch", "C", "Crouch"],
 	[&"prone", "Z", "Lie down"],
 	[&"grenade", "G", "Grenade"],
