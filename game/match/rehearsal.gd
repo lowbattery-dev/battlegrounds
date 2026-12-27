@@ -18,15 +18,16 @@ func _init(game: Match) -> void:
 ## The camera must be the player's and the cover up. Takes half a dozen frames.
 func run(camera: Camera3D) -> void:
 	var guns := _carried()
-	var keys: Array[StringName] = []
-	keys.assign(guns.keys())
 	var player := _game.player
+	_add_kits(guns)
 	_game.replay.prepare(guns.values())
 	_hands(guns.values())
 	_hear()
 	_props(camera)
 	_smoke(camera)
 	# A soldier can only hold one gun at a time, so it takes a few rounds to show them all.
+	var keys: Array[StringName] = []
+	keys.assign(guns.keys())
 	var ghosts := _game.replay.ghosts()
 	for first in range(0, keys.size(), ghosts.size()):
 		for i in ghosts.size():
@@ -51,6 +52,18 @@ func _carried() -> Dictionary:
 				found[gun.data.key] = gun.data
 				Sfx.prepare(gun.sound_id())
 	return found
+
+
+## The guns of every set the player can change to during the match. Asked for by name, so that this
+## runs with and without the lobby's sets.
+func _add_kits(into: Dictionary) -> void:
+	var loadouts: Script = load("res://weapons/loadout.gd")
+	if not loadouts.get_script_method_list().any(func(method: Dictionary) -> bool: return method.name == "kits"):
+		return
+	for kit: Kit in loadouts.call(&"kits"):
+		for data: WeaponData in [kit.first(), kit.second()]:
+			into[data.key] = data
+			Sfx.prepare(data.id)
 
 
 func _hands(guns: Array) -> void:
