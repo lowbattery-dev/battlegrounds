@@ -52,12 +52,15 @@ void fragment() {
 	float depth;
 	if (data.y > 0.0) {
 		float grown = clamp((now - data.x) / data.y, 0.0, 1.0);
-		float reach = mix(0.14, 0.82, 1.0 - (1.0 - grown) * (1.0 - grown));
-		// A ragged, lopsided edge that creeps out, further one way than another.
-		float ragged = (noise(p * 2.2 + seed) - 0.5) * 0.55 + (noise(p * 6.0 + seed * 1.7) - 0.5) * 0.18;
-		float edge = reach * (1.0 + ragged);
-		cover = 1.0 - smoothstep(edge - 0.035, edge, r);
-		depth = smoothstep(0.0, 0.35, edge - r);
+		float reach = mix(0.08, 0.64, 1.0 - (1.0 - grown) * (1.0 - grown));
+		// A ragged, lopsided edge that creeps out, further one way than another, with a few narrow runs.
+		float round_at = atan(p.y, p.x);
+		float ragged = (noise(p * 2.4 + seed) - 0.5) * 0.85 + (noise(p * 6.5 + seed * 1.7) - 0.5) * 0.32;
+		float runs = pow(noise(vec2(round_at * 3.2 + seed, seed)), 4.0) * 0.75;
+		float edge = reach * (1.0 + ragged + runs);
+		cover = 1.0 - smoothstep(edge - 0.02, edge, r);
+		// Thick and dark in the middle, a thin red film towards the rim.
+		depth = smoothstep(0.02, 0.22, edge - r);
 	} else {
 		float core = 0.3 + (noise(p * 4.0 + seed) - 0.5) * 0.42 + (noise(p * 11.0 + seed) - 0.5) * 0.2;
 		cover = 1.0 - smoothstep(core - 0.05, core, length(p * vec2(1.0, 0.8)));
@@ -69,9 +72,9 @@ void fragment() {
 	if (cover < 0.01) {
 		discard;
 	}
-	ALBEDO = mix(vec3(0.14, 0.006, 0.003), vec3(0.055, 0.001, 0.001), depth);
+	ALBEDO = mix(vec3(0.17, 0.008, 0.004), vec3(0.06, 0.001, 0.001), depth);
 	// Wet: it catches the sky and the sun.
 	ROUGHNESS = data.y > 0.0 ? 0.55 : 0.65;
 	SPECULAR = 0.12;
-	ALPHA = cover * mix(0.8, 0.93, depth);
+	ALPHA = cover * mix(data.y > 0.0 ? 0.5 : 0.8, 0.92, depth);
 }

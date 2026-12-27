@@ -448,10 +448,10 @@ func _deaths() -> void:
 		state.hit_force = case[3]
 		state.hit_kind = case[6] if case.size() > 6 else (&"blast" if case[3] >= 2.9 else &"rifle")
 		state.hit_at = state.at + Vector3(0.05, 1.3, 0.0)
-		var times := [0, 8, 16, 26, 40, 65, 110, 330]
+		var times := [0, 8, 16, 26, 40, 65, 130, 660]
 		var taken := 0
 		var at := state.at
-		for i in 331:
+		for i in 661:
 			body.show_state(state, 1.0 / 60.0)
 			if i == times[taken]:
 				_camera.fov = 34.0
