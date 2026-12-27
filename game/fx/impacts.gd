@@ -196,21 +196,21 @@ func _concrete(at: Vector3, normal: Vector3, bounce: Vector3) -> void:
 	_flash(at + normal * 0.03, 0.16)
 	# The spurt: pale grit and dust jetting off the face.
 	if _face_on:
-		_anim(at + normal * 0.05, out * 1.2, 0.4, 1.0, 5.0, 0.16, 0.6, Color(0.66, 0.63, 0.56, 0.85), T.BILLOW)
+		_anim(at + normal * 0.05, out * 1.2, 0.4, 1.0, 5.0, 0.16, 0.6, Color(0.5, 0.47, 0.41, 0.8), T.BILLOW)
 	else:
 		_burst(at, out + _jitter(0.15), _rng.randf_range(0.42, 0.55), 0.3, _rng.randf_range(0.85, 1.2),
-				Color(0.64, 0.6, 0.53, 0.82), T.BURST)
+				Color(0.48, 0.45, 0.39, 0.8), T.BURST)
 	_burst(at, out + _jitter(0.55), 0.3, 0.2, _rng.randf_range(0.45, 0.7), Color(0.52, 0.5, 0.45, 0.75), T.GRIT_BURST)
 	# What hangs about.
 	_anim(at + normal * 0.08, normal * _rng.randf_range(0.5, 0.9) + _jitter(0.2), _rng.randf_range(1.4, 2.2), -0.04, 2.5,
-			0.18, _rng.randf_range(0.7, 1.0), Color(0.66, 0.63, 0.57, 0.5), T.PUFF_B, _rng.randf_range(-0.3, 0.3))
+			0.18, _rng.randf_range(0.7, 1.0), Color(0.52, 0.49, 0.43, 0.45), T.PUFF_B, _rng.randf_range(-0.3, 0.3))
 	for i in _some(2):
 		_anim(at, (out + _jitter(0.4)) * _rng.randf_range(1.5, 3.5), _rng.randf_range(0.5, 0.8), 1.5, 6.0,
-				0.08, _rng.randf_range(0.3, 0.45), Color(0.7, 0.67, 0.6, 0.7), T.PUFF_A)
+				0.08, _rng.randf_range(0.3, 0.45), Color(0.54, 0.51, 0.45, 0.65), T.PUFF_A)
 	for i in _some(8):
-		var shade := _rng.randf_range(0.34, 0.58)
+		var shade := _rng.randf_range(0.14, 0.3)
 		_chip(at, (out + _jitter(0.8)).normalized() * _rng.randf_range(1.5, 4.8), _rng.randf_range(0.5, 1.1),
-				_rng.randf_range(0.018, 0.045), Color(shade, shade * 0.98, shade * 0.93), 1.0)
+				_rng.randf_range(0.012, 0.032), Color(shade, shade * 0.98, shade * 0.93), 1.0)
 
 
 func _metal(at: Vector3, normal: Vector3, bounce: Vector3) -> void:
@@ -240,12 +240,12 @@ func _wood(at: Vector3, normal: Vector3, bounce: Vector3) -> void:
 		_anim(at + normal * 0.03, out * _rng.randf_range(0.8, 2.4) + _jitter(0.3), _rng.randf_range(0.5, 0.9), 0.4, 5.0,
 				0.08, _rng.randf_range(0.3, 0.45), Color(0.56, 0.42, 0.25, 0.75), T.PUFF_A if i == 0 else T.PUFF_B,
 				_rng.randf_range(-1.0, 1.0))
-	# Long pale splinters.
-	for i in _some(12):
+	# Splinters: thin, short, the colour of old wood outside and barely paler where torn.
+	for i in _some(11):
 		var pale := _rng.randf()
-		_chip(at, (out + _jitter(0.75)).normalized() * _rng.randf_range(1.2, 4.8), _rng.randf_range(0.55, 1.1),
-				_rng.randf_range(0.012, 0.024), Color(0.5, 0.33, 0.16).lerp(Color(0.86, 0.68, 0.4), pale),
-				_rng.randf_range(4.0, 8.0))
+		_chip(at, (out + _jitter(0.75)).normalized() * _rng.randf_range(2.0, 6.0), _rng.randf_range(0.45, 0.9),
+				_rng.randf_range(0.006, 0.013), Color(0.2, 0.12, 0.055).lerp(Color(0.5, 0.36, 0.19), pale * pale),
+				_rng.randf_range(2.5, 4.5))
 
 
 func _dirt(at: Vector3, normal: Vector3, bounce: Vector3) -> void:
