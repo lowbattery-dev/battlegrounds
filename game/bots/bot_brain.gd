@@ -9,6 +9,13 @@ enum Mode { ON_JOB, HUNT, WATCH, FIGHT, COVER, FLEE }
 
 ## Seconds without sight or sound before someone stops being worth chasing.
 const CHASE_FOR := 9.0
+## Further than this from where the other side is thought to be, a bot runs.
+const RUN_PAST := 24.0
+## How near a noise or a team mate's word must be before it is worth going to.
+const HEARD_CHASE := 16.0
+## A slide's key is held this long, and there is no next one for a while.
+const SLIDE_HELD := 0.6
+const SLIDE_AGAIN := 4.0
 
 var bot: Bot
 var mode: Mode = Mode.ON_JOB
@@ -25,6 +32,8 @@ var _flee_from := Vector3.ZERO
 var _scan: float = 0.0
 var _think_gap: float = 0.1
 var _heard_at: float = -100.0
+var _breath_until: float = 0.0
+var _slide_left: float = 0.0
 
 
 func _init(owner: Bot) -> void:
@@ -37,6 +46,8 @@ func reset() -> void:
 	target = null
 	job = null
 	_heard_at = -100.0
+	_breath_until = 0.0
+	_slide_left = 0.0
 	fight.reset()
 
 
@@ -72,7 +83,13 @@ func think(gap: float) -> void:
 		if mode == Mode.FIGHT and fight.should_back_off(best):
 			mode = Mode.COVER
 	elif mode == Mode.FIGHT:
-		_lost(best)
+		# The one they were fighting is gone for good: a breath before anything else.
+		if target == null:
+			fight.end()
+			mode = Mode.ON_JOB
+			_breath_until = now + bot.rng.randf_range(0.8, 2.5)
+		else:
+			_lost(best)
 	elif mode == Mode.COVER:
 		if target == null or not is_instance_valid(target.who) or target.who.down or target.age(now) > 6.0:
 			_lost(best)
@@ -125,8 +142,8 @@ func _consider_clue(seen: BotContact, now: float) -> void:
 	target = seen
 	var far := bot.global_position.distance_to(seen.at)
 	var stays := bot.temper == BotPersona.Temper.SNIPER or bot.temper == BotPersona.Temper.HOLDER
-	if seen.source != BotContact.Source.SEEN and seen.source != BotContact.Source.HURT and far > 35.0:
-		# Too far to matter.
+	if seen.source != BotContact.Source.SEEN and seen.source != BotContact.Source.HURT and far > HEARD_CHASE:
+		# Too far to go after on a noise or a word alone, or every shot would draw both sides to one spot.
 		return
 	if fresh and stays and far > 8.0:
 		_watch(bot.rng.randf_range(3.0, 7.0))
@@ -184,6 +201,11 @@ func act(delta: float) -> void:
 
 
 func _act_job(delta: float) -> void:
+	# Just after a fight: stand, load and look about.
+	if bot.world.time < _breath_until:
+		bot.mover.stop()
+		_look_about(delta, bot.world.director(bot.team).threat_point() + Vector3.UP * 1.4, 50.0)
+		return
 	var director := bot.world.director(bot.team)
 	if job == null or director.stale(job):
 		job = director.job(bot)
@@ -220,7 +242,8 @@ func _travel(delta: float, goal: Vector3) -> void:
 	var quiet := target == null or target.age(now) > 4.0 or bot.global_position.distance_to(target.at) > 30.0
 	var careful := threat != Vector3.INF and bot.global_position.distance_to(threat) < 20.0 and bot.temper != BotPersona.Temper.RUSHER
 	var reloading := bot.weapon.state == Weapon.State.RELOADING
-	var run := quiet and not careful and not reloading and to_goal > 5.0 and bot.wish != Vector3.ZERO and not bot.mover.jump
+	var far_off := threat == Vector3.INF or bot.global_position.distance_to(threat) > RUN_PAST or bot.temper == BotPersona.Temper.RUSHER
+	var run := quiet and far_off and not careful and not reloading and to_goal > 5.0 and bot.wish != Vector3.ZERO and not bot.mover.jump
 	var look_at := bot.mover.ahead(5.0) + Vector3.UP * 1.45
 	if not run:
 		if bot.mover.ahead(3.0).distance_to(bot.global_position) < 1.0:
@@ -239,8 +262,19 @@ func _travel(delta: float, goal: Vector3) -> void:
 		to.y = clampf(to.y, -20.0, 20.0)
 	bot.aim_hand.look_way(to.x, to.y)
 	bot.hold_button(&"sprint", run)
+	_slide_round(delta, run)
 	if bot.mover.jump:
 		bot.tap(&"jump")
+
+
+## Now and then a good one comes round a corner on a slide.
+func _slide_round(delta: float, running: bool) -> void:
+	_slide_left -= delta
+	if bot.can_slide and running and _slide_left <= -SLIDE_AGAIN and bot.skill.grade > 1.5 and bot.sprinting \
+			and bot.mover.turns_within(3.5) and bot.rng.randf() < delta * (bot.skill.grade - 1.5) * 2.0:
+		_slide_left = SLIDE_HELD
+	if _slide_left > 0.0:
+		bot.hold_button(&"crouch", true)
 
 
 func _look_about(delta: float, towards: Vector3, wide: float) -> void:

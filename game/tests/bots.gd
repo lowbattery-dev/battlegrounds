@@ -210,7 +210,7 @@ func _argument(key: String, otherwise: String) -> String:
 ## Seconds from someone stepping into view until the watcher starts to turn to them.
 func _react() -> void:
 	await _flat()
-	var want := [0.70, 0.45, 0.28, 0.20]
+	var want := [0.80, 0.60, 0.28, 0.20]
 	for level in 4:
 		var times: Array[float] = []
 		for attempt in 24:
@@ -239,7 +239,7 @@ func _react() -> void:
 func _aim() -> void:
 	await _flat()
 	var level := int(_argument("level", "1"))
-	var at_twenty := [0.12, 0.22, 0.33, 0.45]
+	var at_twenty := [0.08, 0.15, 0.33, 0.45]
 	var shares: Array[float] = []
 	for distance: float in [8.0, 20.0, 40.0]:
 		var shots := 0
@@ -428,7 +428,8 @@ func _soak() -> void:
 	var minutes := float(_argument("minutes", "2"))
 	var level := int(_argument("level", "2"))
 	_rng.seed = int(_argument("seed", "11"))
-	_team_up([level, level], 6)
+	var size := int(_argument("size", "6"))
+	_team_up([level, level], size)
 	var seen := await _match(minutes)
 	var table := bots.duplicate()
 	table.sort_custom(func(a: Bot, b: Bot) -> bool: return a.kills > b.kills)
@@ -441,6 +442,8 @@ func _soak() -> void:
 	var total: int = seen.kills[1] + seen.kills[2]
 	check("bots stuck for 8 seconds", seen.stuck, 0, 0)
 	# Twelve on 60 x 45 m, back 3 s after falling, is a busy place.
+	print("      %.1f kills a minute, both sides: a side reaches 50 in about %.1f minutes" % [total / minutes,
+			50.0 * minutes / maxf(maxi(seen.kills[1], seen.kills[2]), 1.0)])
 	check("kills a minute", total / minutes, 6.0, 60.0)
 	check("share of the kills made by the best three", float(table[0].kills + table[1].kills + table[2].kills) / maxf(total, 1.0), 0.25, 0.62)
 	_report_cost(seen.tick_ms)

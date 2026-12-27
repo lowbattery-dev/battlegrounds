@@ -73,6 +73,17 @@ func remaining() -> float:
 	return total
 
 
+## Does the path turn sharply within this far?
+func turns_within(metres: float) -> bool:
+	if not moving or _index >= path.size() - 1:
+		return false
+	var to := path[_index] - bot.global_position
+	var on := path[_index + 1] - path[_index]
+	to.y = 0.0
+	on.y = 0.0
+	return to.length() < metres and to.angle_to(on) > 0.7
+
+
 ## A point along the path this far ahead, for the eyes to rest on.
 func ahead(metres: float) -> Vector3:
 	var from := bot.global_position

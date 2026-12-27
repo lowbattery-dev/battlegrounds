@@ -10,21 +10,21 @@ const NAMES: Array[String] = ["Recruit", "Regular", "Veteran", "Elite"]
 ## Every number, for Recruit, Regular, Veteran and Elite.
 const TABLE := {
 	## Seconds between seeing someone and doing something about it.
-	&"reaction": [0.70, 0.45, 0.28, 0.20],
+	&"reaction": [0.80, 0.60, 0.28, 0.20],
 	## Half the width of what they can see, in degrees.
 	&"view_half": [55.0, 65.0, 72.0, 80.0],
 	## How fast someone in plain view is noticed, per second.
-	&"notice": [5.0, 7.0, 10.0, 14.0],
+	&"notice": [3.0, 4.0, 10.0, 14.0],
 	## Share of a noise's true range they pick up.
 	&"ears": [0.7, 0.85, 1.0, 1.1],
 	## Top turning speed in degrees a second, and how stiffly the hand settles.
 	&"turn_speed": [240.0, 340.0, 460.0, 600.0],
 	&"turn_stiffness": [9.0, 11.5, 14.0, 17.0],
 	## Aim error in metres at the target: what is left after settling, and what a new target adds.
-	&"error": [0.82, 0.42, 0.3, 0.11],
-	&"first_error": [1.5, 1.05, 0.6, 0.3],
+	&"error": [1.05, 0.66, 0.3, 0.11],
+	&"first_error": [2.4, 1.9, 0.6, 0.3],
 	## Seconds for the extra error to fall to a third.
-	&"settle": [0.75, 0.55, 0.4, 0.28],
+	&"settle": [1.0, 0.85, 0.4, 0.28],
 	## How far behind a moving target the hand is, in seconds.
 	&"lag": [0.16, 0.11, 0.055, 0.025],
 	## Share of the gun's kick they pull back down.

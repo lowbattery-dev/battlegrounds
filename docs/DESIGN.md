@@ -311,8 +311,8 @@ Also included: a crosshair that widens when you move, gun sway and bob, reloads 
 
 | Difficulty | Reaction time | Aim | Behaviour |
 |---|---|---|---|
-| Recruit | 0.70 s | Poor | Stands still to shoot, rarely flanks |
-| Regular | 0.45 s | Fair | Uses cover, sometimes flanks |
+| Recruit | 0.80 s | Poor | Stands still to shoot, rarely flanks |
+| Regular | 0.6 s | Misses at first | Uses cover, sometimes flanks |
 | Veteran | 0.28 s | Good | Flanks, throws grenades, trades kills |
 | Elite | 0.20 s | Very good | Full teamwork, punishes mistakes |
 

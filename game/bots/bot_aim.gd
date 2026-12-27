@@ -61,7 +61,8 @@ func acquire(point: Vector3) -> void:
 
 
 func flinch(force: float) -> void:
-	_extra += bot.skill.first_error * 0.3 * force
+	# Being shot at spoils the aim badly for a moment.
+	_extra += bot.skill.first_error * 0.65 * force
 
 
 ## Keep on a target that is in sight. "point" is the body point wanted, "moving" how it moves.
