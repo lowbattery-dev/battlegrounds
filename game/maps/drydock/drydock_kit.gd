@@ -138,6 +138,7 @@ func crate_stack(at: Vector3, size: Vector3, yaw: float = 0.0, color: Color = Co
 	if at.y < 0.06:
 		contact(at, Vector2(size.x, size.z), deg_to_rad(yaw), 0.45, 0.35)
 	var real := MapModels.size("yd_crate")
+	shadow_box(xf.translated_local(Vector3.UP * size.y * 0.5), size * 0.96)
 	var rows := maxi(1, roundi(size.y / 0.55))
 	var across := size.z > size.x * 1.05
 	var long := size.z if across else size.x
