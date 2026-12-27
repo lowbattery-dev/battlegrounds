@@ -6,7 +6,8 @@ extends Object
 
 const PATH := "res://maps/drydock/baked.scn"
 const DRAWN_BY: Array[String] = ["drydock", "drydock_kit", "drydock_ground", "drydock_hull", "drydock_quay",
-		"drydock_sheds", "drydock_yard"]
+		"drydock_sheds", "drydock_yard", "drydock_walls", "drydock_fittings", "drydock_scatter",
+		"drydock_surf"]
 
 
 static func stamp() -> String:
@@ -28,7 +29,9 @@ static func load_kept() -> Node3D:
 		if view is MultiMeshInstance3D:
 			# Without a model's name it is the grass.
 			var model: StringName = view.get_meta(&"model", &"")
-			(view as MultiMeshInstance3D).multimesh.mesh = MapKit._tuft_mesh() if model == &"" else MapModels.mesh(model)
+			var many := (view as MultiMeshInstance3D).multimesh
+			many.mesh = MapKit._tuft_mesh() if model == &"" else MapModels.mesh(model)
+			many.buffer = view.get_meta(&"numbers")
 		elif view is MeshInstance3D:
 			var mesh := (view as MeshInstance3D).mesh
 			mesh.surface_set_material(0, _material(view.get_meta(&"group")))
@@ -53,8 +56,12 @@ static func keep(kits: Array) -> Error:
 				continue
 			var copy := view.duplicate() as GeometryInstance3D
 			if copy is MultiMeshInstance3D:
-				var many := (view as MultiMeshInstance3D).multimesh.duplicate() as MultiMesh
-				many.mesh = null
+				# Its numbers ride on the node: see DrydockKit.finish.
+				var old := (view as MultiMeshInstance3D).multimesh
+				var many := MultiMesh.new()
+				many.transform_format = old.transform_format
+				many.use_colors = old.use_colors
+				many.instance_count = old.instance_count
 				(copy as MultiMeshInstance3D).multimesh = many
 			else:
 				var mesh := (view as MeshInstance3D).mesh.duplicate() as ArrayMesh

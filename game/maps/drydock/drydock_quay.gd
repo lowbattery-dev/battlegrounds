@@ -74,7 +74,7 @@ static func _stacks(kit: DrydockKit) -> void:
 static func _fuel_hut(map: Drydock, kit: DrydockKit) -> void:
 	# Galvanised sheet all round, not boards.
 	var tin := Color("80858a")
-	kit.surf = MapSurf.SMOOTH
+	kit.surf = DrydockSurf.SHEET
 	kit.wall(Vector3(21.5, 0, -18.0), Vector3(26.5, 0, -18.0), 2.7, 0.1, [[2.6, 1.3, 0.0, 2.2]], tin, &"metal")
 	kit.wall(Vector3(26.5, 0, -18.0), Vector3(26.5, 0, -21.0), 2.7, 0.1, [], tin, &"metal")
 	kit.wall(Vector3(26.5, 0, -21.0), Vector3(21.5, 0, -21.0), 2.7, 0.1, [], tin, &"metal")
