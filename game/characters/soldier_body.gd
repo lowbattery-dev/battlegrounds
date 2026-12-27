@@ -29,6 +29,8 @@ var _pose := SoldierPose.new()
 var _asked := SoldierPose.new()
 var _posed := false
 var _boxes: SoldierHitboxes
+## Hitboxes ride on the body; its limbs move them at every other pose, which no bullet can tell.
+var _boxes_turn := false
 var _ragdoll: SoldierRagdoll
 var _gun := SoldierGun.new()
 var _gun_id: StringName = &""
@@ -253,7 +255,8 @@ func _pose_body(state: BodyState, delta: float) -> void:
 		_grenade.material_override = Gear.model(_held).world_skin()
 	if _grenade.visible:
 		_grenade.transform = _pose.hands[0] * Transform3D(Basis.IDENTITY, Vector3(-0.012, -0.045, -0.085))
-	if _boxes:
+	_boxes_turn = not _boxes_turn
+	if _boxes and _boxes_turn:
 		_boxes.follow(_rig)
 
 
