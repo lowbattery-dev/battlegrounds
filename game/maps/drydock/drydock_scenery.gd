@@ -1,16 +1,14 @@
 class_name DrydockScenery
 extends Object
-## Everything out of reach: the water, the second yard across the basin, the photograph of the far
-## shore, gulls, steam, smoke, sparks and dust in the light shafts.
+## The moving things of the yard and what surrounds it: the harbour water, the middle distance and
+## the far shore (art/horizon), gulls, steam, sparks and dust in the light shafts.
 
-const M := MapMaterials.Kind.METAL
-const G := MapMaterials.Kind.GLOW
 const WATER := -2.6
 
 
 static func build(map: Drydock) -> void:
 	_water(map)
-	_far(map)
+	DrydockMiddle.build(map, WATER)
 	DrydockFar.build(map, DrydockLight.sun_bearing(), WATER)
 	_gulls(map)
 	_shafts(map)
@@ -26,165 +24,6 @@ static func _water(map: Drydock) -> void:
 	var to_sun := Vector3(sin(bearing) * cos(up), sin(up), -cos(bearing) * cos(up))
 	map.add_child(DrydockHarbour.new(Rect2(-37.0, -23.0, 74.0, 53.0), WATER, to_sun))
 
-
-
-## A chain: short links, every other one turned, so that it does not read as a rod.
-static func _chain(kit: MapKit, from: Vector3, to: Vector3, color: Color) -> void:
-	var links := int(from.distance_to(to) / 0.09)
-	for i in links:
-		var a := from.lerp(to, float(i) / links)
-		var b := from.lerp(to, float(i + 1) / links)
-		var off := Vector3(0.022, 0.0, 0.0) if i % 2 == 0 else Vector3(0.0, 0.0, 0.022)
-		Props.tube(kit, a + off, b + off, 0.01, color, 3)
-		Props.tube(kit, a - off, b - off, 0.01, color, 3)
-
-
-## The middle distance: the second yard over the basin with its lattice cranes and sheds. Behind
-## it all round stands the photograph of a harbour (art/horizon/far.gd).
-static func _far(map: Drydock) -> void:
-	var kit := MapKit.new()
-	kit.chunk = 2000.0
-	kit.casts_shadows = false
-	kit.variation = 0.07
-	kit.surf = MapSurf.SMOOTH
-	map.add_child(kit)
-	var random := RandomNumberGenerator.new()
-	random.seed = 77
-	_apron(kit)
-	_second_yard(kit, random)
-	kit.finish()
-
-
-## Rough ground just outside the fences, so the yard does not float.
-static func _apron(kit: MapKit) -> void:
-	var stone := Color("5f666b")
-	kit.surf = -1
-	kit.box(Vector3(36.0, -1.9, 4.0), Vector3(9.8, 3.6, 52.0), stone, &"", 0.0, 0.3)
-	kit.box(Vector3(-36.0, -1.9, 4.0), Vector3(9.8, 3.6, 52.0), stone, &"", 0.0, 0.3)
-	kit.box(Vector3(0.0, -1.9, 27.0), Vector3(62.0, 3.6, 9.8), stone, &"", 0.0, 0.3)
-	kit.surf = MapSurf.SMOOTH
-	_fenders(kit)
-
-
-## Old tyres on chains against the north quay and two rusty ladders, standing half in the water.
-static func _fenders(kit: MapKit) -> void:
-	var rubber := Color("17181a")
-	var rust := Color("5a3a2a")
-	var random := RandomNumberGenerator.new()
-	random.seed = 12
-	for i in 13:
-		var x := -30.0 + i * 5.0 + random.randf_range(-1.2, 1.2)
-		var at := Vector3(x, WATER + random.randf_range(-0.05, 0.35), -23.25)
-		var sway := random.randf_range(-0.08, 0.08)
-		# A tyre: a ring of short thick pieces.
-		for k in 16:
-			var a := TAU * k / 16.0
-			var b := TAU * (k + 1) / 16.0
-			Props.tube(kit, at + Vector3(cos(a) * 0.42 + sin(a) * sway, sin(a) * 0.42, 0.0),
-					at + Vector3(cos(b) * 0.42 + sin(b) * sway, sin(b) * 0.42, 0.0), 0.14, rubber.lightened(random.randf() * 0.04), 6)
-		for side: float in [-0.28, 0.28]:
-			_chain(kit, at + Vector3(side, 0.34, 0.0), Vector3(x + side * 1.6, -0.25, -23.06), rust)
-	for x: float in [-17.0, 19.0]:
-		for side: float in [-0.25, 0.25]:
-			Props.tube(kit, Vector3(x + side, 0.45, -23.12), Vector3(x + side, WATER - 1.1, -23.12), 0.04, rust, 6)
-		for rung in 12:
-			var y := 0.0 - rung * 0.3
-			Props.tube(kit, Vector3(x - 0.25, y, -23.12), Vector3(x + 0.25, y, -23.12), 0.022, rust, 4)
-
-
-## Sheds with pitched roofs, roof lights and windows, a slip with a hull on it and gantry cranes.
-static func _second_yard(kit: MapKit, random: RandomNumberGenerator) -> void:
-	kit.box(Vector3(5.0, -2.0, -84.0), Vector3(150.0, 3.0, 30.0), Color("57534c"), &"", 0.0, 0.0)
-	# The wall of the basin, piled.
-	for i in 76:
-		kit.box(Vector3(-70.0 + i * 2.0, -2.0, -68.8), Vector3(0.5, 3.1, 0.5), Color("34302c"), &"", 0.0, 0.0)
-	for row: Array in [[-90.0, -62.0], [-58.0, -40.0], [-12.0, 0.0], [36.0, 56.0], [60.0, 92.0]]:
-		_shed(kit, random, row[0], row[1], -90.0 - random.randf_range(0.0, 6.0))
-	_gantry(kit, Vector3(-34.0, -0.5, -76.0), 24.0, 1.0, Color("8a5a30"))
-	_gantry(kit, Vector3(26.0, -0.5, -80.0), 30.0, -1.0, Color("7a6a50"))
-	_gantry(kit, Vector3(70.0, -0.5, -100.0), 26.0, -1.0, Color("6a5a52"))
-	# A hull on the slip: plated below, frames above.
-	kit.box(Vector3(-26.0, 1.4, -77.0), Vector3(20.0, 3.4, 6.4), Color("5c3c34"), &"", 0.0, 0.0)
-	kit.extrude(Transform3D(Basis.IDENTITY, Vector3(-16.0, 1.4, -77.0)), PackedVector2Array([Vector2(0, -1.7), Vector2(3.0, 1.7), Vector2(0, 1.7)]), 6.4, Color("5c3c34"))
-	for i in 11:
-		var rib := Vector3(-35.0 + i * 1.9, 3.1, -77.0)
-		for z: float in [-3.0, 3.0]:
-			Props.tube(kit, rib + Vector3(0, 0, z), rib + Vector3(0, 2.6, z * 1.12), 0.12, Color("6e4a3c"), 4)
-	# Masts, lamp posts and drums along the far quay.
-	for i in 9:
-		var at := Vector3(-62.0 + i * 15.5 + random.randf_range(-3.0, 3.0), -0.5, -70.5)
-		Props.tube(kit, at, at + Vector3(0, 6.0, 0), 0.1, Color("33363a"), 4)
-		kit.box(at + Vector3(0, 6.0, 0.3), Vector3(0.45, 0.25, 0.55), Color("ffc98a"), &"", 0.0, 0.0, G)
-
-
-static func _shed(kit: MapKit, random: RandomNumberGenerator, from: float, to: float, z: float) -> void:
-	var wide := to - from
-	var tall := random.randf_range(5.0, 8.5)
-	var tone: Color = [Color("77756a"), Color("7a4c3a"), Color("525c62"), Color("8a7860")][random.randi() % 4]
-	var middle := Vector3((from + to) * 0.5, -0.5 + tall * 0.5, z)
-	kit.box(middle, Vector3(wide - 1.0, tall, 10.0), tone, &"", 0.0, 0.0)
-	var eaves := -0.5 + tall
-	var ridge := random.randf_range(1.6, 2.8)
-	kit.extrude(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(middle.x, eaves, z)),
-			PackedVector2Array([Vector2(-5.4, 0), Vector2(5.4, 0), Vector2(0, ridge)]), wide - 0.6, tone.darkened(0.3))
-	# Ribbed cladding, a tall door, a band of windows and vents on the ridge.
-	for i in int((wide - 1.0) / 1.6):
-		var x := from + 1.0 + i * 1.6
-		kit.box(Vector3(x, -0.5 + tall * 0.5, z + 5.03), Vector3(0.14, tall - 0.1, 0.06), tone.darkened(0.18), &"", 0.0, 0.0)
-		var lit := random.randf() < 0.2
-		_pane(kit, Transform3D(Basis.IDENTITY, Vector3(x + 0.8, eaves - 1.1, z + 5.09)), Vector2(0.9, 0.7),
-					Color("e8a868") if lit else Color("2a3238"), lit)
-	kit.box(Vector3(from + wide * 0.3, 1.4, z + 5.05), Vector3(3.4, 3.8, 0.1), Color("2c2a28"), &"", 0.0, 0.0)
-	for i in int(wide / 7.0):
-		kit.box(Vector3(from + 3.5 + i * 7.0, eaves + ridge + 0.2, z), Vector3(1.4, 0.6, 0.9), tone.darkened(0.15), &"", 0.0, 0.0)
-
-
-## A lattice gantry crane: two braced legs, a machine house and a long trussed jib with its cable.
-static func _gantry(kit: MapKit, foot: Vector3, tall: float, way: float, color: Color) -> void:
-	var head := foot + Vector3.UP * tall
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			Props.tube(kit, foot + Vector3(sx * 2.6, 0, sz * 2.0), head + Vector3(sx * 0.9, 0, sz * 0.8), 0.16, color, 4)
-	var bays := 6
-	for i in bays:
-		var low := float(i) / bays
-		var high := float(i + 1) / bays
-		var flip := 1.0 if i % 2 == 0 else -1.0
-		for sz: float in [-1.0, 1.0]:
-			var a := (foot + Vector3(-2.6 * flip, 0, sz * 2.0)).lerp(head + Vector3(-0.9 * flip, 0, sz * 0.8), low)
-			var b := (foot + Vector3(2.6 * flip, 0, sz * 2.0)).lerp(head + Vector3(0.9 * flip, 0, sz * 0.8), high)
-			Props.tube(kit, a, b, 0.07, color, 3)
-			Props.tube(kit, b, Vector3(2.0 * foot.x - b.x, b.y, b.z), 0.07, color, 3)
-	kit.box(head + Vector3(-way * 1.0, 1.4, 0), Vector3(4.6, 2.6, 2.8), color.darkened(0.2), &"", 0.0, 0.0)
-	var start := head + Vector3(way * 1.0, 2.2, 0)
-	var tip := start + Vector3(way * tall * 0.85, tall * 0.28, 4.0)
-	var chords := [Vector3(0, 0, -0.8), Vector3(0, 0, 0.8), Vector3(0, 1.8, 0)]
-	for c: Vector3 in chords:
-		Props.tube(kit, start + c, tip + c * 0.25, 0.12, color, 4)
-	for i in 10:
-		var t := i / 10.0
-		var n := (i + 1) / 10.0
-		for c: Vector3 in [chords[0], chords[1]]:
-			var low: Vector3 = start.lerp(tip, t) + c * (1.0 - 0.75 * t)
-			var top: Vector3 = start.lerp(tip, n) + chords[2] * (1.0 - 0.75 * n)
-			Props.tube(kit, low, top, 0.055, color, 3)
-			Props.tube(kit, low, start.lerp(tip, t) + chords[2] * (1.0 - 0.75 * t), 0.055, color, 3)
-	var mast := head + Vector3(-way * 2.4, 7.0, 0)
-	Props.tube(kit, head + Vector3(-way * 1.0, 2.6, 0), mast, 0.14, color, 4)
-	for end: Vector3 in [tip + Vector3(0, 0.4, 0), head + Vector3(-way * 4.0, 2.6, 0)]:
-		Props.tube(kit, mast, end, 0.05, Color("2c2e30"), 3)
-	Props.tube(kit, tip, tip + Vector3(0, -tall * 0.55, 0), 0.05, Color("2c2e30"), 3)
-	kit.box(tip + Vector3(0, -tall * 0.55, 0), Vector3(0.8, 1.2, 0.6), Color("8a6a28"), &"", 0.0, 0.0)
-
-
-const Props := preload("res://maps/common/map_props.gd")
-
-
-## A window as far off as these needs one face.
-static func _pane(kit: MapKit, xf: Transform3D, size: Vector2, color: Color, lit: bool) -> void:
-	var h := size * 0.5
-	kit.polygon(PackedVector3Array([xf * Vector3(-h.x, -h.y, 0), xf * Vector3(h.x, -h.y, 0), xf * Vector3(h.x, h.y, 0), xf * Vector3(-h.x, h.y, 0)]),
-			xf.origin - xf.basis.z, color, G if lit else MapMaterials.Kind.MATTE)
 
 
 static func _gulls(map: Drydock) -> void:

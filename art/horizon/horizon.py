@@ -119,7 +119,7 @@ def patch_statue(strip, line):
         low = read.astype(int)
         mix = (read - low)[:, None]
         slope = source[low, from_x] * (1 - mix) + source[np.minimum(low + 1, H - 1), from_x] * mix
-        column = slope * (1 - town) + source[:, 2048 + 160 + i] * town
+        column = slope * (1 - town) + source[:, 2048 + 820 + i] * town
         fade = min(1.0, (x - first + 1) / 40.0, (last - x) / 24.0)
         strip[:, x] = source[:, x] * (1 - fade) + column * fade
         line[x] = new_line[i] * fade + line[x] * (1 - fade)
