@@ -31,6 +31,8 @@ var _last_look := Vector2.ZERO
 var _close := false
 var _heat := ShaderMaterial.new()
 var _warm: Array[MeshInstance3D] = []
+## 0 the rifle's own tube, 1 a mounted sight's round eyepiece, 2 the heat sight's square one.
+var _frame := 0
 var _label := ""
 
 
@@ -59,14 +61,21 @@ func _process(delta: float) -> void:
 			_material.set_shader_parameter(&"reticle", mark)
 			_close = false
 			_label = ""
+			_frame = _frame_of(player.weapon.data)
+			_material.set_shader_parameter(&"frame", _frame)
 			if mark == MOUNTED[&"vzoom"]:
 				_zoom(false)
-			elif mark == MOUNTED[&"heat"]:
-				_warm_up()
-		else:
-			_cool_down()
 		Sfx.play(&"scope_in" if looking else &"scope_out")
 	_shown = move_toward(_shown, 1.0 if looking else 0.0, delta / FADE)
+	# The heat sight cuts in and out: its paint is a flat colour that must never be seen bare.
+	var heat: bool = _material.get_shader_parameter(&"reticle") == MOUNTED[&"heat"]
+	if heat:
+		_shown = 1.0 if looking else 0.0
+	if heat and looking:
+		if not get_tree().node_added.is_connected(_on_node_added):
+			_warm_up()
+	else:
+		_cool_down()
 	_glass.visible = _shown > 0.0
 	_glass.modulate.a = _shown
 	if looking and _shown >= 1.0:
@@ -92,6 +101,13 @@ func _process(delta: float) -> void:
 	if now != _drawn:
 		_drawn = now
 		_meter.queue_redraw()
+
+
+## A rifle's own telescope fills the screen with its tube; a sight clamped on leaves the sides in view.
+static func _frame_of(data: WeaponData) -> int:
+	if Arsenal.data(data.id).scoped or _reticle(data) < MOUNTED[&"scope4x"]:
+		return 0
+	return 2 if _reticle(data) == MOUNTED[&"heat"] else 1
 
 
 static func _reticle(data: WeaponData) -> int:
@@ -121,19 +137,37 @@ func _zoom(close: bool) -> void:
 	_material.set_shader_parameter(&"close", 1.0 if close else 0.0)
 
 
-## Every soldier's body, however far, gets the warm paint for as long as the sight is at the eye.
+## Every soldier's body, however far, gets the warm paint for as long as the sight is at the eye,
+## and so does anyone who turns up meanwhile.
 func _warm_up() -> void:
-	_cool_down()
+	get_tree().node_added.connect(_on_node_added)
 	for body in get_tree().root.find_children("*", "Node3D", true, false):
-		if not body is SoldierBody:
-			continue
-		for mesh in body.find_children("*", "MeshInstance3D", true, false):
-			if (mesh as MeshInstance3D).skin != null:
-				(mesh as MeshInstance3D).material_overlay = _heat
-				_warm.append(mesh)
+		if body is SoldierBody:
+			for mesh in body.find_children("*", "MeshInstance3D", true, false):
+				_paint(mesh)
+
+
+func _on_node_added(node: Node) -> void:
+	if node is MeshInstance3D:
+		# Its skin and its parents are only all in place a moment later.
+		_paint.call_deferred(node)
+
+
+## Only the skinned meshes of a soldier: the man, not what he carries.
+func _paint(mesh: MeshInstance3D) -> void:
+	if not is_instance_valid(mesh) or mesh.skin == null or not get_tree().node_added.is_connected(_on_node_added):
+		return
+	var above := mesh.get_parent()
+	while above and not above is SoldierBody:
+		above = above.get_parent()
+	if above:
+		mesh.material_overlay = _heat
+		_warm.append(mesh)
 
 
 func _cool_down() -> void:
+	if get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.disconnect(_on_node_added)
 	for mesh in _warm:
 		if is_instance_valid(mesh):
 			mesh.material_overlay = null
@@ -146,6 +180,7 @@ func _exit_tree() -> void:
 
 func rehearse(step: int) -> void:
 	_material.set_shader_parameter(&"reticle", step % 4)
+	_material.set_shader_parameter(&"frame", step % 3)
 	_glass.visible = true
 	_glass.modulate.a = 1.0
 

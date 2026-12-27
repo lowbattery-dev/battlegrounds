@@ -3,6 +3,11 @@ extends Object
 ## would hide behind, make a magazine longer, and tape a second one to it.
 
 
+## Between two taped magazines, and how much lower the spare sits.
+const PAIR_GAP := 0.0025
+const PAIR_DROP := 0.022
+
+
 ## Which triangles belong to which piece: pieces share no corners. Returns a piece number per triangle.
 static func pieces(arrays: Array) -> PackedInt32Array:
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -137,17 +142,16 @@ static func _middle(points: PackedVector3Array, way: Vector3, from: float, to: f
 	return box.get_center()
 
 
-## Two magazines side by side, the spare upside down and set lower, ready to be turned over into the well.
-## Returns [mesh, the point they turn about].
+## Two magazines side by side and the same way up, as a coupler holds them: the spare on the left, set a
+## little lower so both mouths are seen. It is a copy of the first, so a curved pair touch all the way down.
+## Returns [mesh, the move that brings the spare to where the first one was].
 static func taped(mesh: Mesh) -> Array:
-	var box := mesh.get_aabb()
-	var axis := Vector3(box.position.x - 0.0015, box.get_center().y - box.size.y * 0.16, 0.0)
-	var turn := Transform3D(Basis(Vector3.BACK, PI), axis) * Transform3D(Basis.IDENTITY, -axis)
+	var shift := Vector3(mesh.get_aabb().size.x + PAIR_GAP, PAIR_DROP, 0.0)
 	var tool := SurfaceTool.new()
 	tool.append_from(mesh, 0, Transform3D.IDENTITY)
-	tool.append_from(mesh, 0, turn)
+	tool.append_from(mesh, 0, Transform3D(Basis.IDENTITY, -shift))
 	var joined := tool.commit()
-	return [_built(joined.surface_get_arrays(0)), axis]
+	return [_built(joined.surface_get_arrays(0)), shift]
 
 
 ## Highest point of the meshes on a vertical line, or "otherwise" if it meets nothing.

@@ -41,6 +41,8 @@ const OWN := {
 	&"mp5k": [&"red_dot", &"reflex", &"scope4x", &"big_mag", &"tape_mag", &"silencer", &"rapid"],
 	&"spectre": [&"red_dot", &"reflex", &"scope4x", &"big_mag", &"tape_mag", &"silencer", &"rapid"],
 	&"pm63": [&"red_dot", &"reflex", &"scope4x", &"big_mag", &"silencer", &"rapid"],
+	# The barrel ends where a front grip would hang: a hand there would be in front of the muzzle.
+	&"skorpion": [&"red_dot", &"reflex", &"scope4x", &"big_mag", &"tape_mag", &"silencer", &"rapid"],
 	# The magazine is inside the pistol grip, where a second one cannot be taped.
 	&"uzi": [&"red_dot", &"reflex", &"scope4x", &"big_mag", &"grip", &"silencer", &"rapid"],
 	&"mac11": [&"red_dot", &"reflex", &"scope4x", &"big_mag", &"grip", &"silencer", &"rapid"],
@@ -111,7 +113,8 @@ static func _change(gun: WeaponData, part: StringName) -> void:
 		&"reflex":
 			gun.aim_zoom = minf(gun.aim_zoom + 0.04, 0.9)
 		&"scope4x":
-			_telescope(gun, 0.34, 0.07)
+			# A true four times what the bare eye sees from the hip.
+			_telescope(gun, 0.26, 0.07)
 		&"heat":
 			_telescope(gun, 0.45 if gun.group != WeaponData.Group.SNIPER else 0.3, 0.08)
 		&"vzoom":

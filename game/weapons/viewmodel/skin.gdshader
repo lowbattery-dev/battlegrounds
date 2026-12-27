@@ -29,9 +29,16 @@ void fragment() {
 	NORMAL = normalize(TANGENT * tilt.x + BINORMAL * tilt.y + NORMAL * sqrt(max(1.0 - dot(tilt, tilt), 0.0)));
 	ALBEDO = colour;
 	ALBEDO *= mix(vec3(0.66, 0.69, 0.76), vec3(1.0), cloud_sun);
-	ROUGHNESS = orm.g;
-	METALLIC = orm.b;
-	EMISSION = surroundings_light(NORMAL, VIEW, INV_VIEW_MATRIX, colour, orm);
+	// The top of a receiver seen nearly edge on, as when aiming along it, would shine like chrome:
+	// parkerised steel scatters there, so it is made rougher and less of a mirror.
+	float up = dot(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	float along = smoothstep(0.15, 0.75, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)) * smoothstep(0.15, 0.7, up) * orm.b;
+	vec3 surface = vec3(orm.r, mix(orm.g, max(orm.g, 0.85), along), orm.b * (1.0 - along * 0.7));
+	ALBEDO *= 1.0 - along * 0.5;
+	SPECULAR = 0.5 * (1.0 - along * 0.85);
+	ROUGHNESS = surface.g;
+	METALLIC = surface.b;
+	EMISSION = surroundings_light(NORMAL, VIEW, INV_VIEW_MATRIX, colour, surface) * (1.0 - along * 0.6);
 	if (muzzle_glow > 0.0) {
 		// It catches the edges that face it and dies away within a hand's breadth or two.
 		vec3 to = muzzle_at - VERTEX;
