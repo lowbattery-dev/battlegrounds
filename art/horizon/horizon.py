@@ -191,12 +191,15 @@ def morning(strip):
     to_sun = np.clip(np.cos((u - 0.647) * 2 * np.pi), 0.0, 1.0) ** 2
     amount = np.interp(u[0], [0.0, 0.12, 0.25, 0.36, 0.45, 0.5, 0.53, 0.62, 0.75, 0.88, 1.0],
                        [0.14, 0.14, 0.14, 0.16, 0.24, 0.34, 0.38, 0.18, 0.18, 0.14, 0.14])[None, :]
-    mist = np.exp(-np.abs(elevation) / 1.6) * 0.14
+    # Below the eye it is water and quay near by: clear air, or the water would mirror a pale band.
+    mist = np.exp(-np.abs(elevation) / 1.6) * 0.14 * (elevation >= -0.2)
     haze = np.clip(amount + mist * 0.7, 0.0, 0.7)[..., None]
     cool = np.array([0.40, 0.48, 0.58], np.float32)
     warm = np.array([0.74, 0.68, 0.58], np.float32)
     air = cool + (warm - cool) * to_sun[..., None]
-    return colour * (1 - haze) + air * haze
+    colour = colour * (1 - haze) + air * haze
+    deeper = np.clip(-elevation / 1.0, 0.0, 1.0)[..., None]
+    return colour * (1 - deeper * np.array([0.42, 0.34, 0.28], np.float32))
 
 
 def glints(strip, line, solid):
