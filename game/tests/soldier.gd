@@ -8,13 +8,15 @@ const CELL := Vector2i(240, 300)
 const COLUMNS := 8
 const VIEWS: Array[String] = ["side", "front", "above"]
 ## The work of the hands is filmed from close by.
-const NEAR: Array[String] = ["aim", "fire", "reload", "reload_shells", "pump", "bolt", "switch", "knife", "grenade", "hit"]
+const NEAR: Array[String] = ["look", "look_crouched", "aim", "fire", "reload", "reload_shells", "pump", "bolt", "switch", "knife", "grenade", "hit"]
 const NEAR_VIEWS: Array[String] = ["side", "front", "quarter"]
 
 var _camera := Camera3D.new()
 var _stage := Node3D.new()
 var _only := PackedStringArray()
 var _worst := {}
+## Lowest and highest the head went in each film, standing films only.
+var _heads := {}
 
 
 func _run() -> void:
@@ -47,6 +49,8 @@ func _run() -> void:
 		_fit()
 	if _wanted("cost"):
 		await _cost()
+	for key in _heads:
+		print("saved head height ", key, ": %.2f to %.2f m" % [_heads[key][0], _heads[key][1]])
 	for key in _worst:
 		print("slide ", key, ": worst %.1f cm, mean %.1f cm over %d steps" % [_worst[key].max, _worst[key].sum / maxf(_worst[key].count, 1), _worst[key].count])
 
@@ -117,6 +121,16 @@ func _scenes() -> Dictionary:
 		return func(state: BodyState, _t: float) -> void: state.velocity = velocity
 	return {
 		"idle": [1.0, 6.0, &"m4a1", func(_s: BodyState, _t: float) -> void: pass],
+		"look": [0.5, 3.0, &"m4a1", func(s: BodyState, t: float) -> void:
+			s.aim = 1.0
+			s.pitch = [0.0, 40.0, 80.0, -40.0, -80.0, 0.0][mini(int(t / 0.5), 5)]],
+		"look_crouched": [0.5, 3.0, &"ak47", func(s: BodyState, t: float) -> void:
+			s.level = 1.0
+			s.pitch = [0.0, 40.0, 80.0, -40.0, -80.0, 0.0][mini(int(t / 0.5), 5)]],
+		"reverse": [1.0, 1.4, &"m4a1", func(s: BodyState, t: float) -> void:
+			s.velocity = Vector3(0.0, 0.0, move_toward(-4.83, 3.4, maxf(t - 0.2, 0.0) * 30.0))],
+		"turn_about": [1.0, 0.8, &"m4a1", func(s: BodyState, t: float) -> void:
+			s.yaw = 180.0 if t > 0.05 else 0.0],
 		"aim": [0.5, 1.6, &"m4a1", func(s: BodyState, t: float) -> void:
 			s.aim = clampf(t / 0.3, 0.0, 1.0)
 			s.pitch = sin(maxf(t - 0.5, 0.0) * 5.0) * 55.0],
@@ -224,6 +238,10 @@ func _film(sheet_name: String, scene: Array) -> void:
 		_look(body, "side", state)
 		drive.call(t)
 		_slide(sheet_name, body, stance)
+		if state.level < 0.1 and state.on_ground and not state.diving:
+			var head: float = (body.global_transform * body._rig.places[body._rig.id("Head")]).y - FLOOR.y
+			var span: Array = _heads.get(sheet_name, [head, head])
+			_heads[sheet_name] = [minf(span[0], head), maxf(span[1], head)]
 		if i == int(float(taken) * (frames - 1) / (columns - 1)):
 			var near := sheet_name in NEAR
 			var views := NEAR_VIEWS if near else VIEWS

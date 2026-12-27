@@ -25,16 +25,19 @@ def rgb(r, g, b):
     return np.array([r, g, b], np.float32) / 255.0
 
 
-# Colours of each side. Lantern wears the player's camouflage, so its cloth is painted apart.
+# Colours of each side. Lantern wears the player's camouflage, so its cloth is painted apart. At range the
+# sides read by value: Lantern a dark slate body on paler legs under a pale helmet, Corvane a rust and tan body
+# on near-black legs under a dark helmet. Nothing is bright.
 SIDES = {
-    "lantern": dict(jacket=None, trousers=None, vest=rgb(48, 58, 73), pouch=rgb(43, 52, 66), webbing=rgb(38, 45, 57),
-                    belt=rgb(70, 66, 50), boot=rgb(72, 54, 38), glove=rgb(82, 66, 48), palm=rgb(104, 92, 70),
-                    knit=rgb(36, 39, 40), scarf=rgb(104, 90, 68), helmet=rgb(48, 61, 80), cap=rgb(38, 47, 62),
-                    pack=rgb(58, 66, 76), flash=rgb(48, 122, 214), holster=rgb(52, 54, 56)),
-    "corvane": dict(jacket=rgb(94, 55, 40), trousers=rgb(38, 34, 32), vest=rgb(132, 107, 74), pouch=rgb(120, 96, 66),
-                    webbing=rgb(104, 84, 58), belt=rgb(30, 27, 25), boot=rgb(30, 27, 25), glove=rgb(31, 29, 28),
-                    palm=rgb(48, 43, 39), knit=rgb(28, 26, 26), scarf=rgb(30, 28, 27), helmet=rgb(36, 33, 31),
-                    cap=rgb(84, 48, 32), pack=rgb(44, 36, 30), flash=rgb(226, 110, 24), holster=rgb(34, 31, 29)),
+    "lantern": dict(jacket=None, trousers=None, vest=rgb(36, 46, 64), pouch=rgb(31, 40, 57), webbing=rgb(27, 34, 48),
+                    belt=rgb(58, 55, 42), boot=rgb(64, 48, 34), glove=rgb(82, 66, 48), palm=rgb(104, 92, 70),
+                    knit=rgb(44, 47, 46), scarf=rgb(94, 82, 62), helmet=rgb(58, 68, 76), cap=rgb(56, 68, 82),
+                    pack=rgb(46, 54, 66), flash=rgb(42, 60, 82), mark=rgb(146, 154, 152), holster=rgb(46, 48, 50)),
+    "corvane": dict(jacket=rgb(98, 54, 38), trousers=rgb(33, 30, 29), vest=rgb(112, 88, 60), pouch=rgb(98, 76, 52),
+                    webbing=rgb(78, 62, 43), belt=rgb(30, 27, 25), boot=rgb(30, 27, 25), glove=rgb(31, 29, 28),
+                    palm=rgb(48, 43, 39), knit=rgb(34, 31, 30), scarf=rgb(34, 32, 30), helmet=rgb(38, 34, 31),
+                    cap=rgb(58, 38, 30), pack=rgb(44, 36, 30), flash=rgb(98, 68, 36), mark=rgb(36, 30, 26),
+                    holster=rgb(34, 31, 29)),
 }
 
 
@@ -352,7 +355,7 @@ def heights(p, n, code):
     ha, seam_a, thread_a, patch, pl = cloth_marks(p, n, code, wob)
     hb, seam_b, thread_b, loops = gear_marks(p, n, code, wob)
     h = ha + hb
-    soft = (code == C["jacket"]) | (code == C["trousers"]) | (code == C["scarf"])
+    soft = (code == C["jacket"]) | (code == C["trousers"]) | (code == C["scarf"]) | (code == C["flash"])
     h += (fbm(p * [1.0, 1.0, 1.7], 0.045, 9) - 0.5) * 0.0045 * soft
     scarf = code == C["scarf"]
     h += np.sin(p[:, 2] * 420 + fbm(p, 0.04, 5) * 14 + p[:, 0] * 90) * 0.0016 * scarf
@@ -364,11 +367,30 @@ def camouflage(p):
     warp = np.stack([fbm(p, 0.07, s, 3) for s in (21, 22, 23)], 1) - 0.5
     q = p * [1.0, 1.0, 0.62] + warp * 0.08
     colour = np.tile(rgb(132, 126, 96), (len(p), 1))
-    for scale, seed, level, tint in ((0.11, 31, 0.56, rgb(166, 150, 110)), (0.092, 32, 0.545, rgb(94, 96, 66)),
-                                     (0.070, 33, 0.60, rgb(102, 80, 56)), (0.050, 34, 0.67, rgb(68, 66, 46))):
-        colour = mix(colour, tint, smooth(fbm(q, scale, seed, 3), level - 0.012, level + 0.012))
+    for scale, seed, level, tint in ((0.072, 31, 0.555, rgb(166, 150, 110)), (0.060, 32, 0.54, rgb(94, 96, 66)),
+                                     (0.043, 33, 0.60, rgb(102, 80, 56)), (0.024, 34, 0.66, rgb(62, 60, 42))):
+        colour = mix(colour, tint, smooth(fbm(q, scale, seed, 3), level - 0.007, level + 0.007))
     # Out in the sun the same cloth reads far paler than it does close to the eye.
     return colour * 0.72
+
+
+def insignia(side, p, code, pl):
+    """The badge sewn to the outside of each arm band, and the stitched hems of the band."""
+    band = (code == C["flash"]) & (pl.arm_d < 0.11) & (pl.q[:, 2] < 1.48)
+    u = pl.arm_s - 0.118
+    w = pl.arm_round * 0.062
+    border = line(np.abs(u) - 0.034, 0.0035) * band
+    if side == "lantern":
+        # A lantern: a tall diamond round its flame, under a ring.
+        diamond = np.abs(w) / 0.020 + np.abs(u - 0.004) / 0.027 - 1.0
+        badge = line(diamond * 0.016, 0.0030) + smooth(np.hypot(w, u - 0.008), 0.0085, 0.0065)
+        badge += line(np.hypot(w, u + 0.027) - 0.006, 0.0022)
+    else:
+        # A raven's wings: two chevrons.
+        badge = 0
+        for at in (-0.008, 0.012):
+            badge = badge + line(u - at + np.abs(w) * 0.55 - 0.008, 0.0038) * smooth(np.abs(w), 0.028, 0.024)
+    return np.clip(badge, 0, 1) * band, border
 
 
 def paint(side):
@@ -384,6 +406,9 @@ def paint(side):
     tan /= np.linalg.norm(tan, axis=1, keepdims=True) + 1e-9
     bit = np.cross(n, tan) * np.where(sign < 0, -1.0, 1.0)[:, None]
     ao = np.clip(np.load(os.path.join(folder, "ao.npy"))[mask], 0, 1)
+    # Shade baked under the hanging arms would stay on the flanks when the arms come up.
+    flank = (np.abs(p[:, 0]) > 0.11) & (p[:, 2] > 1.05) & (p[:, 2] < 1.46) & np.isin(code, [C["vest"], C["webbing"], C["jacket"]])
+    ao = np.where(flank, np.maximum(ao, 0.72), ao)
     E = 0.0016
     h, seam, thread, patch, loops, pl = heights(p, n, code)
     hu = heights(p + tan * E, n, code)[0]
@@ -414,7 +439,8 @@ def paint(side):
 
     camo = camouflage(p) if look["jacket"] is None else None
     put("jacket", camo if camo is not None else look["jacket"], 0.9, weave, 0.3)
-    put("trousers", camo if camo is not None else look["trousers"], 0.9, weave, 0.35)
+    # Lantern's trousers are a shade down, so the legs stand off sandy ground.
+    put("trousers", camo * 0.76 if camo is not None else look["trousers"], 0.9, weave, 0.35)
     for name in ("vest", "pouch", "pack"):
         put(name, look[name], 0.72, coarse, 0.45)
     put("webbing", look["webbing"], 0.66, coarse, 0.5)
@@ -433,24 +459,27 @@ def paint(side):
     put("metal", rgb(104, 100, 92), 0.38, scratch - 0.5, 0.8, 0.85)
     # The goggle lens: dark, glossy, with a cool sheen across the top.
     sheen = smooth(p[:, 2], 1.68, 1.705) * 0.6 + line(p[:, 0] * 0.5 + p[:, 2] - 1.70, 0.006) * 0.5
-    put("lens", rgb(20, 26, 32), 0.07, sheen, 1.3, 0.55)
-    put("flash", look["flash"], 0.7, weave, 0.2)
-    if side == "lantern":
-        mark = (code == C["flash"]) & (np.abs(((p[:, 2] + np.abs(p[:, 0]) * 0.45) % 0.022) - 0.011) < 0.0028)
-    else:
-        mark = (code == C["flash"]) & (np.abs(np.abs(p[:, 1] + 0.01) * 0.9 + p[:, 2] * 1.0 - 1.335) < 0.006)
-    colour = mix(colour, rgb(222, 220, 208), mark * 1.0)
+    put("lens", rgb(34, 40, 44), 0.06, sheen, 1.6, 0.5)
+    put("flash", look["flash"], 0.8, weave + (fbm(p, 0.02, 91) - 0.5) * 1.6, 0.3)
+    badge, border = insignia(side, p, code, pl)
+    colour = mix(colour, colour * 0.55, border)
+    colour = mix(colour, look["mark"], badge * 0.9)
 
     # Skin: uneven warm tones, redder nose and cheeks, a shadow of stubble below.
     skin = code == C["skin"]
-    tone = mix(np.tile(rgb(164, 118, 92), (len(p), 1)), rgb(142, 96, 74), fbm(p, 0.025, 81))
+    tone = mix(np.tile(rgb(158, 116, 92), (len(p), 1)), rgb(138, 98, 78), fbm(p, 0.035, 81))
     red = np.exp(-((p[:, 2] - 1.66) / 0.022) ** 2) * smooth(p[:, 1], 0.09, 0.14)
     tone = mix(tone, rgb(160, 90, 74), red * 0.55)
-    stubble = smooth(p[:, 2], 1.645, 1.61) * smooth(noise(p, 0.0022, 83), 0.35, 0.8)
-    tone = mix(tone, rgb(84, 68, 58), stubble * 0.6)
+    stubble = smooth(p[:, 2], 1.645, 1.61) * smooth(noise(p, 0.004, 83), 0.3, 0.8)
+    tone = mix(tone, rgb(96, 76, 66), stubble * 0.32)
     brow = line(p[:, 2] - 1.708, 0.005) * smooth(np.abs(p[:, 0]), 0.008, 0.016) * smooth(np.abs(p[:, 0]), 0.055, 0.04) * (p[:, 1] > 0.09)
     tone = mix(tone, rgb(62, 46, 36), brow * 0.85)
-    tone *= (0.92 + fbm(p, 0.004, 85) * 0.16)[:, None]
+    front = smooth(p[:, 1], 0.075, 0.095)
+    lips = np.exp(-((p[:, 2] - 1.625) / 0.0065) ** 2) * smooth(np.abs(p[:, 0]), 0.027, 0.018) * front
+    tone = mix(tone, rgb(128, 72, 66), lips * 0.8)
+    parting = np.exp(-((p[:, 2] - 1.6255) / 0.0018) ** 2) * smooth(np.abs(p[:, 0]), 0.026, 0.019) * front
+    tone = mix(tone, rgb(56, 32, 28), parting * 0.75)
+    tone *= (0.96 + fbm(p, 0.006, 85) * 0.08)[:, None]
     colour = np.where(skin[:, None], tone, colour)
     rough = np.where(skin, 0.52, rough)
 
@@ -460,8 +489,15 @@ def paint(side):
     colour *= (1.0 - seam * 0.42)[:, None]
     colour = mix(colour, colour * 1.45 + 0.04, thread * 0.55)
     colour = mix(colour, colour * 1.08, loops * (code != C["boot"]))
-    colour = mix(colour, rgb(30, 25, 20), loops * (code == C["boot"]) * 0.8)
+    colour = mix(colour, rgb(24, 20, 17), loops * (code == C["boot"]) * 0.9)
+    # A zip across the pouch high on the chest.
+    zip_line = line(p[:, 2] - 1.318, 0.0035) * smooth(np.abs(p[:, 0]), 0.070, 0.062) * (p[:, 1] > 0.1) * (code == C["pouch"])
+    teeth = smooth(np.cos(p[:, 0] / 0.006 * np.pi * 2), 0.0, 0.6)
+    colour = mix(colour, rgb(20, 20, 22) + 0.25 * teeth[:, None], zip_line)
 
+    nylon = np.isin(code, [C["vest"], C["pouch"], C["webbing"], C["pack"], C["belt"]])
+    rubbed = smooth(fbm(p, 0.022, 12, 4), 0.56, 0.72) * nylon
+    colour = mix(colour, colour * 1.5 + 0.05, rubbed * 0.5)
     # Sun-faded and scuffed on the ridges, pale where things rub.
     patchy = fbm(p, 0.016, 8, 4)
     ridge = smooth(h, 0.0012, 0.004)

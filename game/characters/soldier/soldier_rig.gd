@@ -29,6 +29,9 @@ var _spine: Array[int] = []
 var _neck := 0
 var _head := 0
 var _clavicle: Array[int] = []
+## The top of each upper arm, which swings with the arm but takes only half its roll, so the sleeve
+## and the shoulder of the jacket do not wring.
+var _shoulder: Array[int] = []
 var _upper: Array[int] = []
 var _lower: Array[int] = []
 var _hand: Array[int] = []
@@ -66,6 +69,7 @@ func _init(model: SoldierModel) -> void:
 	_head = id("Head")
 	for side in SIDES:
 		_clavicle.append(id("clavicle_" + side))
+		_shoulder.append(id("shoulder_" + side))
 		_upper.append(id("upperarm_" + side))
 		_lower.append(id("lowerarm_" + side))
 		_hand.append(id("hand_" + side))
@@ -79,7 +83,7 @@ func _init(model: SoldierModel) -> void:
 	_moved = PackedInt32Array([_pelvis, _spine[0], _spine[1], _spine[2], _neck, _head])
 	_unrest.resize(rest.size())
 	for s in 2:
-		_moved.append_array(PackedInt32Array([_clavicle[s], _upper[s], _lower[s], _hand[s], _thigh[s], _calf[s], _foot[s], _ball[s]]))
+		_moved.append_array(PackedInt32Array([_clavicle[s], _shoulder[s], _upper[s], _lower[s], _hand[s], _thigh[s], _calf[s], _foot[s], _ball[s]]))
 		for limb: Array in [[_upper[s], _lower[s], _hand[s], ARM_POLE], [_thigh[s], _calf[s], _foot[s], LEG_POLE]]:
 			_unrest[limb[0]] = _frame(rest[limb[1]] - rest[limb[0]], limb[3]).transposed()
 			_unrest[limb[1]] = _frame(rest[limb[2]] - rest[limb[1]], limb[3]).transposed()
@@ -153,6 +157,13 @@ func _solve_arm(s: int, pose: SoldierPose) -> void:
 	var clavicle := _clavicle[s]
 	var upper := _upper[s]
 	var target := pose.hands[s].origin
+	# The shoulder girdle rises for a hand held high and comes forward for one far out in front.
+	var sign := 1.0 if s == 0 else -1.0
+	var to := turns[clavicle].transposed() * (target - places[upper])
+	var rise := clampf((to.y + 0.22) / 0.5, 0.0, 1.0) * 0.32
+	var out := clampf((-to.z - 0.15) / 0.35, 0.0, 1.0) * 0.22
+	turns[clavicle] = turns[clavicle] * Basis(Vector3.BACK, rise * sign) * Basis(Vector3.UP, out * sign)
+	_place(upper)
 	var a := rest[_lower[s]].distance_to(rest[upper])
 	var b := rest[_hand[s]].distance_to(rest[_lower[s]])
 	# The shoulder reaches forward for what the arm alone cannot.
@@ -165,6 +176,7 @@ func _solve_arm(s: int, pose: SoldierPose) -> void:
 			turns[clavicle] = Basis(axis.normalized(), minf(now.angle_to(want), 0.5) * short) * turns[clavicle]
 			_place(upper)
 	_two_bones(upper, _lower[s], _hand[s], target, pose.elbows[s])
+	settle_shoulder(s)
 	var hand := _hand[s]
 	turns[hand] = (pose.hands[s].basis * hand_rest[s].transposed()).orthonormalized()
 	# The forearm turns with the wrist, or the glove would twist off the sleeve.
@@ -179,13 +191,24 @@ func _solve_arm(s: int, pose: SoldierPose) -> void:
 	var moving := curl != 0.0 or _curled[s] != 0.0
 	_curled[s] = curl
 	var across := (turns[hand] * hand_rest[s].x).normalized() if moving else Vector3.RIGHT
+	if not moving:
+		return
 	var i := 0
 	for finger: int in _fingers[s]:
-		turns[finger] = Basis(across, curl * (0.6 if i == 0 else 1.0)) * turns[hand] if moving else turns[hand]
+		turns[finger] = Basis(across, curl * (0.6 if i == 0 else 1.0)) * turns[hand]
 		_place(finger)
-		if moving:
-			_write(finger)
+		_write(finger)
 		i += 1
+
+
+## Half way between an arm that only swung out from the chest and one that rolled as well.
+func settle_shoulder(s: int) -> void:
+	var clavicle := _clavicle[s]
+	var along := rest[_lower[s]] - rest[_upper[s]]
+	var swung := Basis(Quaternion((turns[clavicle] * along).normalized(), (turns[_upper[s]] * along).normalized())) * turns[clavicle]
+	var bone := _shoulder[s]
+	turns[bone] = Basis(swung.get_rotation_quaternion().slerp(turns[_upper[s]].get_rotation_quaternion(), 0.5))
+	places[bone] = places[_upper[s]]
 
 
 func _solve_leg(s: int, pose: SoldierPose) -> void:

@@ -35,6 +35,9 @@ for _name, _at in (("clavicle", (0.028, -0.005, 1.45)), ("upperarm", (0.185, -0.
                    ("thigh", (0.095, -0.005, 0.935)), ("calf", (0.108, -0.012, 0.505)),
                    ("foot", (0.120, -0.030, 0.095)), ("ball", (0.130, 0.095, 0.030))):
     JOINTS.update(both(_name, _at))
+# The top of the upper arm, which takes only half the arm's roll.
+for _side in ("r", "l"):
+    JOINTS["shoulder_" + _side] = JOINTS["upperarm_" + _side].copy()
 
 
 def hand_frame(side):
@@ -62,6 +65,7 @@ PARENTS = {"root": "", "pelvis": "root", "spine_01": "pelvis", "spine_02": "spin
            "neck_01": "spine_03", "Head": "neck_01"}
 for _s in ("l", "r"):
     PARENTS.update({"clavicle_" + _s: "spine_03", "upperarm_" + _s: "clavicle_" + _s,
+                    "shoulder_" + _s: "clavicle_" + _s,
                     "lowerarm_" + _s: "upperarm_" + _s, "hand_" + _s: "lowerarm_" + _s,
                     "thigh_" + _s: "pelvis", "calf_" + _s: "thigh_" + _s, "foot_" + _s: "calf_" + _s,
                     "ball_" + _s: "foot_" + _s})
@@ -70,7 +74,7 @@ for _s in ("l", "r"):
 # Parents come before children.
 BONES = ["root", "pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head"]
 for _s in ("l", "r"):
-    BONES += ["%s_%s" % (n, _s) for n in ("clavicle", "upperarm", "lowerarm", "hand", "thumb_01", "index_01",
+    BONES += ["%s_%s" % (n, _s) for n in ("clavicle", "shoulder", "upperarm", "lowerarm", "hand", "thumb_01", "index_01",
                                           "middle_01", "thigh", "calf", "foot", "ball")]
 
 
@@ -113,8 +117,10 @@ def box(centre, size, axes=None, bevel=0.012, taper=1.0, bulge=0.0):
         t = 1.0 + (taper - 1.0) * (z + h) / (2 * h)
         rx, ry = (w - shrink) * t, (d - shrink)
         c = centre + az * z
-        pts = [(rx, ry - b), (rx - b, ry), (0.0, ry + bulge), (-rx + b, ry), (-rx, ry - b),
-               (-rx, -ry + b), (-rx + b, -ry), (rx - b, -ry), (rx, -ry + b)]
+        # On a shallow block the end rows are too thin for the full corner, and would fold over themselves.
+        k = min(b, rx * 0.9, ry * 0.9)
+        pts = [(rx, ry - k), (rx - k, ry), (0.0, ry + bulge), (-rx + k, ry), (-rx, ry - k),
+               (-rx, -ry + k), (-rx + k, -ry), (rx - k, -ry), (rx, -ry + k)]
         rings.append([c + ax * px + ay * py for px, py in pts])
     return loft(rings, cap_start=True, cap_end=True)
 

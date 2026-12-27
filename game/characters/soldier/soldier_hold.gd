@@ -16,6 +16,8 @@ var data: WeaponData
 var right := Transform3D.IDENTITY
 var left := Transform3D.IDENTITY
 var one_handed := false
+## Where along the gun it meets the shoulder. A gun with no stock is held out as if it had one.
+var butt := 0.3
 
 
 static func of(id: StringName) -> SoldierHold:
@@ -41,6 +43,10 @@ func _work_out() -> void:
 		stance = Stance.BLADE
 		one_handed = true
 	var grip := model.grip
+	var end := 0.0
+	for part: ArrayMesh in model.parts.values():
+		end = maxf(end, part.get_aabb().end.z)
+	butt = maxf(end, grip.z + 0.28)
 	right = Transform3D(GRIP_TURN, grip + Vector3(0.042, -0.012, 0.066))
 	match model.hold:
 		GunModel.Hold.PISTOL:

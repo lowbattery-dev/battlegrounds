@@ -12,12 +12,14 @@ const PARTS := [
 	["Head", "", 0.11, 5.0, "cone", 38.0, 30.0],
 	["upperarm_r", "lowerarm_r", 0.055, 2.4, "cone", 75.0, 40.0],
 	["upperarm_l", "lowerarm_l", 0.055, 2.4, "cone", 75.0, 40.0],
-	["lowerarm_r", "hand_r", 0.045, 1.8, "hinge", -5.0, 130.0],
-	["lowerarm_l", "hand_l", 0.045, 1.8, "hinge", -5.0, 130.0],
+	["lowerarm_r", "middle_01_r", 0.045, 1.8, "hinge", -5.0, 130.0],
+	["lowerarm_l", "middle_01_l", 0.045, 1.8, "hinge", -5.0, 130.0],
 	["thigh_r", "calf_r", 0.085, 9.0, "cone", 55.0, 20.0],
 	["thigh_l", "calf_l", 0.085, 9.0, "cone", 55.0, 20.0],
 	["calf_r", "foot_r", 0.065, 5.0, "hinge", -135.0, 3.0],
 	["calf_l", "foot_l", 0.065, 5.0, "hinge", -135.0, 3.0],
+	["foot_r", "ball_r", 0.055, 1.2, "cone", 20.0, 10.0],
+	["foot_l", "ball_l", 0.055, 1.2, "cone", 20.0, 10.0],
 ]
 
 var rig: SoldierRig
@@ -55,7 +57,7 @@ func _build() -> void:
 		body.mass = part[3]
 		body.friction = 0.9
 		body.linear_damp = 0.05
-		body.angular_damp = 2.5
+		body.angular_damp = 1.2
 		body.collision_layer = LAYER
 		body.collision_mask = 1
 		var frame: Basis
@@ -88,6 +90,9 @@ func start(velocity: Vector3, push: Vector3, bone: String, lift: float) -> void:
 	_still = 0.0
 	_age = 0.0
 	_simulator.active = true
+	# The shoulder pieces are not simulated: left square to the collar bone, they give a little with each arm.
+	for side in SoldierRig.SIDES:
+		rig.skeleton.set_bone_pose_rotation(rig.id("shoulder_" + side), Quaternion.IDENTITY)
 	var base := rig.skeleton.global_transform
 	for i in _bodies.size():
 		_bodies[i].global_transform = base * rig.bone_place(_ids[i]) * _bodies[i].body_offset
@@ -95,7 +100,13 @@ func start(velocity: Vector3, push: Vector3, bone: String, lift: float) -> void:
 	for body in _bodies:
 		var spread := Vector3(randf_range(-0.6, 0.6), randf_range(-0.3, 0.3), randf_range(-0.6, 0.6))
 		body.linear_velocity = velocity + push * 0.3 + spread + Vector3.UP * lift
-		body.angular_velocity = Vector3(randf_range(-1.5, 1.5), randf_range(-1.5, 1.5), randf_range(-1.5, 1.5))
+		body.angular_velocity = Vector3(randf_range(-2.0, 2.0), randf_range(-2.0, 2.0), randf_range(-2.0, 2.0))
+		# Knees fold as they give, each its own amount, so no two end laid out alike.
+		var joint := String(body.name)
+		if joint.begins_with("calf"):
+			body.angular_velocity += base.basis * Vector3(-randf_range(1.0, 7.0), 0.0, 0.0)
+		elif joint.begins_with("thigh"):
+			body.angular_velocity += base.basis * Vector3(randf_range(0.0, 3.0), 0.0, randf_range(-1.5, 1.5))
 		if body.name == bone:
 			body.linear_velocity += push * 1.6
 
@@ -137,6 +148,11 @@ func _freeze() -> void:
 			rig.places[bone] = rig.places[parent] + rig.turns[parent] * skeleton.get_bone_pose_position(bone)
 		skeleton.set_bone_pose_rotation(bone, (rig.turns[parent].transposed() * rig.turns[bone]).get_rotation_quaternion())
 		skeleton.set_bone_pose_position(bone, rig.turns[parent].transposed() * (rig.places[bone] - rig.places[parent]))
+	for s in 2:
+		rig.settle_shoulder(s)
+		var shoulder := rig.id("shoulder_" + SoldierRig.SIDES[s])
+		var parent := rig.turns[rig.parents[shoulder]]
+		skeleton.set_bone_pose_rotation(shoulder, (parent.transposed() * rig.turns[shoulder]).get_rotation_quaternion())
 	rig.forget()
 
 

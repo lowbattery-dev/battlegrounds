@@ -28,7 +28,7 @@ CODES = ["jacket", "trousers", "vest", "pouch", "webbing", "belt", "boot", "sole
 C = {n: i for i, n in enumerate(CODES)}
 ATLAS = 1024
 # Triangles for each group of parts at each level of detail.
-BUDGET = {"body": (5900, 1950, 620), "head": (1100, 450, 160), "pack": (360, 120, 50)}
+BUDGET = {"body": (7000, 2250, 700), "head": (2000, 700, 200), "pack": (460, 150, 60)}
 
 
 class Part:
@@ -131,12 +131,18 @@ def wrinkle(p, scale, seed):
     return np.array([noise.noise(Vector(x * scale + seed)) for x in p])
 
 
+def under_vest(p):
+    """1 where the plate carrier covers the shirt, easing to 0 at its edges."""
+    x, z = np.abs(p[:, 0]), p[:, 2]
+    return smooth(z, 1.065, 1.11) * smooth(z, 1.40, 1.34) * smooth(x, 0.165, 0.13)
+
+
 def clothing(verts, faces):
     """Jacket and trousers: the body smoothed, pushed out, and creased where cloth bunches."""
     centre = np.array([verts[f].mean(0) for f in faces])
     arm, s1, s2, _, _ = arm_facts(centre)
     fore = np.linalg.norm(JOINTS["hand_r"] - JOINTS["lowerarm_r"])
-    keep = ~(arm & (s2 > fore - 0.025)) & (centre[:, 2] < 1.535) & ((centre[:, 2] > 0.175) | arm)
+    keep = ~(arm & (s2 > fore - 0.025)) & (centre[:, 2] < 1.525) & ((centre[:, 2] > 0.175) | arm)
     verts, faces = sub_mesh(verts, faces, keep)
     edges = edge_list(faces)
     count = {}
@@ -166,6 +172,10 @@ def clothing(verts, faces):
     inner = legs & (np.abs(p[:, 0]) < 0.075) & (z < 0.86)
     thick[inner] *= 0.45
     thick[arm] = np.where(s1[arm] < upper, 0.019, np.interp(s2[arm], [0.0, 0.10, 0.20, fore - 0.05, fore], [0.019, 0.021, 0.019, 0.016, 0.01]))
+    # Close round the neck, inside the collar.
+    thick[~arm] *= 1.0 - 0.6 * smooth(z[~arm], 1.455, 1.51)
+    # Flat under the plate carrier, so that no bend of the back can push it through.
+    thick -= 0.018 * under_vest(p) * ~arm
     out = p + n * thick[:, None]
     # A jacket hem that overlaps the trousers.
     hem = ~arm & (z > 0.945) & (z < 0.99)
@@ -189,6 +199,7 @@ def clothing(verts, faces):
     blouse = legs & (z < 0.40)
     fold[blouse] += 0.011 * np.exp(-((z[blouse] - 0.265) / 0.05) ** 2) * np.sin(wob[blouse] * 9 + np.arctan2(p[blouse, 1], np.abs(p[blouse, 0]) - 0.11) * 5)
     fold += 0.004 * wob2
+    fold *= 1.0 - under_vest(p) * ~arm
     fold[rim] = 0.0
     out += n * fold[:, None]
     codes = []
@@ -255,6 +266,12 @@ def boots():
                           ((w, 0.004), (w, 0.030), (w * 0.6, 0.033), (-w * 0.6, 0.033), (-w, 0.030), (-w, 0.004), (-w * 0.8, 0.0), (w * 0.8, 0.0))])
         add("boot_foot_" + side, "body", loft(rings, cap_start=True, cap_end=True), "boot", "boot_" + side, share=0.24)
         add("boot_sole_" + side, "body", loft(soles, cap_start=True, cap_end=True), "sole", "boot_" + side, share=0.16)
+        # The tongue up the front, laced across.
+        line = [base + ahead * a + v(0, 0, z) for a, z in ((0.098, 0.088), (0.072, 0.112), (0.060, 0.150), (0.060, 0.195), (0.063, 0.240))]
+        add("tongue_" + side, "body", strap(line, 0.038, 0.010, [ahead + v(0, 0, 0.6)] * 5), "boot", "boot_" + side, share=0.05, minor=True)
+        for k, (a, z) in enumerate(((0.087, 0.107), (0.070, 0.135), (0.066, 0.170), (0.067, 0.206))):
+            c = base + ahead * a + v(0, 0, z)
+            add("lace%d_%s" % (k, side), "body", tube([c - right * 0.028 - ahead * 0.007, c + ahead * 0.004, c + right * 0.028 - ahead * 0.007], 0.0042, 4), "webbing", "boot_" + side, share=0.02, minor=True)
 
 
 def gloves():
@@ -305,8 +322,8 @@ def collar(skin):
     rings = []
     for z, lift, default in ((1.470, 0.012, 0.11), (1.505, 0.014, 0.085), (1.532, 0.016, 0.075), (1.528, 0.004, 0.075)):
         ring = ring_round(skin, z, -0.008, lift, 18, default=default)
-        rings.append([v(min(max(p[0], -0.085), 0.085), min(max(p[1], -0.09), 0.075), p[2]) for p in ring])
-    add("collar", "body", loft(rings), "jacket", "neck", share=0.12)
+        rings.append([v(min(max(p[0], -0.098), 0.098), min(max(p[1], -0.105), 0.085), p[2]) for p in ring])
+    add("collar", "body", loft(rings), "jacket", "neck", share=0.22)
 
 
 def torso_skin(verts, faces, arm):
@@ -344,15 +361,28 @@ def vest(skin):
         plate = (width, depth, 4.0) if 0 < i < len(heights) - 1 else None
         rings.append(ring_round(skin, z, -0.008, lift, 28, plate))
     add("vest", "body", loft(rings), "vest", "trunk", share=0.55, gain=1.15)
+    # Rows of sewn webbing standing proud of the back and sides.
+    for k, z in enumerate((1.125, 1.19, 1.255, 1.318)):
+        arc = []
+        for dz, lift in ((-0.014, 0.022), (-0.011, 0.031), (0.011, 0.031), (0.014, 0.022)):
+            plate = (0.172 + lift - 0.022, (0.154 if z < 1.30 else 0.146) + lift - 0.022, 4.0)
+            ring = ring_round(skin, z + dz, -0.008, lift, 28, plate)
+            arc.append([ring[i % 28] for i in range(13, 30)])
+        add("molle%d" % k, "body", loft(arc, closed=False), "webbing", "trunk", share=0.11, gain=1.1, minor=True)
+    # A drag handle below the collar.
+    top = [v(s * x, y, z) for s, x, y, z in ((-1, 0.05, -0.160, 1.365), (-1, 0.032, -0.176, 1.392), (1, 0.032, -0.176, 1.392), (1, 0.05, -0.160, 1.365))]
+    add("drag", "body", strap(top, 0.022, 0.012, [v(0, -1, 0.3)] * 4), "webbing", "trunk", share=0.04, minor=True)
     # Shoulder straps from the front plate over to the back.
     for s in (1.0, -1.0):
         path, normals = [], []
         for y, z in ((0.14, 1.375), (0.115, 1.43), (0.06, 1.49), (0.0, 1.512), (-0.07, 1.49), (-0.125, 1.43), (-0.145, 1.375)):
             x = s * (0.098 if z < 1.47 else 0.105)
             point, normal = skin.near(v(x, y, z))
-            path.append(point + normal * 0.016)
+            path.append(point + normal * 0.009)
             normals.append(normal)
-        add("vest_strap%d" % (s > 0), "body", strap(path, 0.062, 0.016, normals), "webbing", "shoulder", share=0.1)
+        add("vest_strap%d" % (s > 0), "body", strap(path, 0.058, 0.012, normals), "webbing", "shoulder", share=0.1)
+        tilt = unit(path[1] - path[0])
+        add("buckle%d" % (s > 0), "body", box(path[1] + normals[1] * 0.012, (0.05, 0.014, 0.032), (v(1, 0, 0), unit(np.cross(tilt, v(1, 0, 0))), tilt), bevel=0.004), "plastic", "shoulder", share=0.025, minor=True)
 
 
 def front_of(skin, x, z, back=False, default=0.15):
@@ -402,7 +432,7 @@ def holster(skin):
     add("pistol_grip", "body", box(v(x + 0.004, -0.004, z + 0.10), (0.03, 0.045, 0.085), (v(1, 0, 0), unit(v(0, 1, 0.45)), unit(v(0, -0.45, 1))), bevel=0.01), "plastic", "thigh_r", share=0.03)
     for i, height in enumerate((0.84, 0.74)):
         ring = [ring_round_leg(skin, height + dz, lift) for dz, lift in ((-0.018, 0.006), (-0.014, 0.019), (0.014, 0.019), (0.018, 0.006))]
-        add("leg_strap%d" % i, "body", loft(ring), "webbing", "thigh_r", share=0.04, minor=i > 0)
+        add("leg_strap%d" % i, "body", loft(ring), "webbing", "thigh_r", share=0.11, minor=i > 0)
     top = v(x - 0.005, 0.0, z + 0.07)
     add("hanger", "body", tube([top, v(x - 0.014, 0.0, 0.90), v(x - 0.03, -0.005, 0.975)], 0.019, 4, 0.3), "webbing", "hips_r", share=0.02, minor=True)
 
@@ -411,23 +441,29 @@ def ring_round_leg(skin, z, lift, n=16):
     a_, b_ = JOINTS["thigh_r"], JOINTS["calf_r"]
     centre = a_ + (b_ - a_) * ((z - a_[2]) / (b_[2] - a_[2]))
     ring = []
+    radii = []
     for i in range(n):
         a = math.tau * i / n
         way = v(math.cos(a), math.sin(a), 0)
         p = skin.tree.ray_cast(Vector(centre), Vector(way), 0.2)
-        r = (np.array(p[0]) - centre) if p[0] is not None else way * 0.09
-        ring.append(centre + way * (min(np.linalg.norm(r), 0.145) + lift))
+        # A ray that runs on into the other leg is not this one.
+        radii.append(min(np.linalg.norm(np.array(p[0]) - centre), 0.105) if p[0] is not None else 0.09)
+    for i in range(n):
+        a = math.tau * i / n
+        r = (radii[i - 1] + 2 * radii[i] + radii[(i + 1) % n]) / 4
+        ring.append(centre + v(math.cos(a), math.sin(a), 0) * (r + lift))
     return ring
 
 
 def radio_and_wire(skin):
     """On the back left of the vest, with its aerial and the wire to the headset."""
-    y = -0.19
+    y = -0.198
     add("radio", "pack_0", box(v(-0.085, y, 1.27), (0.075, 0.045, 0.17), bevel=0.01), "plastic", "trunk", share=0.25, gain=1.3)
     add("radio_bag", "pack_0", box(v(-0.085, y + 0.006, 1.24), (0.09, 0.055, 0.12), bevel=0.012), "pouch", "trunk", share=0.25)
     add("aerial", "pack_0", tube([v(-0.105, y, 1.355), v(-0.112, y - 0.004, 1.50), v(-0.125, y - 0.02, 1.66)], [0.008, 0.006, 0.004], 5), "plastic", "trunk", minor=True, share=0.08)
     add("wire", "pack_0", tube([v(-0.062, y, 1.355), v(-0.045, y + 0.02, 1.43), v(-0.07, -0.11, 1.50), v(-0.085, -0.045, 1.565), v(-0.102, 0.004, 1.615)], 0.0048, 5, cap=False), "plastic", "wire", minor=True, share=0.12)
-    add("water", "pack_0", box(v(0.075, -0.18, 1.20), (0.11, 0.055, 0.21), bevel=0.025), "pouch", "trunk", share=0.3)
+    add("water", "pack_0", box(v(0.07, -0.196, 1.20), (0.12, 0.055, 0.21), bevel=0.025), "pouch", "trunk", share=0.3)
+    add("water_lid", "pack_0", box(v(0.07, -0.200, 1.30), (0.128, 0.060, 0.038), bevel=0.012), "webbing", "trunk", share=0.12)
 
 
 def backpack():
@@ -439,26 +475,25 @@ def backpack():
 
 
 def flashes(skin_all):
-    """The side's colour on both shoulders."""
+    """The side's colour on a cloth band round each upper arm: seen from any side and far off."""
     for side in ("r", "l"):
         sh, el = JOINTS["upperarm_" + side], JOINTS["lowerarm_" + side]
         along = unit(el - sh)
         out = v(1 if side == "r" else -1, 0, 0)
         out = unit(out - along * np.dot(out, along))
         ahead = np.cross(out, along)
-        rows = []
-        for i in range(4):
-            row = []
-            for j in range(5):
-                at = sh + along * (0.075 + 0.072 * i / 3) + ahead * (-0.042 + 0.084 * j / 4)
-                p = skin_all.hit(at, out, 0.2)
-                row.append((p if p is not None else at + out * 0.075) + out * 0.004)
-            rows.append(row)
-        verts, faces = loft(rows, closed=False)
-        fn = np.cross(verts[faces[0][1]] - verts[faces[0][0]], verts[faces[0][2]] - verts[faces[0][0]])
-        if np.dot(fn, out) < 0:
-            faces = [f[::-1] for f in faces]
-        add("flash_" + side, "body", (verts, faces), "flash", "upperarm_" + side, share=0.04, gain=1.2)
+        rings = []
+        for t, lift in ((0.072, 0.003), (0.078, 0.013), (0.158, 0.013), (0.164, 0.003)):
+            centre = sh + along * t
+            ring = []
+            for j in range(14):
+                a = math.tau * j / 14
+                way = out * math.cos(a) + ahead * math.sin(a)
+                found = skin_all.tree.ray_cast(Vector(centre), Vector(way), 0.11)
+                r = np.linalg.norm(np.array(found[0]) - centre) if found[0] is not None else 0.062
+                ring.append(centre + way * (min(r, 0.09) + lift))
+            rings.append(ring)
+        add("flash_" + side, "body", loft(rings), "flash", "arm_" + side, share=0.13, gain=1.25)
 
 
 # ------------------------------------------------------------------ the head
@@ -471,8 +506,12 @@ def head_cover(verts, faces, group, open_face, code="knit", lift=0.008, name="ba
     keep = [verts[f].mean(0)[2] > 1.505 for f in faces]
     hv, hf = sub_mesh(verts, faces, keep)
     edges = edge_list(hf)
-    # Pulled well smooth, so no nose or lips are moulded through the knit.
-    soft = relax(hv, edges, 12, 0.6)
+    # Drawn tight: the jaw, nose and lips still show through the knit.
+    neck = smooth(hv[:, 2], 1.615, 1.575) * smooth(hv[:, 2], 1.50, 1.53)
+    hv = hv.copy()
+    hv[:, 0] *= 1.0 - 0.09 * neck
+    hv[:, 1] = 0.0 + (hv[:, 1] - 0.0) * (1.0 - 0.07 * neck)
+    soft = relax(hv, edges, 2, 0.5)
     n = normals_of(soft, hf)
     skin_faces = [open_face(hv[f].mean(0)) for f in hf]
     bare = np.zeros(len(hv), bool)
@@ -488,8 +527,9 @@ def head_cover(verts, faces, group, open_face, code="knit", lift=0.008, name="ba
     out[covered] = soft[covered] + n[covered] * lift
     ears = covered & (np.abs(hv[:, 0]) > 0.082)
     out[ears, 0] *= 0.94
+    # An open face has its own bare skin, which must not be drawn in.
     codes = [C["skin"] if s else C[code] for s in skin_faces]
-    add(name + "_" + group, group, (out, hf), codes, "head", share=0.5, gain=1.35)
+    add(name + "_" + group, group, (out, hf), codes, "head", share=1.3, gain=1.9)
     return Skin(out, hf)
 
 
@@ -508,6 +548,8 @@ def ellipsoid_cap(group, name, code, radii, low, centre=HEAD, rows=6, around=22,
     edge = [p + (p - centre) * -0.1 for p in rings[0]]
     proud = [p + unit(p - centre) * rim for p in rings[0]]
     add(name + "_" + group, group, loft([edge, proud] + rings[1:], cap_end=True), code, bone, share=share, gain=1.2)
+    band = [[p + unit(p - centre) * d for p in ring] for ring, d in ((proud, 0.001), (rings[1], 0.0045))]
+    add(name + "band_" + group, group, loft(band), "flash", bone, share=0.1, gain=1.2)
 
 
 def helmet(group):
@@ -606,7 +648,7 @@ def scarf(group, skin_head, high):
 
 def head_variant(verts, faces, side, group, cover, hat, cans, cloth):
     eyes = lambda c: c[1] > 0.075 and 1.652 < c[2] < 1.712 and abs(c[0]) < 0.062
-    upper = lambda c: c[1] > 0.04 and 1.585 < c[2] < 1.745 and abs(c[0]) < 0.082
+    upper = lambda c: (c[1] > 0.035 and 1.585 < c[2] < 1.738 and abs(c[0]) < 0.075) or (c[1] > 0.02 and 1.52 < c[2] <= 1.595 and abs(c[0]) < 0.05)
     face = head_cover(verts, faces, group, upper if cover == "bare" else eyes)
     if cloth != "none":
         scarf(group, face, cloth == "high")
@@ -623,10 +665,10 @@ def head_variant(verts, faces, side, group, cover, hat, cans, cloth):
 
 # head name: (face, hat, headset, scarf)
 HEADS = {
-    "lantern": {"head_a": ("eyes", "helmet", True, "none"), "head_b": ("bare", "watch", True, "high"),
+    "lantern": {"head_a": ("bare", "helmet", True, "low"), "head_b": ("bare", "watch", True, "none"),
                 "head_c": ("eyes", "helmet", False, "low")},
-    "corvane": {"head_a": ("eyes", "ball", True, "none"), "head_b": ("eyes", "helmet", False, "none"),
-                "head_c": ("eyes", "watch", False, "low")},
+    "corvane": {"head_a": ("bare", "ball", True, "none"), "head_b": ("eyes", "helmet", False, "none"),
+                "head_c": ("bare", "watch", False, "low")},
 }
 
 
@@ -664,7 +706,7 @@ def make_object(part):
         poly.use_smooth = True
     bm = bmesh.new()
     bm.from_mesh(mesh)
-    if not part.name.startswith(("lens", "flash", "brim", "cloth", "balaclava", "glove")):
+    if not part.name.startswith(("lens", "brim", "cloth", "balaclava", "glove", "molle")):
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bmesh.ops.triangulate(bm, faces=bm.faces, quad_method="BEAUTY")
     bm.to_mesh(mesh)
@@ -828,6 +870,27 @@ def read_mesh(ob):
 BI = {b: i for i, b in enumerate(BONES)}
 
 
+def neck_weights(p):
+    """One rule for everything round the neck (shirt, collar, knit, scarf), so no layer parts from another."""
+    z = p[:, 2]
+    W = np.zeros((len(p), len(BONES)))
+    head = smooth(z, 1.545, 1.62)
+    base = smooth(z, 1.54, 1.47)
+    W[:, BI["Head"]] = head
+    W[:, BI["spine_03"]] = base
+    W[:, BI["neck_01"]] = 1 - head - base
+    return W
+
+
+def carrier_weights(p):
+    """The plate carrier is stiff: it rides on the chest, its lower edge following the back a little."""
+    W = np.zeros((len(p), len(BONES)))
+    top = smooth(p[:, 2], 1.03, 1.19)
+    W[:, BI["spine_03"]] = top
+    W[:, BI["spine_02"]] = 1 - top
+    return W
+
+
 def chain_weights(p):
     """Weights of the clothes: each point is shared between the bones it lies between, eased across joints."""
     W = np.zeros((len(p), len(BONES)))
@@ -844,10 +907,9 @@ def chain_weights(p):
         hat = np.zeros(4)
         hat[k] = 1
         trunk[:, BI[name]] = np.interp(z, knots, hat)
-    neck = smooth(z, 1.485, 1.545) * smooth(np.abs(x), 0.10, 0.055)
-    trunk *= (1 - neck)[:, None]
-    trunk[:, BI["neck_01"]] += neck
-    clav = smooth(x, 0.055, 0.17) * smooth(z, 1.30, 1.40) * 0.85
+    near = smooth(z, 1.455, 1.49) * smooth(np.abs(x), 0.11, 0.07)
+    trunk = trunk * (1 - near)[:, None] + neck_weights(p) * near[:, None]
+    clav = smooth(x, 0.045, 0.17) * smooth(z, 1.27, 1.43) * 0.85 * (1 - near)
     legs = smooth(z, 1.02, 0.84) * smooth(x, 0.0, 0.07)
     legs = np.maximum(legs, smooth(z, 0.90, 0.78))
     knee = smooth(z, 0.555, 0.455)
@@ -872,17 +934,19 @@ def chain_weights(p):
     sh, el = JOINTS["upperarm_r"], JOINTS["lowerarm_r"]
     along_shoulder = (q - sh) @ unit(el - sh)
     d_sh = np.linalg.norm(q - sh, axis=1)
-    into = smooth(along_shoulder, -0.045, 0.085)
+    into = smooth(along_shoulder, -0.075, 0.09)
     reach = arm | ((d_sh < 0.13) & (x > 0.13))
     into = np.where(arm & (s1 > 0.085), 1.0, into)
-    into = np.where(reach, into, 0.0) * smooth(x, 0.125, 0.20)
+    into = np.where(reach, into, 0.0) * smooth(x, 0.11, 0.215)
     into = np.where(arm & (s1 > 0.085), 1.0, into)
     elbow = np.where(s2 > 0.0, smooth(s1 - upper, -0.06, 0.05), smooth(s1 - upper, -0.07, 0.03))
     wrist = smooth(s2, fore - 0.045, fore + 0.015)
     for s, sel in (("r", side > 0), ("l", side < 0)):
         t = out[sel] * (1 - into[sel])[:, None]
         e, w, i = elbow[sel], wrist[sel], into[sel]
-        t[:, BI["upperarm_" + s]] += i * (1 - e)
+        down_arm = smooth(along_shoulder[sel], 0.02, 0.17)
+        t[:, BI["shoulder_" + s]] += i * (1 - e) * (1 - down_arm)
+        t[:, BI["upperarm_" + s]] += i * (1 - e) * down_arm
         t[:, BI["lowerarm_" + s]] += i * e * (1 - w)
         t[:, BI["hand_" + s]] += i * e * w
         out[sel] = t
@@ -895,6 +959,8 @@ def weights_for(part, p):
     z = p[:, 2]
     if kind == "skin":
         W = chain_weights(p)
+        held = (under_vest(p) * ~arm_facts(p)[0])[:, None]
+        W = W * (1 - held) + carrier_weights(p) * held
     elif kind in BI:
         W[:, BI[kind]] = 1
     elif kind.startswith("boot_"):
@@ -920,26 +986,24 @@ def weights_for(part, p):
         W[:, BI["hand_" + s]] = (1 - index - rest - thumb) * wrist
         W[:, BI["lowerarm_" + s]] = 1 - W.sum(1)
     elif kind == "trunk":
-        c = chain_weights(p * [0.3, 1, 1])
-        for name in ("pelvis", "spine_01", "spine_02", "spine_03"):
-            W[:, BI[name]] = c[:, BI[name]]
-        W[:, BI["spine_03"]] += 1 - W.sum(1)
+        W = carrier_weights(p)
     elif kind == "shoulder":
-        c = smooth(z, 1.40, 1.49) * 0.45
-        W[:, BI["spine_03"]] = 1 - c
-        for s, sel in (("r", p[:, 0] > 0), ("l", p[:, 0] <= 0)):
-            W[sel, BI["clavicle_" + s]] = c[sel]
+        # Over the shoulder the straps move exactly with the cloth under them.
+        W = chain_weights(p)
+        for s in ("r", "l"):
+            W[:, BI["clavicle_" + s]] += W[:, BI["upperarm_" + s]] + W[:, BI["shoulder_" + s]]
+            W[:, BI["upperarm_" + s]] = W[:, BI["shoulder_" + s]] = 0
+        over = smooth(z, 1.36, 1.45)[:, None]
+        W = W * over + carrier_weights(p) * (1 - over)
+    elif kind.startswith("arm_"):
+        W = chain_weights(p)
     elif kind.startswith("hips_"):
         s = kind[-1]
         t = smooth(z, 1.0, 0.82) * 0.75
         W[:, BI["thigh_" + s]] = t
         W[:, BI["pelvis"]] = 1 - t
     elif kind in ("head", "neck"):
-        head = smooth(z, 1.555, 1.62)
-        base = smooth(z, 1.52, 1.47)
-        W[:, BI["Head"]] = head
-        W[:, BI["spine_03"]] = base
-        W[:, BI["neck_01"]] = 1 - head - base
+        W = neck_weights(p)
     elif kind == "wire":
         head = smooth(z, 1.52, 1.61)
         W[:, BI["Head"]] = head
