@@ -354,7 +354,9 @@ def fit(name):
     elif hold == "FOREGRIP" and "guard" in points:
         left = left_upright(still, gun, points["guard"], 0.0, gun.get("guard_half", 0.016))
     elif hold == "MAGAZINE" and "guard" in points:
-        left = left_upright(still, gun, points["guard"], 0.0, 0.0125)
+        # Held by the magazine the thumb lies on its near side; left to itself it stands up over the gun.
+        along = np.array(points["guard"], float) + np.array([-0.022, 0.014, -0.012])
+        left = left_upright(still, gun, points["guard"], 0.0, 0.0125, thumb_to=along)
     elif hold == "PISTOL":
         held, angles = right["trigger"]
         cloud_points, _ = skin_of(held, angles)
