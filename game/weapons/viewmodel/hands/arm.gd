@@ -166,6 +166,20 @@ func aim_elbow(at: Vector3) -> void:
 	_point_forearm()
 
 
+## Which way the sleeve runs from the wrist, in the viewmodel's space.
+func forearm_direction() -> Vector3:
+	return (_elbow - transform.origin).normalized()
+
+
+## The middle of the sleeve's far end, which must never be seen.
+func sleeve_end() -> Vector3:
+	return transform.origin + forearm_direction() * (0.06 + SLEEVE * _stretch())
+
+
+func _stretch() -> float:
+	return clampf(((transform.affine_inverse() * _elbow).length() - 0.06) / SLEEVE, 1.0, MOST_STRETCH)
+
+
 func _point_forearm() -> void:
 	if _skeleton == null:
 		return
@@ -176,7 +190,7 @@ func _point_forearm() -> void:
 	var swing := Basis(Quaternion(Vector3.BACK, to.normalized()))
 	var wanted := _forearm_parent * swing * _forearm_rest
 	_skeleton.set_bone_pose_rotation(_forearm, wanted.get_rotation_quaternion())
-	_skeleton.set_bone_pose_scale(_forearm, Vector3(1.0, clampf((to.length() - 0.06) / SLEEVE, 1.0, MOST_STRETCH), 1.0))
+	_skeleton.set_bone_pose_scale(_forearm, Vector3(1.0, _stretch(), 1.0))
 
 
 func _angles_now(entry: Dictionary) -> PackedFloat32Array:
