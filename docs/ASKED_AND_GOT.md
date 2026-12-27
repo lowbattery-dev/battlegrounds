@@ -3,6 +3,17 @@
 Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really does. Checked by looking at the running game, at every milestone.
 **Yes** means it is in and was looked at. **Partly** and **not yet** mean what they say. Last gone through: 27 December 2026, 03:45, in the middle of milestones 3 and 4; the speed measured again at 13:30.
 
+## After you played it (27 December, midday)
+
+| You said | You get today | What is missing |
+|---|---|---|
+| "The hand is looking like broken or twisted, it shall be straight" | **Partly.** Straight on 33 guns when standing and aiming: the wrist bent 80 degrees, now 3 to 13 | Pistols, front grips, reloading, knife, grenades |
+| "The enemy being shot at should look and feel like it's shot at" | **Partly.** Better soldiers who fall differently for every kind of hit | The clear hit itself: jerk, blood, a strong marker, "+100", sounds. Just begun |
+| "Movements are laggy" | **Not yet.** The cause is measured: 48 to 50 frames a second and short freezes in a match | A steady 60 without freezes. Just begun |
+| "Everything pixel perfect, the surrounding buildings" | **Not yet.** Free scanned building parts and a real harbour photograph are ready to use | Building with them. Just begun |
+| "Watch gameplay in my Brave browser and make it like that" | **Partly.** Studied frame by frame and written into the orders for the work | The work itself |
+| "Test as a human" | **Partly.** It is rule 6 now, and a test player for it is half written | Finishing and using it |
+
 ## The game
 
 | You asked for | You get today | What is missing |
@@ -54,6 +65,6 @@ Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really d
 | Ask before downloading | **Yes** | |
 | Copy nothing from the original but the feel (and, since your later wish, real gun names) | **Yes** | |
 | Commits on a public GitHub, regularly | **Yes** | |
-| A log of the work | **Yes**, `LOG.md` | |
+| A log of the work | **Yes**, `LOGS.md` | |
 | No unnecessary files | **Partly** | A few old files of the first look go once the attachments are in |
 | Play it from A to Z, then a new agent plays it and reports | **Not yet.** I played the first minute of a match, and died twice | Once the bots, soldiers and Drydock are finished |

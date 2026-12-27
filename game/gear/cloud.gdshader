@@ -5,6 +5,8 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, skip_
 		fog_disabled, shadows_disabled;
 
 uniform sampler2D atlas : filter_linear_mipmap, repeat_disable;
+// What is solid behind the puffs, so they fade where they touch it and show no straight cut.
+uniform sampler2D solid : hint_depth_texture, repeat_disable, filter_nearest;
 uniform vec4 tint;
 uniform float age;
 uniform float grow;
@@ -15,6 +17,7 @@ uniform vec3 sky_colour = vec3(0.3, 0.36, 0.45);
 varying float shade;
 varying float thick;
 varying float high;
+varying vec2 on_card;
 
 void vertex() {
 	float chance = INSTANCE_CUSTOM.y;
@@ -32,13 +35,20 @@ void vertex() {
 	shade = INSTANCE_CUSTOM.w;
 	float pull = min(size * 0.3, depth * 0.3);
 	VERTEX = (centre + vec3(offset, 0.0)) * (1.0 - pull / depth);
+	on_card = UV * 2.0 - 1.0;
 	float cell = INSTANCE_CUSTOM.x + 4.0;
 	UV = (vec2(mod(cell, 16.0), floor(cell / 16.0)) + UV) / vec2(16.0, 8.0);
 }
 
 void fragment() {
 	vec4 tex = texture(atlas, UV);
-	float cover = clamp(tex.a * 1.7, 0.0, 1.0) * thick;
+	// Round, so the corners of the card never show, and soft against walls and ground.
+	float cover = clamp(tex.a * 1.7, 0.0, 1.0) * thick * smoothstep(1.0, 0.7, length(on_card));
+	if (cover < 0.01) {
+		discard;
+	}
+	vec4 behind = INV_PROJECTION_MATRIX * vec4(vec3(SCREEN_UV, textureLod(solid, SCREEN_UV, 0.0).r) * 2.0 - 1.0, 1.0);
+	cover *= clamp((VERTEX.z - behind.z / behind.w) / 0.7, 0.0, 1.0);
 	if (cover < 0.01) {
 		discard;
 	}

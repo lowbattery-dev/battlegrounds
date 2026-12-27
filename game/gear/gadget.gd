@@ -25,6 +25,8 @@ var _beams: Array[Vector3] = []
 var _beam_look := StandardMaterial3D.new()
 var _lamp := MeshInstance3D.new()
 var _use := Usable.new()
+## How it is lit for the one looking: 1 as the enemy's, 0 as their own side's, -1 not yet.
+var _lit: int = -1
 
 
 ## Where the fighter would put one now: {"ok": fits, "at": Transform3D}.
@@ -132,7 +134,6 @@ func _build_lamp(box: AABB) -> void:
 	bead.rings = 4
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(0.3, 1.0, 0.45) if kind == &"beacon" or kind == &"sensor" else Color(1.0, 0.2, 0.12)
 	_lamp.mesh = bead
 	_lamp.material_override = glow
 	_lamp.position = Vector3(box.get_center().x, box.end.y + 0.006, box.get_center().z)
@@ -142,7 +143,6 @@ func _build_lamp(box: AABB) -> void:
 func _build_beams() -> void:
 	_beam_look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_beam_look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_beam_look.albedo_color = Color(1.0, 0.08, 0.04, 0.72)
 	var space := get_world_3d().direct_space_state
 	var from := global_position + Vector3.UP * BEAM_HEIGHT
 	for turn: float in [-BEAM_TURN, BEAM_TURN]:
@@ -170,6 +170,11 @@ func _process(_delta: float) -> void:
 	if player == null:
 		return
 	_use.words = "disarm" if is_enemy(player) else "pick up"
+	if _lit != int(is_enemy(player)):
+		_lit = int(is_enemy(player))
+		# The other side's are red and plain to see. One's own are blue, their beams only just there.
+		(_lamp.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.2, 0.12) if _lit == 1 else Color(0.35, 0.72, 1.0)
+		_beam_look.albedo_color = Color(1.0, 0.08, 0.04, 0.72) if _lit == 1 else Color(0.35, 0.72, 1.0, 0.22)
 
 
 func _physics_process(delta: float) -> void:
