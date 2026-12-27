@@ -47,6 +47,11 @@ var _skip := 0
 var _was_down := false
 ## How many hits have been shown, and when the enemy last grunted.
 var _hurts := -1
+## How many of their shots have been shown, and whether their gun is silenced.
+var _shots := -1
+var _quiet := false
+var _ray := PhysicsRayQueryParameters3D.new()
+var _passed := 0
 var _grunted := -1000
 var _landed := false
 var _pooled := false
@@ -135,6 +140,9 @@ func show_state(state: BodyState, delta: float) -> void:
 	if _hurts >= 0 and state.hurts > _hurts:
 		_show_hurt(state)
 	_hurts = state.hurts
+	if _shots >= 0 and state.shots > _shots:
+		_show_shot(state)
+	_shots = state.shots
 	_waited += delta
 	global_position = state.at
 	rotation = Vector3(0.0, deg_to_rad(state.yaw), 0.0)
@@ -153,6 +161,34 @@ func show_state(state: BodyState, delta: float) -> void:
 	_skip = every
 	_pose_body(state, _waited)
 	_waited = 0.0
+
+
+## Somebody else's shot as it is seen and heard: the flash at the muzzle, every other round's tracer, and the
+## crack of one that passes close. A replay draws its own tracers.
+func _show_shot(state: BodyState) -> void:
+	if not visible or not is_inside_tree() or _arms.hold == null:
+		return
+	var from := muzzle()
+	var way := -Basis.from_euler(Vector3(deg_to_rad(state.pitch), deg_to_rad(state.yaw), 0.0)).z
+	if not _quiet:
+		get_tree().call_group(&"wounds", &"gunfire", from, way)
+	if _health == null:
+		return
+	_ray.collision_mask = 1
+	_ray.from = from
+	_ray.to = from + way * 120.0
+	var found := get_world_3d().direct_space_state.intersect_ray(_ray)
+	var end: Vector3 = found.get("position", _ray.to)
+	if state.shots % 2 == 0 and not _quiet:
+		Fx.tracer(from, end)
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or Time.get_ticks_msec() - _passed < 90:
+		return
+	var near := Geometry3D.get_closest_point_to_segment(camera.global_position, from, end)
+	# Only a round that has come some way and goes by the ear.
+	if near.distance_to(camera.global_position) < 2.2 and near.distance_to(from) > 4.0:
+		_passed = Time.get_ticks_msec()
+		Fx.near_miss(near + Vector3(randf_range(-0.6, 0.6), randf_range(-0.2, 0.4), randf_range(-0.6, 0.6)), way)
 
 
 ## A grunt, and on a replay's ghost, which no bullet ever reaches, the burst where it was hit.
@@ -224,6 +260,7 @@ func _pose_body(state: BodyState, delta: float) -> void:
 func _take_gun(id: StringName) -> void:
 	_gun_id = id
 	_arms.take(id)
+	_quiet = _arms.hold.data != null and Attachments.is_silenced(_arms.hold.data)
 	_gun.take(_arms.hold.model)
 
 
@@ -371,6 +408,7 @@ func _stand_up() -> void:
 	_arms.reset()
 	_flinch.reset()
 	_hurts = -1
+	_shots = -1
 	_rig.forget()
 	# Squad mates take turns, so they are not all worked out on the same frame.
 	_skip = _head
