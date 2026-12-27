@@ -39,6 +39,11 @@ const SOUNDS := {
 	&"impact_wood": [4, -5.0, &"World", 0.08],
 	&"impact_dirt": [4, -5.0, &"World", 0.08],
 	&"impact_flesh": [4, -4.0, &"World", 0.08],
+	# A man hit, killed and coming down, and his gun after him.
+	&"grunt": [8, -7.0, &"World", 0.06],
+	&"death": [6, -5.0, &"World", 0.05],
+	&"body_fall": [3, -4.0, &"World", 0.06],
+	&"gun_drop": [3, -7.0, &"World", 0.06],
 	&"ping_steel": [4, -3.0, &"World", 0.015],
 	&"target_up": [1, -5.0, &"World", 0.03],
 	&"target_down": [1, -5.0, &"World", 0.03],
@@ -111,9 +116,9 @@ const SOUNDS := {
 	&"lock_seek": [1, -12.0, &"Weapons", 0],
 	&"lock_on": [1, -12.0, &"Weapons", 0],
 	# Hit ticks and menus. These keep playing while the game is paused.
-	&"hit": [1, -2.0, &"UI", 0],
-	&"hit_head": [1, -3.0, &"UI", 0],
-	&"kill": [1, -3.5, &"UI", 0],
+	&"hit": [3, -2.0, &"UI", 0.04],
+	&"hit_head": [3, -3.0, &"UI", 0.03],
+	&"kill": [3, -2.5, &"UI", 0.02],
 	&"ui_move": [1, -12.0, &"UI", 0],
 	&"ui_select": [1, -8.0, &"UI", 0],
 	&"armoury_open": [1, -7.0, &"UI", 0],
@@ -212,6 +217,9 @@ const REACH := {
 	&"buzzer": [10.0, 90.0],
 	&"impact_metal": [6.0, 110.0],
 	&"casing": [2.0, 20.0],
+	&"grunt": [5.0, 60.0],
+	&"death": [6.0, 70.0],
+	&"gun_drop": [3.0, 45.0],
 }
 const DEFAULT_REACH := [4.0, 70.0]
 ## How far off another's gun is heard, up close.

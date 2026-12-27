@@ -69,9 +69,9 @@ void fragment() {
 	if (cover < 0.01) {
 		discard;
 	}
-	ALBEDO = mix(vec3(0.11, 0.008, 0.005), vec3(0.035, 0.002, 0.002), depth);
+	ALBEDO = mix(vec3(0.14, 0.006, 0.003), vec3(0.055, 0.001, 0.001), depth);
 	// Wet: it catches the sky and the sun.
-	ROUGHNESS = data.y > 0.0 ? 0.16 : 0.42;
-	SPECULAR = 0.35;
-	ALPHA = cover * mix(0.86, 0.95, depth);
+	ROUGHNESS = data.y > 0.0 ? 0.55 : 0.65;
+	SPECULAR = 0.12;
+	ALPHA = cover * mix(0.8, 0.93, depth);
 }
