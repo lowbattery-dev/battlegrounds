@@ -4,6 +4,10 @@ extends RefCounted
 
 const T := preload("res://fx/textures.gd")
 const Bits := preload("res://fx/weather/bits.gd")
+const Wounds := preload("res://fx/wounds.gd")
+## Blood: linear colours, very dark, or the low sun turns it into red paint.
+const BLOOD := Color(0.085, 0.004, 0.003, 0.97)
+const BLOOD_DARK := Color(0.045, 0.002, 0.002, 0.95)
 ## Drop given to chips when there is no floor to land on.
 const NO_FLOOR := 100.0
 ## One gun lands a hit every 86 ms. When hits come much faster than that, as in a big
@@ -14,6 +18,8 @@ const BUSY_SHARE := 0.55
 var _fx: Node
 ## Sparks, embers and drops that are really simulated (the "weather_detail" switch).
 var _bits := Bits.new()
+## What hits on people leave behind.
+var _wounds: Wounds
 var _rng := RandomNumberGenerator.new()
 var _ray := PhysicsRayQueryParameters3D.new()
 ## Set for each effect: things far away are made a little bigger so they still read.
@@ -35,6 +41,9 @@ func _init(fx: Node) -> void:
 	_ray.collision_mask = 1
 	_bits.name = "Bits"
 	fx.add_child(_bits)
+	_wounds = Wounds.new(fx)
+	_wounds.impacts = self
+	fx.add_child(_wounds)
 
 
 func hit(at: Vector3, normal: Vector3, surface: StringName, direction: Vector3, collider: Object) -> void:
@@ -67,7 +76,8 @@ func hit(at: Vector3, normal: Vector3, surface: StringName, direction: Vector3, 
 			_dirt(at, normal, bounce)
 			_mark(at, normal, T.PIT_DIRT + _rng.randi() % 4, _rng.randf_range(0.22, 0.3), collider)
 		&"flesh":
-			_flesh(at, normal, direction)
+			var box := collider as Hitbox
+			wound(at, direction, box.zone if box else &"chest", false)
 		_:
 			_concrete(at, normal, bounce)
 			_mark(at, normal, T.HOLE_CONCRETE + _rng.randi() % 4, _rng.randf_range(0.17, 0.22), collider)
@@ -153,9 +163,10 @@ func explosion(at: Vector3, radius: float) -> void:
 	_scorch(at, r)
 
 
-## Take away what is still flying.
+## Take away what is still flying, and the stains.
 func clear() -> void:
 	_bits.clear()
+	_wounds.clear()
 
 
 func _detailed() -> bool:
@@ -251,13 +262,95 @@ func _dirt(at: Vector3, normal: Vector3, bounce: Vector3) -> void:
 				_rng.randf_range(0.018, 0.05), Color(0.23, 0.17, 0.1) * Color(shade, shade, shade), 1.0)
 
 
-## A short dark red mist, mostly out of the far side of the hit. No gore.
-func _flesh(at: Vector3, normal: Vector3, direction: Vector3) -> void:
-	for i in _some(3):
-		_anim(at, (normal * 0.8 - direction * 0.2) * _rng.randf_range(0.4, 1.8) + _jitter(0.4), _rng.randf_range(0.25, 0.42),
-				1.0, 7.0, 0.07, _rng.randf_range(0.22, 0.34), Color(0.2, 0.025, 0.018, 0.85),
-				T.PUFF_A if i % 2 else T.PUFF_B, _rng.randf_range(-2.0, 2.0))
-	_burst(at, normal + _jitter(0.3), 0.24, 0.12, 0.34, Color(0.16, 0.012, 0.008, 0.95), T.GRIT_BURST)
+# ---------------------------------------------------------------- people
+
+## One bullet into a person, going "way": a puff of dust off the clothes where it went in, a dark red burst with
+## drops out of the far side, and off a helmet a spark and a chip. "fresh" is false when the light is already set.
+func wound(at: Vector3, way: Vector3, zone: StringName, fresh := true) -> void:
+	if fresh:
+		_set_up(at, -way)
+	# Small things on a far man must still read.
+	_scale = 1.15 * _near_far(at, 1.3)
+	if _share <= 0.0:
+		return
+	var back := -way
+	var side := _side_of(way)
+	var zone_dust := Color(0.3, 0.3, 0.28, 0.5) if zone == &"head" else Color(0.38, 0.35, 0.29, 0.55)
+	# The dust jumps off the cloth towards the shooter and hangs a moment.
+	_anim(at + back * 0.08, back * 0.8 + Vector3.UP * 0.35 + _jitter(0.3), _rng.randf_range(0.38, 0.55), -0.15, 5.0,
+			0.07, _rng.randf_range(0.3, 0.42), zone_dust, T.PUFF_A, _rng.randf_range(-1.5, 1.5))
+	_burst(at + back * 0.06, back * 0.5 + Vector3.UP * 0.7 + side * 0.7, 0.24, 0.1, 0.34,
+			Color(zone_dust * 0.75, 0.65), T.GRIT_BURST)
+	if Wounds.blood():
+		_burst(at + back * 0.09, way * 0.3 + Vector3.UP * 0.55 + side, 0.3, 0.14, 0.46, BLOOD, T.BURST)
+		_anim(at + back * 0.1, way * 0.7 + Vector3.UP * 0.3 + _jitter(0.35), _rng.randf_range(0.28, 0.38), 1.2, 5.0,
+				0.06, _rng.randf_range(0.2, 0.28), Color(BLOOD_DARK, 0.85), T.PUFF_B, _rng.randf_range(-2.0, 2.0))
+		_still(at + back * 0.1, way * 0.8 + Vector3.UP * 0.9, 0.26, 5.0, 2.0, 0.16, 0.5, BLOOD, T.SPECKS + _rng.randi() % 4)
+		_drops(at, way, _some(6), 1.0)
+		if _rng.randf() < 0.3:
+			_wounds.spatter(at, way, _rng.randf_range(0.25, 0.45), false)
+	if zone == &"head":
+		# Off the helmet.
+		_flash(at + back * 0.05, 0.14)
+		for i in _some(5):
+			_spark(at, (back + side + _jitter(0.8)) * _rng.randf_range(2.0, 5.0), _rng.randf_range(0.08, 0.2), 0.009)
+		_chip(at, (back + Vector3.UP + _jitter(0.6)) * _rng.randf_range(1.5, 3.0), 0.7, 0.02, Color(0.09, 0.09, 0.07), 1.5)
+
+
+## The killing shot: a dark splash half a metre across with drops flying up and away, hanging a third of a second.
+func splash(at: Vector3, way: Vector3, zone: StringName, kind: StringName) -> void:
+	_set_up(at, -way)
+	_scale = _near_far(at, 1.1)
+	if _share <= 0.0:
+		return
+	var back := -way
+	var side := _side_of(way)
+	var much := 0.65 if kind == &"pistol" or kind == &"knife" else (1.3 if kind == &"heavy" else 1.0)
+	_anim(at + back * 0.05, back * 0.6 + Vector3.UP * 0.4, 0.7, -0.1, 4.0, 0.12, 0.6 * much,
+			Color(0.4, 0.37, 0.31, 0.4), T.PUFF_B, _rng.randf_range(-0.8, 0.8))
+	if not Wounds.blood():
+		return
+	var up := Vector3.UP * (1.3 if zone == &"head" else 0.8)
+	_burst(at + back * 0.1, way * 0.5 + up + side * 0.5, 0.42, 0.2 * much, 0.75 * much, BLOOD, T.BURST)
+	_burst(at + back * 0.08, way * 0.4 + up * 0.4 - side * 0.8, 0.34, 0.15 * much, 0.55 * much, BLOOD_DARK, T.BURST)
+	for i in 3:
+		_anim(at + back * 0.1 + _jitter(0.05), way * _rng.randf_range(0.5, 1.6) + up * 0.5 + _jitter(0.5),
+				_rng.randf_range(0.34, 0.52), 1.3, 4.0, 0.1 * much, _rng.randf_range(0.27, 0.42) * much,
+				Color(BLOOD_DARK, 0.85) if i == 0 else Color(BLOOD, 0.7), T.PUFF_A if i == 1 else T.PUFF_B, _rng.randf_range(-2.0, 2.0))
+	_still(at + back * 0.12, way * 0.7 + up, 0.4, 4.0, 1.5, 0.25 * much, 0.85 * much, BLOOD, T.SPECKS + _rng.randi() % 4)
+	_drops(at, way, roundi(14 * much), 1.5)
+
+
+## Single drops, drawn as short streaks, thrown up and on.
+func _drops(at: Vector3, way: Vector3, many: int, force: float) -> void:
+	for i in many:
+		var fly := way * _rng.randf_range(0.6, 3.0) + Vector3.UP * _rng.randf_range(0.2, 2.4) + _jitter(1.3)
+		var width := _rng.randf_range(0.014, 0.028)
+		_sprite(at, fly * force, _rng.randf_range(0.28, 0.55), 9.8, 0.6, width, width * 0.8, BLOOD,
+				T.STREAK + 256, 0.0, 0.0, _shade, 0.02)
+
+
+## A sideways way, to one hand or the other.
+func _side_of(way: Vector3) -> Vector3:
+	var side := way.cross(Vector3.UP)
+	if side.length_squared() < 0.01:
+		side = Vector3.RIGHT
+	return side.normalized() * (_rng.randf_range(0.4, 1.0) * (1.0 if _rng.randf() < 0.5 else -1.0))
+
+
+## Light and crowding for an effect that no bullet set up.
+func _set_up(at: Vector3, normal: Vector3) -> void:
+	_share = 1.0
+	_shade = _shadow_at(at + normal * 0.4, normal)
+
+
+## Like _far_scale, but for people, who must read further off.
+func _near_far(at: Vector3, most: float) -> float:
+	var camera: Camera3D = _fx.get_viewport().get_camera_3d()
+	if camera == null:
+		return 1.0
+	var looks := camera.global_position.distance_to(at) * tan(deg_to_rad(camera.fov) * 0.5) / 0.47
+	return 1.0 + clampf((looks - 8.0) / 30.0, 0.0, most)
 
 
 # ---------------------------------------------------------------- marks

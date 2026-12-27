@@ -40,6 +40,7 @@ const SECTIONS := [
 		[&"lens", "Cinema lens", "Streaks from bright lights and a slight curve at the edges."],
 		[&"reflections", "Reflections", "Water and wet floors mirror the world. Off is faster."],
 		[&"weather_detail", "Weather detail", "Bouncing sparks, embers, leaves, dust and splashes. Off is faster."],
+		[&"blood", "Blood", "Off: a hit throws only dust."],
 		[&"vsync", "Steady picture", "Off: quicker response, but the picture can tear."],
 		[&"show_fps", "Show frames per second", "The speed counter, top right. Also F3."],
 	]],

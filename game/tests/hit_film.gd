@@ -1,6 +1,6 @@
 extends TestDriver
 ## Films hits from the shooter's own eyes: what can be read of a hit and a kill, frame by frame.
-## godot --fixed-fps 60 --resolution 1280x720 --position 4000,4000 --path game -- --test=hit_film --out=C:/folder [--only=ak_12,...]
+## godot --fixed-fps 60 --resolution 1280x720 --position 4000,4000 --path game -- --test=hit_film --out=C:/folder [--only=ak_12,...] [--zoom=2]
 ## Each sheet is one moment per cell, in frames (sixtieths) after the shot that did it.
 
 const CELL := Vector2i(480, 300)
@@ -31,12 +31,15 @@ var _way := Vector3.FORWARD
 var _bot: Bot
 var _shot := false
 var _ground: BattleMap
+var _zoom := 1.0
 
 
 func _run() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--only="):
 			_only = argument.trim_prefix("--only=").split(",")
+		if argument.begins_with("--zoom="):
+			_zoom = argument.trim_prefix("--zoom=").to_float()
 	Settings.put(&"render_scale", 1.0)
 	main.map.queue_free()
 	_ground = (load("res://maps/drydock/drydock.tscn") as PackedScene).instantiate()
@@ -95,6 +98,10 @@ func _film(scene: String, spec: Array) -> void:
 	_bot.teleport(Transform3D(Basis(Vector3.UP, deg_to_rad(facing + 180.0)), _from + _way * far))
 	_bot.frozen = true
 	_bot.weapon.raise()
+	# A burst is for watching the living take it.
+	if how != "kill":
+		_bot.health.maximum = 1000.0
+		_bot.health.reset()
 	if doing == "crouch":
 		_bot.level = 1.0
 		_bot._fit_body()
@@ -156,6 +163,7 @@ func _film(scene: String, spec: Array) -> void:
 ## Move the target along and let its body know.
 func _drive(velocity: Vector3) -> void:
 	if _bot.down:
+		_bot._note_state()
 		return
 	_bot._prev_position = _bot.global_position
 	_bot.global_position += velocity / 60.0
@@ -200,5 +208,8 @@ func _wall(far: float) -> StaticBody3D:
 func _grab(sheet: Image, index: int) -> void:
 	var image := get_viewport().get_texture().get_image()
 	image.convert(Image.FORMAT_RGB8)
-	var at := (image.get_size() - CELL) / 2
-	sheet.blit_rect(image, Rect2i(at, CELL), Vector2i((index % COLUMNS) * CELL.x, (index / COLUMNS) * CELL.y))
+	var cut := Vector2i(Vector2(CELL) / _zoom)
+	var part := image.get_region(Rect2i((image.get_size() - cut) / 2, cut))
+	if _zoom != 1.0:
+		part.resize(CELL.x, CELL.y, Image.INTERPOLATE_LANCZOS)
+	sheet.blit_rect(part, Rect2i(Vector2i.ZERO, CELL), Vector2i((index % COLUMNS) * CELL.x, (index / COLUMNS) * CELL.y))

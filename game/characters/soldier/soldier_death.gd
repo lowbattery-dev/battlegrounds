@@ -12,8 +12,8 @@ var _from: SoldierPose
 var _to: SoldierPose
 
 
-## way is which way the blow was going, in the body's space.
-func _init(from: SoldierPose, way: Vector3, zone: StringName, blast: bool, lying: bool) -> void:
+## way is which way the blow was going, in the body's space; kind is BodyState.hit_kind.
+func _init(from: SoldierPose, way: Vector3, zone: StringName, blast: bool, lying: bool, kind: StringName = &"rifle") -> void:
 	_from = from.copy()
 	_to = from.copy()
 	if lying:
@@ -21,9 +21,24 @@ func _init(from: SoldierPose, way: Vector3, zone: StringName, blast: bool, lying
 		return
 	var side := signf(way.x) if absf(way.x) > 0.2 else (1.0 if randf() < 0.5 else -1.0)
 	if blast:
-		seconds = 0.1
-		_bend(randf_range(0.3, 0.6), 0.4, side * randf_range(0.3, 0.9))
-		_flail(0.3)
+		seconds = 0.12
+		# Thrown off the feet, chest open to the sky, both arms wide.
+		_bend(randf_range(0.45, 0.75) * (1.0 if way.z >= 0.0 else -1.0), 0.45, side * randf_range(0.3, 0.9))
+		_to.hips_at += Vector3(way.x * 0.12, -0.05, way.z * 0.16)
+		_flail(0.35)
+	elif kind == &"knife":
+		# No blow to throw them: they sag off the blade, folding forward onto the knees.
+		seconds = 0.55
+		_bend(-randf_range(0.55, 0.8), -0.25, side * randf_range(0.15, 0.45))
+		_to.hips_at += Vector3(side * 0.06, -0.45, -0.08)
+		for i in 2:
+			_hand(i, Vector3(randf_range(0.0, 0.1), -0.46, -0.16))
+	elif kind == &"pistol" and zone != &"head":
+		# A small round does not throw anybody: the legs give and they go down where they stand.
+		seconds = 0.3
+		_bend(randf_range(-0.3, 0.2), randf_range(-0.3, 0.4), side * randf_range(0.2, 0.6))
+		_to.hips_at += Vector3(side * 0.06, -0.34, way.z * 0.05)
+		_flail(-0.3)
 	elif zone == &"head":
 		# Straight down: the legs simply stop holding.
 		seconds = 0.16
@@ -44,9 +59,10 @@ func _init(from: SoldierPose, way: Vector3, zone: StringName, blast: bool, lying
 		_flail(0.1)
 	elif way.z > 0.0:
 		# From the front: knocked back off the heels.
-		_bend(randf_range(0.4, 0.6), 0.45, side * randf_range(0.1, 0.5))
-		_to.hips_at += Vector3(side * 0.05, -0.13, 0.15)
-		_flail(randf_range(0.05, 0.25))
+		_bend(randf_range(0.55, 0.8), 0.45, side * randf_range(0.15, 0.6))
+		_to.hips_at += Vector3(side * 0.05, -0.14, 0.2)
+		# The arms are thrown up and wide.
+		_flail(randf_range(0.12, 0.34))
 	else:
 		_bend(-randf_range(0.45, 0.65), -0.35, side * 0.2)
 		_to.hips_at += Vector3(0.0, -0.14, -0.14)
@@ -113,13 +129,14 @@ func _slump(way: Vector3) -> void:
 ## the feet stay where they were put.
 func pose(t: float, travelled: Vector3) -> SoldierPose:
 	var out := _from.copy()
-	var eased := t * t * (3.0 - 2.0 * t) if goes_limp else t * t
+	# Hardest at the start: the blow must be seen in the very next frame.
+	var eased := 1.0 - (1.0 - t) * (1.0 - t) if goes_limp else t * t
 	out.blend_legs(_to, eased)
 	if goes_limp:
 		for i in 2:
 			out.feet[i] = _from.feet[i] - travelled
 	for i in 2:
-		out.blend_hand(i, _to.hands[i], smoothstep(0.0, 0.8, t))
+		out.blend_hand(i, _to.hands[i], 1.0 - pow(1.0 - minf(t * 1.25, 1.0), 2.0))
 		out.elbows[i] = _from.elbows[i].lerp(_to.elbows[i], eased)
 		out.open_hands[i] = lerpf(_from.open_hands[i], _to.open_hands[i], eased)
 	if not goes_limp:

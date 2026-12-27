@@ -23,6 +23,7 @@ var _health: Health
 var _rig: SoldierRig
 var _motion := SoldierMotion.new()
 var _arms := SoldierArms.new()
+var _flinch := SoldierFlinch.new()
 ## The pose last worked out, and the one the arms' wishes for the trunk are gathered in.
 var _pose := SoldierPose.new()
 var _asked := SoldierPose.new()
@@ -44,6 +45,12 @@ var _inside := false
 var _waited := 0.0
 var _skip := 0
 var _was_down := false
+## How many hits have been shown, and when the enemy last grunted.
+var _hurts := -1
+var _grunted := -1000
+var _landed := false
+var _pooled := false
+var _clattered := false
 ## The shape a dying body is falling into, how long it has been, and the blow that goes with it.
 var _fall: SoldierDeath
 var _dying := 0.0
@@ -125,6 +132,9 @@ func show_state(state: BodyState, delta: float) -> void:
 		return
 	if _was_down:
 		_stand_up()
+	if _hurts >= 0 and state.hurts > _hurts:
+		_show_hurt(state)
+	_hurts = state.hurts
 	_waited += delta
 	global_position = state.at
 	rotation = Vector3(0.0, deg_to_rad(state.yaw), 0.0)
@@ -132,7 +142,10 @@ func show_state(state: BodyState, delta: float) -> void:
 	if state.last_stand:
 		rotation.z = 0.55
 		global_position.y += 0.12
+	# A hit shows in the very next frame, however far off.
 	var every := _interval()
+	if _flinch.waiting(state):
+		_skip = 1
 	# One that has just come into view does not wait out a long turn.
 	_skip = mini(_skip - 1, every)
 	if _skip > 0:
@@ -140,6 +153,16 @@ func show_state(state: BodyState, delta: float) -> void:
 	_skip = every
 	_pose_body(state, _waited)
 	_waited = 0.0
+
+
+## A grunt, and on a replay's ghost, which no bullet ever reaches, the burst where it was hit.
+func _show_hurt(state: BodyState) -> void:
+	var now := Time.get_ticks_msec()
+	if now - _grunted > 450:
+		_grunted = now
+		Sfx.play_at(&"grunt", state.at + Vector3.UP * 1.5)
+	if _health == null:
+		get_tree().call_group(&"wounds", &"ghost_hit", state.hit_at, state.hit_way, state.hit_zone)
 
 
 ## How many calls pass between poses, from how tall the soldier stands on the screen. Every soldier that
@@ -174,8 +197,11 @@ func _pose_body(state: BodyState, delta: float) -> void:
 	_pose.head = _pose.head * _asked.head
 	_pose.chest = _pose.chest * _asked.chest
 	_posed = true
+	_flinch.tick(state, delta)
+	_flinch.bend(_pose)
 	_rig.solve_trunk(_pose)
 	_arms.after_trunk(state, delta, _pose, _rig, _motion)
+	_flinch.knock(_pose)
 	_rig.solve_limbs(_pose)
 
 	_gun.visible = _arms.gun_shown and _dropped == null
@@ -205,8 +231,8 @@ func _show_down(state: BodyState, delta: float) -> void:
 	if not _was_down:
 		_was_down = true
 		_begin_dying(state)
+	_dying += delta
 	if _fall != null:
-		_dying += delta
 		# Carried on by their run while the blow takes them.
 		var slide: Vector3 = _velocity * delta * (1.0 - clampf(_dying / _fall.seconds, 0.0, 1.0))
 		global_position += slide
@@ -218,6 +244,7 @@ func _show_down(state: BodyState, delta: float) -> void:
 			_fall = null
 	elif _ragdoll.running:
 		_ragdoll.tick(delta)
+	_feel_the_ground(state)
 	if _dropped and not _dropped.freeze and _dropped.sleeping:
 		_dropped.freeze = true
 
@@ -232,24 +259,42 @@ func _begin_dying(state: BodyState) -> void:
 	if _boxes:
 		_boxes.set_live(false)
 	var way := state.hit_way.normalized()
-	var blast := state.hit_force >= 2.9 and state.hit_zone != &"head"
+	var kind := state.hit_kind
+	# A shotgun close up and a sniper rifle lift a body as a blast does.
+	var blast := state.hit_zone != &"head" and (kind == &"blast" or kind == &"heavy" or state.hit_force >= 2.9)
 	var lying := state.level > 1.2
 	_velocity = Vector3.ZERO if lying else state.velocity.limit_length(8.0)
 	_push = way * clampf(state.hit_force, 0.6, 2.5) * (1.1 if not blast else 0.7)
 	_hit_bone = {&"head": "Head", &"chest": "spine_03", &"stomach": "spine_01"}.get(state.hit_zone,
 			["thigh_r", "thigh_l", "upperarm_r", "upperarm_l"][randi() % 4])
 	_lift = 0.0
+	var flat := Vector3(way.x, 0.0, way.z)
 	if blast:
 		# Mostly along the ground: thrown off the feet, not launched.
-		_lift = randf_range(0.8, 1.5)
-		_velocity += Vector3(way.x, 0.0, way.z) * 2.0
+		_lift = randf_range(1.0, 1.8)
+		_velocity += flat * randf_range(2.2, 3.0)
 	elif state.hit_zone == &"head":
 		_push = way * 0.6
 		_velocity *= 0.5
 		_lift = -0.5
-	_drop_gun(_velocity, _push * (1.6 if lying else 1.0))
-	_fall = SoldierDeath.new(_pose, global_basis.inverse() * way, state.hit_zone, blast, lying)
+	elif kind == &"knife":
+		_push = way * 0.15
+		_velocity *= 0.2
+	elif kind == &"pistol":
+		_push = way * 0.45
+		_velocity *= 0.5
+	elif not lying:
+		# A rifle knocks them back on their heels.
+		_velocity += flat * randf_range(0.7, 1.3)
+	var gentle := kind == &"knife" or kind == &"pistol"
+	_drop_gun(_velocity, _push * (1.6 if lying else 1.0), 0.6 if gentle else randf_range(1.6, 2.6))
+	_fall = SoldierDeath.new(_pose, global_basis.inverse() * way, state.hit_zone, blast, lying, kind)
 	_dying = 0.0
+	_landed = false
+	_pooled = false
+	if kind != &"knife":
+		Sfx.play_at(&"death", state.at + Vector3.UP * 1.4)
+	get_tree().call_group(&"wounds", &"killed", state.hit_at, way, state.hit_zone, kind)
 	_travelled = Vector3.ZERO
 
 
@@ -259,8 +304,22 @@ func _pose_fall(t: float) -> void:
 	_rig.solve_limbs(shape)
 
 
+## The thud and dust as the body comes down, and then the stain that spreads under it.
+func _feel_the_ground(state: BodyState) -> void:
+	if _landed and (_pooled or _dying < 1.3):
+		return
+	var hips := _ragdoll.hips() if _ragdoll.running or _fall == null else global_position + Vector3.UP * 0.9
+	if not _landed and _dying > 0.2 and (hips.y - state.at.y < 0.42 or _dying > 1.5):
+		_landed = true
+		Sfx.play_at(&"body_fall", hips)
+		get_tree().call_group(&"wounds", &"landed", hips)
+	if not _pooled and _dying >= 1.3:
+		_pooled = true
+		get_tree().call_group(&"wounds", &"pool", hips)
+
+
 ## The gun leaves the hands and falls on its own.
-func _drop_gun(velocity: Vector3, push: Vector3) -> void:
+func _drop_gun(velocity: Vector3, push: Vector3, up: float) -> void:
 	_knife.visible = false
 	_grenade.visible = false
 	if not _gun.visible or _gun.model == null or not is_inside_tree():
@@ -284,9 +343,21 @@ func _drop_gun(velocity: Vector3, push: Vector3) -> void:
 	_dropped.add_child(shape)
 	add_child(_dropped)
 	_dropped.global_transform = _gun.global_transform
-	_dropped.linear_velocity = velocity * 0.8 + push * 0.6 + Vector3(randf_range(-0.5, 0.5), 0.8, randf_range(-0.5, 0.5))
-	_dropped.angular_velocity = Vector3(randf_range(-4.0, 4.0), randf_range(-3.0, 3.0), randf_range(-4.0, 4.0))
+	_dropped.linear_velocity = velocity * 0.8 + push * 0.6 + Vector3(randf_range(-0.7, 0.7), up, randf_range(-0.7, 0.7))
+	var spin := 3.0 + up * 2.5
+	_dropped.angular_velocity = Vector3(randf_range(-spin, spin), randf_range(-spin, spin) * 0.7, randf_range(-spin, spin))
+	# It clatters where it first comes down.
+	_clattered = false
+	_dropped.contact_monitor = true
+	_dropped.max_contacts_reported = 1
+	_dropped.body_entered.connect(_on_gun_down)
 	_gun.visible = false
+
+
+func _on_gun_down(_on: Node) -> void:
+	if not _clattered and _dropped:
+		_clattered = true
+		Sfx.play_at(&"gun_drop", _dropped.global_position)
 
 
 func _stand_up() -> void:
@@ -298,6 +369,8 @@ func _stand_up() -> void:
 		_dropped = null
 	_motion.reset()
 	_arms.reset()
+	_flinch.reset()
+	_hurts = -1
 	_rig.forget()
 	# Squad mates take turns, so they are not all worked out on the same frame.
 	_skip = _head
