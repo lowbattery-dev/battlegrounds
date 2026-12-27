@@ -21,6 +21,8 @@ var _zone: Array[StringName] = []
 var _next := 0
 var _count := -1
 var _stagger := 0.0
+## Whether any hit is still being felt: with none there is nothing to work out.
+var _busy := false
 var _stagger_way := Vector3.BACK
 ## This moment's knock: of the trunk, the head, the hips and each hand.
 var _chest := Vector3.ZERO
@@ -44,6 +46,7 @@ func reset() -> void:
 	_age.fill(HOLD + BACK)
 	_count = -1
 	_stagger = 0.0
+	_busy = false
 	_chest = Vector3.ZERO
 	_head = Vector3.ZERO
 	_hips = Vector3.ZERO
@@ -58,6 +61,9 @@ func waiting(state: BodyState) -> bool:
 
 ## Notice new hits and work out where everything is knocked to at this moment.
 func tick(state: BodyState, delta: float) -> void:
+	if not _busy and not waiting(state):
+		_count = state.hurts
+		return
 	for i in MOST:
 		_age[i] += delta
 	_stagger = maxf(_stagger - STAGGER_FADES * delta * maxf(_stagger, 0.35), 0.0)
@@ -69,7 +75,9 @@ func tick(state: BodyState, delta: float) -> void:
 	_hips = Vector3.ZERO
 	_lean = 0.0
 	_hands.fill(Vector3.ZERO)
+	_busy = _stagger > 0.0
 	for i in MOST:
+		_busy = _busy or _age[i] < HOLD + BACK
 		var share := _share(_age[i])
 		if share != 0.0:
 			_add(i, share * _force[i])
