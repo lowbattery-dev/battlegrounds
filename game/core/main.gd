@@ -32,6 +32,9 @@ func _ready() -> void:
 		setup.length = 0
 		setup.side = Teams.LANTERN
 		await start_match(setup)
+	elif _test == "human":
+		# It plays from the start screen, as a person would.
+		open_start_screen()
 	elif _test != "" or _on_range:
 		await start_range()
 	else:
