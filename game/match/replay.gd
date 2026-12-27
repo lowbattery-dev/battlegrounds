@@ -54,6 +54,19 @@ func _ready() -> void:
 		_grenades.append(grenade)
 
 
+## The bodies and hands the replay will need, made now so that the first one does not stop the game.
+func prepare(guns: Array) -> void:
+	_make_ghosts()
+	for ghost in _ghosts:
+		ghost.visible = false
+	for data: WeaponData in guns:
+		_puppet.viewmodel._view_for(data)
+
+
+func ghosts() -> Array[SoldierBody]:
+	return _ghosts
+
+
 ## Show from "start" to "end" (recorder times) as fighter number "by" saw it.
 func play(by: int, start: float, end: float) -> bool:
 	if recorder.written < 2 or by < 0:

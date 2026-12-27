@@ -24,7 +24,7 @@ const TIPS: Array[String] = [
 	"Every gun can be tried on the firing range.",
 ]
 
-## Once per launch is enough: restarting the range skips it.
+## Once per launch is enough on the range: restarting it skips this. A match is rehearsed every time.
 static var _rehearsed := false
 
 ## Where we are going, in capitals.
@@ -102,8 +102,8 @@ func _spread(base: Font, spacing: int) -> Font:
 
 
 ## Look in every direction and set everything off at once, silently.
-func rehearse(player: Player, hud: Node) -> void:
-	if _rehearsed:
+func rehearse(player: Player, hud: Node, game: Match = null) -> void:
+	if _rehearsed and game == null:
 		return
 	_rehearsed = true
 	var master := AudioServer.get_bus_index(&"Master")
@@ -123,6 +123,12 @@ func rehearse(player: Player, hud: Node) -> void:
 		# Lights out again before the next direction, to see that in plain light first.
 		Fx.clear()
 	player.yaw = facing
+	if game:
+		var others := MatchRehearsal.new(game)
+		game.add_child(others)
+		await others.run(player.camera)
+		others.queue_free()
+		Fx.clear()
 	hud.end_rehearsal()
 	player.frozen = false
 	AudioServer.set_bus_mute(master, was_mute)
