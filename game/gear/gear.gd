@@ -43,7 +43,7 @@ const PERKS := {
 	&"long_breath": {"title": "Long Breath", "line": "Steadier scopes, longer breath."},
 	&"steady_grip": {"title": "Steady Grip", "line": "Tighter fire from the hip."},
 	&"quick_hands": {"title": "Quick Hands", "line": "Reload in half the time."},
-	&"kitted_out": {"title": "Kitted Out", "line": "Two attachments."},
+	&"kitted_out": {"title": "Kitted Out", "line": "Change guns in half the time."},
 	&"clear_head": {"title": "Clear Head", "line": "Flash, stun and gas hurt less."},
 	&"long_legs": {"title": "Long Legs", "line": "Sprint twice as long."},
 	&"soft_soles": {"title": "Soft Soles", "line": "Silent steps."},
@@ -55,6 +55,8 @@ const DEEP_CUT := 1.8
 const STEADY := 0.65
 const RELOAD := 0.5
 const BREATH_SWAY := 0.45
+## Kitted Out: the time to put a gun away and to bring one up.
+const SWAP := 0.5
 
 static var _icons := {}
 static var _data := {}
@@ -129,7 +131,7 @@ static func tune(gun: WeaponData, kit: Kit) -> WeaponData:
 		return null
 	if gun.has_meta(&"base"):
 		gun = gun.get_meta(&"base")
-	var mine: Array = [&"deep_cut", &"long_breath", &"steady_grip", &"quick_hands"].filter(kit.has_perk)
+	var mine: Array = [&"deep_cut", &"long_breath", &"steady_grip", &"quick_hands", &"kitted_out"].filter(kit.has_perk)
 	if mine.is_empty():
 		return gun
 	var key := "%d %s" % [gun.get_instance_id(), mine]
@@ -147,6 +149,9 @@ static func tune(gun: WeaponData, kit: Kit) -> WeaponData:
 	if &"quick_hands" in mine:
 		for field: String in ["reload_time", "reload_empty_time", "reload_commit", "first_round_time", "next_round_time", "finish_time"]:
 			out.set(field, float(out.get(field)) * RELOAD)
+	if &"kitted_out" in mine:
+		out.raise_time *= SWAP
+		out.lower_time *= SWAP
 	_tuned[key] = out
 	return out
 

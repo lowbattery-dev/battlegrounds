@@ -49,6 +49,11 @@ static func _plain(gun: WeaponData) -> GunModel:
 	return Viewmodel.StandIn.model(gun)
 
 
+## A part that has no model yet is fitted and counted, but not drawn.
+static func _made_yet(name: StringName) -> bool:
+	return ResourceLoader.exists(PARTS % name)
+
+
 static func part_model(name: StringName) -> GunModel:
 	return load(PARTS % name) as GunModel
 
@@ -71,8 +76,10 @@ static func _build(gun: WeaponData, plain: GunModel) -> GunModel:
 		return out
 	_clear(out, gun, plain, at)
 	for part: StringName in gun.fitted:
+		if part in Attachments.SIGHTS and not _made_yet(part):
+			continue
 		match part:
-			&"red_dot", &"reflex", &"scope4x", &"heat", &"vzoom": _sight(out, gun, plain, at, part)
+			&"red_dot", &"reflex", &"holo", &"scope2x", &"scope3x", &"scope4x", &"heat", &"vzoom": _sight(out, gun, plain, at, part)
 			&"silencer": _silencer(out, at)
 			&"big_mag": _longer(out)
 			&"tape_mag": _taped(out)
@@ -111,7 +118,7 @@ static func _take_off(out: GunModel, part: StringName, stored: Variant, gone: Ca
 static func _clear(out: GunModel, gun: WeaponData, plain: GunModel, at: Dictionary) -> void:
 	var boxes: Array = at.get("cut", [])
 	var boxed := func(box: AABB) -> bool: return Mounts.in_boxes(box, boxes)
-	if not Arsenal.data(gun.id).scoped and Attachments.SIGHTS.any(func(s: StringName) -> bool: return s in gun.fitted):
+	if not Arsenal.data(gun.id).scoped and Attachments.SIGHTS.any(func(s: StringName) -> bool: return s in gun.fitted and _made_yet(s)):
 		var stored: Dictionary = at.get("gone", {})
 		_take_off(out, &"body", stored.get("body"), func(box: AABB) -> bool: return Mounts.is_iron_sight(box, plain) or Mounts.in_boxes(box, boxes))
 		for part: StringName in [&"bolt", &"handle"]:

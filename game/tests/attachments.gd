@@ -99,7 +99,9 @@ func _table() -> void:
 	truth("every attachment has a title and a line", Attachments.TABLE.keys().all(func(p: StringName) -> bool: return Attachments.title(p) != "" and Attachments.line(p) != "" and on.has(p)))
 	truth("two sights cannot be mounted at once", Arsenal.data(&"m4a1+red_dot+reflex").fitted == ([&"red_dot"] as Array[StringName]))
 	truth("launcher and shotgun exclude each other", Attachments.excludes(&"launcher", &"shotgun"))
-	truth("a pair of pistols takes nothing else", Arsenal.data(&"m1911+akimbo+silencer").fitted == ([&"akimbo"] as Array[StringName]))
+	truth("a pair of pistols takes no sight, but a silencer", Arsenal.data(&"m1911+akimbo+red_dot+silencer").fitted == ([&"akimbo", &"silencer"] as Array[StringName]))
+	truth("one part in every place, all at once", Arsenal.data(&"m4a1+holo+silencer+long_barrel+grip+laser+big_mag+cheek_pad").fitted.size() == 7)
+	truth("only places with something for the gun are listed", Attachments.places(Arsenal.data(&"m72law")).is_empty() and Attachments.places(Arsenal.data(&"m4a1")).size() == 7)
 	truth("a rifle takes no faster trigger", Arsenal.data(&"m4a1+rapid").fitted.is_empty())
 	truth("only the Python takes a speed loader", Arsenal.IDS.filter(func(id: StringName) -> bool: return &"speed_loader" in Attachments.for_gun(Arsenal.data(id))) == [&"python"])
 
@@ -145,7 +147,7 @@ func _models() -> void:
 			world.free()
 			if not fine:
 				bad.append(data.key)
-	check("guns with one thing on them built", built, 150, 400)
+	check("guns with one thing on them built", built, 600, 1200)
 	check("of them wrong: %s" % ",".join(bad), bad.size(), 0, 0)
 
 

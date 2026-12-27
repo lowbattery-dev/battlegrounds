@@ -283,11 +283,6 @@ func _fit_boxes(_height: float) -> void:
 ## Take up everything in this kit, the main gun in hand.
 func equip(with: Kit) -> void:
 	kit = with
-	# Only Kitted Out carries two attachments.
-	if not kit.has_perk(&"kitted_out") and (kit.primary_parts.size() > 1 or kit.secondary_parts.size() > 1):
-		kit = kit.copy()
-		kit.primary_parts = kit.primary_parts.slice(0, 1)
-		kit.secondary_parts = kit.secondary_parts.slice(0, 1)
 	gear.refill()
 	give(1, kit.second())
 	give(0, kit.first())
