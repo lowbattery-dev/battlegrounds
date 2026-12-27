@@ -3,6 +3,20 @@
 Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really does. Checked by looking at the running game, at every milestone.
 **Yes** means it is in and was looked at. **Partly** and **not yet** mean what they say. Last gone through: 27 December 2026, 03:45, in the middle of milestones 3 and 4; the speed measured again at 13:30.
 
+## Your wishes of the night of 28 December
+
+| You asked for | You get today | What is missing |
+|---|---|---|
+| Realistic explosions and flames, learned from videos | In work | |
+| Scopes and attachments for the guns, chosen in the lobby without any restrictions | In work | |
+| Sliding with C while running, properly tested | In work | |
+| Primary, secondary and a knife everybody has; the mouse wheel button stabs in passing | In work | |
+| Effects when a player drops | In work | |
+| Fifteen graphics features | In work, list in `docs/GRAPHICS.md` | |
+| Study gameplay videos and articles, take notes, build by them | In work | |
+| The PC is not interrupted, restarted or asked for updates | **Yes.** It does not sleep on the charger, and Windows may not restart it between 3:00 and 21:00 | |
+| Commits in between | **Yes** | |
+
 ## After you played it (27 December, midday)
 
 | You said | You get today | What is missing |
