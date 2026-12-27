@@ -30,8 +30,8 @@ static func morning(map: Node3D) -> void:
 	# Living cloud when it is switched on, the photograph when not.
 	air.weather = _weather()
 	air.sky_picture = "res://maps/drydock/sky.hdr"
-	# The sun of this photograph is this far round it.
-	air.picture_sun_at = 0.647
+	# The sun of this photograph (seen with clouds off) is this far round it.
+	air.picture_sun_at = 0.613
 	air.sun_height = SUN_HEIGHT
 	air.sun_turn = SUN_TURN
 	air.sun_color = Color(1.0, 0.85, 0.66)

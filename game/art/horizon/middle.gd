@@ -20,6 +20,7 @@ static func build(map: Node3D, water: float) -> void:
 	kit.chunk = 64.0
 	kit.casts_shadows = false
 	kit.variation = 0.08
+	kit.name = "Middle"
 	map.add_child(kit)
 	var random := RandomNumberGenerator.new()
 	random.seed = 77
@@ -67,7 +68,7 @@ static func _tyre(kit: MapKit, at: Vector3, sway: float, yaw: float, parts: int)
 		kit.surf = MapSurf.STEEL if wet else MapSurf.SMOOTH
 		Props.tube(kit, at + across * (cos(a) * 0.42 + sin(a) * sway) + Vector3.UP * sin(a) * 0.42,
 				at + across * (cos(b) * 0.42 + sin(b) * sway) + Vector3.UP * sin(b) * 0.42, 0.15 if k % 2 == 0 else 0.132,
-				Color("0c0d0e") if wet else Color("16171a"), 9 if parts > 16 else 5)
+				Color("0c0d0e") if wet else Color("16171a"), 7 if parts > 16 else 4)
 
 
 ## A chain of oval links, every other one turned: all of one chain's links are drawn at once.
@@ -87,8 +88,8 @@ static func _hang_links(map: Node3D, links: Array[Transform3D]) -> void:
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.022
 	ring.outer_radius = 0.042
-	ring.rings = 8
-	ring.ring_segments = 4
+	ring.rings = 6
+	ring.ring_segments = 3
 	var iron := StandardMaterial3D.new()
 	iron.albedo_color = Color("4a3428")
 	iron.metallic = 0.6
@@ -126,10 +127,10 @@ static func _side_quays(kit: MapKit, random: RandomNumberGenerator, water: float
 			var z := -20.0 + i * 6.8
 			# Bollards at the edge, tyres below them.
 			kit.surf = MapSurf.STEEL
-			kit.cylinder(Transform3D(Basis.IDENTITY, Vector3(40.4 * side, 0.12, z)), 0.16, 0.45, DARK, &"", 8)
+			kit.cylinder(Transform3D(Basis.IDENTITY, Vector3(40.4 * side, 0.12, z)), 0.16, 0.45, DARK, &"", 7)
 			kit.surf = MapSurf.SMOOTH
 			if i % 2 == 0:
-				_tyre(kit, Vector3(41.2 * side, water + 0.3, z + 2.0), 0.0, PI * 0.5, 12)
+				_tyre(kit, Vector3(41.2 * side, water + 0.3, z + 2.0), 0.0, PI * 0.5, 10)
 		# A row of stores and stacked containers, seen over the fence.
 		for i in 5:
 			var z := -16.0 + i * 9.5 + random.randf_range(-1.5, 1.5)
@@ -154,8 +155,8 @@ static func _container(kit: MapKit, at: Vector3, color: Color, yaw: float) -> vo
 			_box(kit, MapSurf.STEEL, at + turn * Vector3(x, 0, z), Vector3(0.14, 2.56, 0.14), edge, yaw)
 		for y: float in [-1.23, 1.23]:
 			_box(kit, MapSurf.STEEL, at + turn * Vector3(x, y, 0), Vector3(0.1, 0.13, 6.0), edge, yaw)
-		for i in 13:
-			_box(kit, MapSurf.PAINT_CHIPPED, at + turn * Vector3(x, 0, -2.55 + i * 0.425), Vector3(0.05, 2.3, 0.2), color.darkened(0.08), yaw)
+		for i in 9:
+			_box(kit, MapSurf.PAINT_CHIPPED, at + turn * Vector3(x, 0, -2.48 + i * 0.62), Vector3(0.05, 2.3, 0.2), color.darkened(0.08), yaw)
 	for x: float in [-0.75, -0.25, 0.25, 0.75]:
 		_box(kit, MapSurf.STEEL, at + turn * Vector3(x, 0, 3.0), Vector3(0.05, 2.3, 0.05), edge.lightened(0.2), yaw)
 
@@ -176,13 +177,13 @@ static func _second_quay(kit: MapKit, random: RandomNumberGenerator, water: floa
 	kit.surf = MapSurf.SMOOTH
 	for i in 37:
 		var x := -64.0 + i * 4.0 + random.randf_range(-0.6, 0.6)
-		_tyre(kit, Vector3(x, water + random.randf_range(0.4, 1.0), -68.7), random.randf_range(-0.1, 0.1), 0.0, 12)
+		_tyre(kit, Vector3(x, water + random.randf_range(0.4, 1.0), -68.7), random.randf_range(-0.1, 0.1), 0.0, 9)
 	for x: float in [-41.0, -6.0, 23.0, 58.0]:
 		_ladder(kit, Vector3(x, -0.4, -68.75), water)
 	for i in 9:
 		var x := -60.0 + i * 16.0
 		kit.surf = MapSurf.STEEL
-		kit.cylinder(Transform3D(Basis.IDENTITY, Vector3(x + 5.0, -0.15, -69.6)), 0.22, 0.55, DARK, &"", 8)
+		kit.cylinder(Transform3D(Basis.IDENTITY, Vector3(x + 5.0, -0.15, -69.6)), 0.22, 0.55, DARK, &"", 7)
 		_lamp(kit, Vector3(x, -0.5, -71.0), 1.0 if i % 2 == 0 else -1.0)
 	# Electricity poles behind the quay, with their wires.
 	var last := Vector3.INF
@@ -207,7 +208,7 @@ static func _second_quay(kit: MapKit, random: RandomNumberGenerator, water: floa
 			1:
 				kit.surf = MapSurf.PAINT_CHIPPED
 				for k in 1 + random.randi() % 4:
-					kit.cylinder(Transform3D(Basis.IDENTITY, Vector3(x + k * 0.66, -0.05, z)), 0.3, 0.9, [Color("3d5564"), Color("8a4f36"), Color("55604a")][k % 3], &"", 9)
+					kit.cylinder(Transform3D(Basis.IDENTITY, Vector3(x + k * 0.66, -0.05, z)), 0.3, 0.9, [Color("3d5564"), Color("8a4f36"), Color("55604a")][k % 3], &"", 7)
 			2:
 				_box(kit, MapSurf.PLANKS, Vector3(x, 0.0, z), Vector3(1.1, 1.0, 1.1), Color("7a6448"), random.randf_range(-30, 30))
 			3:
@@ -314,8 +315,8 @@ static func _second_yard(kit: MapKit, random: RandomNumberGenerator) -> void:
 			for i in int(wide / 7.0):
 				var at := Vector3(one[0] + 3.5 + i * 7.0, ground + tall + 2.0 + wide * 0.03 + 0.3, front - deep * 0.5)
 				kit.surf = MapSurf.STEEL
-				kit.cylinder(Transform3D(Basis.IDENTITY, at), 0.35, 0.7, Color("5a5c5c"), &"", 8)
-				kit.cylinder(Transform3D(Basis.IDENTITY, at + Vector3(0, 0.42, 0)), 0.55, 0.16, Color("4a4c4c"), &"", 8)
+				kit.cylinder(Transform3D(Basis.IDENTITY, at), 0.35, 0.7, Color("5a5c5c"), &"", 7)
+				kit.cylinder(Transform3D(Basis.IDENTITY, at + Vector3(0, 0.42, 0)), 0.55, 0.16, Color("4a4c4c"), &"", 7)
 	# A tank on legs and a tall brick stack behind.
 	kit.surf = MapSurf.RUST
 	kit.cylinder(Transform3D(Basis.IDENTITY, Vector3(16.0, 7.6, -90.0)), 2.0, 3.2, Color("7b7268"), &"", 14)
