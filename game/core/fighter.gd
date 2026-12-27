@@ -13,6 +13,8 @@ signal weapon_changed(weapon: Weapon)
 ## Whichever gun is out has fired.
 signal fired(shot: int, end_point: Vector3)
 signal melee_started
+## The blade has arrived: whether it is in somebody, and the way the cut goes.
+signal knifed(hit: bool, way: Vector3)
 signal grenade_started
 signal grenade_thrown
 signal dived
@@ -57,11 +59,28 @@ const DIVE_RECOVER := 0.55
 const STRIDE_WALK := 1.75
 const STRIDE_SPRINT := 2.35
 
-const MELEE_SECONDS := 0.7
-const MELEE_LANDS := 0.14
-const MELEE_REACH := 1.9
-const MELEE_LUNGE := 3.0
+## The knife. With a gun in hand: how long it is all busy, when the blade is in them, and how long after a
+## miss. With the knife in hand: a slash from either side, and the slow strong stab.
+const MELEE_SECONDS := 0.68
+const MELEE_MISS_SECONDS := 0.78
+const MELEE_LANDS := 0.1
+const SLASH_SECONDS := 0.45
+const STAB_SECONDS := 0.92
+const STAB_MISS_SECONDS := 1.05
+const STAB_LANDS := 0.28
 const MELEE_DAMAGE := 150.0
+const STAB_DAMAGE := 200.0
+## Anyone this near and within this angle of where one looks is cut. A little farther and right in
+## front, one steps in to them.
+const MELEE_REACH := 1.9
+const MELEE_ANGLE := 60.0
+const MELEE_LUNGE := 3.0
+const LUNGE_ANGLE := 20.0
+## A click that comes during a slash or while the knife is coming out still counts this long.
+const MELEE_MEMORY := 0.3
+## The three weapons: main, second, and the knife everybody has.
+const KNIFE_SLOT := 2
+const KNIFE := preload("res://weapons/data/knife.tres")
 const FRAG := preload("res://weapons/data/frag.tres")
 ## The most a blast moves the view, in metres.
 const SHAKE := 0.04
@@ -75,7 +94,7 @@ const SLIDE_DUST := {
 
 @onready var shape: CollisionShape3D = $Shape
 @onready var health: Health = $Health
-@onready var weapons: Array[Weapon] = [$Weapon, $Weapon2]
+@onready var weapons: Array[Weapon] = [$Weapon, $Weapon2, _make_knife()]
 
 ## See core/teams.gd. Nobody's side is 0, and everyone may hurt them.
 var team: int = 0
@@ -91,6 +110,8 @@ var streak: int = 0
 var kit := Kit.new()
 var weapon: Weapon
 var slot: int = 0
+## The one held before this, to go back to.
+var last_slot: int = 1
 var grenades: int = GRENADES
 var infinite_grenades: bool = false
 
@@ -177,6 +198,16 @@ var _mantle_length: float = 0.0
 var _next_slot: int = 0
 var _bolt_left: float = 0.0
 var _melee_done: bool = true
+## Which cut is being made, how long it takes, and whether it is in somebody.
+var melee_kind: StringName = &"quick"
+var melee_length: float = MELEE_SECONDS
+var melee_hit: bool = false
+var _melee_asked: float = 0.0
+var _stab_asked: bool = false
+var _melee_target: Hitbox
+var _from_right: bool = true
+## A click made while changing weapons, to fire as soon as the new one is up.
+var _click_waiting: bool = false
 ## Seconds the throwing hand is still busy.
 var throw_left: float = 0.0
 ## Throwing, gadgets, what gets to them and Last Word (gear/fighter_gear.gd).
@@ -237,6 +268,19 @@ func teleport(to: Transform3D) -> void:
 	_lie_down = false
 	slide.clear()
 	_prev_eye = eye_height()
+
+
+func _make_knife() -> Weapon:
+	var blade := Weapon.new()
+	blade.name = "Knife"
+	blade.data = KNIFE
+	add_child(blade)
+	return blade
+
+
+## Is the knife the weapon in hand?
+func knife_out() -> bool:
+	return slot == KNIFE_SLOT
 
 
 ## Where the eyes are. Bullets leave from here.
@@ -313,6 +357,7 @@ func equip(with: Kit) -> void:
 		kit.primary_parts = kit.primary_parts.slice(0, 1)
 		kit.secondary_parts = kit.secondary_parts.slice(0, 1)
 	gear.refill()
+	give(KNIFE_SLOT, KNIFE)
 	give(1, kit.second())
 	give(0, kit.first())
 
@@ -338,6 +383,7 @@ func switch_to(to_slot: int) -> void:
 	if to_slot == _next_slot or weapons[to_slot].data == null or gear.last_stand:
 		return
 	_next_slot = to_slot
+	_click_waiting = false
 	if weapon.is_out():
 		weapon.lower()
 	elif weapon.state == Weapon.State.LOWERING and to_slot == slot:
@@ -350,6 +396,8 @@ func _on_lowered() -> void:
 
 
 func _draw(to_slot: int) -> void:
+	if to_slot != slot:
+		last_slot = slot
 	slot = to_slot
 	_next_slot = to_slot
 	weapon = weapons[to_slot]
@@ -359,9 +407,10 @@ func _draw(to_slot: int) -> void:
 	weapon_changed.emit(weapon)
 
 
-## Hands are doing something else, so the gun has to wait.
-func hands_busy() -> bool:
-	return melee_time >= 0.0 or cook_time >= 0.0 or throw_left > 0.0 or gear.busy() or diving or _dive_recover > 0.0 or mantling or using != null
+## Hands are doing something else, so the gun has to wait. A knife does not stop the legs: for them it
+## does not count.
+func hands_busy(with_knife: bool = true) -> bool:
+	return (with_knife and melee_time >= 0.0) or cook_time >= 0.0 or throw_left > 0.0 or gear.busy() or diving or _dive_recover > 0.0 or mantling or using != null
 
 
 func _on_fired(shot: int, end_point: Vector3) -> void:
@@ -510,11 +559,12 @@ func _tick_slide_signs(delta: float) -> void:
 
 
 func _tick_sprint(delta: float, stick: Vector2, want_crouch: bool) -> void:
-	if just_pressed(&"fire"):
+	var blade := knife_out()
+	if just_pressed(&"fire") and not blade:
 		_sprint_pause = SPRINT_PAUSE
 	_sprint_pause -= delta
 	var wanted := pressed(&"sprint") and stick.y > 0.5 and absf(stick.x) < 0.8 and _sprint_pause <= 0.0 \
-			and not pressed(&"fire") and not _wants_aim() and not hands_busy() \
+			and (blade or not pressed(&"fire") and not _wants_aim()) and not hands_busy(false) \
 			and gear.effects.daze() < 0.3 and not gear.last_stand and not slide.on and not slide.falling
 	if wanted and weapon.state == Weapon.State.RELOADING:
 		if weapon.reload_can_be_cut():
@@ -568,8 +618,9 @@ func _tick_aim(delta: float) -> void:
 	if not Settings.on(&"hold_to_aim") and not scripted and just_pressed(&"aim"):
 		_aim_toggled = not _aim_toggled
 	_bolt_left -= delta
-	gun_ready = move_toward(gun_ready, 0.0 if sprinting or hands_busy() else 1.0, delta / weapon.data.sprint_out_time)
-	var can_aim := _wants_aim() and gun_ready > 0.6 and weapon.state == Weapon.State.READY and _bolt_left <= 0.0
+	gun_ready = move_toward(gun_ready, 0.0 if sprinting or hands_busy(false) else 1.0, delta / weapon.data.sprint_out_time)
+	var can_aim := _wants_aim() and not knife_out() and melee_time < 0.0 and gun_ready > 0.6 \
+			and weapon.state == Weapon.State.READY and _bolt_left <= 0.0
 	if can_aim:
 		aim = move_toward(aim, 1.0, delta / weapon.data.aim_time)
 	else:
@@ -711,10 +762,22 @@ func _tick_weapon() -> void:
 		switch_to(0)
 	elif just_pressed(&"weapon_2"):
 		switch_to(1)
-	weapon.trigger = pressed(&"fire")
-	if just_pressed(&"fire"):
-		# Coming out of a sprint, the click waits for the gun to come up.
+	elif just_pressed(&"weapon_3"):
+		# Once more on the knife's key goes back to the gun.
+		switch_to(last_slot if _next_slot == KNIFE_SLOT else KNIFE_SLOT)
+	elif just_pressed(&"weapon_last"):
+		switch_to(last_slot)
+	var changing := slot != _next_slot or not weapon.is_out() or weapon.state == Weapon.State.RAISING
+	weapon.trigger = pressed(&"fire") and not knife_out()
+	if knife_out():
+		_click_waiting = false
+	elif just_pressed(&"fire"):
+		# Coming out of a sprint, the click waits for the gun to come up; so does one made while changing.
+		_click_waiting = changing
 		weapon.pull_trigger(weapon.data.sprint_out_time + 0.1 if gun_ready < 1.0 and not hands_busy() else Weapon.TAP_MEMORY)
+	if _click_waiting and slot == _next_slot and weapon.state == Weapon.State.READY:
+		_click_waiting = false
+		weapon.pull_trigger()
 	weapon.blocked = gun_ready < 1.0 or hands_busy()
 	weapon.aim = aim
 	weapon.airborne = not on_ground
@@ -758,86 +821,188 @@ func _stop_using() -> void:
 func _tick_hands(delta: float) -> void:
 	throw_left -= delta
 	_dive_recover -= delta
-	if melee_time >= 0.0:
-		melee_time += delta
-		if not _melee_done and melee_time >= MELEE_LANDS:
-			_melee_done = true
-			_stab()
-		if melee_time >= MELEE_SECONDS:
-			melee_time = -1.0
-	elif just_pressed(&"melee") and not hands_busy() and not gear.last_stand:
-		melee_time = 0.0
-		_melee_done = false
-		state.stabs += 1
-		weapon.cancel_reload()
-		_lunge()
-		melee_started.emit()
-		Sfx.play(&"knife_swing")
+	_tick_melee(delta)
 	gear.tick_throwing(delta)
 	gear.tick_gadget(delta)
 
 
-## Rush the last couple of metres to someone right in front.
-func _lunge() -> void:
-	var found := _ahead(MELEE_LUNGE)
-	if found.is_empty() or not on_ground:
-		return
-	var gap: Vector3 = found.collider.global_position - global_position
+func _tick_melee(delta: float) -> void:
+	var blade := knife_out()
+	_melee_asked -= delta
+	if just_pressed(&"melee") or blade and just_pressed(&"fire"):
+		_melee_asked = MELEE_MEMORY
+		_stab_asked = false
+	elif blade and just_pressed(&"aim"):
+		_melee_asked = MELEE_MEMORY
+		_stab_asked = true
+	if melee_time >= 0.0:
+		melee_time += delta
+		if not _melee_done and melee_time >= (STAB_LANDS if melee_kind == &"stab" else MELEE_LANDS):
+			_melee_done = true
+			_land_blade()
+		if melee_time >= melee_length:
+			melee_time = -1.0
+	if melee_time < 0.0 and _melee_asked > 0.0 and _can_knife():
+		_start_melee()
+
+
+func _can_knife() -> bool:
+	if hands_busy() or gear.last_stand:
+		return false
+	# Taken out as the weapon, it cuts only once it is out.
+	return not knife_out() or weapon.state == Weapon.State.READY and slot == _next_slot
+
+
+func _start_melee() -> void:
+	_melee_asked = 0.0
+	if not knife_out():
+		melee_kind = &"quick"
+		melee_length = MELEE_SECONDS
+	elif _stab_asked:
+		melee_kind = &"stab"
+		melee_length = STAB_SECONDS
+	else:
+		melee_kind = &"slash_right" if _from_right else &"slash_left"
+		melee_length = SLASH_SECONDS
+		_from_right = not _from_right
+	melee_time = 0.0
+	melee_hit = false
+	_melee_done = false
+	_melee_target = _knife_target(MELEE_REACH, MELEE_ANGLE)
+	if _melee_target == null:
+		_melee_target = _knife_target(MELEE_LUNGE, LUNGE_ANGLE)
+		if _melee_target:
+			_lunge(_melee_target)
+	state.stabs += 1
+	state.stab_kind = melee_kind
+	weapon.cancel_reload()
+	melee_started.emit()
+	_knife_sound(&"knife_swing")
+
+
+func _knife_sound(sound: StringName) -> void:
+	if own_ears:
+		Sfx.play(sound)
+	else:
+		Sfx.play_at(sound, eyes())
+
+
+## A short, soft step to somebody just out of reach.
+func _lunge(target: Hitbox) -> void:
+	var gap := _middle(target) - global_position
 	gap.y = 0.0
-	if gap.length() > 1.2:
-		velocity += gap.normalized() * minf(gap.length() * 4.0, 7.0)
-
-
-func _stab() -> void:
-	var found := _ahead(MELEE_REACH)
-	var eye := view()
-	if found.is_empty():
-		var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye.origin, eye.origin - eye.basis.z * 1.3, 1))
-		if not wall.is_empty():
-			var surface := Surface.of(wall.collider)
-			Sfx.impact(surface, wall.position)
-			Fx.impact(wall.position, wall.normal, surface, -eye.basis.z, wall.collider)
+	if gap.length() < 1.3 or not on_ground:
 		return
-	var box: Hitbox = found.collider
+	if slide.on:
+		slide.way = slide.way.slerp(gap.normalized(), 0.6)
+	else:
+		velocity += gap.normalized() * minf((gap.length() - 1.2) * 6.0, 5.5)
+
+
+## The blade arrives: whoever was in reach when it set out or is now.
+func _land_blade() -> void:
+	var stab := melee_kind == &"stab"
+	var target := _knife_target(MELEE_REACH, MELEE_ANGLE)
+	# Running past, they may be a step behind by the time the blade is there.
+	if target == null and is_instance_valid(_melee_target) and not _is_corpse(_melee_target) \
+			and _middle(_melee_target).distance_to(eyes()) < MELEE_REACH + 0.9 and _clear_to(_middle(_melee_target)):
+		target = _melee_target
+	var eye := view()
+	var side := -eye.basis.x if melee_kind in [&"quick", &"slash_right"] else eye.basis.x
+	var cut := -eye.basis.z if stab else (side * 0.8 - eye.basis.z * 0.6).normalized()
+	if target:
+		melee_hit = true
+		_cut(target, cut, STAB_DAMAGE if stab else MELEE_DAMAGE)
+	else:
+		melee_length = STAB_MISS_SECONDS if stab else (MELEE_MISS_SECONDS if melee_kind == &"quick" else SLASH_SECONDS)
+		_scratch()
+	knifed.emit(melee_hit, cut)
+
+
+func _cut(box: Hitbox, way: Vector3, damage: float) -> void:
+	var eye := view()
 	var hit := HitInfo.new()
-	hit.damage = MELEE_DAMAGE
-	hit.position = found.position
-	hit.direction = -eye.basis.z
-	hit.normal = -hit.direction
+	hit.kind = &"knife"
+	hit.damage = damage
+	hit.position = _middle(box).lerp(eye.origin - eye.basis.z * 0.9, 0.25)
+	hit.direction = way
+	hit.normal = -way
 	hit.surface = box.surface
 	hit.shooter = self
 	var report := ShotReport.new()
 	report.add(box.take_hit(hit), hit)
 	report.tell(self)
-	Fx.impact(hit.position, hit.normal, hit.surface, hit.direction, box)
-	Sfx.play(&"knife_hit")
+	# Blood along the way the blade went.
+	for along: float in [-0.14, 0.0, 0.14]:
+		Fx.impact(hit.position + way * along, hit.normal, hit.surface, way, box)
+	_knife_sound(&"knife_hit")
+
+
+## Nobody there: a wall close in front is scratched.
+func _scratch() -> void:
+	var eye := view()
+	var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye.origin, eye.origin - eye.basis.z * 1.3, 1))
+	if not wall.is_empty():
+		var surface := Surface.of(wall.collider)
+		Sfx.impact(surface, wall.position)
+		Fx.impact(wall.position, wall.normal, surface, -eye.basis.z, wall.collider)
+
+
+## The nearest body no farther than reach and no more than angle degrees off where one looks, that
+## can be seen. Never through a wall.
+func _knife_target(reach: float, angle: float) -> Hitbox:
+	var ball := SphereShape3D.new()
+	ball.radius = reach + 0.5
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = ball
+	query.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * 1.0)
+	query.collision_mask = HITBOX_MASK & ~1
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	query.exclude = weapon.ignore
+	var eye := view()
+	var ahead := Vector2(-eye.basis.z.x, -eye.basis.z.z).normalized()
+	var best: Hitbox = null
+	var nearest := reach
+	for found: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, 64):
+		var box := found.collider as Hitbox
+		if box == null or _is_corpse(box) or _is_friend(box):
+			continue
+		var middle := _middle(box)
+		var flat := Vector2(middle.x - global_position.x, middle.z - global_position.z)
+		var far := flat.length()
+		var up := middle.y - global_position.y
+		if far >= nearest or up < -0.8 or up > 2.3:
+			continue
+		# Right against them the angle means little.
+		if far > 0.5 and absf(ahead.angle_to(flat)) > deg_to_rad(angle):
+			continue
+		if not _clear_to(middle):
+			continue
+		nearest = far
+		best = box
+	return best
+
+
+func _middle(box: Hitbox) -> Vector3:
+	for child in box.get_children():
+		if child is CollisionShape3D:
+			return (child as CollisionShape3D).global_position
+	return box.global_position
+
+
+func _clear_to(point: Vector3) -> bool:
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eyes(), point, 1)).is_empty()
+
+
+func _is_friend(box: Hitbox) -> bool:
+	var other := box.health.fighter if box.health else null
+	return team != 0 and other != null and other.team == team
 
 
 ## A range target has no health of its own, so it is never dead.
 func _is_corpse(box: Hitbox) -> bool:
 	return box.health != null and box.health.dead
-
-
-## The nearest body part in front, a little either side of the middle of the screen.
-func _ahead(reach: float) -> Dictionary:
-	var space := get_world_3d().direct_space_state
-	var eye := view()
-	var from := eye.origin
-	var best := {}
-	var nearest := reach
-	for spot: Vector2 in [Vector2.ZERO, Vector2(-0.16, 0.0), Vector2(0.16, 0.0), Vector2(0.0, -0.2), Vector2(-0.3, -0.1), Vector2(0.3, -0.1)]:
-		var way := (eye.basis * Vector3(spot.x, spot.y, -1.0)).normalized()
-		var query := PhysicsRayQueryParameters3D.create(from, from + way * reach, HITBOX_MASK)
-		query.collide_with_areas = true
-		query.exclude = weapon.ignore
-		var found := space.intersect_ray(query)
-		if found.is_empty() or not found.collider is Hitbox or _is_corpse(found.collider):
-			continue
-		var distance := from.distance_to(found.position)
-		if distance < nearest:
-			nearest = distance
-			best = found
-	return best
 
 
 # ---------------------------------------------------------------- the body

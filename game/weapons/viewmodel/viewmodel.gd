@@ -18,6 +18,7 @@ const Muzzle := preload("res://fx/muzzle_flash.gd")
 const Arms := preload("res://weapons/viewmodel/arms.gd")
 const Daylight := preload("res://weapons/viewmodel/daylight.gd")
 const Extra := preload("res://weapons/viewmodel/actions_extra.gd")
+const Knife := preload("res://weapons/viewmodel/knife.gd")
 const AttachModels := preload("res://weapons/attachments/attach_models.gd")
 const Leaf := preload("res://weapons/attachments/leaf_sight.gd")
 ## With the launcher taken up the gun comes up a little, to bring its trigger and sight into view.
@@ -453,7 +454,7 @@ func _tick_layers(delta: float) -> void:
 			layer.weight = move_toward(layer.weight, 0.0, delta / Weapon.CUT_RECOVERY)
 			if layer.weight <= 0.0:
 				_layers.remove_at(i)
-		elif layer.tag == &"work" or layer.tag == &"throw":
+		elif layer.tag == &"work" or layer.tag == &"throw" or layer.tag == &"flourish":
 			layer.clock += delta
 			_advance(layer, layer.action.authored(layer.clock))
 			if layer.time >= layer.action.length:
@@ -485,11 +486,28 @@ func _tick_melee(into: float) -> void:
 	if player.melee_time < 0.0:
 		_drop(&"melee")
 		return
-	if layer == null:
+	if layer == null or player.melee_time < layer.clock:
+		if layer:
+			_layers.erase(layer)
 		_drop(&"work")
-		var stabs := weapon.data.shot == WeaponData.Shot.BLADE
-		layer = _add(&"melee", Other.stab() if stabs else Other.melee(), 0.0 if stabs else EASE_IN_SECONDS)
-	_advance(layer, player.melee_time + into)
+		_drop(&"flourish")
+		var action: Action
+		match player.melee_kind:
+			&"slash_right": action = Knife.slash(true)
+			&"slash_left": action = Knife.slash(false)
+			&"stab": action = Knife.stab()
+			_: action = Other.stab() if weapon.data.shot == WeaponData.Shot.BLADE else Knife.quick()
+		# The quick one starts from the grip: two frames to leave it, so nothing jumps.
+		layer = _add(&"melee", action, 0.033 if action.view_hands else 0.0)
+	layer.clock = player.melee_time
+	var time := player.melee_time + into
+	if player.melee_hit and time > Knife.HANG_AT:
+		# The body holds the blade for an instant.
+		time = maxf(Knife.HANG_AT, time - Knife.HANG)
+	elif player.melee_kind == &"quick" and player.melee_length > Player.MELEE_SECONDS and time > 0.22:
+		# A miss takes a little longer to come back from.
+		time = 0.22 + (time - 0.22) * (Player.MELEE_SECONDS - 0.22) / (Player.MELEE_MISS_SECONDS - 0.22)
+	_advance(layer, time)
 
 
 func _tick_cook(into: float) -> void:
@@ -548,12 +566,15 @@ func _tick_raise(delta: float) -> void:
 		_fresh_draw = _down > 0.99
 		_motion.clear()
 		Sfx.play(&"raise")
+		if player.knife_out():
+			_drop(&"flourish")
+			_add(&"flourish", Knife.flourish())
 	_was_raising = raising
 	if weapon.state == Weapon.State.LOWERING or weapon.state == Weapon.State.STOWED or player.using:
-		_down = move_toward(_down, 1.0, delta / weapon.data.lower_time)
+		_down = move_toward(_down, 1.0, delta / weapon.lower_seconds())
 		_fresh_draw = false
 	else:
-		_down = move_toward(_down, 0.0, delta / weapon.data.raise_time)
+		_down = move_toward(_down, 0.0, delta / weapon.raise_seconds())
 
 
 func _tick_body(delta: float) -> void:
@@ -572,7 +593,8 @@ func _pose_gun() -> void:
 	var model := _view.model
 	var group := weapon.data.group
 	var aim := smoothstep(0.0, 1.0, player.aim)
-	var hip := Poses.hip(group)
+	var blade := player.knife_out()
+	var hip := Knife.HIP if blade else Poses.hip(group)
 	var aim_at := Vector3(0.0, -model.sight_height, -model.eye_relief - model.rear_sight_z)
 	# The launcher is aimed through its own ladder, which stands beside the gun.
 	var ladder := smoothstep(0.0, 1.0, _under_share) if model.hinges.has(&"leaf_bead") else 0.0
@@ -590,12 +612,12 @@ func _pose_gun() -> void:
 
 	var mantle := smoothstep(0.0, 1.0, _mantle)
 	var sprint := smoothstep(0.0, 1.0, _run) * (1.0 - mantle)
-	var running := Poses.sprint(group)
+	var running := Knife.SPRINT if blade else Poses.sprint(group)
 	at = at.lerp(running[0], sprint)
 	turn = turn.lerp(running[1], sprint)
 	# Sliding: the gun low at the right, rolled so that its top leans over, still ready.
 	var slid := smoothstep(0.0, 1.0, _slide) * (1.0 - aim) * (1.0 - mantle)
-	var sliding := Poses.slide(group)
+	var sliding := Knife.SLIDE if blade else Poses.slide(group)
 	at += sliding[0] * slid
 	turn += sliding[1] * slid
 	var crawl := smoothstep(0.0, 1.0, _crawl)
@@ -611,7 +633,7 @@ func _pose_gun() -> void:
 		# Starts gently, so the first frames do not leap.
 		var back := -lerpf(_down, smoothstep(0.0, 1.0, _down), 0.6)
 		away = -back * back * (2.2 * back + 1.2)
-	var low := Poses.lowered(group)
+	var low := Knife.LOW if blade else Poses.lowered(group)
 	at = at.lerp(low[0], away)
 	turn = turn.lerp(low[1], away)
 
@@ -646,6 +668,7 @@ func _pose_pair(at: Vector3, turn: Vector3) -> void:
 	for tag: StringName in [&"melee", &"cook", &"throw"]:
 		if _playing(tag):
 			away = 1.0
+	var knifing := _playing(&"melee") != null
 	for side in 2:
 		var mirror := 1.0 if side == 0 else -1.0
 		var since := _side_shot[side]
@@ -655,9 +678,10 @@ func _pose_pair(at: Vector3, turn: Vector3) -> void:
 		var flick := sin(clampf(share / PAIR_FLICK, 0.0, 1.0) * PI)
 		var place := Vector3(at.x * mirror, at.y, at.z) + Vector3(0.0, -0.3, 0.02) * down + Vector3(mirror * 0.012, 0.02, 0.0) * flick + Vector3(0.0, 0.004, 0.03) * kick
 		var lean := Vector3(turn.x + 34.0 * flick - 30.0 * down + 7.5 * kick, turn.y * mirror - 8.0 * flick * mirror, turn.z * mirror - 22.0 * flick * mirror)
-		if side == 1:
-			# The knife and the grenade need this hand: its pistol drops out of the way.
-			_pair_share = move_toward(_pair_share, away, get_process_delta_time() / 0.14)
+		if side == 1 or knifing:
+			# The grenade needs the left hand and the knife the right: that pistol drops out of the way.
+			if side == 1:
+				_pair_share = move_toward(_pair_share, away, get_process_delta_time() / 0.14)
 			place.y -= 0.35 * _pair_share
 		var node: Node3D = _gun if side == 0 else _twin
 		node.transform = Transform3D(Action.basis_of(lean), place)
@@ -709,6 +733,9 @@ func _rest_pose(delta: float) -> Pose:
 		pose.wrist[side] = rest.wrist[side]
 		pose.turn[side] = Quaternion(Action.basis_of(rest.turn[side]))
 		pose.shape[side] = rest.shape[side]
+	if player.knife_out():
+		pose.wrist[1] = Knife.wrist()
+		pose.shape[1] = Hands.Shape.FIST
 	for part: StringName in _view.parts:
 		pose.at[part] = Transform3D.IDENTITY
 		pose.shown[part] = true
@@ -880,13 +907,15 @@ func _ride_spare(pose: Pose) -> void:
 	pose.at[&"magazine"] = Transform3D(Basis.IDENTITY, shift) * (pose.at[&"magazine"] as Transform3D)
 
 
-## The knife and the grenade ride in the left hand.
+## The knife rides in the right hand and the grenade in the left.
 func _pose_props(pose: Pose) -> void:
 	var hand := _gun.transform * Transform3D(Basis(pose.turn[0]), pose.wrist[0])
 	var melee := _playing(&"melee")
-	_knife.visible = melee != null and melee.action.view_hands and pose.shape[0] == Hands.Shape.FIST
+	# The blade is only there while it crosses.
+	_knife.visible = melee != null and melee.action.view_hands and pose.shape[1] == Hands.Shape.FIST \
+			and melee.time > 0.012 and melee.time < 0.2
 	if _knife.visible:
-		_knife.transform = hand * Transform3D(Basis.IDENTITY, -Hands.WRISTS[Hands.Shape.FIST])
+		_knife.transform = _gun.transform * Transform3D(Basis(pose.turn[1]), pose.wrist[1]) * Transform3D(Basis.IDENTITY, -Knife.wrist())
 	var throwing := _playing(&"throw") != null
 	var layer := _playing(&"throw") if throwing else _playing(&"cook")
 	_grenade.visible = layer != null and pose.shape[0] == Hands.Shape.BELOW and not (throwing and layer.time > Thrown.LEAVES)

@@ -6,6 +6,7 @@ const PLAYER := preload("res://player/player.tscn")
 
 ## Degrees of the last turn, for the gun's sway.
 var _was := Vector2.ZERO
+var _stabs := -1
 
 
 static func make() -> Player:
@@ -62,7 +63,12 @@ func pose(seen: BodyState, delta: float) -> void:
 	slide.low = seen.slide
 	cook_time = maxf(cook_time, 0.0) + delta if seen.cooking else -1.0
 	if melee_time >= 0.0:
-		melee_time = melee_time + delta if melee_time < MELEE_SECONDS else -1.0
+		melee_time = melee_time + delta if melee_time < melee_length else -1.0
+	if _stabs >= 0 and seen.stabs > _stabs:
+		melee_time = 0.0
+		melee_kind = seen.stab_kind
+		melee_length = STAB_SECONDS if melee_kind == &"stab" else (SLASH_SECONDS if melee_kind.begins_with("slash") else MELEE_SECONDS)
+	_stabs = seen.stabs
 	if on_ground:
 		stride += Vector2(velocity.x, velocity.z).length() * delta / STRIDE_WALK
 	global_position = seen.at
@@ -77,6 +83,11 @@ func pose(seen: BodyState, delta: float) -> void:
 
 func _hold(seen: BodyState) -> void:
 	gear.held = seen.held
+	if seen.gun == &"knife":
+		if slot != KNIFE_SLOT:
+			_draw(KNIFE_SLOT)
+	elif slot == KNIFE_SLOT:
+		_draw(0)
 	if seen.gun != weapon.data.key and StringName(String(seen.gun).get_slice("+", 0)) in Arsenal.IDS:
 		var gun := Arsenal.data(seen.gun)
 		give(1 if Arsenal.is_secondary(gun) else 0, gun)

@@ -39,6 +39,8 @@ var daze: float = 0.0
 var using: bool = false
 var shots: int = 0
 var stabs: int = 0
+## Which cut the last one was (Fighter.melee_kind).
+var stab_kind: StringName = &"quick"
 var throws: int = 0
 var hurts: int = 0
 ## The last thing that hit them: which way it was going, where on the body, and how hard.
@@ -73,6 +75,7 @@ func copy_from(other: BodyState) -> void:
 	using = other.using
 	shots = other.shots
 	stabs = other.stabs
+	stab_kind = other.stab_kind
 	throws = other.throws
 	hurts = other.hurts
 	hit_way = other.hit_way

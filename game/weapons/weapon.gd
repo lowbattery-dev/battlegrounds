@@ -45,6 +45,10 @@ const SILENCED_LOUDNESS := 0.1
 const UNDER_SECONDS := 0.35
 ## A taped second magazine goes in this much faster.
 const TAPED_PACE := 0.55
+## Changing weapons takes this share of the gun's own times, so that a rifle is away in a quarter of a
+## second and up in four tenths.
+const RAISE_SHARE := 0.73
+const LOWER_SHARE := 0.7
 const ROUND_40 := "res://weapons/attachments/models/round40.res"
 
 @export var data: WeaponData
@@ -164,6 +168,9 @@ func has_under() -> bool:
 
 ## The name under which the shot is heard.
 func sound_id() -> StringName:
+	# The knife is never fired; this only keeps the sound bank from asking for shots it does not have.
+	if data.id == &"knife":
+		return &"ballistic_knife"
 	if under:
 		return &"chinalake" if Attachments.under_of(data) == &"launcher" else &"stakeout"
 	if Attachments.is_silenced(data):
@@ -199,7 +206,7 @@ func _swap_under() -> void:
 
 func raise() -> void:
 	state = State.RAISING
-	_state_left = data.raise_time
+	_state_left = raise_seconds()
 	_tap = 0.0
 
 
@@ -209,13 +216,21 @@ func lower() -> void:
 	if state == State.RELOADING:
 		cancel_reload()
 	state = State.LOWERING
-	_state_left = data.lower_time
+	_state_left = lower_seconds()
 	_burst_left = 0
 
 
 ## Call once each time the trigger is pressed. Holding it is the trigger variable.
 func pull_trigger(remember: float = TAP_MEMORY) -> void:
 	_tap = remember
+
+
+func raise_seconds() -> float:
+	return data.raise_time * RAISE_SHARE
+
+
+func lower_seconds() -> float:
+	return data.lower_time * LOWER_SHARE
 
 
 func is_out() -> bool:

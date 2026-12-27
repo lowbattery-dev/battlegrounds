@@ -11,3 +11,5 @@ var distance: float = 0.0
 var surface: StringName = &"concrete"
 var shooter: Node = null
 var weapon: WeaponData = null
+## &"knife" for a cut; direction is then the way the blade was going.
+var kind: StringName = &"bullet"
