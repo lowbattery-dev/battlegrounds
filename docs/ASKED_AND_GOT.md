@@ -7,13 +7,13 @@ Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really d
 
 | You asked for | You get today | What is missing |
 |---|---|---|
-| Realistic explosions and flames, learned from videos | In work | |
-| Scopes and attachments for the guns, chosen in the lobby without any restrictions | In work | |
-| Sliding with C while running, properly tested | In work | |
-| Primary, secondary and a knife everybody has; the mouse wheel button stabs in passing | In work | |
-| Effects when a player drops | In work | |
-| Fifteen graphics features | In work, list in `docs/GRAPHICS.md` | |
-| Study gameplay videos and articles, take notes, build by them | In work | |
+| Realistic explosions and flames, learned from videos | **Yes**, for grenades, rockets and charges | Stones close to the eye are plain triangles; no burning barrels or wrecks on the map yet |
+| Scopes and attachments for the guns, chosen in the lobby without any restrictions | **Yes.** Eight sights, muzzles, grips, laser, lamp, stocks, magazines, one in every place | Looking at every part on every gun |
+| Sliding with C while running, properly tested | **Yes.** Every rule checked one by one, looked at in a match | The test with hundreds of random slides has to run to its end |
+| Primary, secondary and a knife everybody has; the mouse wheel button stabs in passing | **Yes** | The strong stab leaves the forearm in the picture for a moment |
+| Effects when a player drops | **Yes** | Nobody has listened to the sounds |
+| Fifteen graphics features | **Partly**, list in `docs/GRAPHICS.md` | Softness while aiming, steam on the map, planar reflection of the ship |
+| Study gameplay videos and articles, take notes, build by them | **Yes** | |
 | The PC is not interrupted, restarted or asked for updates | **Yes.** It does not sleep on the charger, and Windows may not restart it between 3:00 and 21:00 | |
 | Commits in between | **Yes** | |
 

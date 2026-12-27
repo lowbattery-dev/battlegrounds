@@ -2,20 +2,26 @@
 
 How far the game has come, and where to pick it up. Newest entry first. (This file was called LOG.md until 27 December.)
 
-**Now:** paused on 27 December 2026 at 14:20, at the owner's request. Everything finished is in the game and on GitHub. Five jobs were stopped half-way; they are saved on their own branches and listed under "Stopped half-way".
+**Now:** paused on 28 December 2026 at about 5:10 in the morning, at the owner's request. Everything finished is in the game and on GitHub. Unfinished parts are saved on their own branches and listed under "Stopped half-way".
 **To resume, tell Claude:** "Read LOGS.md and carry on from where you left off."
 **To play:** double-click `Play Battlegrounds.bat` in this folder.
+**Limit:** the weekly Claude limit starts again on 28 December at 20:00. The owner needs what is left for office work until then: do not start before, unless they say so. Their rule: stop, log and push when it reaches 70%.
 
-## What the owner said after playing (27 December), and where it stands
+## What the owner asked for in the night of 28 December, and where it stands
 
-| The owner's words, shortened | Where it stands |
+| Wish, shortened | Where it stands |
 |---|---|
-| "The hand is looking like broken or twisted, it shall be straight" | **Fixed for standing and aiming on 33 guns.** The wrist was bent 80 degrees, now 3 to 13. Pistols, front grips, and everything that moves (reloading, knife, grenades) still need it: crew "hands" |
-| "Doesn't give a clear feel that the enemy is being shot at" | Better soldiers with real falls are in. The clear hit itself (jerk, blood, "+100", sounds) was just begun: crew "feel" |
-| "Movements are laggy" | Measured: a match runs at 48 to 50 frames a second with short freezes, which feels like stutter. The repair was just begun: crew "smooth" |
-| "Graphics are not so good in terms of the surrounding buildings" | 300 MB of free scanned building parts and a real harbour photograph are downloaded and ready. Building was just begun: crews "yard" and "horizon" |
-| "Watch some more videos and gameplays" | Done for this round, frame by frame: how hands hold guns, what a hit looks like, how fast aiming is, how real yards and streets look |
-| "Test as a human and see if you find any hesitation" | Now rule 6 in `CLAUDE.md`. A test player that plays in real time and feels every stutter is half written (crew "smooth") |
+| Realistic explosions and flames | **In the game.** Built from professional fluid simulations (free, CC0), with the timing seen in gameplay videos: torn white flash that lights the ground, rolling fire, black smoke column, stones, dust ring, smoking ground. Kinds by weapon. Left: flying stones close to the eye are plain black triangles |
+| Scopes and attachments, chosen in the lobby without restrictions | **In the game.** Lobby with five kits, kit page and gun workshop. New: holographic sight, 2x, 3x, muzzle brake, compensator, flash hider, choke, laser, lamp, bipod, slanted grip, light stock, cheek pad, long and short barrel. One in every place of the gun at the same time. Nobody has looked at each new part on each gun yet |
+| Slide with C while running | **In the game.** 5 metres in 0.85 seconds. About 60 rules checked one by one and all good; looked at in a match. The test with hundreds of random slides has not run through to its end yet (the robot blew itself up with its own grenades, and the test took coming back to life for going through a wall) |
+| Primary, secondary and a knife everybody has; mouse wheel button stabs in passing | **In the game.** Keys 1, 2, 3 or the wheel. Wheel button (or V) cuts at once, also while running past. Left: the strong stab with the right button ends with the forearm lying across the picture |
+| Effects when a player drops | **In the game.** Falls differ by weapon, the gun spins away, dust, thud, a dark stain that grows slowly; when you die the view sinks, colour drains, sound goes dull |
+| Clear feeling of hitting somebody (from the day before) | **In the game.** The part that is hit is knocked away at once, dust and blood, a snapping marker, "+100" a tenth of a second after the kill, enemies' tracers and muzzle flashes |
+| Straight hands (from the day before) | **In the game** on all 48 guns in every movement: at most 24 degrees, before up to 120. Left: gloves still sink about 1 cm into some guns |
+| Buildings and surroundings (from the day before) | **In the game.** Brick office, plastered paint shed, sheet-metal store, crates, litter; a real harbour town from a photograph, second yard with ship and cranes, new water. Left: see "Known problems" |
+| No lag (from the day before) | **Partly.** Freezes at first shots and replays removed, picture gets a little coarser when the chip cannot keep up, calmer bots. **The speed has not been measured on a quiet PC since** |
+| Fifteen graphics features | **Partly**, table in `docs/GRAPHICS.md` |
+| Study gameplay videos and articles, take notes | Done; notes and study pictures are in `build/reference/` on this PC only |
 
 ## Milestones
 
@@ -23,59 +29,57 @@ How far the game has come, and where to pick it up. Newest entry first. (This fi
 |---|---|---|
 | 1 | Research and design | Done |
 | 2 | Movement and all the guns on a test range | Built. Full-size textures are done for 24 of 48 guns. Hands being perfected |
-| 3 | Bots | Done by their builder: four levels of skill, cover, grenades, teamwork. Not yet reviewed by fresh eyes; matches end too fast, and they cost too much processor time |
-| 4 | Team Deathmatch on Drydock | Playable from start to finish with the better soldiers, kill replays and announcers. The buildings and the background are to be made real |
+| 3 | Bots | Done by their builder; calmer and more human since 28 December. Not yet reviewed by fresh eyes |
+| 4 | Team Deathmatch on Drydock | Playable from start to finish, with real buildings, a real harbour round it, new explosions, slide, knife and hits since 28 December |
 | 5 | Bomb, Zone and kill replays | Kill replays done. The two modes are next |
-| 6 | Menu, settings and ranks | First menu done. The full one with ranks is next |
-| 7 | Two more maps, loadouts with attachments, killstreaks and perks | Attachments, gear and perks are in the game; the page to choose them, the two maps and the killstreaks are next |
+| 6 | Menu, settings and ranks | Lobby with kits and gun workshop done on 28 December. Ranks are to do |
+| 7 | Two more maps, loadouts with attachments, killstreaks and perks | Loadouts with all attachments, gear and perks done. The two maps and the killstreaks are to do |
 | 8 | Story with voices | Written and spoken (314 lines). The engine for missions works; a test robot plays the opening of level 1. Not in the menu yet |
 | 9 | Polish and the Windows .exe | Not started |
 
 ## Stopped half-way
 
-Each job ("crew") has its written orders, its own copy of the project and its own branch on GitHub. Nothing on these branches is tested or in the game yet.
+Nine crews worked at the same time, each in its own copy (`build/crews/<crew>`) on its own branch (`crew/<crew>`, pushed). What they had finished is in the game. What they were in the middle of is the last commit of each branch, starting with "HALF:"; it is **not checked and not in the game**.
 
-| Crew | What it is for | What exists | What is left |
-|---|---|---|---|
-| **hands** (`crew/hands`) | Straight wrists in every movement and on every gun | A test that measures every wrist in every movement (`--test=hands`), run once on the old state; first changes to `fit.py`, `arms.gd`, `viewmodel.gd` and four guns | Pistols, front grips, magazines held as grips, pairs, launchers; reloads, knife, grenade, climbing (these bent the wrist up to 125 degrees); gloves that sink into some guns (M72 LAW, Strela, WA2000, M60, RPK); big right thumbs on M16, M14, Kar98k, Olympia, Stakeout |
-| **feel** (`crew/feel`) | You see, hear and feel every hit | A camera test that films hits from the shooter's eyes (`game/tests/hit_film.gd`) | Everything: the enemy's jerk, dust and blood, stains, stronger hit marker, "+100" as in the original, hit sounds, better wood splinters, crosshair that stays white through smoke, cheaper soldiers |
-| **smooth** (`crew/smooth`) | No stutter, no freeze, human bots | The test player that plays in real time and writes down every hesitation (`game/tests/human.gd`, `human_log.gd`), written but not run | Find what the match waits for, remove the freezes, reach a steady 60, feel of movement, matches of 7 to 8 minutes instead of 3 |
-| **yard** (`crew/yard`) | Everything you can walk up to on Drydock | A camera test for close views (`game/tests/yard_views.gd`) | Everything: real walls with windows, shutters, pipes and gutters, real lamps and desks, better containers and ground, better first views from every starting place |
-| **horizon** (`crew/horizon`) | The far view, the sea, light and colours | A first cut of the horizon out of the harbour photograph (`art/horizon/band.py`) | Everything: photo hills and houses round the map, a real second yard, calmer morning light, shadows that are not black |
+| Crew | Was busy with | Next for it |
+|---|---|---|
+| hands | gloves that sink into guns | that; then how each gun sits in the view |
+| moves | aiming in and out, softness of the near parts while aiming | finish both; the strong stab; finish the random part of `--test=slide` |
+| feel | sounds of hits and kills | sounds; cheaper soldiers |
+| blast | done with its first round | real shapes for flying stones, a burning barrel and steam on Drydock |
+| parts | long and short barrel on Spectre and Kiparis; its branch **is** in the game, being nearly finished | look at every part on every gun, aimed and in the hands |
+| lobby | done | soldier less glaring, gun not behind the list in close-ups, look at 1920x1080 |
+| smooth | speed in a match | measure, reach a steady 60; matches still a little short |
+| yard | ground and lamps | bricks of the office half as large, crates of the right size, the ship's side with plates and weld seams |
+| horizon | the row of houses behind the south wall | houses calmer (they look like toys), containers behind the fence, ship mirrored in the basin |
 
-How to go on with them:
-- The orders are in `build/crews/` on this PC: `BRIEF.md` and `BRIEF_buildings.md` (for all), then `hands.md`, `feel.md`, `smooth.md`, `yard.md`, `horizon.md`. The copies are `build/crews/<crew>`, their notes `build/crews/scratch/<crew>`. The study pictures from the videos are in `build/reference/`. All of this stays off GitHub.
-- First bring each branch up to date (`git -C build/crews/<crew> merge main`), then start its crew again: `build/crews/crew.js` is the plan (builder, critic with fresh eyes, repair, last look), run as a workflow with `{"name": "hands", "file": "hands.md"}` and so on. In the orders, the line about stopping at 18:00 no longer counts.
-- Heavy programs always go through the traffic light `node build/heavy.js --max 100 -- <program> <arguments>`, so the laptop stays usable.
-- After yard and horizon are both joined, bake Drydock once: `godot --headless --path game -s res://maps/drydock/bake.gd -- mesh light plan`, and add the used Poly Haven parts to `CREDITS.md`.
-- Older leftovers in `build/wip-27-dec/`: the thinner frame for the red dot (`attachments/art/make.py`, needs one bake); the rest there is joined and can go.
+How to go on: orders in `build/crews/<crew>.md` and `BRIEF.md`, what was seen when joining in `build/crews/FEEDBACK.md`. First `git -C build/crews/<crew> merge main`, then the plan `build/crews/crew.js` (builder, critic, repair, last look) as a workflow. No critic has judged this night's work yet: the critics were left out to save the owner's limit.
+Tools made tonight, all in `build/`: `heavy.js` (traffic light, now with a memory guard and `--mine`), `check.sh` (several checks side by side), `bake.sh` (bakes Drydock, 2 minutes).
 
 ## Known problems
 
-1. Nobody has listened to any sound. Shots, steps, voices in the game and the sounds of places need the owner's ears.
-2. A match does not reach 60 frames a second yet. Measured on 27 December at midday with only everyday programs open, full HD window, the 3D part drawn at 720p: the range runs at 66 on average (slowest hundredth 35), a match of 5 against 5 at 48 to 50 (two runs of 38 seconds), with freezes of 0.1 to 0.5 seconds and 7 to 12% of the time below 30. A match loads in 1.4 seconds. First launch on a fresh copy, 6 against 6 and real full screen are not measured. Not measured again with the new soldiers.
-3. Twelve soldiers cost 3.9 ms of processor time and 2.7 ms of the graphics chip a frame; planned were 1.5 and 1.5.
-4. Matches end too soon: the bots make 20 to 30 kills a minute, so one side has its 50 after about three minutes instead of eight.
-5. Drydock: the first view from one start is a flat block wall, the house behind it is a bare box, the hills are flat shapes, lamps and papers look like toys, some containers are black in the shade, colours are too strong.
-6. Hands: while reloading, stabbing, throwing and climbing the wrists still bend too far.
-7. The crosshair still turns red on enemies hidden by smoke. The new smoke was looked at in the running game and hides people well; the gas is too green and looks painted. The grenade warning and the blue gadget lights pass their checks but nobody has looked at them yet.
-8. Splinters from bullets that hit wood close to you are flat beige slivers that look like paper (`_chip` in `game/fx/impacts.gd`, "Long pale splinters").
-9. In the story, a guard sees the test robot where it should be able to slip past; two of ten checks of the quiet way fail.
-10. The open sea with everything in it mirrored costs too much for this laptop, so it only mirrors the sky.
-11. Attachments, tactical grenades, gadgets and perks cannot be chosen yet; you carry a standard set.
-12. Bots use their gadgets badly: they place many that never do anything. Some gear pictures are hard to read at their small size.
+1. Nobody has listened to any sound, old or new.
+2. Speed is not measured since the big changes. Before them: range 66 frames a second, a match 48 to 50 with freezes.
+3. A match of 6 against 6 to 30 kills took 3 minutes; to 50 it will take about 5, the plan is 7 to 8.
+4. Drydock: bricks of the office twice too large near the door, some crates blown up, the first view from one start is a red container, the ship's side is a smooth sheet, the row of houses behind the wall looks like toys.
+5. Explosions: stones close to the eye are flat black triangles.
+6. Hands: gloves sink about 1 cm into some guns; throwing a grenade swings the forearm across the picture.
+7. New attachments: not yet looked at one by one on every gun; long and short barrel may be missing on Spectre and Kiparis.
+8. The remote control `playtest/play.js` cannot steer the player on the firing range (in a match it can). The game itself is fine there.
+9. The old test `--test=screens` still looks for the old armoury page.
+10. In the story, a guard sees the test robot where it should be able to slip past.
+11. Bots use their gadgets badly.
 
 ## Next steps, in order
 
-1. The five crews above. The owner's order of importance: hands, hits, smoothness, buildings.
-2. Look at the grenade warning and the gadget lights in the running game (`--test=gear --part=film_gadgets`), make the gas less green, then measure the speed again.
-3. Play Team Deathmatch from A to Z like a person, let a brand-new agent play it (`build/wip-27-dec/notes/playtest_BRIEF.md`), and fix what is found, by the rules in `CLAUDE.md`.
-4. Bomb and Zone, the full menus with kits and ranks, the maps Switchyard and Relay (plans in `build/wip-27-dec/notes/stage4_stage4.js`).
-5. Killstreaks (then the perk Head Start can be offered again: `Gear.WAITING`), then the five story levels, starting with the rest of level 1.
-6. Bake the remaining gun textures: `sh art/guns/bake_all.sh` (24 guns, about 5 minutes each).
-7. More plants, and the same photo background for the firing range.
-8. Take out what the old look needed: `mesh_kit.gd`, `stand_in.gd`, `build_props.gd` and the old knife, grenade and pin meshes.
-9. Once the owner is happy with the sounds, voices and looks, the `downloads/` folder can go.
+1. Play one whole match like a person and look at everything new together; measure the speed on a quiet PC.
+2. Finish what the nine crews left (table above), then let critics with fresh eyes judge each part.
+3. The features of the fifteen that are still missing or weak (`docs/GRAPHICS.md`).
+4. A brand-new agent plays Team Deathmatch from A to Z and reports (`build/wip-27-dec/notes/playtest_BRIEF.md`), then fix.
+5. Bomb and Zone, ranks, the maps Switchyard and Relay.
+6. Killstreaks, then the five story levels.
+7. Bake the remaining gun textures: `sh art/guns/bake_all.sh` (24 guns, about 5 minutes each).
+8. Take out what the old look needed (`mesh_kit.gd`, `stand_in.gd`, `build_props.gd`), then the .exe.
 
 What was asked for next to what the game does is in [docs/ASKED_AND_GOT.md](docs/ASKED_AND_GOT.md), decisions to review are in [docs/DECISIONS.md](docs/DECISIONS.md).
 
@@ -128,6 +132,15 @@ sh art/guns/make.sh ak47 512
 In order: movement and shooting (72 checks), every gun against its numbers (about 470 checks; add `--guns=ak47,m16` for only those), walls, blasts, rockets and bolts (30 checks), attachments (55), grenades, gadgets and perks (parts `thrown`, `gadgets`, `perks`, `bots`), the rules of a match (23; part `full` plays a whole one), a robot running wild to find holes in the map, the frame rate, pictures of the main views, pictures of guns in the hands, playing by remote control, and making one gun.
 
 ## Entries
+
+### 28 December 2026, 3:20 to 5:10 in the morning
+
+- The owner asked for work until 10:00, then for a stop at 70% of the weekly limit, then for a pause at 5:01. The limit stood at 65 to 66%.
+- PC: an installed December update was waiting to restart it at about 7:22. With the owner's click, Windows may not restart it between 3:00 and 21:00.
+- Studied in Brave, frame by frame: air strikes and burning wrecks in two games of the series, a real hand grenade in slow motion, burning petrol, a burning car, knife kills and a slide, the original's class menu and a newer attachment screen. Read a conference talk by the weapon designer of The Last of Us Part II: the feel of a gun is almost entirely the reaction of the one who is hit.
+- Downloaded, with the owner's general yes for safe files under 50 MB: 28 archives of explosion, fire and smoke pictures by Unity Labs (CC0), 0.5 to 29 MB each, about 210 MB together, from Unity's own server; only pictures inside. In `downloads/unity-vfx/`, not on GitHub.
+- Nine crews at once, 25 finished pieces joined, each after the usual checks. Found while joining and repaired: flames left over from the loading screen hung in the air, other soldiers' guns showed no attachments, forgotten key names.
+- Checks on the joined game: see the next commit; they were running when this was written.
 
 ### 27 December 2026, 13:10 to 14:20
 

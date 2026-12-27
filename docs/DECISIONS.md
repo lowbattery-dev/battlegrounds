@@ -5,6 +5,12 @@ Newest first.
 
 | Date | Question | Decision | Why |
 |---|---|---|---|
+| 28 Dec | How long and how fast is the slide? | 5 metres in 0.85 seconds, a bit faster than running, then you stand up again; the dive moved to Z | Long enough to reach cover, too short to skate through the map |
+| 28 Dec | Which key does what now? | 1, 2, 3 or the wheel: primary, secondary, knife. Wheel button or V: quick cut. E: what hangs under the barrel. 4 to 6 are kept for killstreaks | You wanted the knife as third weapon and the wheel button for stabbing |
+| 28 Dec | How many attachments at once? | One in every place of the gun, all at the same time; everything open from the start | "Without any restrictions" |
+| 28 Dec | What does the perk Kitted Out do now? | You change guns in half the time | Its old use, a second attachment, is free for everybody now |
+| 28 Dec | Home-made or ready pictures for explosions? | Professional fluid simulations that Unity gives away (CC0) | They look like the films we studied; home-made ones looked drawn |
+| 28 Dec | Critics with fresh eyes were left out this night. Right? | Yes, to keep your weekly limit under 70% | They cost as much as the building itself; they come next time |
 | 27 Dec | How does the left hand hold a rifle? | Turned 40 degrees forward along the barrel and rising with the forearm, thumb along the gun | So it is in the original and in real life; square across the barrel the wrist breaks |
 | 27 Dec | Do you see a grenade that can hurt you? | Yes: its picture with an arrow round the middle of the screen, redder as it comes nearer. Your own too, once it has left you | The original does it, and a hidden grenade feels unfair |
 | 27 Dec | How do you tell your side's mines from the enemy's? | Yours glow blue with faint beams and a small sign, theirs glow red | Both looked the same |

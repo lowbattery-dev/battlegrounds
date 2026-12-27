@@ -27,6 +27,16 @@ From [Poly Haven](https://polyhaven.com), CC0 1.0. Used on the maps.
 - Models: ammo_box, barrel_03, Barrel_02, boulder_01, concrete_road_barrier, industrial_wall_lamp, metal_jerrycan_green, metal_toolbox, wooden_military_crate, WoodenTable_03
 - Sky: kloppenheim_06_puresky
 
+## Explosions, fire and smoke
+
+| Asset | Made by | Licence | Used for |
+|---|---|---|---|
+| [Free VFX image sequences and flipbooks](https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks) (Explosion00 to 02, FireBall01 to 04, Flame02 and 03, DiscSmoke, WispySmoke, CandleSmoke) | Unity Labs Paris, Thomas Iché | CC0 1.0 | Fireballs, smoke columns, dust rings, lasting fire, steam and gas |
+
+## Buildings and harbour (28 December)
+
+From [Poly Haven](https://polyhaven.com), CC0 1.0: the sky and far shore from simons_town_harbour, and on Drydock's buildings and yard parts of the models and surfaces listed in `art/drydock` and `game/art/yard` (factory wall, roller shutters, air conditioner, lamps, desks, bins, crates; brick, plaster and sheet-metal surfaces).
+
 ## Tools
 
 | Tool | Licence |

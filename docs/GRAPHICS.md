@@ -19,6 +19,28 @@ second at 1280x720, and never fall below 30.
 | 8 | **God rays** | Beams of sunlight through gaps in the clouds, past cranes and roofs, and through windows into dusty rooms | All outdoor maps, sheds and halls | 0.6 ms | **In the game**: about 0.5 ms with the sun in view, nothing otherwise. Subtle at noon, clear at dawn. Beams through windows are ready (0.7 ms when standing inside one), but no map uses them yet |
 | 9 | **Anamorphic lens** | The look of wide cinema lenses: long blue streaks from bright lights, oval blur, a hint of colour fringe and bend at the edges; black bars in film moments | Sun, lamps, muzzle flashes, blasts; kill replays, map intros, story scenes | 0.5 ms | **In the game**: about 0.6 ms facing the sun. Clouds, beams and lens together: 0.5 ms looking down the range, 1.3 facing the sun |
 
+## The fifteen from 28 December
+
+| Feature | Where you see it | Status |
+|---|---|---|
+| Procedural noise | Clouds, waves, dirt and wet patches, smoke | **In the game** |
+| Softbox key light | Gun and soldier in the lobby, soft white panels gliding over the steel | **In the game** |
+| Bump mapping | Walls, ground, guns, gloves | **In the game** |
+| Instance scattering | Litter, weeds and chips on Drydock's ground | **In the game** |
+| Roughness variation | Wet and oily ground, worn steel | **In the game**, could be stronger |
+| Water refraction | Looking into the water at the quay | **In the game**, own switch |
+| Practical lights | Lamps over doors, tubes (one flickers) | **Begun**, more lamps to come |
+| Volumetric steam | `Steam` is built | **Ready**, not placed on the map yet |
+| Depth of field | Lobby | **Partly**: softness while aiming is half done |
+| Bloom and colour grade | Lamps, sun on water, fire | **In the game** |
+| PBR textures | Everywhere | **In the game** |
+| Planar reflections | The calm basin mirrors the far shore and sky | **Partly**: ship and crane are not mirrored yet |
+| Emissive bloom | Lamps, fire, tracers | **In the game** |
+| Volumetric light | Sun beams through the paint shed's doors and windows | **In the game** |
+| Colour grading | Calm morning grade on Drydock | **In the game** |
+
+None of these has been measured for its cost on a quiet PC yet (`--test=cost` is the tool for it).
+
 ## Rules
 
 - **Smooth first.** On this laptop nothing on the list may push a normal fight below 60 frames a second at 1280x720. If the sum is too much, the least visible features go first.
