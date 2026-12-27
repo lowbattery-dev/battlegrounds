@@ -157,7 +157,7 @@ static func dress(view: Viewmodel, pose: Viewmodel.Pose) -> void:
 		node.material_override = model.skin
 		view._pin.material_override = model.skin
 		view._pin.mesh = model.parts.get(&"pin")
-	var gone := GONE if thrown and kind == gear.held else (FighterGear.PLACE_LANDS if thrown else INF)
+	var gone := Thrown.LEAVES if thrown and kind == gear.held else (FighterGear.PLACE_LANDS if thrown else INF)
 	var shape := S.FIST if kind == &"axe" else S.BELOW
 	node.visible = pose.shape[0] == shape and layer.time < gone
 	view._pin.visible = node.visible and view._pin.mesh != null and kind != gear.held

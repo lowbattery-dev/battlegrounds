@@ -49,5 +49,5 @@ func _physics_process(delta: float) -> void:
 	shots += 1
 	var from := global_position + Vector3.UP * 0.3
 	Sfx.shot(_gun, from, false)
-	Events.shot_fired.emit(by, from, 1.0)
+	Events.decoy_fired.emit(by, from, 1.0)
 	Fx.puff(from, Vector3.UP, 0.25, Color(0.7, 0.68, 0.6, 0.35))
