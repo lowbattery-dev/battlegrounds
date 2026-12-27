@@ -40,7 +40,8 @@ class Field:
     STEP = 0.003
 
     def __init__(self, parts, middle, reach=(0.10, 0.12, 0.14), cloud=None):
-        trees = [joined(parts)]
+        # The part with the most faces first: it sets a short limit for the search in all the others.
+        trees = [BVHTree.FromPolygons(v, f) for v, f in sorted(parts, key=lambda p: -len(p[1]))]
         self.low = np.array(middle, float) - reach
         self.shape = np.ceil(2 * np.array(reach) / self.STEP).astype(int) + 1
         coarse = self._measure(trees, cloud, self.STEP * 3, (self.shape + 5) // 3 + 1)
@@ -62,7 +63,7 @@ class Field:
         for n, q in enumerate(spots.tolist()):
             best = 0.2
             for tree in trees:
-                at, normal, _, far = tree.find_nearest(q, 0.2)
+                at, normal, _, far = tree.find_nearest(q, abs(best))
                 if at is None or far >= abs(best):
                     continue
                 side = (q[0] - at[0]) * normal[0] + (q[1] - at[1]) * normal[1] + (q[2] - at[2]) * normal[2]
@@ -103,16 +104,6 @@ class Held:
 
     def sdf(self, p):
         return self.field(self.world(p))
-
-
-def joined(parts):
-    """Several parts, each as points and faces, as one search tree."""
-    verts, faces = [], []
-    for more_verts, more_faces in parts:
-        base = len(verts)
-        verts += more_verts
-        faces += [tuple(base + i for i in f) for f in more_faces]
-    return BVHTree.FromPolygons(verts, faces)
 
 
 def load(folder):
@@ -258,16 +249,18 @@ def right_hand(trees, gun):
     # On a pistol the thumb starts out curled round the grip. Left to itself it can end up standing beside the sights.
     thumb = [18, 45, -25, 55, 35] if gun.get("hold") == "PISTOL" else [10, 25, 10, 25, 25]
     R = turned(S.AS_GRIP.T, -(lean - raked) * 0.8, (1, 0, 0))
-    slope = math.radians(min(lean, 40.0))
-    R = in_line(R, FOREARM_PISTOL if pistol else FOREARM, (0.0, math.cos(slope), -math.sin(slope)))
+    if not on_stock:
+        # Over the wrist of an old stock the hand already lies along it; turning it further puts it in the wood.
+        slope = math.radians(lean)
+        R = in_line(R, FOREARM_PISTOL if pistol else FOREARM, (0.0, math.cos(slope), -math.sin(slope)))
     held = seat(Held(field, R, middle - R @ at), 0.014, 0.018)
-    # Over the wrist of an old stock the thumb lies down the near side, low, not up over the receiver.
+    # On a long gun the thumb lies down the near side of the grip or stock, low, not up over the receiver.
     over = middle + np.array([-0.022, 0.004, -0.022])
     out = {}
     pad = held.local((0.002, -0.0085, -0.0125))
     rules = {"index": {"target": pad, "pull": 9e4, "stiff": 0.12, "couple": 0.3},
              "thumb": {"touch": {1: 0.7, 2: 1.0}, "stiff": 0.6}}
-    if on_stock:
+    if not pistol:
         rules["thumb"] = {"target": held.local(over), "pull": 6e3, "touch": {2: 1.0}, "stiff": 0.3}
     for finger in ("middle", "ring", "pinky"):
         rules[finger] = {"touch": {0: 0.6, 1: 1.0, 2: 1.0}, "stiff": 0.9}
