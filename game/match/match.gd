@@ -98,6 +98,7 @@ func _ready() -> void:
 	replay.finished.connect(_on_replay_done)
 	Events.fighter_died.connect(_on_fighter_died)
 	Events.shot_fired.connect(_on_shot)
+	Events.decoy_fired.connect(_on_shot)
 
 
 func _exit_tree() -> void:

@@ -46,6 +46,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	Events.shot_fired.connect(_on_shot)
+	Events.decoy_fired.connect(_on_shot)
 	Events.fighter_died.connect(_on_died)
 
 

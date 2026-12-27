@@ -16,5 +16,7 @@ signal fighter_died(victim: Fighter, hit: HitInfo)
 signal fighter_spawned(fighter: Fighter)
 ## Any weapon fired. Bots listen to this to hear shots.
 signal shot_fired(shooter: Node, origin: Vector3, loudness: float)
+## A decoy played a shot. Bots and the map take it for the real thing; nothing that shows a gun firing may.
+signal decoy_fired(owner: Node, origin: Vector3, loudness: float)
 
 @warning_ignore_restore("unused_signal")
