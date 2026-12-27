@@ -87,7 +87,9 @@ func _enemy_under_it() -> bool:
 	query.collide_with_areas = true
 	query.exclude = player.weapon.ignore
 	var found := player.get_world_3d().direct_space_state.intersect_ray(query)
-	return not found.is_empty() and found.collider is Hitbox and not _is_dead(found.collider)
+	# Nobody is given away through smoke.
+	return not found.is_empty() and found.collider is Hitbox and not _is_dead(found.collider) \
+			and not GearCloud.blocks(from.origin, found.position)
 
 
 func _is_dead(box: Hitbox) -> bool:
