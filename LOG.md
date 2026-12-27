@@ -60,7 +60,7 @@ What these crews had made so far is kept on this PC in `build/wip-27-dec/` (not 
 ### Known problems
 
 1. Nobody has listened to any sound. Shots, steps, voices in the game and the sounds of places need your ears.
-2. Frame rate, loading and first launch have only been measured while the PC was busy with other work. Then the range ran at 26 to 29 frames a second and a match at 15 to 36. This must be measured again with nothing else running before anyone can say if 60 is reached.
+2. A match does not reach 60 frames a second yet. Measured on 27 December at midday with only everyday programs open, full HD window, the 3D part drawn at 720p: the range runs at 66 on average (slowest hundredth 35), a match of 5 against 5 at 48 to 50 (two runs of 38 seconds), with freezes of 0.1 to 0.5 seconds and 7 to 12% of the time below 30. A match loads in 1.4 seconds. First launch on a fresh copy, 6 against 6 and real full screen are not measured.
 3. Twelve soldiers cost 3 to 8 ms of processor time a frame, planned were 1.5, so big matches may stutter.
 4. Matches end too soon: the bots make about 28 kills a minute, so one side has its 50 after about three minutes instead of eight.
 5. On Drydock one starting place looks at a brick wall with a door in it, a lamp in the shed looks like a ball on a stick, and the hills behind the town are flat shapes.
@@ -69,11 +69,12 @@ What these crews had made so far is kept on this PC in `build/wip-27-dec/` (not 
 8. In the story, a guard sees the test robot where it should be able to slip past; two of ten checks of the quiet way fail.
 9. The open sea with everything in it mirrored costs too much for this laptop, so it only mirrors the sky.
 10. Attachments, tactical grenades, gadgets and perks cannot be chosen yet; you carry a standard set.
+11. Splinters from bullets that hit wood close to you are flat beige slivers that look like paper (`_chip` in `game/fx/impacts.gd`, "Long pale splinters").
 
 ### Next steps, in order
 
 1. Join the soldiers and the attachments, repair the gear, let fresh eyes review the bots and the match (see above), run all checks.
-2. Measure frame rate, loading and first launch with nothing else running; make the soldiers cheaper.
+2. Bring a match from 50 to 60 frames a second: make the soldiers and bots cheaper, and find the freezes (one came with a kill replay, two in the first 15 seconds of play). Then measure first launch.
 3. Play Team Deathmatch from A to Z, let a brand-new agent play it, and fix what is found, by the five rules in `CLAUDE.md`.
 4. Bomb and Zone, the full menus with kits and ranks, the maps Switchyard and Relay (plans are ready).
 5. Killstreaks, then the five story levels, starting with the rest of level 1.

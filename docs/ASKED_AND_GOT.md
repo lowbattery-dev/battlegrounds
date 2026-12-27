@@ -1,7 +1,7 @@
 # What you asked for, and what you get
 
 Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really does. Checked by looking at the running game, at every milestone.
-**Yes** means it is in and was looked at. **Partly** and **not yet** mean what they say. Last gone through: 27 December 2026, 03:45, in the middle of milestones 3 and 4.
+**Yes** means it is in and was looked at. **Partly** and **not yet** mean what they say. Last gone through: 27 December 2026, 03:45, in the middle of milestones 3 and 4; the speed measured again at 13:30.
 
 ## The game
 
@@ -42,13 +42,13 @@ Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really d
 | Volumetric clouds | **Yes** | |
 | God rays | **Yes**, subtle | |
 | Anamorphic lens | **Yes** | |
-| All of it light enough for your laptop | **Not proven.** Measured only while the PC was busy: the range ran at 26 to 29 frames a second, a match at 15 to 36 | A proper measurement on a quiet PC. The soldiers cost too much processor time; that is being fixed |
+| All of it light enough for your laptop | **On the range yes, in a match not yet.** On a quiet PC the range runs at 66 frames a second on average, a match of 5 against 5 at about 50, with short freezes of up to half a second | Lighter soldiers and bots, and the cause of the freezes |
 
 ## How we work
 
 | You asked for | You get today | What is missing |
 |---|---|---|
-| 60 frames a second at 720p, never below 30, checked at every milestone | **Not proven**, see above | |
+| 60 frames a second at 720p, never below 30, checked at every milestone | **Not yet in a match**, see above. Measured 27 December, midday | |
 | Only free assets, with a credits file | **Yes**, all CC0, in `CREDITS.md` | |
 | Hear voice samples first | **Yes.** You chose take A for all ten | |
 | Ask before downloading | **Yes** | |
