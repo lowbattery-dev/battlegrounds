@@ -10,5 +10,6 @@ clicks, tails, steps and explosions. They need ffmpeg, and the library unpacked 
 | `quiet.js` | shots through a silencer |
 | `dist.js` | echoes outdoors and indoors, and shots heard from far away |
 | `other.js` | reloading, steps, impacts, explosions, tones |
+| `feel.js` | hits, kills, a body and a gun coming down, and the grunts and death cries (spoken by the voice model, then shaped) |
 | `dsp.js`, `kit.js`, `lib.js` | filters, envelopes, noise and file reading shared by the rest |
 | `meas.js`, `gains.js` | loudness measurements that set the levels in `game/audio/sfx.gd` |
