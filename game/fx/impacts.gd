@@ -321,6 +321,19 @@ func splash(at: Vector3, way: Vector3, zone: StringName, kind: StringName) -> vo
 	_drops(at, way, roundi(14 * much), 1.5)
 
 
+## The flash at another man's muzzle, which must be seen from across the yard.
+func gunfire(at: Vector3, way: Vector3) -> void:
+	_set_up(at, way)
+	_shade = 0.0
+	_scale = _near_far(at, 1.2)
+	var nose := at + way * 0.08
+	_still(nose, Vector3.ZERO, 0.045, 0.0, 0.0, 0.34, 0.24, Color(1.0, 0.8, 0.45, 1.0), T.FLASH + _rng.randi() % 4, 0.0, 1.0)
+	_still(nose, Vector3.ZERO, 0.06, 0.0, 0.0, 0.62, 0.4, Color(1.0, 0.55, 0.2, 0.55), T.GLOW, 0.0, 0.5)
+	if _rng.randf() < 0.3:
+		_anim(nose, way * 0.8 + Vector3.UP * 0.25, _rng.randf_range(0.5, 0.9), -0.2, 3.0, 0.08, 0.42,
+				Color(0.45, 0.43, 0.4, 0.22), T.PUFF_A, _rng.randf_range(-0.8, 0.8))
+
+
 ## Single drops, drawn as short streaks, thrown up and on.
 func _drops(at: Vector3, way: Vector3, many: int, force: float) -> void:
 	for i in many:

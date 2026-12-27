@@ -75,6 +75,11 @@ func killed(at: Vector3, way: Vector3, zone: StringName, kind: StringName) -> vo
 		spatter(at, way, randf_range(0.6, 0.95) if kind != &"pistol" else randf_range(0.35, 0.5), true)
 
 
+## A shot from somebody else's gun.
+func gunfire(at: Vector3, way: Vector3) -> void:
+	impacts.gunfire(at, way)
+
+
 ## A hit on a replay's ghost, which no bullet reaches.
 func ghost_hit(at: Vector3, way: Vector3, zone: StringName) -> void:
 	if at != Vector3.ZERO:
