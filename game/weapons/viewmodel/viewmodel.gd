@@ -875,7 +875,7 @@ func _ride_spare(pose: Pose) -> void:
 
 ## The knife and the grenade ride in the left hand.
 func _pose_props(pose: Pose) -> void:
-	var hand := _gun.transform * Transform3D(Basis(pose.turn[0]), pose.wrist[0])
+	var hand := _arms.turned[0] * _gun.transform * Transform3D(Basis(pose.turn[0]), pose.wrist[0])
 	var melee := _playing(&"melee")
 	_knife.visible = melee != null and melee.action.view_hands and pose.shape[0] == Hands.Shape.FIST
 	if _knife.visible:

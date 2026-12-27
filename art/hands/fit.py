@@ -23,6 +23,15 @@ MIRROR = np.array([-1.0, 1.0, 1.0])
 UP = np.array([0.0, 1.0, 0.0])
 # How far the first finger lies above the middle of a hand on a pistol grip.
 TRIGGER_UP = 0.035
+# Which way each forearm runs from its wrist at the hip, in the gun's space: towards the elbows of
+# weapons/viewmodel/arms.gd. The hand is turned to run on in this line, so the wrist stays straight.
+FOREARM = C.unit((0.2, -0.3, 0.93))
+FOREARM_PISTOL = C.unit((0.14, -0.45, 0.88))
+FOREARM_LEFT = C.unit((-0.5, -0.42, 0.75))
+FOREARM_LEFT_PISTOL = C.unit((-0.3, -0.5, 0.81))
+# Degrees the wrist may be bent in a fit, and how deep the glove may be left in the metal.
+BEND = 14.0
+SINKS = 0.0045
 S.EFFORT[:] = [2, 420]
 
 
@@ -123,6 +132,40 @@ def turned(M, degrees, axis):
     return C.rot(axis, degrees) @ M
 
 
+def in_line(R, forearm, round_axis=None):
+    """Turns a hand until it runs on in the line of its forearm, within BEND. round_axis is the axis of what
+    is held: turning round that first leaves the grip as it was."""
+    if round_axis is not None:
+        axis = C.unit(round_axis)
+        flat = lambda v: C.unit(v - axis * (v @ axis))
+        now, want = flat(R[:, 2]), flat(forearm)
+        swing = math.degrees(math.atan2(np.cross(now, want) @ axis, now @ want))
+        R = turned(R, swing, axis)
+    apart = math.degrees(math.acos(max(-1.0, min(1.0, float(R[:, 2] @ forearm)))))
+    if apart > BEND:
+        R = turned(R, apart - BEND, C.unit(np.cross(R[:, 2], forearm)))
+    return R
+
+
+def settle(held, angles, wrap_again):
+    """Where the glove is still in the metal the whole hand backs off along the way out, and closes again."""
+    for _ in range(4):
+        points = held.world(S.posed(angles))
+        depth = held.field(points)
+        if -depth.min() <= SINKS:
+            break
+        deep = points[depth < -SINKS]
+        out = np.zeros(3)
+        for i in range(3):
+            step = np.eye(3)[i] * 0.003
+            out[i] = (held.field(deep + step) - held.field(deep - step)).sum()
+        if np.linalg.norm(out) < 1e-6:
+            break
+        held.t = held.t + C.unit(out) * min(-depth.min() - SINKS + 0.001, 0.004)
+        angles = wrap_again()
+    return angles
+
+
 def seat(held, along_palm=0.014, back=0.0):
     """Press the palm on: out of the metal, but touching. back also slides it until the web meets the back of a grip."""
     normal = held.R @ UP
@@ -166,7 +209,8 @@ def report(name, held, angles):
     for digit in C.FINGERS + ["thumb"]:
         points, radius, _, _ = S.capsules(digit, angles)
         tips.append("%s %.0f" % (digit, (held.sdf(points) - radius).min() * 1000))
-    print("  %-15s sinks %.1f mm; nearest, mm: %s" % (name, max(0.0, -gap.min()) * 1000, ", ".join(tips)))
+    print("  %-15s sinks %.1f mm; nearest, mm: %s; back of hand %s" % (name, max(0.0, -gap.min()) * 1000, ", ".join(tips),
+                                                        np.round(held.R[:, 2], 2)))
 
 
 def saved(held, angles, left=False):
@@ -178,6 +222,7 @@ def saved(held, angles, left=False):
 
 
 def right_hand(trees, gun):
+    pistol = gun.get("hold") == "PISTOL"
     grip, lean = np.array(gun["points"]["grip"], float), gun.get("grip_lean", 16.0)
     on_stock = lean > 42 or gun.get("stock_wrist", False)
     if on_stock:
@@ -202,15 +247,23 @@ def right_hand(trees, gun):
     # On a pistol the thumb starts out curled round the grip. Left to itself it can end up standing beside the sights.
     thumb = [18, 45, -25, 55, 35] if gun.get("hold") == "PISTOL" else [10, 25, 10, 25, 25]
     R = turned(S.AS_GRIP.T, -(lean - raked) * 0.8, (1, 0, 0))
+    slope = math.radians(min(lean, 40.0))
+    R = in_line(R, FOREARM_PISTOL if pistol else FOREARM, (0.0, math.cos(slope), -math.sin(slope)))
     held = seat(Held(field, R, middle - R @ at), 0.014, 0.018)
+    # Over the wrist of an old stock the thumb lies down the near side, low, not up over the receiver.
+    over = middle + np.array([-0.022, 0.004, -0.022])
     out = {}
     for name, back in (("trigger", 0.0), ("trigger_pulled", 0.0045)):
         pad = held.local((0.002, -0.0085, -0.0125 + back))
         rules = {"index": {"target": pad, "pull": 9e4, "stiff": 0.12, "couple": 0.3},
                  "thumb": {"touch": {1: 0.7, 2: 1.0}, "stiff": 0.6}}
+        if on_stock:
+            rules["thumb"] = {"target": held.local(over), "pull": 6e3, "touch": {2: 1.0}, "stiff": 0.3}
         for finger in ("middle", "ring", "pinky"):
             rules[finger] = {"touch": {0: 0.6, 1: 1.0, 2: 1.0}, "stiff": 0.9}
         angles = wrap(held, rules, prefer, thumb)
+        if name == "trigger":
+            angles = settle(held, angles, lambda: wrap(held, rules, prefer, thumb))
         if name == "trigger_pulled":
             # Only the first finger moves.
             angles = {**out["trigger"][1], **{b: v for b, v in angles.items() if b.startswith("index")}}
@@ -223,7 +276,7 @@ def right_on_knife(trees, gun):
     """A closed fist round a handle that points along the blade, with the forearm coming from behind, below and right."""
     grip = np.array(gun["points"]["grip"], float)
     ahead = C.unit(np.array(gun["points"]["muzzle"], float) - grip)
-    elbow = np.array([0.55, -0.62, 0.45])
+    elbow = FOREARM.copy()
     elbow = C.unit(elbow - ahead * (elbow @ ahead))
     lying = np.array([np.cross(elbow, -ahead), elbow, -ahead]).T
     r = gun.get("guard_half", 0.0145)
@@ -242,27 +295,32 @@ def left_under(trees, gun, kind):
     point, half = np.array(gun["points"]["guard"], float) * MIRROR, gun.get("guard_half", 0.026)
     r = 0.040 if kind == "TUBE" else 0.025
     at = np.array((-0.006, S.PALM - r + 0.001, -0.071))
-    R = turned(S.AS_GUARD.T, -40, (0, 1, 0))
-    R = turned(R, 22, C.unit(np.cross(R @ np.array([0.0, 0.0, -1.0]), UP)))
+    R = turned(S.AS_GUARD.T, -48, (0, 1, 0))
+    R = turned(R, 25, C.unit(np.cross(R @ np.array([0.0, 0.0, -1.0]), UP)))
+    R = in_line(R, FOREARM_LEFT * MIRROR)
     held = seat(Held(Field(trees, point + (0, 0.02, 0)), R, point + UP * r - R @ at), 0.03)
     # The thumb lies along the side of the fore-end, pointing forward.
     side = held.local(point + np.array([half + 0.006, 0.008, -0.075]))
     rules = {"thumb": {"target": side, "pull": 5e3, "touch": {1: 0.5, 2: 1.0}, "stiff": 0.3}}
     prefer = [[-3, 45, 55, 32], [0, 50, 60, 36], [1, 54, 62, 38], [3, 56, 60, 36]]
-    return held, wrap(held, rules, prefer, [-6, 8, 0, 6, 8], ("index", "middle", "ring", "pinky", "thumb"))
+    close = lambda: wrap(held, rules, prefer, [-6, 8, 0, 6, 8], ("index", "middle", "ring", "pinky", "thumb"))
+    return held, settle(held, close(), close)
 
 
-def left_upright(trees, gun, point, lean=0.0, half=0.015, cloud=None, thumb_to=None):
+def left_upright(trees, gun, point, lean=0.0, half=0.015, cloud=None, thumb_to=None, forearm=FOREARM_LEFT):
     """Round something upright: a front grip, a magazine, or the right hand on a pistol. thumb_to: where the thumb lies."""
     at = np.array((-0.010, S.PALM - half, -0.068))
     R = turned(S.AS_GRIP.T, -lean, (1, 0, 0))
+    slope = math.radians(lean)
+    R = in_line(R, forearm * MIRROR, (0.0, math.cos(slope), -math.sin(slope)))
     middle = np.array(point, float) * MIRROR
     held = seat(Held(Field(trees, middle, cloud=cloud), R, middle - R @ at), 0.022)
     prefer = [[-3, 45, 66, 40], [0, 50, 70, 42], [1, 54, 72, 44], [4, 56, 70, 40]]
     rules = {"thumb": {"touch": {1: 0.4, 2: 1.0}, "stiff": 0.5}}
     if thumb_to is not None:
         rules["thumb"] = {"target": held.local(np.array(thumb_to, float) * MIRROR), "pull": 2e4, "touch": {2: 1.0}, "stiff": 0.3}
-    return held, wrap(held, rules, prefer, [-4, 14, 4, 14, 14], ("index", "middle", "ring", "pinky", "thumb"))
+    close = lambda: wrap(held, rules, prefer, [-4, 14, 4, 14, 14], ("index", "middle", "ring", "pinky", "thumb"))
+    return held, settle(held, close(), close)
 
 
 def fit(name):
@@ -305,7 +363,7 @@ def fit(name):
         middle = np.array(points["grip"], float) + np.array([0.0, -0.004, -0.010])
         # The thumb lies forward along the frame, under the slide, where it hides neither slide nor sights.
         along = (-0.0225, min(points["muzzle"][1] - 0.026, 0.006), -0.032)
-        left = left_upright(still, gun, middle, lean - 10, 0.030, tree, along)
+        left = left_upright(still, gun, middle, lean - 10, 0.030, tree, along, FOREARM_LEFT_PISTOL)
     if left:
         report("hold", *left)
         out["hold"] = saved(*left, left=True)

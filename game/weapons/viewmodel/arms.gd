@@ -23,10 +23,19 @@ const HOLDS := {
 	S.OVERHAND: [&"slide", Vector3(0.0, -0.0145, 0.0), Vector3(0.0, 160.0, 0.0)],
 	S.FIST: [&"knife", Vector3.ZERO, Vector3(0.0, 0.0, 140.0)],
 }
-const RIGHT_ELBOW := Vector3(0.27, -0.5, -0.02)
-const RIGHT_ELBOW_AIMED := Vector3(0.22, -0.42, 0.06)
-const LEFT_ELBOW := Vector3(-0.25, -0.46, -0.12)
-const LEFT_ELBOW_AIMED := Vector3(-0.26, -0.4, -0.22)
+## Where the elbows like to be: low and close under the gun. A pistol is held out in both hands, the
+## forearms rising to it in a narrow V. Changing these means fitting the hands again (art/hands/fit.py).
+const RIGHT_ELBOW := Vector3(0.3, -0.42, 0.08)
+const RIGHT_ELBOW_AIMED := Vector3(0.24, -0.4, 0.1)
+const LEFT_ELBOW := Vector3(-0.2, -0.48, -0.1)
+const LEFT_ELBOW_AIMED := Vector3(-0.22, -0.42, -0.18)
+const RIGHT_ELBOW_PISTOL := Vector3(0.2, -0.4, -0.02)
+const LEFT_ELBOW_PISTOL := Vector3(-0.1, -0.42, -0.02)
+## The wrist, in radians: up to EASY the forearm stays where the elbow likes it, beyond that the elbow gives
+## way so that the bend never passes LIMIT. GIVE is all the elbow can do; past it the hand turns too.
+const EASY := deg_to_rad(14.0)
+const LIMIT := deg_to_rad(24.0)
+const GIVE := deg_to_rad(75.0)
 ## An old-style stock has the right hand on top, right before the eye when aiming. It sinks into the wood then.
 const STOCK_LEAN := 45.0
 const SINK := Vector3(0.012, -0.042, 0.0)
@@ -41,6 +50,9 @@ class Doing:
 
 var _arms: Array[ViewArm] = [ViewArm.new(), ViewArm.new()]
 var _doing: Array[Doing] = [Doing.new(), Doing.new()]
+## How far the last pose() had to turn each hand from where it was asked to be, in the view's space. What
+## the hand carries turns with it.
+var turned: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
 var _model: GunModel
 var _rest: Rest
 
@@ -85,6 +97,7 @@ func _fit(side: int, shape: int) -> StringName:
 func pose(side: int, gun: Transform3D, wrist: Vector3, turn: Quaternion, shape: int, pull: float, aim: float, home: Vector3) -> void:
 	var arm := _arms[side]
 	arm.visible = shape != S.NONE
+	turned[side] = Transform3D.IDENTITY
 	if not arm.visible:
 		_doing[side].shape = -1
 		return
@@ -102,8 +115,7 @@ func pose(side: int, gun: Transform3D, wrist: Vector3, turn: Quaternion, shape: 
 		at.origin += SINK * smoothstep(0.55, 1.0, aim)
 	at = gun * at
 	arm.set_pose(_pose_name(side, shape, pull), 0.05 if shape == S.TRIGGER and doing.share >= 1.0 else CHANGE)
-	arm.place_wrist(at)
-	arm.aim_elbow(_elbow(side, at.origin, aim, home))
+	turned[side] = _join(arm, at, _elbow(side, at.origin, aim, home))
 
 
 ## The left hand holding a second gun the way the right holds the first: the right hand's place on the
@@ -116,8 +128,7 @@ func pose_mirrored(gun: Transform3D, pull: float, home: Vector3) -> void:
 	var mirror := Basis.from_scale(Vector3(-1.0, 1.0, 1.0))
 	var at := gun * Transform3D(mirror * right.basis * mirror, mirror * right.origin)
 	arm.set_pose(_pose_name(1, _rest.shape[1], pull), 0.05)
-	arm.place_wrist(at)
-	arm.aim_elbow(_elbow(0, at.origin, 0.0, home))
+	turned[0] = _join(arm, at, _elbow(0, at.origin, 0.0, home))
 
 
 func hide_all() -> void:
@@ -159,9 +170,31 @@ func _wrist(side: int, now: Transform3D, shape: int) -> Transform3D:
 	return now * held * arm.grip_point(HOLDS[shape][0]).affine_inverse()
 
 
+## Puts the hand at "at" with its forearm in line with it, as near the liked elbow as the wrist allows.
+## Returns how the hand had to turn.
+func _join(arm: ViewArm, at: Transform3D, elbow: Vector3) -> Transform3D:
+	var reach := elbow - at.origin
+	var hand := at.basis.z.normalized()
+	var liked := reach.normalized()
+	var apart := hand.angle_to(liked)
+	var axis := liked.cross(hand)
+	var placed := at
+	if apart > EASY and axis.length_squared() > 1e-8:
+		axis = axis.normalized()
+		var give := apart - (EASY + (LIMIT - EASY) * (1.0 - exp(-(apart - EASY) / (LIMIT - EASY))))
+		if give > GIVE:
+			placed.basis = Basis(axis, GIVE - give) * at.basis
+		liked = liked.rotated(axis, minf(give, GIVE))
+	arm.place_wrist(placed)
+	arm.aim_elbow(placed.origin + liked * reach.length())
+	return placed * at.affine_inverse()
+
+
 ## The sleeve points at an elbow kept off the bottom of the screen.
 func _elbow(side: int, wrist: Vector3, aim: float, home: Vector3) -> Vector3:
 	var elbow := LEFT_ELBOW.lerp(LEFT_ELBOW_AIMED, aim) if side == 0 else RIGHT_ELBOW.lerp(RIGHT_ELBOW_AIMED, aim)
+	if _model.hold == GunModel.Hold.PISTOL:
+		elbow = LEFT_ELBOW_PISTOL if side == 0 else RIGHT_ELBOW_PISTOL
 	# It follows a hand that travels, so the arm never stretches out of shape.
 	var drift := (wrist - home) * 0.45
 	# But it never rises, or the sleeve would fill the view.

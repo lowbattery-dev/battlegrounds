@@ -17,12 +17,16 @@ const SINK := 9.0
 const FLOAT := 7.0
 const ASPECTS: Array[float] = [16.0 / 9.0, 16.0 / 10.0, 21.0 / 9.0]
 const RESTING: Array[String] = ["hip", "aim", "sprint", "crawl"]
+## Metres: how far from the glove the gun is searched, and the size of the boxes it is sorted into.
+const NEAR := 0.012
+const CELL := 0.012
 
 var _viewmodel: Viewmodel
 ## What this gun measured: state -> {bend, side, screen, over (ticks in a row), sleeve}.
 var _found := {}
 var _over: Array[int] = [0, 0]
-var _bad: PackedStringArray = []
+## What broke, and its worst number, so each fault is said once.
+var _bad := {}
 var _lines: PackedStringArray = []
 
 
@@ -39,7 +43,7 @@ func _run() -> void:
 		if data == null or not ResourceLoader.exists("res://weapons/models/%s.res" % String(id).get_slice("+", 0)):
 			continue
 		_found = {}
-		_bad = []
+		_bad = {}
 		await _gun(data)
 		_say(id)
 		failed += int(not _bad.is_empty())
@@ -61,14 +65,14 @@ func _say(id: StringName) -> void:
 	var line := "%-14s %s" % [id, "; ".join(parts)]
 	_lines.append(line)
 	print(line)
-	for bad in _bad:
-		_lines.append("  FAIL %s %s" % [id, bad])
-		print("  FAIL ", bad)
+	for bad: String in _bad:
+		var said := "  FAIL %s %s %.0f" % [id, bad, _bad[bad]]
+		_lines.append(said)
+		print(said)
 
 
-func _fail(what: String) -> void:
-	if what not in _bad:
-		_bad.append(what)
+func _fail(what: String, worst: float = 0.0) -> void:
+	_bad[what] = maxf(_bad.get(what, 0.0), worst)
 
 
 func _gun(data: WeaponData) -> void:
@@ -174,11 +178,11 @@ func _sample(state: String) -> void:
 		var who := "%s %s" % ["left" if side == 0 else "right", state]
 		if state in RESTING:
 			if bend > REST:
-				_fail("%s wrist %.0f degrees" % [who, found.bend[side]])
+				_fail("%s wrist, degrees" % who, bend)
 		else:
 			_over[side] = _over[side] + 1 if bend > BUSY else 0
 			if bend > MOMENT or _over[side] > MOMENT_TICKS:
-				_fail("%s wrist past %.0f degrees" % [who, BUSY])
+				_fail("%s wrist past %.0f, degrees" % [who, BUSY], bend)
 		for aspect in ASPECTS:
 			if _on_screen(arm.sleeve_end(), aspect, 0.0):
 				_fail("%s sleeve end in view at %.2f" % [who, aspect])
@@ -228,13 +232,14 @@ func _touching() -> void:
 		for p: Vector3 in glove[0]:
 			box = box.expand(p)
 		var near := _triangles(guns, box.grow(0.02))
+		var grid := _grid(near)
 		var deepest := 0.0
 		var closest := 1.0
 		var points: PackedVector3Array = glove[0]
 		var palm: PackedByteArray = glove[1]
 		for i in points.size():
-			var hit := _nearest(points[i], near)
-			if hit.x < 0.012:
+			var hit := _nearest(points[i], near, grid.get(Vector3i((points[i] / CELL).floor()), PackedInt32Array()))
+			if hit.x < NEAR:
 				deepest = maxf(deepest, -hit.y)
 			if palm[i]:
 				closest = minf(closest, hit.x)
@@ -242,9 +247,9 @@ func _touching() -> void:
 		gap[side] = closest * 1000.0
 		var who := "left" if side == 0 else "right"
 		if sink[side] > SINK:
-			_fail("%s glove sinks %.0f mm" % [who, sink[side]])
+			_fail("%s glove sinks, mm" % who, sink[side])
 		if gap[side] > FLOAT:
-			_fail("%s palm floats %.0f mm" % [who, gap[side]])
+			_fail("%s palm floats, mm" % who, gap[side])
 	_found["touch"] = {"sink": sink, "gap": gap}
 
 
@@ -312,11 +317,28 @@ func _triangles(guns: Array[Node3D], box: AABB) -> PackedVector3Array:
 	return out_
 
 
-## x: distance to the nearest triangle. y: the same, negative when behind it (inside the metal).
-func _nearest(p: Vector3, faces: PackedVector3Array) -> Vector2:
+## For each small box of space, the triangles that pass within reach of it.
+func _grid(faces: PackedVector3Array) -> Dictionary:
+	var grid := {}
+	for i in range(0, faces.size(), 3):
+		var box := AABB(faces[i], Vector3.ZERO).expand(faces[i + 1]).expand(faces[i + 2]).grow(NEAR)
+		var low := Vector3i((box.position / CELL).floor())
+		var high := Vector3i((box.end / CELL).floor())
+		for x in range(low.x, high.x + 1):
+			for y in range(low.y, high.y + 1):
+				for z in range(low.z, high.z + 1):
+					var cell := Vector3i(x, y, z)
+					if not grid.has(cell):
+						grid[cell] = PackedInt32Array()
+					grid[cell].append(i)
+	return grid
+
+
+## x: distance to the nearest of these triangles. y: the same, negative when behind it (inside the metal).
+func _nearest(p: Vector3, faces: PackedVector3Array, which: PackedInt32Array) -> Vector2:
 	var best := 1.0
 	var side := 1.0
-	for i in range(0, faces.size(), 3):
+	for i in which:
 		var a := faces[i]
 		var b := faces[i + 1]
 		var c := faces[i + 2]
