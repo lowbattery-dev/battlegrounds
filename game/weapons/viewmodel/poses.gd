@@ -8,7 +8,7 @@ const G := WeaponData.Group
 ## Low at the right, ready to fire from the hip.
 static func hip(group: WeaponData.Group) -> Array[Vector3]:
 	match group:
-		G.PISTOL: return [Vector3(0.078, -0.105, -0.42), Vector3(1.5, 5.0, -3.0)]
+		G.PISTOL: return [Vector3(0.088, -0.112, -0.5), Vector3(1.5, 6.0, -3.0)]
 		G.SMG: return [Vector3(0.115, -0.127, -0.375), Vector3(1.5, 8.0, -2.0)]
 		G.LMG: return [Vector3(0.132, -0.165, -0.355), Vector3(1.5, 8.0, -3.5)]
 		G.SNIPER: return [Vector3(0.135, -0.172, -0.37), Vector3(1.5, 7.5, -2.0)]
