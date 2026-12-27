@@ -1,7 +1,7 @@
 class_name DrydockScenery
 extends Object
-## Everything out of reach: the water, the second yard across the basin, the headlands, the town up
-## the hill, gulls, steam, smoke, sparks and dust in the light shafts.
+## Everything out of reach: the water, the second yard across the basin, the photograph of the far
+## shore, gulls, steam, smoke, sparks and dust in the light shafts.
 
 const M := MapMaterials.Kind.METAL
 const G := MapMaterials.Kind.GLOW
@@ -11,6 +11,7 @@ const WATER := -2.6
 static func build(map: Drydock) -> void:
 	_water(map)
 	_far(map)
+	DrydockFar.build(map, DrydockLight.sun_bearing(), WATER)
 	_gulls(map)
 	_shafts(map)
 	_motes(map)
@@ -37,8 +38,8 @@ static func _water(map: Drydock) -> void:
 	map.add_child(sea)
 
 
-## The view beyond the water in three depths: the second yard with its lattice cranes and sheds,
-## the town up the hill, and wooded headlands behind, each paler than the one before.
+## The middle distance: the second yard over the basin with its lattice cranes and sheds. Behind
+## it all round stands the photograph of a harbour (art/horizon/far.gd).
 static func _far(map: Drydock) -> void:
 	var kit := MapKit.new()
 	kit.chunk = 2000.0
@@ -50,14 +51,6 @@ static func _far(map: Drydock) -> void:
 	random.seed = 77
 	_apron(kit)
 	_second_yard(kit, random)
-	_town(kit, random)
-	# Three lines of hills, the far ones washed into the dawn.
-	_ridge(kit, random, -215.0, -0.35, 26.0, Color("333a38"), true)
-	_ridge(kit, random, -300.0, 0.1, 52.0, Color("55545c"), false)
-	_ridge(kit, random, -420.0, -0.1, 78.0, Color("7d6a6c"), false)
-	_headland(kit, random, 1.0)
-	_headland(kit, random, -1.0)
-	_stacks_far(map, kit)
 	kit.finish()
 
 
@@ -162,121 +155,11 @@ static func _gantry(kit: MapKit, foot: Vector3, tall: float, way: float, color: 
 const Props := preload("res://maps/common/map_props.gd")
 
 
-## Houses stepping up the hill behind the sheds, with gables, chimneys and a few lit windows.
-static func _town(kit: MapKit, random: RandomNumberGenerator) -> void:
-	kit.extrude(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, -2.0, 0)),
-			PackedVector2Array([Vector2(-31, 0), Vector2(-31, 2.4), Vector2(-100, 22), Vector2(-100, 0)]), 130.0, Color("3c4236"))
-	for row in 6:
-		var z := 34.0 + row * 10.0
-		var ground := 0.6 + (z - 31.0) * 0.28
-		var x := -56.0 + random.randf_range(0.0, 6.0)
-		while x < 54.0:
-			var wide := random.randf_range(3.5, 6.5)
-			var tall := random.randf_range(2.6, 5.0)
-			var tone: Color = [Color("c4c0b4"), Color("9a866a"), Color("a08a78"), Color("7c8070"), Color("8a5a48")][random.randi() % 5]
-			var at := Vector3(x + wide * 0.5, ground + tall * 0.5, z + random.randf_range(-2.0, 2.0))
-			var turn := random.randf_range(-12.0, 12.0)
-			var basis := Basis(Vector3.UP, deg_to_rad(turn))
-			kit.box(at, Vector3(wide, tall, 4.5), tone, &"", turn, 0.0)
-			var roof: Color = [Color("6e372c"), Color("3c4248"), Color("7a4a34")][random.randi() % 3]
-			kit.extrude(Transform3D(basis * Basis(Vector3.UP, PI * 0.5), at + Vector3.UP * tall * 0.5),
-					PackedVector2Array([Vector2(-2.6, 0), Vector2(2.6, 0), Vector2(0, random.randf_range(1.0, 1.8))]), wide + 0.3, roof)
-			kit.box(at + basis * Vector3(wide * 0.28, tall * 0.5 + 1.0, 0.0), Vector3(0.5, 1.3, 0.5), roof.darkened(0.25), &"", turn, 0.0)
-			# Rows of small windows, most of them dark.
-			for k in int(wide / 1.3):
-				for floor_up in int(tall / 1.7):
-					var lit := random.randf() < 0.07
-					_pane(kit, Transform3D(basis * Basis(Vector3.UP, PI), at + basis * Vector3(-wide * 0.5 + 0.8 + k * 1.3, -tall * 0.5 + 1.1 + floor_up * 1.7, -2.3)),
-							Vector2(0.55, 0.75), Color("ffc080") if lit else Color("2c3238"), lit)
-			x += wide + random.randf_range(0.6, 3.5)
-		# Dark trees between the streets.
-		for i in 10:
-			var at := Vector3(random.randf_range(-62.0, 62.0), ground, z + 4.5 + random.randf_range(-1.0, 1.0))
-			_tree(kit, at, random.randf_range(1.6, 3.4), Color("26302a").lightened(random.randf() * 0.08))
-
-
 ## A window as far off as these needs one face.
 static func _pane(kit: MapKit, xf: Transform3D, size: Vector2, color: Color, lit: bool) -> void:
 	var h := size * 0.5
 	kit.polygon(PackedVector3Array([xf * Vector3(-h.x, -h.y, 0), xf * Vector3(h.x, -h.y, 0), xf * Vector3(h.x, h.y, 0), xf * Vector3(-h.x, h.y, 0)]),
 			xf.origin - xf.basis.z, color, G if lit else MapMaterials.Kind.MATTE)
-
-
-static func _tree(kit: MapKit, at: Vector3, tall: float, color: Color) -> void:
-	var crown := Transform3D(Basis(Vector3.UP, at.x), at + Vector3.UP * tall * 0.3)
-	kit.cylinder(crown.translated_local(Vector3(0, tall * 0.15, 0)), tall * 0.42, tall * 0.8, color, &"", 6, MapMaterials.Kind.MATTE, tall * 0.14)
-
-
-## A range of hills right across the view at distance "far". The crest is ragged with tree tops and
-## rock, and the colour drifts over the whole face with no facet to be seen.
-static func _ridge(kit: MapKit, random: RandomNumberGenerator, far: float, lean: float, tall: float, tone: Color, wooded: bool) -> void:
-	var noise := FastNoiseLite.new()
-	noise.seed = int(-far)
-	noise.frequency = 0.008
-	noise.fractal_octaves = 5
-	noise.fractal_gain = 0.55
-	const STEPS := 230
-	var fringe := 3.2 if wooded else 1.4
-	var rows: Array = [[], [], []]
-	var tones: Array = [[], [], []]
-	for i in STEPS + 1:
-		var x := -460.0 + i * 920.0 / STEPS
-		var h := maxf(tall * (0.62 + noise.get_noise_1d(x) * 1.2 + lean * x / 460.0), 4.0)
-		var z := far + noise.get_noise_1d(x + 900.0) * 30.0
-		rows[0].append(Vector3(x, h + random.randf() * fringe, z))
-		rows[1].append(Vector3(x, h * (0.45 + noise.get_noise_1d(x * 1.7 + 700.0) * 0.5), z + 24.0))
-		rows[2].append(Vector3(x, -5.0, z + 55.0))
-		for r in 3:
-			var shade := noise.get_noise_2d(x * 3.0, r * 160.0) * 0.45 + random.randf_range(-0.03, 0.03) - 0.05 * r
-			tones[r].append(tone.lightened(shade) if shade > 0.0 else tone.darkened(-shade))
-	_soft_slope(kit, rows, tones, Vector3(0.0, 0.55, 0.83))
-
-
-## The arms of the bay, east and west, shaded as softly as the hills.
-static func _headland(kit: MapKit, random: RandomNumberGenerator, side: float) -> void:
-	var tone := Color("3c4142")
-	var rows: Array = [[], []]
-	var tones: Array = [[], []]
-	const STEPS := 96
-	for i in STEPS + 1:
-		var z := -200.0 + i * 400.0 / STEPS
-		var h := 14.0 + 20.0 * pow(sin(i * 0.055 + side), 2.0) + random.randf_range(-1.6, 1.6)
-		rows[0].append(Vector3(side * (175.0 + sin(i * 0.31) * 9.0), h, z))
-		rows[1].append(Vector3(side * 130.0, -5.0, z))
-		for r in 2:
-			var shade := sin(i * 0.23 + r * 2.0) * 0.06 + random.randf_range(-0.03, 0.03) - 0.07 * r
-			tones[r].append(tone.lightened(shade) if shade > 0.0 else tone.darkened(-shade))
-	_soft_slope(kit, rows, tones, Vector3(-side * 0.83, 0.55, 0.0))
-
-
-## Bands of a hillside between rows of points, all with one normal so that no facet shows: only
-## the colour, blended from corner to corner, tells one slope from another.
-static func _soft_slope(kit: MapKit, rows: Array, tones: Array, out: Vector3) -> void:
-	kit._layer = MapSurf.SMOOTH
-	var batch := kit._batch(MapKit.Group.WORLD, rows[0][0])
-	for r in rows.size() - 1:
-		for i in rows[r].size() - 1:
-			var corners := [[rows[r][i], tones[r][i]], [rows[r][i + 1], tones[r][i + 1]], [rows[r + 1][i + 1], tones[r + 1][i + 1]],
-					[rows[r + 1][i], tones[r + 1][i]]]
-			for tri: Array in [[0, 1, 2], [0, 2, 3]]:
-				var order := tri.duplicate()
-				var a: Vector3 = corners[order[0]][0]
-				var face := (Vector3(corners[order[2]][0]) - a).cross(Vector3(corners[order[1]][0]) - a)
-				# Godot shows the side that winds clockwise.
-				if face.dot(out) < 0.0:
-					order.reverse()
-				for n: int in order:
-					var p: Vector3 = corners[n][0]
-					kit._vertex(batch, p, out, corners[n][1], Vector2(p.x + p.z, p.y) * 0.02, Vector3.RIGHT)
-
-
-## Two tall stacks up the coast, smoke drifting from them.
-static func _stacks_far(map: Drydock, kit: MapKit) -> void:
-	for at: Array in [[104.0, -110.0, 34.0], [116.0, -118.0, 28.0]]:
-		var foot := Vector3(at[0], -1.0, at[1])
-		kit.cylinder(Transform3D(Basis.IDENTITY, foot + Vector3.UP * at[2] * 0.5), 1.8, at[2], Color("6a5048"), &"", 12, MapMaterials.Kind.MATTE, 1.2)
-		kit.cylinder(Transform3D(Basis.IDENTITY, foot + Vector3.UP * (at[2] - 1.0)), 1.4, 1.2, Color("2c2c2e"), &"", 12)
-		_puffs(map, foot + Vector3.UP * (at[2] + 1.0), Color(0.62, 0.5, 0.48, 0.35), 3.0, 11.0, 26.0, 16)
 
 
 static func _gulls(map: Drydock) -> void:
