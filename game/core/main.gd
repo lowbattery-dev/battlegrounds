@@ -8,6 +8,7 @@ const MatchHud := preload("res://ui/match/match_hud.gd")
 const PauseDress := preload("res://ui/match/pause_dress.gd")
 ## On the range nobody stays dead for long.
 const BACK_AFTER := 2.2
+const FramePacer := preload("res://core/frame_pacer.gd")
 
 ## The range restarts itself by loading this scene again, so where we were is remembered.
 static var _on_range := false
@@ -39,6 +40,9 @@ func _ready() -> void:
 		await start_range()
 	else:
 		open_start_screen()
+	# Tests time and picture the game as set; only the one that plays like a person plays it as shipped.
+	if _test == "" or _test == "human":
+		add_child(FramePacer.new())
 	if _test != "":
 		_run_test()
 
