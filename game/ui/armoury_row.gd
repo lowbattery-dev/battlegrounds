@@ -64,5 +64,5 @@ func _draw() -> void:
 	HudStyle.text(self, Vector2(x, middle + (2.0 if not note.is_empty() else 7.0)), named, letters,
 		HudStyle.WHITE if picked or is_hovered() else Color(HudStyle.WHITE, 0.78), HORIZONTAL_ALIGNMENT_LEFT, Type.sign())
 	if not note.is_empty():
-		HudStyle.text(self, Vector2(x, middle + 16.0), note, 11,
+		HudStyle.text(self, Vector2(x, middle + 16.0), note, 13,
 			HudStyle.AMBER if marked else Color(HudStyle.DIM, 0.6), HORIZONTAL_ALIGNMENT_LEFT, Type.caps())

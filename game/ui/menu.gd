@@ -1,5 +1,5 @@
 extends Control
-## The pause menu, the tuning panel and the armoury. F1 tunes and B changes guns while the
+## The pause menu, the tuning panel and the kit page. F1 tunes and B changes kit while the
 ## game runs; Esc pauses it. All free the mouse, and give it back with no keys stuck down when they close.
 
 signal opened(view: View)
@@ -7,17 +7,16 @@ signal opened(view: View)
 enum View { CLOSED, TUNING, PAUSE, PAUSE_SETTINGS, ARMOURY, PAUSE_ARMOURY, PAUSE_CONTROLS }
 
 const TuningPanel := preload("res://ui/tuning_panel.gd")
-const Armoury := preload("res://ui/armoury.gd")
+const KitPage := preload("res://ui/lobby/kit_page.gd")
 const ControlsPage := preload("res://ui/controls_page.gd")
 const BACK := preload("res://ui/menu_back.gdshader")
 const BUTTON_WIDTH := 300.0
 ## Seconds a pause screen takes to settle in.
 const ARRIVE := 0.16
 
-var player: Player:
-	set(value):
-		player = value
-		_armoury.player = value
+var player: Player
+## Puts a kit changed on the kit page into the player's hands; a match says for itself when.
+var take_kit: Callable = _take_kit_now
 var view := View.CLOSED
 
 var _dim := ColorRect.new()
@@ -28,7 +27,9 @@ var _controls := ControlsPage.new()
 ## No tick for the focus the menu takes by itself.
 var _quiet := false
 var _tuning: TuningPanel
-var _armoury := Armoury.new()
+var _kits := KitPage.new()
+## The chosen kit as it was when the kit page opened.
+var _kit_was := {}
 var _was_frozen := false
 
 
@@ -45,9 +46,9 @@ func _ready() -> void:
 	_tuning = TuningPanel.new()
 	_tuning.closed.connect(_back)
 	add_child(_tuning)
-	_armoury.closed.connect(_back)
-	_armoury.visible = false
-	add_child(_armoury)
+	_kits.closed.connect(_back)
+	_kits.visible = false
+	add_child(_kits)
 	_controls.closed.connect(_back)
 	add_child(_controls)
 	Settings.changed.connect(_on_setting)
@@ -67,7 +68,7 @@ func _build_pause_list() -> void:
 	space.custom_minimum_size.y = 18.0
 	_pause_list.add_child(space)
 	_first = _add_button("Resume", close)
-	_add_button("Armoury", func() -> void: _show(View.PAUSE_ARMOURY))
+	_add_button("Change kit", func() -> void: _show(View.PAUSE_ARMOURY))
 	_add_button("Settings", func() -> void: _show(View.PAUSE_SETTINGS))
 	_add_button("Controls", func() -> void: _show(View.PAUSE_CONTROLS))
 	_add_button("Restart range", _restart)
@@ -118,7 +119,10 @@ func press_tuning() -> void:
 
 func press_armoury() -> void:
 	match view:
-		View.CLOSED: _open(View.ARMOURY)
+		View.CLOSED:
+			# Everything waits while the kit is picked.
+			_open(View.ARMOURY)
+			get_tree().paused = true
 		View.TUNING: _show(View.ARMOURY)
 		View.ARMOURY: close()
 		View.PAUSE: _show(View.PAUSE_ARMOURY)
@@ -177,7 +181,12 @@ func _show(to: View) -> void:
 	_controls.visible = view == View.PAUSE_CONTROLS
 	_tuning.visible = view == View.TUNING or view == View.PAUSE_SETTINGS
 	_tuning.set_close_text("CLOSE  (F1)" if view == View.TUNING else "BACK  (Esc)")
-	_armoury.visible = view == View.ARMOURY or view == View.PAUSE_ARMOURY
+	var on_kits := view in [View.ARMOURY, View.PAUSE_ARMOURY]
+	var was_on_kits := from in [View.ARMOURY, View.PAUSE_ARMOURY]
+	_kits.visible = on_kits
+	if on_kits and not was_on_kits:
+		_kit_was = Loadout.kit().store()
+		_kits.open()
 	if view == View.PAUSE:
 		_quiet = true
 		_first.grab_focus()
@@ -186,6 +195,8 @@ func _show(to: View) -> void:
 	elif view == View.PAUSE_CONTROLS:
 		_controls.grab()
 	opened.emit(view)
+	if was_on_kits and not on_kits and Loadout.kit().store() != _kit_was:
+		take_kit.call()
 
 
 ## The list slides the last little way into place.
@@ -197,13 +208,27 @@ func _arrive(what: Control, fresh: bool) -> void:
 	tween.tween_property(what, ^"modulate:a", 1.0, ARRIVE)
 
 
-## Draws the armoury once behind the loading cover.
+## On the range a new kit is in the hands at once, with no end of ammunition.
+func _take_kit_now() -> void:
+	if not is_instance_valid(player):
+		return
+	player.equip(Loadout.kit())
+	for gun in player.weapons:
+		gun.infinite_reserve = true
+
+
+## What the kit page says about when a change takes effect.
+func kit_note(words: String) -> void:
+	_kits.note = words
+
+
+## Draws the kit page once behind the loading cover.
 func rehearse(step: int) -> void:
-	_armoury.rehearse(step)
+	_kits.rehearse(step)
 
 
 func end_rehearsal() -> void:
-	_armoury.end_rehearsal()
+	_kits.end_rehearsal()
 
 
 func _release_keys() -> void:

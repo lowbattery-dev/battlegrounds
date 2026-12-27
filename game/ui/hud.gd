@@ -99,6 +99,7 @@ func _on_menu_changed(view: Menu.View) -> void:
 func _exit_tree() -> void:
 	HudStyle.release()
 	preload("res://ui/gun_thumbs.gd").release()
+	preload("res://ui/gun_studio.gd").release()
 
 
 func _unhandled_input(event: InputEvent) -> void:

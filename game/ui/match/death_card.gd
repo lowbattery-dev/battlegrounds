@@ -22,6 +22,7 @@ func _draw() -> void:
 	if game.replay.playing:
 		_replay_head("KILL CAM")
 	_killer()
+	_kit_offer()
 	var wait := game.card(game.player).back_at - game.play_time
 	if game.replay.playing:
 		_prompt("Skip and respawn", size.y - 56.0, game.can_skip())
@@ -58,6 +59,16 @@ func _killer() -> void:
 		var tall := wide * mark.get_height() / mark.get_width()
 		draw_texture_rect(mark, Rect2(left, y + 55.0 - tall * 0.5, wide, tall), false, HudStyle.WHITE)
 	HudStyle.text(self, Vector2(left + wide + 12.0, y + 61.0), words, 16, HudStyle.WHITE)
+
+
+## One key to pick another kit for the next life, small and out of the replay's way.
+func _kit_offer() -> void:
+	var key := InputSetup.key_name(&"armoury")
+	var words := "Change kit"
+	var x := size.x - HudStyle.MARGIN - HudStyle.width(words, 15)
+	var y := size.y - HudStyle.MARGIN - 8.0
+	HudStyle.text(self, Vector2(x, y), words, 15, HudStyle.WHITE)
+	HudStyle.key_cap(self, Vector2(x - 10.0 - HudStyle.key_width(key, 14), y), key, 14)
 
 
 func _final_names() -> void:

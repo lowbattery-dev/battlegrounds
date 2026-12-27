@@ -50,6 +50,16 @@ func _intro(middle: float) -> void:
 	var beat := 1.0 + 0.25 * clampf((game.countdown - left + 1.0 - 0.85) / 0.15, 0.0, 1.0)
 	HudStyle.text(self, Vector2(middle, size.y - 196.0), "MATCH BEGINS IN", 14, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Type.caps())
 	HudStyle.text(self, Vector2(middle, size.y - 132.0), str(left), roundi(60 * beat), HudStyle.GOLD, HORIZONTAL_ALIGNMENT_CENTER, Type.number())
+	_kit_offer(middle, size.y - 92.0)
+
+
+## The key to change kit, before the match begins.
+func _kit_offer(middle: float, y: float) -> void:
+	var key := InputSetup.key_name(&"armoury")
+	var words := "Change kit  (%s)" % Loadout.current().title
+	var x := middle - (HudStyle.key_width(key, 14) + 10.0 + HudStyle.width(words, 15)) * 0.5
+	x += HudStyle.key_cap(self, Vector2(x, y), key, 14) + 10.0
+	HudStyle.text(self, Vector2(x, y), words, 15, HudStyle.WHITE)
 
 
 ## Over the slowing world: how it came out.

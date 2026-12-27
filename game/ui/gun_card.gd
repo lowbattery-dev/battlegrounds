@@ -28,7 +28,7 @@ func _draw() -> void:
 	while letters > 24 and HudStyle.width(named, letters, Type.sign()) > size.x:
 		letters -= 2
 	HudStyle.text(self, Vector2(0.0, 40.0), named, letters, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_LEFT, Type.sign())
-	HudStyle.text(self, Vector2(1.0, 62.0), WeaponData.GROUP_NAMES[_gun.group].to_upper(), 12, HudStyle.AMBER,
+	HudStyle.text(self, Vector2(1.0, 62.0), WeaponData.GROUP_NAMES[_gun.group].to_upper(), 13, HudStyle.AMBER,
 		HORIZONTAL_ALIGNMENT_LEFT, Type.caps())
 	draw_multiline_string(Type.label(), Vector2(1.0, 86.0), _gun.blurb, HORIZONTAL_ALIGNMENT_LEFT, size.x, 15, 2,
 		Color(HudStyle.DIM, 0.95))
@@ -43,7 +43,7 @@ func _draw_bars(top: float) -> float:
 	var wide := size.x - left - 34.0
 	for i in now.size():
 		var y := top + i * BAR_ROW
-		HudStyle.text(self, Vector2(0.0, y + 9.0), GunStats.BAR_NAMES[i].to_upper(), 12, Color(HudStyle.DIM, 0.9),
+		HudStyle.text(self, Vector2(0.0, y + 9.0), GunStats.BAR_NAMES[i].to_upper(), 13, Color(HudStyle.DIM, 0.9),
 			HORIZONTAL_ALIGNMENT_LEFT, Type.caps())
 		var rect := Rect2(left, y + 3.0, wide, 4.0)
 		draw_rect(rect, Color(HudStyle.WHITE, 0.11))
@@ -73,6 +73,6 @@ func _draw_facts(top: float) -> void:
 		draw_rect(Rect2(0.0, y, size.x, 1.0), Color(HudStyle.WHITE, 0.09))
 		HudStyle.text(self, Vector2(0.0, y + 16.0), facts[i][0], 13, Color(HudStyle.DIM, 0.8))
 		HudStyle.text(self, Vector2(size.x, y + 16.0), facts[i][1], 15, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, Type.number())
-	if _carried and _carried.id != _gun.id:
-		HudStyle.text(self, Vector2(0.0, top + facts.size() * FACT_ROW + 22.0), "Bars compare with your %s" % _carried.display_name,
-			12, Color(HudStyle.DIM, 0.6))
+	if _carried and _carried.key != _gun.key:
+		HudStyle.text(self, Vector2(0.0, top + facts.size() * FACT_ROW + 22.0), "Bars compare with %s" % ("the bare gun" if _carried.id == _gun.id else "your " + _carried.display_name),
+			13, Color(HudStyle.DIM, 0.6))
