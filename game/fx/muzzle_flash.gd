@@ -82,10 +82,10 @@ func fire(size: float, aim: float) -> void:
 		return
 	_age = 0.0
 	_fresh = true
-	_strength = lerpf(1.0, 0.7, aim)
-	var scale_now := size * lerpf(1.0, 0.7, aim) * _rng.randf_range(0.8, 1.2)
-	# Aimed, the flame licks up round the front sight so it can still be seen.
-	var lift := 0.03 * aim
+	_strength = lerpf(1.0, 0.55, aim)
+	var scale_now := size * lerpf(1.0, 0.5, aim) * _rng.randf_range(0.8, 1.2)
+	# Aimed, the flame stays under the sight line: the man being shot at must not be hidden by it.
+	var lift := -0.022 * aim
 	_front.position = Vector3(0.0, lift, -0.04 * size)
 	_front.rotation.z = _rng.randf() * TAU
 	_front.scale = Vector3.ONE * 0.25 * scale_now

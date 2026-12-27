@@ -37,6 +37,8 @@ const SWITCHES := {
 	# The open sea mirroring what is on screen costs too much on a small graphics chip.
 	&"sea_reflections": false,
 	&"weather_detail": true,
+	# Off: a hit throws only dust, and nobody bleeds.
+	&"blood": true,
 	&"vsync": true,
 	&"show_fps": false,
 }

@@ -1,7 +1,8 @@
 class_name SoldierArms
 extends RefCounted
 ## The upper body at work: where the gun is, from the hip to the eye behind the sights, both hands on it,
-## the kick of a shot, reloading, working a pump or bolt, changing guns, the knife, grenades and flinching.
+## the kick of a shot, reloading, working a pump or bolt, changing guns, the knife and grenades.
+## What a hit does is in soldier_flinch.gd.
 
 const KNIFE_SECONDS := 0.7
 const THROW_SECONDS := 0.55
@@ -21,13 +22,11 @@ var blade := 1.0
 
 var _lowered := 0.0
 var _kick := 0.0
-var _flinch := Vector3.ZERO
-var _flinch_speed := Vector3.ZERO
 var _stab := -1.0
 var _throw := -1.0
 var _cook := 0.0
 var _worked := -1.0
-var _counts: Array[int] = [-1, 0, 0, 0]
+var _counts: Array[int] = [-1, 0, 0]
 var _sprint := 0.0
 var _aim := 0.0
 
@@ -39,11 +38,9 @@ func take(id: StringName) -> void:
 
 
 func reset() -> void:
-	_counts = [-1, 0, 0, 0]
+	_counts = [-1, 0, 0]
 	_lowered = 0.0
 	_kick = 0.0
-	_flinch = Vector3.ZERO
-	_flinch_speed = Vector3.ZERO
 	_stab = -1.0
 	_throw = -1.0
 	_cook = 0.0
@@ -52,7 +49,7 @@ func reset() -> void:
 ## Notice what has just happened and bend the trunk for it, before the trunk is solved.
 func before_trunk(state: BodyState, delta: float, pose: SoldierPose) -> void:
 	if _counts[0] < 0:
-		_counts = [state.shots, state.stabs, state.throws, state.hurts]
+		_counts = [state.shots, state.stabs, state.throws]
 	if state.shots > _counts[0]:
 		_kick = 1.0
 		_worked = 0.0
@@ -60,12 +57,8 @@ func before_trunk(state: BodyState, delta: float, pose: SoldierPose) -> void:
 		_stab = 0.0
 	if state.throws > _counts[2]:
 		_throw = 0.0
-	if state.hurts > _counts[3]:
-		_hurt(state)
-	_counts = [state.shots, state.stabs, state.throws, state.hurts]
+	_counts = [state.shots, state.stabs, state.throws]
 	_kick *= exp(-delta * 16.0)
-	_flinch_speed += (-_flinch * 190.0 - _flinch_speed * 17.0) * delta
-	_flinch += _flinch_speed * delta
 	_stab = _run(_stab, delta, KNIFE_SECONDS)
 	_throw = _run(_throw, delta, THROW_SECONDS)
 	_worked = _run(_worked, delta, 1.2)
@@ -77,29 +70,14 @@ func before_trunk(state: BodyState, delta: float, pose: SoldierPose) -> void:
 	var long := 0.0 if hold.stance == SoldierHold.Stance.PISTOL or hold.stance == SoldierHold.Stance.BLADE else 1.0
 	# The cheek goes down to the stock.
 	pose.head = pose.head * Basis(Vector3.BACK, -0.24 * state.aim * long) * Basis(Vector3.RIGHT, (-0.07 - 0.14 * long) * state.aim)
-	var bend := Basis.from_euler(Vector3(_flinch.x, _flinch.y, _flinch.z))
 	# Reeling: the trunk will not stay upright.
 	var sway := Time.get_ticks_msec() * 0.001
-	bend = bend * Basis.from_euler(Vector3(-0.3, sin(sway * 1.3) * 0.25, sin(sway * 2.1) * 0.2) * maxf(state.daze, state.blind * 0.6) * 1.5)
+	var bend := Basis.from_euler(Vector3(-0.3, sin(sway * 1.3) * 0.25, sin(sway * 2.1) * 0.2) * maxf(state.daze, state.blind * 0.6) * 1.5)
 	pose.chest = bend * pose.chest * Basis(Vector3.RIGHT, 0.035 * _kick)
 	pose.head = SoldierPose.mix(Basis.IDENTITY, bend, 1.3) * pose.head
 	if _throw >= 0.0:
 		var swing := _track(_throw / THROW_SECONDS, [0.0, 0.3, 0.55, 1.0], [-0.3, -0.45, 0.45, 0.0])
 		pose.chest = Basis(Vector3.UP, swing) * pose.chest
-
-
-func _hurt(state: BodyState) -> void:
-	var way := Basis(Vector3.UP, -deg_to_rad(state.yaw)) * state.hit_way
-	way.y = 0.0
-	way = way.normalized() if way.length_squared() > 0.01 else Vector3.BACK
-	var force := clampf(state.hit_force, 0.4, 2.0)
-	var share: float = {&"head": 10.0, &"chest": 8.0, &"stomach": 7.0}.get(state.hit_zone, 4.5)
-	var push := Vector3.UP.cross(way) * share * force
-	if state.hit_zone == &"stomach":
-		push.x = -absf(share) * force
-	if state.hit_zone == &"limb":
-		push.y = randf_range(-2.5, 2.5) * force
-	_flinch_speed += push
 
 
 func _run(time: float, delta: float, length: float) -> float:

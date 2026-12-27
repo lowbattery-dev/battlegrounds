@@ -41,6 +41,23 @@ var hurts: int = 0
 var hit_way := Vector3.FORWARD
 var hit_zone: StringName = &"chest"
 var hit_force: float = 1.0
+## Where it landed, in the world, and what did it: "rifle", "pistol", "heavy" (a shotgun close up or a sniper
+## rifle), "knife" or "blast". The last decides how a killed body falls.
+var hit_at := Vector3.ZERO
+var hit_kind: StringName = &"rifle"
+
+
+## The kind of blow a hit was, as the body shows it.
+static func kind_of(hit: HitInfo) -> StringName:
+	var by := hit.shooter as Fighter
+	var gun := hit.weapon
+	if gun == null:
+		return &"knife" if by != null and by.melee_time >= 0.0 else &"rifle"
+	if gun.is_explosive():
+		return &"blast"
+	if gun.group == WeaponData.Group.SNIPER or (gun.group == WeaponData.Group.SHOTGUN and hit.distance < 9.0):
+		return &"heavy"
+	return &"pistol" if gun.group == WeaponData.Group.PISTOL else &"rifle"
 
 
 func copy_from(other: BodyState) -> void:
@@ -71,3 +88,5 @@ func copy_from(other: BodyState) -> void:
 	hit_way = other.hit_way
 	hit_zone = other.hit_zone
 	hit_force = other.hit_force
+	hit_at = other.hit_at
+	hit_kind = other.hit_kind

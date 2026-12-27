@@ -164,6 +164,11 @@ func stop() -> void:
 	_simulator.active = false
 
 
+## How high the hips are, for the thud of landing.
+func hips() -> Vector3:
+	return _bodies[0].global_position if running else middle()
+
+
 ## Where the body lies, for a camera or a test.
 func middle() -> Vector3:
 	return rig.skeleton.global_transform * rig.places[rig.id("spine_01")]

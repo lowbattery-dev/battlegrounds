@@ -904,6 +904,8 @@ func _on_damaged(hit: HitInfo) -> void:
 	state.hit_way = hit.direction
 	state.hit_zone = hit.zone
 	state.hit_force = clampf(hit.damage / 50.0, 0.4, 3.0)
+	state.hit_at = hit.position
+	state.hit_kind = BodyState.kind_of(hit)
 
 
 func _on_died(hit: HitInfo) -> void:
