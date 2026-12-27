@@ -4,6 +4,8 @@ extends RefCounted
 ## (duck, reload and heal, peek, shoot, move on).
 
 const PATIENCE_HURT := 2
+## Hit down to this in the open, they think of getting behind something.
+const BACK_OFF_UNDER := 70.0
 
 var bot: Bot
 var cover: BattleMap.Cover
@@ -79,7 +81,7 @@ func wants_cover(seen: BotContact) -> bool:
 
 ## Badly hurt in the open: once a fight, the careful ones make for cover.
 func should_back_off(seen: BotContact) -> bool:
-	if _tried_back or bot.health.current > 45.0:
+	if _tried_back or bot.health.current > BACK_OFF_UNDER:
 		return false
 	_tried_back = true
 	return bot.rng.randf() < bot.skill.cover and _take_cover(seen.at, 10.0, null)

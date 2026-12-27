@@ -153,9 +153,9 @@ func _goal_for(bot: Bot) -> MatchGoal:
 
 func _hunting_ground(bot: Bot) -> Vector3:
 	var roll := bot.rng.randf()
-	if _threat != Vector3.INF and world.time < _threat_until and roll < 0.55:
+	if _threat != Vector3.INF and world.time < _threat_until and roll < 0.3:
 		return _threat
-	if roll < 0.8:
+	if roll < 0.5:
 		return world.ground_of(Teams.other(team))
 	return world.some_place(bot.rng)
 
@@ -175,13 +175,13 @@ func _attack_job(bot: Bot, fresh: BotJob, centre: Vector3, radius: float) -> voi
 	fresh.kind = BotJob.Kind.ATTACK
 	fresh.at = _place_near(bot, centre, radius)
 	# Arriving, the careful ones get behind something and check the angles before moving on.
-	fresh.hold = 0.5
+	fresh.hold = bot.rng.randf_range(0.8, 2.5)
 	if temper != BotPersona.Temper.RUSHER and not numbers:
 		var check := world.pick_cover(bot, threat_point(), 7.0, null, fresh.at)
 		if check:
 			fresh.at = check.at
 			fresh.duck = check.low
-		fresh.hold = bot.rng.randf_range(2.5, 8.0)
+		fresh.hold = bot.rng.randf_range(4.0, 11.0)
 	var mate := _mate_to_follow(bot)
 	if mate and temper == BotPersona.Temper.RUSHER and bot.rng.randf() < bot.skill.teamwork * 0.5:
 		fresh.kind = BotJob.Kind.ESCORT

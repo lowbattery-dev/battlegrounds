@@ -4,6 +4,8 @@ extends Match
 
 ## How long a place where someone fell stays worth looking at.
 const HOT_SECONDS := 8.0
+## How much of a side goes to look, against 1 for the rest of the map together.
+const HOT_WEIGHT := 0.35
 
 ## The place worth a look, for each team.
 var _hot: Dictionary[int, MatchGoal] = {}
@@ -18,7 +20,7 @@ func _score_death(notice: KillNotice) -> void:
 	scores[notice.killer.team] += MatchSetup.POINTS_PER_KILL
 	var hot: MatchGoal = _hot.get(notice.killer.team)
 	hot.at = notice.victim.global_position
-	hot.weight = 0.6
+	hot.weight = HOT_WEIGHT
 	_fell_when = play_time
 
 
@@ -39,9 +41,18 @@ func _give_goals() -> void:
 	var middle := Vector3.ZERO
 	for spawn in map.spawns:
 		middle += spawn.at.origin / map.spawns.size()
+	var places: Array[Vector3] = [middle]
+	# The map's zones lie on different ways across it: a side that visits them all does not file into one.
+	if not map.zones.is_empty():
+		places.clear()
+		for zone in map.zones:
+			places.append(zone.at)
 	for team: int in [Teams.LANTERN, Teams.CORVANE]:
 		_hot[team] = _hunt(middle, 8.0, 0.0)
-		var goals: Array[MatchGoal] = [_hunt(middle, 14.0, 0.6), _hot[team]]
+		var goals: Array[MatchGoal] = []
+		for place in places:
+			goals.append(_hunt(place, 9.0, 1.0 / places.size()))
+		goals.append(_hot[team])
 		BotSource.give_goals(map, team, goals)
 
 

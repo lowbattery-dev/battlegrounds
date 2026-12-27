@@ -33,6 +33,9 @@ var urgent: bool = false
 ## Sets bots apart so they do not sweep their heads in step.
 var phase: float = 0.0
 
+## Whether the rules give a running fighter a slide. Without one, crouching at a run is a dive.
+var can_slide: bool = false
+
 var _loadout: Array[WeaponData] = []
 var _think_in: float = 0.0
 var _since_think: float = 0.0
@@ -83,6 +86,7 @@ func _assemble() -> void:
 	body.top_level = true
 	add_child(body)
 	scripted = true
+	can_slide = _rules_have_slide(get_script())
 	phase = rng.randf() * TAU
 	senses = BotSenses.new(self)
 	aim_hand = BotAim.new(self)
@@ -90,6 +94,15 @@ func _assemble() -> void:
 	mover = BotMover.new(self)
 	grenade = BotGrenade.new(self)
 	brain = BotBrain.new(self)
+
+
+static func _rules_have_slide(of: Script) -> bool:
+	while of:
+		for constant: StringName in of.get_script_constant_map():
+			if String(constant).begins_with("SLIDE"):
+				return true
+		of = of.get_base_script()
+	return false
 
 
 func _ready() -> void:
