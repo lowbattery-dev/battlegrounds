@@ -140,7 +140,8 @@ In order: movement and shooting (72 checks), every gun against its numbers (abou
 - Studied in Brave, frame by frame: air strikes and burning wrecks in two games of the series, a real hand grenade in slow motion, burning petrol, a burning car, knife kills and a slide, the original's class menu and a newer attachment screen. Read a conference talk by the weapon designer of The Last of Us Part II: the feel of a gun is almost entirely the reaction of the one who is hit.
 - Downloaded, with the owner's general yes for safe files under 50 MB: 28 archives of explosion, fire and smoke pictures by Unity Labs (CC0), 0.5 to 29 MB each, about 210 MB together, from Unity's own server; only pictures inside. In `downloads/unity-vfx/`, not on GitHub.
 - Nine crews at once, 25 finished pieces joined, each after the usual checks. Found while joining and repaired: flames left over from the loading screen hung in the air, other soldiers' guns showed no attachments, forgotten key names.
-- Checks on the joined game: see the next commit; they were running when this was written.
+- Checks at the end, on what is on GitHub: movement 85 of 86 (the kick of the M4A1 measured 0.675 degrees, wanted at least 0.7; the crew "parts" touched `player/recoil.gd`), shooting 30 of 30, match rules 23 of 23, thrown things 35 of 35, lobby 8 of 8 (all 48 guns, every part), attachments 56 of 57 (long and short barrel missing on Spectre and Kiparis). A whole match of 6 against 6 passed 15 of 15 at 4:51, before the knife, the new sights and the last pieces were joined. The finished state was started once in a window, without errors.
+- Not run on the finished state: a whole match, all guns in one go, Drydock’s own test, first launch, speed on a quiet PC.
 
 ### 27 December 2026, 13:10 to 14:20
 
