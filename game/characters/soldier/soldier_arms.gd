@@ -64,8 +64,13 @@ func before_trunk(state: BodyState, delta: float, pose: SoldierPose) -> void:
 		_hurt(state)
 	_counts = [state.shots, state.stabs, state.throws, state.hurts]
 	_kick *= exp(-delta * 16.0)
-	_flinch_speed += (-_flinch * 190.0 - _flinch_speed * 17.0) * delta
-	_flinch += _flinch_speed * delta
+	# In short steps: after a long gap one big step throws the spring off to infinity.
+	var left := minf(delta, 0.25)
+	while left > 0.0:
+		var step := minf(left, 1.0 / 60.0)
+		_flinch_speed += (-_flinch * 190.0 - _flinch_speed * 17.0) * step
+		_flinch += _flinch_speed * step
+		left -= step
 	_stab = _run(_stab, delta, KNIFE_SECONDS)
 	_throw = _run(_throw, delta, THROW_SECONDS)
 	_worked = _run(_worked, delta, 1.2)

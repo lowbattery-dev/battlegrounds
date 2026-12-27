@@ -28,6 +28,7 @@ var _leader: int = Teams.NONE
 var _lead_told := -99.0
 var _clock := 0.0
 var _told_once := {}
+var _streams := {}
 
 
 func _init(of: Match) -> void:
@@ -43,6 +44,8 @@ func _ready() -> void:
 		for id: String in table:
 			if id.begins_with(mark) and ResourceLoader.exists(FOLDER + id + ".ogg"):
 				var event := StringName(id.trim_prefix(mark).rstrip("0123456789").trim_suffix("_"))
+				# Read now, so that speaking never waits for the disk.
+				_streams[id] = load(FOLDER + id + ".ogg")
 				var known: PackedStringArray = _lines.get(event, PackedStringArray())
 				known.append(id)
 				_lines[event] = known
@@ -129,6 +132,6 @@ func _speak(event: StringName) -> void:
 		choices.remove_at(choices.find(_last_said[event]))
 	var id := choices[randi() % choices.size()]
 	_last_said[event] = id
-	stream = load(FOLDER + id + ".ogg")
+	stream = _streams[id]
 	play()
 	_quiet = BREATH

@@ -26,7 +26,7 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--test="):
 			_test = argument.trim_prefix("--test=")
-	if _test == "match":
+	if _test in ["match", "cost"]:
 		var setup := MatchSetup.new()
 		setup.team_size = 6
 		setup.length = 0
@@ -145,7 +145,7 @@ func _add_hud() -> void:
 
 func _show(cover: LoadingCover) -> void:
 	if _seen():
-		await cover.rehearse(player, _hud)
+		await cover.rehearse(player, _hud, game)
 	cover.lift()
 
 
