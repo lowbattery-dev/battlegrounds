@@ -1,9 +1,8 @@
 extends HudWidget
 ## Under the ammo: what you carry to throw and to place, each with its picture, how many are left and its
-## key, and the knife, with a ring that fills while a frag is cooking. A small figure shows when you crouch
+## key, and beside them the three weapons by name, with a ring that fills while a frag is cooking. A small figure shows when you crouch
 ## or lie down.
 
-const KNIFE := preload("res://ui/icons/knife.svg")
 const STANCES: Array[Texture2D] = [preload("res://ui/icons/stance_stand.svg"),
 	preload("res://ui/icons/stance_crouch.svg"), preload("res://ui/icons/stance_prone.svg")]
 const TALL := 21.0
@@ -45,13 +44,36 @@ func _process(delta: float) -> void:
 		var figure := 1.0 if _stance > 0 else clampf((STANCE_SECONDS - _stood) / 0.3, 0.0, 1.0)
 		if player.cook_time >= 0.0 and player.gear.held == &"frag":
 			cooked = snappedf(clampf(player.cook_time / Player.FRAG.shot_fuse, 0.0, 1.0), 0.01)
-		now = [_stance, snappedf(figure, 0.05), _carried(), player.infinite_grenades]
+		now = [_stance, snappedf(figure, 0.05), _carried(), player.infinite_grenades, _hands(), player.slot]
 	if now != _drawn:
 		_drawn = now
 		queue_redraw()
 	if cooked != _cooked:
 		_cooked = cooked
 		_ring.queue_redraw()
+
+
+## The three weapons by name, in the order of their keys.
+func _hands() -> PackedStringArray:
+	var names := PackedStringArray()
+	for i in 2:
+		var data := player.weapons[i].data
+		names.append(data.display_name if data else "")
+	names.append("Knife")
+	return names
+
+
+## "1 M4A1   2 M1911   3 Knife" to the left of the pictures, the one in the hand lit.
+func _draw_hands(right: float, y: float) -> void:
+	var names: PackedStringArray = _drawn[4]
+	var x := right
+	for i in range(names.size() - 1, -1, -1):
+		var held: bool = _drawn[5] == i
+		var words := "%d  %s" % [i + 1, names[i].to_upper()]
+		x -= HudStyle.width(words, 13, Type.caps())
+		HudStyle.text(self, Vector2(x, y), words, 13, HudStyle.AMBER if held else Color(HudStyle.DIM, 0.8),
+				HORIZONTAL_ALIGNMENT_LEFT, Type.caps())
+		x -= 18.0
 
 
 ## One entry for each kind carried, right to left: [name, how many, key].
@@ -99,7 +121,7 @@ func _draw() -> void:
 		HudStyle.text(self, Vector2(at.x, at.y + 25.0), entry[2], 10, Color(HudStyle.DIM, alpha * 0.85),
 				HORIZONTAL_ALIGNMENT_CENTER, Type.caps())
 		at.x -= SLOT
-	HudStyle.icon(self, KNIFE, Vector2(at.x + 4.0, at.y + 1.0), 18.0, Color(HudStyle.WHITE, 0.6))
+	_draw_hands(at.x + 14.0, at.y + 7.0)
 	var figure: float = _drawn[1]
 	if figure > 0.0:
 		var spot := Vector2(size.x - HudStyle.MARGIN - STANCE_IN, size.y - HudStyle.MARGIN - 30.0)

@@ -9,6 +9,13 @@ const WIDTH := 384.0
 const EDGE := 48.0
 
 ## Section title, then for each setting: key, name, explanation.
+## Switches the Fast button turns off, and the few only the Best button turns on. A new one is one line.
+const FAST_OFF: Array[StringName] = [&"shadows", &"smooth_edges", &"grade", &"clouds", &"sun_beams", &"lens",
+	&"reflections", &"water_refraction", &"weather_detail"]
+const BEST_ON: Array[StringName] = [&"sea_reflections"]
+## Picture sharpness for Fast, Balanced and Best.
+const SHARPNESS := {"Fast": 0.55, "Balanced": 0.67, "Best": 1.0}
+
 const SECTIONS := [
 	["MOUSE AND CONTROLS", [
 		[&"mouse_sensitivity", "Mouse speed", "How far you turn when you move the mouse."],
@@ -32,6 +39,7 @@ const SECTIONS := [
 	["PICTURE AND SPEED", [
 		[&"render_scale", "Picture sharpness", "Lower is faster."],
 		[&"fullscreen", "Full screen", "Off: play in a window."],
+		[&"water_refraction", "Clear water", "See into the harbour water. Off is faster."],
 		[&"shadows", "Shadows", "Off is faster."],
 		[&"smooth_edges", "Smooth edges", "Softens jagged lines. Off is faster."],
 		[&"grade", "Film look", "Contrast, tint, grain and blur when aiming. Off is faster."],
@@ -102,11 +110,37 @@ func _build_list() -> ScrollContainer:
 	margin.add_child(list)
 	for section: Array in SECTIONS:
 		list.add_child(_label(section[0], &"Section"))
+		if section[0] == "PICTURE AND SPEED":
+			list.add_child(_build_presets())
 		for entry: Array in section[1]:
 			if Settings.values.has(entry[0]):
 				list.add_child(_build_setting(entry[0], entry[1], entry[2]))
 	_add_unlisted(list)
 	return scroll
+
+
+## One button for all the picture switches at once.
+func _build_presets() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	for preset: String in SHARPNESS:
+		var button := _button(preset.to_upper(), &"")
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(func() -> void:
+			Sfx.play(&"ui_select")
+			apply_preset(preset))
+		row.add_child(button)
+	return row
+
+
+static func apply_preset(preset: String) -> void:
+	Settings.put(&"render_scale", SHARPNESS[preset])
+	for key: StringName in FAST_OFF + BEST_ON:
+		var on: bool = Settings.SWITCHES.get(key, false)
+		if preset == "Fast":
+			on = false
+		elif preset == "Best":
+			on = true
+		Settings.put(key, on)
 
 
 ## A setting added to the game later still gets a control, under its own name.

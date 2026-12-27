@@ -72,6 +72,8 @@ func _ready() -> void:
 		leave.emit())
 	core.menu.opened.connect(_on_menu)
 	core.menu.take_kit = _take_kit
+	# The whole kit from the first life on, not only from the second.
+	game.player.equip(Loadout.kit())
 	game.phase_changed.connect(_on_phase)
 
 
