@@ -4,9 +4,10 @@ extends Object
 ## forests of firs on the slopes and a village far below with its windows lit. None of it casts shadows
 ## or takes part in the game; it is lit by its own small shaders and lost in the blue haze.
 
-const RINGS := 44
-const AROUND := 128
-const FAR := 1100.0
+const RINGS := 40
+const AROUND := 120
+## The player's eye sees 400 metres, so the land ends inside that.
+const FAR := 385.0
 ## Where the village lies, from the middle of the map: south, a little west.
 const VILLAGE := Vector2(-40.0, 235.0)
 
@@ -15,12 +16,12 @@ const AIR := """
 uniform vec3 sun_way;
 vec3 haze_of(vec3 away) {
 	float west = max(dot(normalize(vec3(away.x, 0.0, away.z)), normalize(vec3(sun_way.x, 0.0, sun_way.z))), 0.0);
-	return mix(vec3(0.17, 0.25, 0.42), vec3(0.56, 0.33, 0.27), west * west * west);
+	return mix(vec3(0.27, 0.34, 0.49), vec3(0.6, 0.4, 0.34), west * west * west);
 }
 vec3 hazed(vec3 colour, vec3 world, vec3 eye) {
 	float far = length(world - eye);
 	// Haze lies thicker in the valley than on the peaks.
-	float thick = 0.00125 * (1.0 + 1.1 * smoothstep(20.0, -40.0, world.y));
+	float thick = 0.0037 * (1.0 + 0.8 * smoothstep(20.0, -40.0, world.y));
 	return mix(colour, haze_of(world - eye), (1.0 - exp(-max(far - 40.0, 0.0) * thick)) * 0.95);
 }
 """
@@ -48,11 +49,13 @@ static func land(x: float, z: float) -> float:
 	y += _noise.get_noise_2d(x * 0.012, z * 0.012) * 16.0 * smoothstep(35.0, 120.0, r)
 	# Ridges behind ridges: nearer and lower to the north, the widest valley to the south.
 	var south := clampf(z / maxf(r, 1.0), 0.0, 1.0)
-	var start := 230.0 + 170.0 * south
-	var rise := smoothstep(start, start + 420.0, r)
-	var crest := 1.0 - absf(_noise.get_noise_2d(x * 0.0026 + 7.0, z * 0.0026 - 3.0))
-	var spur := 1.0 - absf(_noise.get_noise_2d(x * 0.0085, z * 0.0085))
-	y += rise * (pow(crest, 2.2) * 185.0 + pow(spur, 2.0) * 38.0)
+	var start := 165.0 + 105.0 * south
+	var rise := smoothstep(start, start + 185.0, r)
+	# Broad shoulders, with spurs and gullies cut into them: no lone teeth.
+	var mass := smoothstep(-0.45, 0.55, _noise.get_noise_2d(x * 0.0042 + 7.0, z * 0.0042 - 3.0))
+	var spur := 1.0 - absf(_noise.get_noise_2d(x * 0.011, z * 0.011))
+	var gully := 1.0 - absf(_noise.get_noise_2d(x * 0.029 + 3.0, z * 0.029))
+	y += rise * (44.0 + mass * 52.0 + pow(spur, 3.0) * 17.0 + pow(gully, 2.0) * 5.0)
 	# The village stands on a level floor.
 	var village := 1.0 - smoothstep(55.0, 110.0, Vector2(x, z).distance_to(VILLAGE))
 	return lerpf(y, -48.0, village)
@@ -89,7 +92,7 @@ static func _land(map: Node3D, sun: Vector3) -> void:
 			# Under the station's own snow it stays well out of sight, trench and all.
 			var under := 7.0 if RelayGround.CREST.grow(3.0).has_point(Vector2(x, z)) else (1.2 if r < 75.0 else 0.0)
 			points.append(Vector3(x, land(x, z) - under, z))
-			var d := maxf(2.0, r * 0.02)
+			var d := maxf(2.0, r * 0.055)
 			normals.append(Vector3(land(x - d, z) - land(x + d, z), 2.0 * d, land(x, z - d) - land(x, z + d)).normalized())
 	for i in RINGS:
 		for k in AROUND:
@@ -114,23 +117,23 @@ void vertex() {
 }
 void fragment() {
 	vec3 eye = INV_VIEW_MATRIX[3].xyz;
-	vec4 broad = texture(grain, world.xz * 0.0035);
+	vec4 broad = texture(grain, world.xz * 0.008);
 	vec4 near = texture(grain, world.xz * 0.027 + vec2(0.3, 0.7));
 	// The relief of real rock breaks up the smooth sides.
 	vec3 face = texture(rock, vec2(world.x + world.z, world.y * 2.0) * 0.012).rgb;
-	vec3 n = normalize(slope + vec3(face.r - 0.5, 0.0, 0.5 - face.g) * 2.2 + vec3(near.r - 0.5, 0.0, near.g - 0.5) * 0.5);
+	vec3 n = normalize(slope + vec3(face.r - 0.5, 0.0, 0.5 - face.g) * 0.9 + vec3(near.r - 0.5, 0.0, near.g - 0.5) * 0.5);
 	float steep = 1.0 - n.y + (broad.b - 0.5) * 0.14 + (near.a - 0.5) * 0.1;
-	vec3 snow = vec3(0.62, 0.68, 0.8) * (0.9 + 0.2 * near.b);
+	vec3 snow = vec3(0.7, 0.73, 0.8) * (0.9 + 0.2 * near.b);
 	vec3 stone = vec3(0.075, 0.075, 0.09) * (0.5 + near.b * 1.1 + (face.r - 0.5));
-	vec3 base = mix(snow, stone, smoothstep(0.24, 0.36, steep));
+	vec3 base = mix(snow, stone, smoothstep(0.34, 0.6, steep) * 0.75);
 	// Woods on the lower slopes: dark, broken into single crowns.
-	float woods = smoothstep(0.46, 0.56, broad.r + (near.g - 0.5) * 0.35) * (1.0 - smoothstep(14.0, 55.0, world.y)) * (1.0 - smoothstep(0.34, 0.5, steep));
+	float woods = smoothstep(0.46, 0.56, broad.r + (near.g - 0.5) * 0.35) * (1.0 - smoothstep(-8.0, 30.0, world.y)) * (1.0 - smoothstep(0.34, 0.5, steep));
 	float crowns = texture(grain, world.xz * 0.11).r;
 	base = mix(base, mix(vec3(0.018, 0.03, 0.045), vec3(0.16, 0.2, 0.27), smoothstep(0.55, 0.85, crowns)), woods);
 	float lit = max(dot(n, sun_way), 0.0);
 	// The last sun still reaches the high snow that faces it.
-	float glow = smoothstep(-5.0, 75.0, world.y);
-	vec3 colour = base * (vec3(0.2, 0.3, 0.52) * (0.65 + 0.35 * n.y) + vec3(1.35, 0.55, 0.26) * pow(lit, 0.8) * glow * 1.5);
+	float glow = smoothstep(-15.0, 45.0, world.y);
+	vec3 colour = base * (vec3(0.27, 0.34, 0.5) * (0.65 + 0.35 * n.y) + vec3(1.35, 0.62, 0.36) * pow(lit, 0.9) * glow * 1.6);
 	ALBEDO = hazed(colour, world, eye);
 }
 """, "")
@@ -159,7 +162,8 @@ void fragment() {
 	vec3 west = normalize(vec3(sun_way.x, 0.0, sun_way.z));
 	float side = max(dot(normalize(world - eye), -west), 0.0);
 	float white = smoothstep(0.1, 0.45, card.b);
-	vec3 colour = card.rgb * (vec3(0.34, 0.46, 0.75) + vec3(0.8, 0.35, 0.16) * side * white * (1.0 - UV.y));
+	float away = smoothstep(50.0, 160.0, far);
+	vec3 colour = mix(card.rgb, card.rgb * 0.45, away) * (vec3(0.34, 0.46, 0.75) + vec3(0.8, 0.35, 0.16) * side * white * (1.0 - UV.y));
 	ALBEDO = hazed(colour, world, eye);
 }
 """, ", cull_disabled")
@@ -169,19 +173,22 @@ void fragment() {
 	# Close by, down the slopes just beyond the fences: full trees, three cards each.
 	var near: Array[Transform3D] = []
 	for clump: Array in [[-44.0, 24.0, 11], [-27.0, 30.0, 9], [-6.0, 36.0, 6], [27.0, 29.0, 10], [46.0, 18.0, 12], [50.0, -6.0, 9],
-			[46.0, -32.0, 12], [26.0, -38.0, 8], [-14.0, -37.0, 7], [-34.0, -34.0, 12], [-50.0, -12.0, 10], [-50.0, 6.0, 8], [12.0, 40.0, 5]]:
+			[46.0, -32.0, 12], [26.0, -38.0, 8], [-21.0, 23.0, 4], [8.0, 23.5, 3], [28.0, 22.5, 5], [-37.0, 9.0, 5], [37.0, -1.0, 4], [-36.0, -18.0, 5], [20.0, -28.0, 4], [-14.0, -37.0, 7], [-34.0, -34.0, 12], [-50.0, -12.0, 10], [-50.0, 6.0, 8], [12.0, 40.0, 5]]:
 		for i in clump[2]:
 			var at := Vector2(clump[0], clump[1]) + Vector2(rng.randfn(0.0, 4.0), rng.randfn(0.0, 4.0))
-			if RelayGround.CREST.grow(3.5).has_point(at):
+			if RelayGround.CREST.grow(1.4).has_point(at):
 				continue
-			near.append(_tree(Vector3(at.x, RelayGround.height(at.x, at.y) - 0.6, at.y), rng.randf_range(0.55, 1.05), rng))
+			# The wind off the valley has bent those on the south edge.
+			var lean := -0.24 if at.y > 18.0 else 0.0
+			var tree := _tree(Vector3(at.x, RelayGround.height(at.x, at.y) - 0.6, at.y), rng.randf_range(0.55, 1.05), rng)
+			near.append(Transform3D(Basis(Vector3.BACK, lean) * tree.basis, tree.origin))
 	_cards(map, near, 3, material, rng)
 	var far: Array[Transform3D] = []
 	var tries := 0
-	while far.size() < 3600 and tries < 40000:
+	while far.size() < 2000 and tries < 30000:
 		tries += 1
 		var a := rng.randf() * TAU
-		var r := 62.0 + 360.0 * pow(rng.randf(), 1.3)
+		var r := 62.0 + 280.0 * pow(rng.randf(), 1.3)
 		var x := cos(a) * r
 		var z := sin(a) * r
 		if _noise.get_noise_2d(x * 0.014 + 30.0, z * 0.014) < 0.04 or Vector2(x, z).distance_to(VILLAGE) < 75.0:
@@ -251,7 +258,7 @@ static func _village(map: Node3D, sun: Vector3) -> void:
 	_block(tool, Transform3D(Basis(Vector3.UP, 0.3), church + Vector3(-10.0, 0, 3.0)), Vector3(4.5, 17.0, 4.5), Color(0.14, 0.15, 0.2))
 	_roof(tool, Transform3D(Basis(Vector3.UP, 0.3), church + Vector3(-10.0, 17.0, 3.0)), Vector3(5.0, 9.0, 5.0), Color(0.1, 0.11, 0.16))
 	# Lone farms up the sides of the valley, and lamps along the road.
-	for farm: Vector2 in [Vector2(150, 190), Vector2(-190, 120), Vector2(120, 330), Vector2(-230, 260), Vector2(230, 60), Vector2(-120, -210)]:
+	for farm: Vector2 in [Vector2(150, 190), Vector2(-190, 120), Vector2(120, 290), Vector2(-200, 230), Vector2(230, 60), Vector2(-120, -210)]:
 		_house(tool, Vector3(farm.x, land(farm.x, farm.y) - 0.3, farm.y), Vector3(9.0, 4.5, 6.0), rng.randf() * PI, rng)
 	for i in 16:
 		var x := VILLAGE.x - 80.0 + i * 11.0
@@ -280,7 +287,7 @@ static func _house(tool: SurfaceTool, at: Vector3, size: Vector3, yaw: float, rn
 	var wall: Color = [Color(0.16, 0.16, 0.2), Color(0.11, 0.09, 0.09), Color(0.2, 0.19, 0.21)][rng.randi() % 3]
 	wall.a = 0.5
 	_block(tool, xf, size, wall)
-	_roof(tool, xf.translated_local(Vector3.UP * size.y), Vector3(size.x + 0.8, rng.randf_range(2.2, 3.2), size.z + 0.9), Color(0.3, 0.38, 0.56, 0.5))
+	_roof(tool, xf.translated_local(Vector3.UP * size.y), Vector3(size.x + 0.8, rng.randf_range(2.2, 3.2), size.z + 0.9), Color(0.46, 0.53, 0.68, 0.5))
 	for side: float in [-1.0, 1.0]:
 		for i in int(size.x / 2.2):
 			if rng.randf() < 0.55:

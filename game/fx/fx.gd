@@ -121,8 +121,14 @@ func near_miss(at: Vector3, direction: Vector3 = Vector3.ZERO) -> void:
 		_streak(at - way * 6.0, way, 14.0, 4.0, 0.012)
 
 
-## Something going off. kind is the weapon or gadget (&"frag", &"rpg7", &"sticky", &"flash"...),
-## or &"bottle" for petrol and &"strike" for a big bomb; without one, a hand grenade.
+## Something going off: the look only, no sound and no harm. kind is the weapon or gadget (&"frag",
+## &"rpg7", &"sticky", &"flash"...) or one of the large ones; without one, a hand grenade.
+##   &"strike"  a big bomb, 8 to 12 m (also &"bomb")
+##   &"mortar"  a shell: a tall narrow column of black earth, no fire (also &"shell")
+##   &"bottle"  burning petrol: one rolling fireball with black smoke (also &"napalm", &"drum")
+##   &"crash"   a helicopter or plane coming down: petrol, glowing bits, a great deal of black smoke
+## A burning strip on the ground is Flames.strip(). For drums and panes near a blast that did not
+## come from a weapon, call Hazards.blasted(get_tree(), at, radius, who) as well.
 func explosion(at: Vector3, radius: float, kind: StringName = &"") -> void:
 	_read_light()
 	var spot := Vector3i(at.round())

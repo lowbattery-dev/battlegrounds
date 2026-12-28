@@ -3,7 +3,7 @@ extends Node
 ## swinging the mouse with a hand's weight, reacting a quarter of a second late, and using everything a
 ## player uses. tests/human_log.gd times every frame and writes what made any hesitation.
 ## Run (no --fixed-fps): godot --resolution 1920x1080 --path game -- --test=human --out=C:/folder
-##   [--seconds=45] [--map=0] [--side=1] [--size=4] [--level=1] [--vsync=off] [--shots=10,30]
+##   [--seconds=45] [--map=0] [--side=1] [--size=4] [--level=1] [--vsync=off] [--scale=1] [--shots=10,30]
 
 const Watch := preload("res://tests/human_log.gd")
 ## What a person does between fights, in turn.
@@ -65,6 +65,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	if _argument("vsync", "on") == "off":
 		Settings.put(&"vsync", false)
+	Settings.put(&"render_scale", float(_argument("scale", "%.2f" % Settings.num(&"render_scale"))))
 	seed(5)
 	await get_tree().create_timer(1.0).timeout
 	# Press "play" on the start screen.

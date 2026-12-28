@@ -6,7 +6,7 @@ extends Object
 
 const IRON := Color("4a4640")
 const RUST := Color("6e4a34")
-const BRICK := Color("8a5a48")
+const BRICK := Color("8d7f76")
 const PALE := Color("cfc8b4")
 
 ## Cover: x, z, long, deep, tall, what it is.
@@ -37,7 +37,7 @@ static func build(_map: Switchyard, kit: SiteKit) -> void:
 		var size := Vector3(stack[2], stack[4], stack[3])
 		match stack[5]:
 			"sleepers": _sleeper_stack(kit, at, size, random)
-			"crates": kit.crate_stack(at, size)
+			"crates": crates(kit, at, size, 0.0, random)
 			"drums": _drums(kit, at, size, random)
 			"rails": _rail_stack(kit, at, size, random)
 			"trolley": _trolley(kit, at, size, random)
@@ -49,6 +49,37 @@ static func build(_map: Switchyard, kit: SiteKit) -> void:
 	_poles(kit)
 	_furniture(kit, random)
 	_lettering(kit)
+
+
+## Crates nailed up from boards, with battens round their edges, stacked to fill a space. at is the
+## middle of the underside. (The scanned crate is a thousand triangles apiece.)
+static func crates(kit: SiteKit, at: Vector3, size: Vector3, yaw: float, random: RandomNumberGenerator) -> void:
+	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), at)
+	kit.collide_box(xf.translated_local(Vector3.UP * size.y * 0.5), size, &"wood")
+	if at.y < 0.06:
+		kit.contact(at, Vector2(size.x, size.z), deg_to_rad(yaw), 0.45, 0.35)
+	var rows := maxi(1, roundi(size.y / 0.6))
+	var across := maxi(1, roundi(size.x / 1.0))
+	var deep := maxi(1, roundi(size.z / 1.0))
+	var cell := Vector3(size.x / across, size.y / rows, size.z / deep)
+	for r in rows:
+		for i in across:
+			for k in deep:
+				var tone := random.randf_range(0.7, 1.15)
+				var wood := Color(0.43 * tone, 0.34 * tone, 0.22 * tone) if (i + r + k) % 3 else Color(0.3 * tone, 0.33 * tone, 0.22 * tone)
+				var spot := Vector3(-size.x * 0.5 + cell.x * (i + 0.5), cell.y * (r + 0.5), -size.z * 0.5 + cell.z * (k + 0.5))
+				var box := xf * Transform3D(Basis(Vector3.UP, random.randf_range(-0.04, 0.04)), spot)
+				var half := cell * 0.5 - Vector3(0.02, 0.006, 0.02)
+				kit.surf = MapSurf.PLANKS
+				kit.box_xf(box, half * 2.0 - Vector3(0.03, 0.0, 0.03), wood, &"", 0.0)
+				var batten := wood.darkened(0.3)
+				for sx: float in [-1.0, 1.0]:
+					for sz: float in [-1.0, 1.0]:
+						kit.box_xf(box.translated_local(Vector3(sx * half.x, 0, sz * half.z)), Vector3(0.07, half.y * 2.0, 0.07), batten, &"", 0.0)
+				for sy: float in [-1.0, 1.0]:
+					for sz: float in [-1.0, 1.0]:
+						kit.box_xf(box.translated_local(Vector3(0, sy * (half.y - 0.035), sz * half.z)), Vector3(half.x * 2.0, 0.07, 0.04), batten, &"", 0.0)
+				kit.surf = -1
 
 
 ## Old sleepers laid crosswise, layer on layer.
@@ -67,14 +98,15 @@ static func _sleeper_stack(kit: SiteKit, at: Vector3, size: Vector3, random: Ran
 			var off := -deep * 0.5 + 0.13 + (deep - 0.26) * i / maxf(count - 1, 1)
 			var tone := random.randf_range(0.6, 1.2)
 			var wood := Color(0.235 * tone, 0.18 * tone, 0.135 * tone)
-			var shift := random.randf_range(-0.05, 0.05)
+			var shift := random.randf_range(-0.12, 0.12)
 			var centre := at + Vector3(shift if along_x else off, high * (layer + 0.5), off if along_x else shift)
-			var box := Vector3(long, high - 0.012, 0.245) if along_x else Vector3(0.245, high - 0.012, long)
+			var own := long - random.randf_range(0.0, 0.22)
+			var box := Vector3(own, high - 0.012, 0.245) if along_x else Vector3(0.245, high - 0.012, own)
 			kit.surf = MapSurf.PLANKS
-			kit.box(centre, box, wood, &"", random.randf_range(-1.2, 1.2), 0.0)
+			kit.box(centre, box, wood, &"", random.randf_range(-3.5, 3.5), 0.0)
 			# End grain, paler and split.
 			for end: float in [-1.0, 1.0]:
-				var face := centre + (Vector3(end * (long * 0.5 + 0.002), 0, 0) if along_x else Vector3(0, 0, end * (long * 0.5 + 0.002)))
+				var face := centre + (Vector3(end * (own * 0.5 + 0.002), 0, 0) if along_x else Vector3(0, 0, end * (own * 0.5 + 0.002)))
 				kit.surf = MapSurf.WOOD
 				kit.box(face, Vector3(0.008, high - 0.03, 0.21) if along_x else Vector3(0.21, high - 0.03, 0.008), wood.lightened(0.18), &"", 0.0, 0.0)
 			kit.surf = -1
@@ -208,7 +240,7 @@ static func _engine_shed(kit: SiteKit) -> void:
 static func _pump_house(kit: SiteKit) -> void:
 	var at := Vector3(20.6, 0.0, -11.4)
 	kit.surf = DrydockSurf.BLOCK
-	kit.box(at + Vector3.UP * 1.35, Vector3(3.0, 2.7, 2.2), Color("a09e92"), &"concrete", 0.0, 0.0)
+	kit.box(at + Vector3.UP * 1.35, Vector3(3.0, 2.7, 2.2), Color("7a776c"), &"concrete", 0.0, 0.0)
 	kit.surf = DrydockSurf.SHEET
 	kit.box_xf(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(5.0)), at + Vector3.UP * 2.84), Vector3(3.4, 0.09, 2.7), Color("6e6a60"), &"metal", 0.0)
 	kit.surf = DrydockSurf.DOOR

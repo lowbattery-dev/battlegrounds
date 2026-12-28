@@ -19,7 +19,9 @@ uniform float amount = 0.0;
 varying flat float near_depth;
 
 void vertex() {
-	POSITION = vec4(VERTEX.xy, 0.0, 1.0);
+	// Only the part of the screen where near things lie at the sights: not the top, not the far sides.
+	float up = mix(-1.0, 0.55, VERTEX.y * 0.5 + 0.5);
+	POSITION = vec4(VERTEX.x * 0.6, up * sign(PROJECTION_MATRIX[1][1]), 0.0, 1.0);
 	vec4 near_point = PROJECTION_MATRIX * vec4(0.0, 0.0, -0.0501, 1.0);
 	near_depth = sign(near_point.z / near_point.w);
 }
@@ -31,21 +33,26 @@ float softness(vec2 uv, mat4 back) {
 	if (abs(real) > 1.0) {
 		return 0.0;
 	}
-	vec4 at = back * vec4(uv * 2.0 - 1.0, real, 1.0);
-	return 1.0 - smoothstep(soft_to, sharp_from, -at.z / at.w);
+	// Only the depth matters for the distance, so four numbers of the matrix do.
+	return 1.0 - smoothstep(soft_to, sharp_from, -(back[2][2] * real + back[3][2]) / (back[2][3] * real + back[3][3]));
 }
 
 void fragment() {
 	vec2 step_uv = vec2(VIEWPORT_SIZE.y / VIEWPORT_SIZE.x, 1.0) * spread * amount;
 	float here = softness(SCREEN_UV, INV_PROJECTION_MATRIX);
-	// Eight points on two rings round the pixel. Soft ones spread over their neighbours, the world too,
+	// Six points round the pixel, four of them far and two near. Soft ones spread over their neighbours, the world too,
 	// so that the outline of a near part melts as it would in a lens.
-	const vec2 ring[8] = vec2[8](vec2(1.0, 0.0), vec2(0.0, 1.0), vec2(-1.0, 0.0), vec2(0.0, -1.0),
-			vec2(0.39, 0.39), vec2(-0.39, 0.39), vec2(-0.39, -0.39), vec2(0.39, -0.39));
+	const vec2 ring[6] = vec2[6](vec2(1.0, 0.0), vec2(0.0, 1.0), vec2(-1.0, 0.0), vec2(0.0, -1.0),
+			vec2(0.39, 0.39), vec2(-0.39, -0.39));
+	// Most pixels are the world with nothing soft beside them: four looks tell, and they are left alone.
+	if (here <= 0.0 && softness(SCREEN_UV + ring[0] * step_uv, INV_PROJECTION_MATRIX) + softness(SCREEN_UV + ring[1] * step_uv, INV_PROJECTION_MATRIX)
+			+ softness(SCREEN_UV + ring[2] * step_uv, INV_PROJECTION_MATRIX) + softness(SCREEN_UV + ring[3] * step_uv, INV_PROJECTION_MATRIX) <= 0.0) {
+		discard;
+	}
 	vec3 sum = vec3(0.0);
 	float weight = 0.0;
 	float covered = 0.0;
-	for (int i = 0; i < 8; i++) {
+	for (int i = 0; i < 6; i++) {
 		vec2 uv = SCREEN_UV + ring[i] * step_uv;
 		float there = softness(uv, INV_PROJECTION_MATRIX);
 		// A soft pixel takes in everything round it that is not sharp metal; a sharp or distant one only
@@ -59,6 +66,6 @@ void fragment() {
 		discard;
 	}
 	vec3 middle = textureLod(screen, SCREEN_UV, 0.0).rgb;
-	ALBEDO = mix(middle, (sum + middle * 0.5) / (weight + 0.5), 1.0);
-	ALPHA = max(here, covered * 0.125) * step(0.001, amount);
+	ALBEDO = (sum + middle * 0.5) / (weight + 0.5);
+	ALPHA = max(here, covered / 6.0) * step(0.001, amount);
 }

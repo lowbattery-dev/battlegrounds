@@ -12,8 +12,8 @@ const TOP := 5.4
 
 
 static func build(_map: Switchyard, kit: SiteKit) -> void:
-	var brick := Color("8a5a48")
-	var wood := Color("8e8a7a")
+	var brick := Color("8d7f76")
+	var wood := Color("b0aa94")
 	var north := MIDDLE.y - HALF.y
 	var south := MIDDLE.y + HALF.y
 	var west := MIDDLE.x - HALF.x
@@ -35,12 +35,14 @@ static func build(_map: Switchyard, kit: SiteKit) -> void:
 	# Rail round the well.
 	kit.block(Vector3(well.position.x, UP, well.end.y), Vector3(well.end.x - 1.2, UP + 1.0, well.end.y + 0.06), Color("4a5258"), &"wood")
 	# Upstairs: waist-high boards, then posts and glass to the eaves.
+	kit.surf = MapSurf.PAINT_CHIPPED
 	var openings_long := [[1.2, 1.5, 0.95, 2.15], [3.0, 1.5, 0.95, 2.15], [5.0, 1.5, 0.95, 2.15], [6.8, 1.5, 0.95, 2.15]]
 	var openings_end := [[0.9, 1.1, 0.95, 2.15], [3.2, 1.5, 0.0, 2.2]]
 	for z: float in [north, south]:
 		kit.wall(Vector3(west, UP, z), Vector3(east, UP, z), TOP - UP, 0.14, openings_long.duplicate(true), wood, &"wood")
 	kit.wall(Vector3(west, UP, south), Vector3(west, UP, north), TOP - UP, 0.14, openings_end.duplicate(true), wood, &"wood")
 	kit.wall(Vector3(east, UP, north), Vector3(east, UP, south), TOP - UP, 0.14, openings_end.duplicate(true), wood, &"wood")
+	kit.surf = -1
 	_windows(kit, west, east, north, south)
 	_roof(kit, west, east, north, south)
 	_within(kit, west, east, north, south)
