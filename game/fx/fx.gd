@@ -246,18 +246,27 @@ func _pool(mesh: Mesh, shader: Shader, count: int) -> Particles:
 	return pool
 
 
-## A lopsided lump with flat faces, about one unit across.
+## A rough little rock: the twenty faces of a ball, every corner pushed in or out, about one unit
+## across. Flat faces that each take the light their own way.
 func _chip_mesh() -> ArrayMesh:
-	var points: Array[Vector3] = [Vector3(0.6, -0.1, -0.2), Vector3(-0.5, -0.25, -0.35),
-		Vector3(-0.15, -0.2, 0.55), Vector3(0.05, 0.42, -0.02)]
+	var g := (1.0 + sqrt(5.0)) * 0.5
+	var points: Array[Vector3] = [Vector3(-1, g, 0), Vector3(1, g, 0), Vector3(-1, -g, 0), Vector3(1, -g, 0),
+		Vector3(0, -1, g), Vector3(0, 1, g), Vector3(0, -1, -g), Vector3(0, 1, -g),
+		Vector3(g, 0, -1), Vector3(g, 0, 1), Vector3(-g, 0, -1), Vector3(-g, 0, 1)]
+	var reach: Array[float] = [1.15, 0.7, 0.95, 1.25, 0.65, 1.05, 1.2, 0.75, 0.9, 1.1, 0.8, 1.0]
+	for i in points.size():
+		# Flatter than it is wide, as broken stone is.
+		points[i] = points[i].normalized() * reach[i] * Vector3(0.6, 0.42, 0.52)
+	var faces := PackedInt32Array([0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2,
+			10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1])
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for face: Vector3i in [Vector3i(0, 1, 2), Vector3i(0, 3, 1), Vector3i(1, 3, 2), Vector3i(2, 3, 0)]:
-		var a := points[face.x]
-		var b := points[face.y]
-		var c := points[face.z]
+	for f in range(0, faces.size(), 3):
+		var a := points[faces[f]]
+		var b := points[faces[f + 1]]
+		var c := points[faces[f + 2]]
 		var normal := (c - a).cross(b - a).normalized()
-		for point: Vector3 in [a, b, c]:
-			tool.set_normal(normal)
+		for point: Vector3 in [a, c, b] if normal.dot(a) < 0.0 else [a, b, c]:
+			tool.set_normal(-normal if normal.dot(a) < 0.0 else normal)
 			tool.add_vertex(point)
 	return tool.commit()

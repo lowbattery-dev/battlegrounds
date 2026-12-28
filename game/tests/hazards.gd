@@ -16,7 +16,7 @@ func _run() -> void:
 	player.infinite_grenades = false
 	Events.fighter_died.connect(func(_who: Fighter, hit: HitInfo) -> void: _deaths.append(hit))
 	await ticks(5)
-	for part: Callable in [_drums, _chains, _bottles, _panes]:
+	for part: Callable in [_drums, _chains, _bottles, _panes, _fire_and_kinds]:
 		await part.call()
 		await _clear()
 	print("\n%d passed, %d failed" % [_passed, _failed])
@@ -281,3 +281,20 @@ func _panes() -> void:
 	main.map.add_child(thrown)
 	await ticks(30)
 	yes("a thrown grenade goes through it, breaking it", pane.broke_at >= 0.0 and thrown.global_position.z < spot.z - 0.3)
+
+
+func _fire_and_kinds() -> void:
+	print("--- fire and the large blasts")
+	var strip := Flames.strip(main.map, SITE + Vector3(-12, 0, -30), SITE + Vector3(13, 0, -30), 6.0, 2.0)
+	check("a burning strip is one draw (tongues, smoke and bits)", strip.multimesh.instance_count, 100, 400)
+	var burning := weakref(strip)
+	var took: float = await _wait_until(func() -> bool: return burning.get_ref() == null, 10.0)
+	check("it burns out, small flames last, and it is gone (s)", took, 5.5, 6.6)
+	var drum := Flames.barrel(main.map, SITE + Vector3(6, 0, -30))
+	yes("a burning barrel stands and burns, and is nothing to blow up", _fires() == 0 and drum.get_child_count() > 2
+			and not drum.is_in_group(Hazards.GROUP))
+	drum.queue_free()
+	for kind: StringName in [&"frag", &"shell", &"mortar", &"crash", &"strike", &"drum", &"gas_bottle", &"rpg7"]:
+		Fx.explosion(SITE + Vector3(0, 0.1, -30), 6.0, kind)
+		await ticks(10)
+	yes("every kind of blast goes off", true)

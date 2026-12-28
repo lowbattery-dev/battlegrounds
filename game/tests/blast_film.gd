@@ -21,7 +21,7 @@ const SPOTS := {
 }
 ## Radius of each kind, as the game's weapons have it.
 const RADII := {"frag": 6.5, "sticky": 6.0, "rocket": 5.7, "m40": 7.62, "charge": 5.0,
-		"tripwire": 4.5, "bottle": 4.0, "strike": 14.0, "flash": 1.1, "stun": 1.1, "drum": 5.0, "gas_bottle": 3.5, "pane": 1.0}
+		"tripwire": 4.5, "bottle": 4.0, "strike": 14.0, "flash": 1.1, "stun": 1.1, "drum": 5.0, "gas_bottle": 3.5, "pane": 1.0, "shell": 6.0, "crash": 8.0, "mortar": 6.0, "strip": 6.0}
 const IDS := {"rocket": &"rpg7", "m40": &"thumper"}
 
 var _shots := "frag:open:10"
@@ -142,6 +142,9 @@ func _go(kind: String, at: Vector3) -> Node:
 		"pane":
 			_shoot_at(_set_down[0], -0.1)
 			_later_shot = _set_down[0]
+		"strip":
+			var side := player.global_basis.x * 12.5
+			return Flames.strip(main.map, at - side, at + side, 6.0, 10.0)
 		"smoke", "gas":
 			return GearCloud.make(main.map, at, StringName(kind), null)
 		"fire", "steam":

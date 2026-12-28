@@ -60,6 +60,7 @@ static func _chain() -> MultiMeshInstance3D:
 			var basis_ := Basis(along_ * 1.35, face, along_.cross(face))
 			places.append(Transform3D(basis_, from + way * ((i + 0.5) / count)))
 	var chain := MultiMeshInstance3D.new()
+	chain.name = "Chain"
 	chain.multimesh = MultiMesh.new()
 	chain.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	chain.multimesh.mesh = link
@@ -118,6 +119,7 @@ func _bang_soon(seconds: float) -> void:
 
 func _light_up() -> void:
 	lit_at = Fx.now
+	_chain_down(true)
 	let_go()
 	_fly()
 	sound("jet", middle(), 2.0, true)
@@ -141,6 +143,7 @@ func _physics_process(delta: float) -> void:
 
 func _bang() -> void:
 	blown_at = Fx.now
+	_chain_down(true)
 	set_physics_process(false)
 	hush()
 	# Torn open: it drops where it was, black.
@@ -148,6 +151,13 @@ func _bang() -> void:
 	burnt_look(true)
 	go_off(data())
 	_drop()
+
+
+## Once either bottle has gone, the chain that held them lies on the floor.
+func _chain_down(down: bool) -> void:
+	var chain := get_parent().get_node_or_null(^"Chain") as Node3D
+	if chain:
+		chain.transform = Transform3D(Basis.from_scale(Vector3(1.0, 0.04, 1.0)), Vector3(0.0, 0.005, 0.06)) if down else Transform3D.IDENTITY
 
 
 ## The torn bottle lies down where it went off.
@@ -168,20 +178,20 @@ func _flame(delta: float) -> void:
 	var valve := middle() + back * tall * 0.52
 	while _spray <= 0.0:
 		_spray += 0.016
-		Fx.puffs.emit(Fx.now, valve + back * 0.06, back * 3.0, 0.06, 0.0, 0.5, 0.11, 0.2, Color(0.25, 0.45, 1.0, 0.95),
+		Fx.puffs.emit(Fx.now, valve + back * 0.08, back * 3.0, 0.07, 0.0, 0.5, 0.24, 0.42, Color(0.25, 0.45, 1.0, 0.95),
 				Color(T.GLOW + 256, 0.0, 0.0, 2.2))
 		var way := back + Vector3(rng.randf_range(-0.1, 0.1), rng.randf_range(-0.1, 0.1), rng.randf_range(-0.1, 0.1))
-		Fx.puffs.emit(Fx.now, valve + back * 0.16, way * rng.randf_range(4.0, 7.0), rng.randf_range(0.09, 0.16), 0.0, 3.0, 0.1, 0.34,
+		Fx.puffs.emit(Fx.now, valve + back * 0.16, way * rng.randf_range(5.0, 9.0), rng.randf_range(0.14, 0.26), 0.0, 3.0, 0.24, 0.8,
 				Color(0.55, 0.5, 0.42, 0.9), Color(-1.0 - T.FIREBALL, 0.3, global_position.y, 1.5))
 		if rng.randf() < 0.25:
-			Fx.puffs.emit(Fx.now + 0.08, valve + back * 0.5, way, 1.1, -0.2, 1.5, 0.12, 0.6, Color(0.45, 0.44, 0.43, 0.3),
+			Fx.puffs.emit(Fx.now + 0.08, valve + back * 0.5, way, 1.4, -0.2, 1.5, 0.3, 1.1, Color(0.45, 0.44, 0.43, 0.3),
 					Color(-1.0 - T.SMOKEBURST, 0.0, global_position.y, 0.0))
 
 
 ## Work out the whole wild ride at once, so that a replay can show any moment of it.
 func _fly() -> void:
 	var at := middle()
-	var way := _away.rotated(Vector3.UP, rng.randf_range(-0.7, 0.7)) + Vector3.UP * rng.randf_range(0.15, 0.6)
+	var way := _away.rotated(Vector3.UP, rng.randf_range(-0.7, 0.7)) + Vector3.UP * rng.randf_range(0.45, 0.95)
 	if way.length() < 0.1:
 		way = Vector3(1.0, 0.4, 0.0)
 	way = way.normalized()
@@ -215,6 +225,7 @@ func reset() -> void:
 	_fuse = -1.0
 	_taken = 0.0
 	whole_again()
+	_chain_down(false)
 
 
 func threat() -> Vector3:
@@ -229,6 +240,7 @@ func show_at(when: float, step: float) -> void:
 	var gone := blown_at >= 0.0 and when >= blown_at
 	var flying := lit_at >= 0.0 and when >= lit_at and not gone
 	burnt_look(gone)
+	_chain_down(flying or gone)
 	if flying:
 		pivot.global_transform = along(path, when - lit_at)
 		_flame(step)
@@ -244,6 +256,7 @@ func show_at(when: float, step: float) -> void:
 
 func show_live() -> void:
 	burnt_look(blown_at >= 0.0)
+	_chain_down(lit_at >= 0.0 or blown_at >= 0.0)
 	if blown_at >= 0.0:
 		pivot.global_transform = body.global_transform
 	elif lit_at < 0.0:
