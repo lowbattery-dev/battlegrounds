@@ -41,7 +41,8 @@ func _draw() -> void:
 
 
 func _intro(middle: float) -> void:
-	var top := 92.0
+	# Under the big clock of the modes that have one.
+	var top := 124.0 if game is ObjectiveMatch else 92.0
 	HudStyle.shade(self, Vector2(middle, top + 40.0), Vector2(380.0, 130.0), 0.55)
 	HudStyle.text(self, Vector2(middle, top), game.title().to_upper(), 16, HudStyle.AMBER, HORIZONTAL_ALIGNMENT_CENTER, Type.caps())
 	HudStyle.text(self, Vector2(middle, top + 54.0), game.map.title.to_upper(), 56, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Type.sign())

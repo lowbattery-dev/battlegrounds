@@ -33,28 +33,30 @@ func _draw() -> void:
 
 func _card(mode: BombMode, middle: float, alpha: float) -> void:
 	var won := mode.last_winner == own_team()
-	var top := 168.0
-	HudStyle.shade(self, Vector2(middle, top + 40.0), Vector2(330.0, 130.0), 0.6 * alpha)
+	var top := 176.0
+	HudStyle.shade(self, Vector2(middle, top + 70.0), Vector2(430.0, 180.0), 0.8 * alpha)
 	var head := "ROUND WON" if won else "ROUND LOST"
-	HudStyle.text(self, Vector2(middle, top), head, 46, Color(HudStyle.GOLD if won else HudStyle.RED, alpha), HORIZONTAL_ALIGNMENT_CENTER, Type.sign())
-	HudStyle.text(self, Vector2(middle, top + 28.0), mode.last_why, 17, Color(HudStyle.WHITE, alpha), HORIZONTAL_ALIGNMENT_CENTER)
+	HudStyle.text(self, Vector2(middle, top), head, 58, Color(HudStyle.GOLD if won else HudStyle.RED, alpha), HORIZONTAL_ALIGNMENT_CENTER, Type.sign())
+	HudStyle.text(self, Vector2(middle, top + 34.0), mode.last_why, 22, Color(HudStyle.WHITE, alpha), HORIZONTAL_ALIGNMENT_CENTER)
 	var limit := mode.setup.score_limit()
 	for row in 2:
 		var team := own_team() if row == 0 else Teams.other(own_team())
 		var tint := Teams.OWN_COLOR if row == 0 else Teams.ENEMY_COLOR
-		var y := top + 58.0 + row * 20.0
-		HudStyle.text(self, Vector2(middle - limit * 9.0 - 14.0, y + 5.0), Teams.NAMES[team].to_upper(), 12, Color(tint, alpha), HORIZONTAL_ALIGNMENT_RIGHT, Type.caps())
+		var y := top + 70.0 + row * 28.0
+		var left := middle - limit * 14.0
+		HudStyle.text(self, Vector2(left - 14.0, y + 6.0), Teams.NAMES[team].to_upper(), 17, Color(tint, alpha), HORIZONTAL_ALIGNMENT_RIGHT, Type.caps())
 		for i in limit:
-			var at := Vector2(middle - limit * 9.0 + i * 18.0 + 9.0, y)
-			draw_circle(at, 6.5, Color(HudStyle.INK, 0.6 * alpha))
+			var at := Vector2(left + i * 28.0 + 14.0, y)
+			draw_circle(at, 10.5, Color(HudStyle.INK, 0.65 * alpha))
 			if i < mode.scores[team]:
-				draw_circle(at, 5.0, Color(tint, alpha))
+				draw_circle(at, 8.5, Color(tint, alpha))
 			else:
-				draw_arc(at, 5.0, 0.0, TAU, 20, Color(tint, 0.5 * alpha), 1.2, true)
+				draw_arc(at, 8.5, 0.0, TAU, 24, Color(tint, 0.6 * alpha), 1.6, true)
+		HudStyle.text(self, Vector2(middle + limit * 14.0 + 14.0, y + 8.0), str(mode.scores[team]), 24, Color(tint, alpha), HORIZONTAL_ALIGNMENT_LEFT, Type.number())
 	if mode.best_fighter and mode.best_points > 0:
 		var kills := "%d kill%s" % [mode.best_kills, "" if mode.best_kills == 1 else "s"]
-		HudStyle.text(self, Vector2(middle, top + 112.0), "BEST THIS ROUND", 11, Color(HudStyle.AMBER, alpha), HORIZONTAL_ALIGNMENT_CENTER, Type.caps())
-		HudStyle.text(self, Vector2(middle, top + 132.0), "%s  \u00b7  %d points, %s" % [mode.best_fighter.display_name, mode.best_points, kills], 16,
+		HudStyle.text(self, Vector2(middle, top + 142.0), "BEST THIS ROUND", 13, Color(HudStyle.AMBER, alpha), HORIZONTAL_ALIGNMENT_CENTER, Type.caps())
+		HudStyle.text(self, Vector2(middle, top + 166.0), "%s  \u00b7  %d points, %s" % [mode.best_fighter.display_name, mode.best_points, kills], 20,
 				Color(name_colour(mode.best_fighter), alpha), HORIZONTAL_ALIGNMENT_CENTER)
 
 

@@ -47,8 +47,8 @@ func _bomb(mode: BombMode) -> void:
 	_figures(mode, them, middle + 92.0, 1.0, Teams.ENEMY_COLOR)
 	var part := "ATTACK" if mode.attackers == own else "DEFEND"
 	var round_words := "ROUND %d  \u00b7  %s  \u00b7  FIRST TO %d" % [mode.round_number, part, mode.setup.score_limit()]
-	HudStyle.text(self, Vector2(middle, TOP + 30.0), round_words, 10, Color(HudStyle.DIM, 0.9), HORIZONTAL_ALIGNMENT_CENTER, Type.caps())
-	if mode.charge.carrier == mode.player and not mode.player.down:
+	HudStyle.text(self, Vector2(middle, TOP + 31.0), round_words, 12, HudStyle.DIM, HORIZONTAL_ALIGNMENT_CENTER, Type.caps())
+	if mode.charge.carrier == mode.player and not mode.player.down and mode.player.using == null:
 		HudStyle.text(self, Vector2(middle, size.y - 92.0), "YOU CARRY THE CHARGE", 12, HudStyle.AMBER, HORIZONTAL_ALIGNMENT_CENTER, Type.caps())
 
 

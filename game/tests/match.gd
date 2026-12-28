@@ -1035,8 +1035,7 @@ func _part_bombpics() -> void:
 	mode.charge.carried_by(mates[0])
 	await _look_at_place(site.at, 12.0, -6.0)
 	await snap("b03_site_markers")
-	var view := player.global_transform
-	_put(mates[0], view * Vector3(0.0, 0.0, -2.2))
+	_put(mates[0], player.global_position + Basis(Vector3.UP, deg_to_rad(player.yaw)) * Vector3(0.0, 0.0, -2.4))
 	mates[0].yaw = player.yaw + 15.0
 	await ticks(30)
 	await snap("b04_carrier_back")

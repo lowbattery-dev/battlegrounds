@@ -11,6 +11,7 @@ const SiteBlast := preload("res://match/modes/site_blast.gd")
 const Spectator := preload("res://match/modes/spectator.gd")
 const PlantHands := preload("res://match/modes/plant_hands.gd")
 const Sense := preload("res://bots/bomb_sense.gd")
+const SitePaint := preload("res://match/modes/site_paint.gdshader")
 
 const ROUND_SECONDS := 120.0
 const FUSE := 45.0
@@ -123,16 +124,16 @@ func _make_usable(at: Vector3, size: Vector3, words: String, doing: String, seco
 
 ## The site's letter in old yellow paint on its floor, its head away from the side that comes to it.
 func _spray(site: BattleMap.Area) -> void:
-	var paint := Label3D.new()
-	paint.text = site.title
-	paint.font = Type.sign()
-	paint.font_size = 220
-	paint.pixel_size = 0.0062
-	paint.outline_size = 0
-	paint.shaded = true
-	paint.double_sided = false
-	paint.modulate = Color(0.8, 0.66, 0.24, 0.62)
-	paint.visibility_range_end = 45.0
+	var paint := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.3, 1.3)
+	paint.mesh = quad
+	var material := ShaderMaterial.new()
+	material.shader = SitePaint
+	material.set_shader_parameter(&"letter", int(site.title == "B"))
+	paint.material_override = material
+	paint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	paint.visibility_range_end = 40.0
 	add_child(paint)
 	var from := Vector3.ZERO
 	for spawn in map.spawns:

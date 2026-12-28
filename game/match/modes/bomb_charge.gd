@@ -176,6 +176,9 @@ func _show_now() -> void:
 		global_transform = set_at
 		return
 	visible = state != State.NONE
+	# Your own hands hold it in view while you defuse it (plant_hands.gd): not two of them.
+	if state == State.PLANTED and _match.player.using != null and _match.player.using.kneel:
+		visible = false
 	if state == State.CARRIED:
 		if not is_instance_valid(carrier) or carrier == _match.player:
 			visible = false

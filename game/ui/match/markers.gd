@@ -19,7 +19,8 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var camera := get_viewport().get_camera_3d()
 	var objective := game as ObjectiveMatch
-	if camera == null or objective == null:
+	# While your hands are on the charge nothing is drawn over them.
+	if camera == null or objective == null or game.player.using != null:
 		return
 	for mark in objective.marks():
 		if not mark.map_only:
