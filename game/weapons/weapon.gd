@@ -168,18 +168,23 @@ func has_under() -> bool:
 
 ## The name under which the shot is heard.
 func sound_id() -> StringName:
-	# The knife is never fired; this only keeps the sound bank from asking for shots it does not have.
-	if data.id == &"knife":
-		return &"ballistic_knife"
-	if under:
+	# The knife is never fired; sound_of only keeps the sound bank from asking for shots it does not have.
+	if under and data.id != &"knife":
 		return &"chinalake" if Attachments.under_of(data) == &"launcher" else &"stakeout"
-	if Attachments.is_silenced(data):
-		match data.group:
+	return sound_of(data)
+
+
+## The same for a gun nobody holds, as in a kill replay: what is mounted on it only matters if it is a silencer.
+static func sound_of(gun: WeaponData) -> StringName:
+	if gun.id == &"knife":
+		return &"ballistic_knife"
+	if Attachments.is_silenced(gun):
+		match gun.group:
 			WeaponData.Group.SMG: return &"quiet_smg"
 			WeaponData.Group.PISTOL: return &"quiet_pistol"
 			WeaponData.Group.SNIPER: return &"quiet_sniper"
 		return &"quiet_rifle"
-	return data.id
+	return gun.id
 
 
 ## Turn the hand to the trigger under the barrel, or back.

@@ -57,7 +57,7 @@ func _build_match() -> void:
 	_left.add_theme_constant_override(&"separation", 6)
 	add_child(_left)
 	_row("Mode", func(_by: int) -> void: pass, func() -> String: return MatchSetup.MODES[setup.mode])
-	_row("Map", func(by: int) -> void: setup.map = posmod(setup.map + by, MatchMaps.LIST.size()),
+	_row("Map", func(by: int) -> void: setup.map = MatchMaps.step(setup.map, by),
 			func() -> String: return MatchMaps.LIST[setup.map].title)
 	_row("Difficulty", func(by: int) -> void: setup.difficulty = posmod(setup.difficulty + by, MatchSetup.DIFFICULTIES.size()),
 			func() -> String: return MatchSetup.DIFFICULTIES[setup.difficulty])

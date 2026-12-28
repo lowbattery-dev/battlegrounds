@@ -191,7 +191,7 @@ func _shot(who: int, from: Vector3) -> void:
 	var query := PhysicsRayQueryParameters3D.create(from, from + way * 120.0, 1)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var end: Vector3 = hit.get("position", from + way * 120.0)
-	Sfx.shot(seen.gun, from, who == killer)
+	Sfx.shot(Weapon.sound_of(Arsenal.data(seen.gun)), from, who == killer)
 	if who == killer:
 		_puppet.viewmodel.on_fired(0, end)
 	else:

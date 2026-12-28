@@ -63,7 +63,7 @@ func _add_kits(into: Dictionary) -> void:
 	for kit: Kit in loadouts.call(&"kits"):
 		for data: WeaponData in [kit.first(), kit.second()]:
 			into[data.key] = data
-			Sfx.prepare(data.id)
+			Sfx.prepare(Weapon.sound_of(data))
 
 
 func _hands(guns: Array) -> void:
