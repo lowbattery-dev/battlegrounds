@@ -18,7 +18,7 @@ static func build(map: BuiltMap, kit: SiteKit) -> void:
 	_dish(map, kit, Vector3(-20.5, 0.0, -16.6), 4.3, -34.0)
 	_dish(map, kit, Vector3(-10.4, 0.0, -19.4), 3.8, -18.0)
 	_snowcat(map, kit, Transform3D(Basis(Vector3.UP, deg_to_rad(16.0)), Vector3(1.4, 0.0, -13.4)))
-	_searchlight(map, kit, Vector3(7.0, 0.0, -19.6))
+	_searchlight(kit, Vector3(7.0, 0.0, -19.6))
 	_tanks(kit)
 	_cover(kit)
 	_screens(kit)
@@ -207,8 +207,8 @@ static func _snowcat(map: BuiltMap, kit: SiteKit, at: Transform3D) -> void:
 	map.set_meta(&"snowcat_yaw", yaw)
 
 
-## A search light on its trolley, looking down the track.
-static func _searchlight(map: BuiltMap, kit: SiteKit, at: Vector3) -> void:
+## A search light on its trolley. No beam is drawn: one looked like a sheet of glass.
+static func _searchlight(kit: SiteKit, at: Vector3) -> void:
 	kit.surf = MapSurf.PAINT_CHIPPED
 	var green := Color(0.2, 0.25, 0.18)
 	kit.box(at + Vector3.UP * 0.55, Vector3(1.6, 0.5, 1.0), green, &"metal", 12.0, 0.05, MapKit.Kind.METAL)
@@ -223,7 +223,6 @@ static func _searchlight(map: BuiltMap, kit: SiteKit, at: Vector3) -> void:
 	for x: float in [-0.52, 0.52]:
 		kit.bar(at + Vector3(x, 0.78, 0), drum.origin + Vector3(x, 0, 0), 0.08, IRON)
 	RelayShapes.cap(kit, Transform3D(Basis(Vector3.UP, deg_to_rad(12.0)), at + Vector3(0.3, 0.8, 0.0)), 0.8, 0.9, 0.09)
-	map.set_meta(&"beam", drum.translated_local(Vector3(0, 0.34, 0)))
 
 
 ## Two fuel tanks on cradles in the south east, with their pipes.
