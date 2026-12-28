@@ -39,6 +39,7 @@ func _ready() -> void:
 	_view.mesh = quad
 	_look.shader = Glass
 	_look.set_shader_parameter(&"size", size)
+	_look.set_shader_parameter(&"hole", Vector3.ZERO)
 	_look.set_shader_parameter(&"seed", rng.randf() * 40.0)
 	_view.material_override = _look
 	_view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
