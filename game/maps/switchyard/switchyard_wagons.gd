@@ -3,13 +3,14 @@ extends Object
 ## The wagons: where they stand and what is solid about each kind. A wagon's place is the middle of
 ## its track on the ground, its long side along x.
 
-## Kind, x, z, turned about.
+## Kind, x, z, turned about, paint.
 const STOCK := [
-	["boxcar", -21.0, -16.5, false], ["boxcar", -8.75, -16.5, true], ["tank", 3.25, -16.5, false], ["tank", 14.75, -16.5, true],
-	["shunter", 24.6, -16.5, false],
-	["flat", -15.0, -7.2, false], ["hopper", 10.5, -7.2, false], ["hopper", 20.5, -7.2, true],
-	["boxcar_open", -13.0, 3.2, false], ["boxcar_open", 11.0, 3.2, true], ["van", 21.6, 3.2, false],
+	["boxcar", -21.0, -16.5, false, "56604a"], ["boxcar", -8.75, -16.5, true, "7a3a2b"], ["tank", 3.25, -16.5, false, "5c605e"],
+	["tank", 14.75, -16.5, true, "4a5347"], ["shunter", 24.6, -16.5, false, "2f5747"],
+	["flat", -15.0, -7.2, false, "ffffff"], ["hopper", 10.5, -7.2, false, "8f9089"], ["hopper", 20.5, -7.2, true, "73756f"],
+	["boxcar_open", -13.0, 3.2, false, "7c382a"], ["boxcar_open", 11.0, 3.2, true, "44566a"], ["van", 21.6, 3.2, false, "59644c"],
 ]
+const MODELS := "res://art/switchyard/wagons/"
 ## The floor of a boxcar, the deck of a flat wagon.
 const FLOOR := 1.15
 ## Lowest hanging part between the wheels: room to crawl under.
@@ -18,10 +19,41 @@ const CLEAR := 0.74
 
 static func build(_map: Switchyard, kit: SiteKit) -> void:
 	for stock: Array in STOCK:
+		_solids(kit, stock[0], _place(stock))
+
+
+static func _place(stock: Array) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, PI if stock[3] else 0.0), Vector3(stock[1], 0.0, stock[2]))
+
+
+## The models themselves, one draw each; every one takes the baked light and its own paint.
+static func dress(map: Switchyard) -> void:
+	var made := {}
+	for stock: Array in STOCK:
 		var kind: String = stock[0]
-		var xf := Transform3D(Basis(Vector3.UP, PI if stock[3] else 0.0), Vector3(stock[1], 0.0, stock[2]))
-		_solids(kit, kind, xf)
-		_placeholder(kit, kind, xf)
+		var scene := (load(MODELS + kind + ".glb") as PackedScene).instantiate()
+		var view: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
+		var key: String = kind + stock[4]
+		if not made.has(key):
+			made[key] = _paint(map, kind, Color(stock[4] as String))
+		var wagon := MeshInstance3D.new()
+		wagon.mesh = view.mesh
+		wagon.material_override = made[key]
+		wagon.transform = _place(stock)
+		map.add_child(wagon)
+		scene.free()
+
+
+static func _paint(map: Switchyard, kind: String, tint: Color) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://maps/switchyard/wagon.gdshader")
+	material.set_shader_parameter(&"wear", load(MODELS + kind + "_wear.jpg"))
+	material.set_shader_parameter(&"paint_tex", load("res://art/switchyard/paint.jpg"))
+	material.set_shader_parameter(&"rust_tex", load("res://art/switchyard/rust.jpg"))
+	material.set_shader_parameter(&"wood_tex", load("res://art/switchyard/wood.jpg"))
+	material.set_shader_parameter(&"tint", tint)
+	map.light(material)
+	return material
 
 
 static func _solid(kit: SiteKit, xf: Transform3D, from: Vector3, to: Vector3, surface: StringName = &"metal") -> void:
@@ -95,47 +127,3 @@ static func _solids(kit: SiteKit, kind: String, xf: Transform3D) -> void:
 
 ## Half the width of a boxcar's door opening.
 const DOOR_HALF := 1.2
-
-
-## Plain shapes where the models are not made yet.
-static func _placeholder(kit: SiteKit, kind: String, xf: Transform3D) -> void:
-	var half := half_of(kind)
-	var colour: Color = {"boxcar": Color("6e3b30"), "boxcar_open": Color("6e3b30"), "tank": Color("8c8f8a"),
-			"flat": Color("665849"), "hopper": Color("4f5a5e"), "van": Color("5a5f48"), "shunter": Color("7d6a2e")}[kind]
-	for end: float in [-1.0, 1.0]:
-		var x := end * (half - 1.45)
-		for z: float in [-0.72, 0.72]:
-			for dx: float in [-0.45, 0.45]:
-				kit.cylinder(xf * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(x + dx, 0.45, z)), 0.45, 0.12, Color("2b2e30"), &"", 12)
-	match kind:
-		"boxcar", "van":
-			kit.box_xf(xf.translated_local(Vector3(0, 2.3, 0)), Vector3(half * 2.0, 3.0, 2.8), colour)
-		"boxcar_open":
-			kit.box_xf(xf.translated_local(Vector3(0, 0.95, 0)), Vector3(half * 2.0, 0.4, 2.8), colour.darkened(0.3))
-			for end: float in [-1.0, 1.0]:
-				for z: float in [-1.35, 1.35]:
-					kit.box_xf(xf.translated_local(Vector3(end * (half + DOOR_HALF) * 0.5, 2.35, z)), Vector3(half - DOOR_HALF, 2.4, 0.1), colour)
-				kit.box_xf(xf.translated_local(Vector3(end * (half - 0.05), 2.4, 0)), Vector3(0.1, 2.5, 2.8), colour)
-			kit.box_xf(xf.translated_local(Vector3(0, 3.67, 0)), Vector3(half * 2.0, 0.25, 2.8), colour.darkened(0.2))
-			for side: float in [-1.0, 1.0]:
-				var top := xf * Vector3(side * 0.3, FLOOR, side * 1.4)
-				var foot := xf * Vector3(side * 0.3, 0.02, side * 3.3)
-				var run := top - foot
-				var x := run.normalized()
-				var across := x.cross(Vector3.UP).normalized()
-				kit.box_xf(Transform3D(Basis(x, across.cross(x), across), (top + foot) * 0.5), Vector3(run.length(), 0.08, 1.5), Color("665849"), &"", 0.0)
-		"flat":
-			kit.box_xf(xf.translated_local(Vector3(0, 0.95, 0)), Vector3(half * 2.0, 0.4, 2.76), colour)
-			kit.box_xf(xf.translated_local(Vector3(-2.6, 1.7, 0)), Vector3(4.0, 1.1, 2.4), Color("a39072"))
-			kit.box_xf(xf.translated_local(Vector3(3.1, 1.42, 0)), Vector3(2.6, 0.55, 2.3), Color("a39072"))
-		"tank":
-			kit.box_xf(xf.translated_local(Vector3(0, 1.0, 0)), Vector3(half * 2.0, 0.45, 2.5), Color("2b2e30"))
-			kit.cylinder(xf * Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0, 2.45, 0)), 1.24, 7.8, colour, &"", 20, MapKit.Kind.METAL)
-			kit.cylinder(xf.translated_local(Vector3(0, 3.8, 0)), 0.5, 0.4, colour.darkened(0.3), &"", 12)
-		"hopper":
-			kit.box_xf(xf.translated_local(Vector3(0, 1.05, 0)), Vector3(half * 2.0, 0.55, 2.0), Color("2b2e30"))
-			kit.box_xf(xf.translated_local(Vector3(0, 2.4, 0)), Vector3(8.0, 2.1, 2.7), colour)
-		"shunter":
-			kit.box_xf(xf.translated_local(Vector3(0, 1.05, 0)), Vector3(half * 2.0, 0.5, 2.7), Color("2b2e30"))
-			kit.box_xf(xf.translated_local(Vector3(-1.1, 2.0, 0)), Vector3(3.6, 1.45, 1.9), colour)
-			kit.box_xf(xf.translated_local(Vector3(1.85, 2.5, 0)), Vector3(2.3, 2.4, 2.7), colour.darkened(0.15))
