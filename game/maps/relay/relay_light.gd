@@ -64,9 +64,7 @@ static func snow_material(map: Node3D) -> ShaderMaterial:
 	material.shader = load("res://maps/relay/snow.gdshader")
 	material.set_shader_parameter(&"snow_diff", load(ART + "snow_diff.jpg"))
 	material.set_shader_parameter(&"snow_nor", load(ART + "snow_nor.jpg"))
-	var path: String = map.scene_file_path.get_base_dir() + "/light.res"
-	if map.has_meta(&"light_volume") and ResourceLoader.exists(path):
-		(load(path) as MapLight).hand_to(material, map.get_meta(&"light_volume"))
+	(map as BuiltMap).light(material)
 	return material
 
 
