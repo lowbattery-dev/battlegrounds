@@ -61,6 +61,11 @@ A further run (1280x720, the PC in use, so only the causes mean something) liste
 
 The Windows program (`art/exe/make.sh`) has not been measured.
 
+## Length of a match
+
+Ten bots at Regular on Drydock, two simulated minutes a run: 5.6 minutes to 50 kills before tonight; after it 7.1, 5.9 and
+5.9 minutes. The runs differ a lot by chance, and the wish of 7 to 8 minutes is **not reached**.
+
 ## What would be needed to reach 60
 
 1. A lighter Drydock: the map is half of the chip's work (merge meshes, fewer triangles and materials in the middle
