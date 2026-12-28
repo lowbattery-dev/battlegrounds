@@ -58,6 +58,12 @@ func _plan() -> void:
 	_repath_in = 3.0
 
 
+## Standing to turn round is not being stuck.
+func turning() -> void:
+	_check_in = CHECK_EVERY
+	_checked_at = bot.global_position
+
+
 func arrived(within: float = NEAR) -> bool:
 	var off := goal - bot.global_position
 	return Vector2(off.x, off.z).length() < within and absf(off.y) < 1.2
@@ -182,12 +188,12 @@ func _watch_for_snags(delta: float) -> void:
 		return
 	_stuck += 1
 	snags += 1
-	jump = true
-	if _stuck >= 2:
-		var angle := bot.rng.randf_range(1.2, 2.2) * (1.0 if bot.rng.randf() < 0.5 else -1.0)
-		_side = (_heading if _heading != Vector3.ZERO else Vector3.FORWARD).rotated(Vector3.UP, angle)
-		_side_left = 0.45
-		_plan()
+	# First a step aside; a hop only if that did not help, or nobody would ever walk round a box.
+	jump = _stuck >= 2
+	var angle := bot.rng.randf_range(1.2, 2.2) * (1.0 if bot.rng.randf() < 0.5 else -1.0)
+	_side = (_heading if _heading != Vector3.ZERO else Vector3.FORWARD).rotated(Vector3.UP, angle)
+	_side_left = 0.3 if _stuck == 1 else 0.45
+	_plan()
 	if _stuck >= 5:
 		# This place cannot be reached from here: give it up.
 		moving = false

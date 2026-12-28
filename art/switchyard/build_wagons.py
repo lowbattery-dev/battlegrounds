@@ -19,6 +19,8 @@ ONLY = args[1:]
 os.makedirs(OUT, exist_ok=True)
 
 PAINT, STEEL, WOOD, GLASS = 0, 1, 2, 3
+# While set, the light copy is being made: seen from 16 m and beyond, and throwing the shadow.
+FAR = False
 RAIL = 0.16
 WHEEL = 0.47
 GAUGE = 0.7175
@@ -70,6 +72,9 @@ class Mesh:
     def box(self, lo, hi, color, mat=PAINT, skip=""):
         x0, y0, z0 = [min(a, b) for a, b in zip(lo, hi)]
         x1, y1, z1 = [max(a, b) for a, b in zip(lo, hi)]
+        # Small fittings cannot be made out far off.
+        if FAR and sorted((x1 - x0, y1 - y0, z1 - z0))[1] < 0.11:
+            return
         p = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
         faces = {"b": (0, 3, 2, 1), "t": (4, 5, 6, 7), "f": (0, 1, 5, 4), "k": (2, 3, 7, 6), "l": (0, 4, 7, 3), "r": (1, 2, 6, 5)}
         for key, ids in faces.items():
@@ -78,6 +83,9 @@ class Mesh:
 
     def bar(self, a, b, w, h, color, mat=PAINT, caps=True):
         # A rectangular bar between two points: w across the run (level), h the other way.
+        if FAR and (max(w, h) < 0.06 or (Vector(b) - Vector(a)).length < 0.45):
+            return
+        caps = caps and not FAR
         a, b = Vector(a), Vector(b)
         x = (b - a).normalized()
         ref = Vector((0, 0, 1)) if abs(x.z) < 0.95 else Vector((0, 1, 0))
@@ -105,6 +113,10 @@ class Mesh:
         self.face(pts, color, mat, smooth)
 
     def cyl(self, a, b, r, color, sides=12, mat=PAINT, caps=(True, True), r1=None):
+        if FAR:
+            if r < 0.09:
+                return
+            sides = max(6, sides // 2)
         a, b = Vector(a), Vector(b)
         x = (b - a).normalized()
         ref = Vector((0, 0, 1)) if abs(x.z) < 0.95 else Vector((0, 1, 0))
@@ -123,6 +135,8 @@ class Mesh:
             self.out(high, mid, color, mat)
 
     def rivet(self, at, n, color, r=0.02, run=0.3):
+        if FAR:
+            return
         at, n = Vector(at), Vector(n)
         s = n.orthogonal().normalized() * r
         t = n.cross(s).normalized() * r
@@ -244,6 +258,8 @@ def letter(mask, region, a, b, text, height, strength=0.95):
 
 
 def weather(m, name, seed, rust=1.0, bottom=FLOOR, chalk=(), words=()):
+    if FAR:
+        return
     rng = np.random.default_rng(seed)
     mask = np.zeros((SIZE, SIZE, 3), np.float32)
     for region, ((px, py, pw, ph), (a0, b0, w, h)) in REGIONS.items():
@@ -321,6 +337,8 @@ def weather(m, name, seed, rust=1.0, bottom=FLOOR, chalk=(), words=()):
 
 
 def export(m, name):
+    if FAR:
+        name += "_far"
     me = bpy.data.meshes.new(name)
     me.from_pydata([v[:] for v in m.v], [], m.f)
     color = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
@@ -357,8 +375,12 @@ def export(m, name):
 
 # ------------------------------------------------------------ parts under every wagon
 
-def wheelset(m, x, sides=20):
+def wheelset(m, x, sides=16):
     z = RAIL + WHEEL
+    if FAR:
+        for s in (-1, 1):
+            m.cyl((x, s * GAUGE - 0.05, z), (x, s * GAUGE + 0.06, z), WHEEL, TYRE, 16, STEEL)
+        return
     m.cyl((x, -GAUGE, z), (x, GAUGE, z), 0.075, CHASSIS, 8, STEEL, (False, False))
     for s in (-1, 1):
         y = s * GAUGE
@@ -372,6 +394,10 @@ def wheelset(m, x, sides=20):
 
 def axle_gear(m, x, top=0.9):
     z = RAIL + WHEEL
+    if FAR:
+        for s in (-1, 1):
+            m.box((x - 0.7, s * 1.0 - 0.06, z), (x + 0.7, s * 1.0 + 0.06, z + 0.2), CHASSIS, STEEL)
+        return
     for s in (-1, 1):
         y = s * 1.0
         # Axle box in its guides.
@@ -381,15 +407,15 @@ def axle_gear(m, x, top=0.9):
             m.bar((x + dx, y, top), (x + dx * 0.9, y, z - 0.24), 0.035, 0.09, CHASSIS, STEEL)
         m.bar((x - 0.2, y, z - 0.24), (x + 0.2, y, z - 0.24), 0.03, 0.04, CHASSIS, STEEL)
         # The leaf spring: leaves shorter towards the bottom, bowed down in the middle.
-        for leaf in range(5):
-            half = 0.72 - leaf * 0.11
-            h = z + 0.185 - leaf * 0.022
+        for leaf in range(3):
+            half = 0.72 - leaf * 0.17
+            h = z + 0.185 - leaf * 0.033
             prev = None
-            for i in range(7):
-                t = i / 3.0 - 1.0
+            for i in range(5):
+                t = i / 2.0 - 1.0
                 p = Vector((x + t * half, y + s * 0.0, h - 0.07 * (1 - t * t) + 0.04))
                 if prev is not None:
-                    m.bar(prev, p, 0.09, 0.019, lin("2e2823"), STEEL, leaf == 0)
+                    m.bar(prev, p, 0.09, 0.028, lin("2e2823"), STEEL, False)
                 prev = p
         for dx in (-0.74, 0.74):
             m.bar((x + dx, y, z + 0.23), (x + dx * 0.98, y, top), 0.05, 0.05, CHASSIS, STEEL)
@@ -429,8 +455,8 @@ def chassis(m, half, frame_color, lever_side=-1, axles=None):
         # Brake pipe and its hose.
         m.cyl((x + end * 0.02, 0.45, 0.93), (x + end * 0.16, 0.45, 0.93), 0.035, CHASSIS, 8, STEEL)
         prev = Vector((x + end * 0.16, 0.45, 0.93))
-        for i in range(1, 7):
-            t = i / 6
+        for i in range(1, 0 if FAR else 5):
+            t = i / 4
             p = Vector((x + end * (0.16 + 0.14 * math.sin(t * math.pi)), 0.45 - t * 0.2, 0.93 - 0.3 * math.sin(t * 2.6)))
             m.cyl(prev, p, 0.022, lin("1d1b19"), 6, STEEL, (False, False))
             prev = p
@@ -459,7 +485,8 @@ def steps(m, x, side, color):
 # ------------------------------------------------------------ bodies
 
 def roof_arc(m, x0, x1, half_w, spring, rise, color, over=0.07, ribs=True, thick=0.05, inner=None):
-    n = 14
+    n = 6 if FAR else 10
+    ribs = ribs and not FAR
     pts = []
     for i in range(n + 1):
         t = i / n * 2 - 1
@@ -486,6 +513,8 @@ def roof_arc(m, x0, x1, half_w, spring, rise, color, over=0.07, ribs=True, thick
 
 def angle(m, a, b, n, color, wide=0.09, thick=0.028, step=0.22, run=0.3):
     # A riveted angle iron or strut standing proud of a wall that faces "n".
+    if FAR:
+        return
     a, b, n = Vector(a), Vector(b), Vector(n)
     off = n * (thick / 2)
     x = (b - a).normalized()
@@ -648,7 +677,7 @@ def hopper():
     for x in (-x_top + 0.03, x_top - 0.03):
         m.box((x - 0.06, -w, top - 0.03), (x + 0.06, w, top + 0.05), color)
     # The load: broken stone heaped down the middle.
-    nx, ny = 34, 10
+    nx, ny = (8, 4) if FAR else (22, 8)
     heap = {}
     for i in range(nx + 1):
         for j in range(ny + 1):
@@ -707,9 +736,9 @@ def tank():
     color = lin("ffffff")
     frame = lin("38332d")
     chassis(m, half, frame, -1)
-    sides = 28
+    sides = 12 if FAR else 22
     prof = [(-length - 0.36, 0.0), (-length - 0.32, r * 0.5), (-length - 0.2, r * 0.82), (-length, r)]
-    seams = [-2.55, -1.3, 0.0, 1.3, 2.55]
+    seams = [] if FAR else [-2.55, -1.3, 0.0, 1.3, 2.55]
     for x in seams:
         prof += [(x - 0.045, r), (x - 0.04, r + 0.013), (x + 0.04, r + 0.013), (x + 0.045, r)]
     prof += [(length, r), (length + 0.2, r * 0.82), (length + 0.32, r * 0.5), (length + 0.36, 0.0)]
@@ -736,8 +765,8 @@ def tank():
         m.box((x - 0.2, -1.1, 1.05), (x + 0.2, 1.1, 1.25), frame)
     for x in (-1.9, 1.9):
         prev = None
-        for i in range(21):
-            a = math.pi * (-0.12 + 1.24 * i / 20)
+        for i in range(0 if FAR else 13):
+            a = math.pi * (-0.12 + 1.24 * i / 12)
             p = Vector((x, math.cos(a) * (r + 0.018), zc + math.sin(a) * (r + 0.018)))
             if prev is not None:
                 m.bar(prev, p, 0.07, 0.016, frame, STEEL, False)
@@ -756,7 +785,9 @@ def tank():
     # Walkway with its grating and hand rail, and a ladder down each side.
     deck = zc + r + 0.06
     for side in (-1, 1):
-        for k in range(7):
+        if FAR:
+            m.box((-1.7, side * 0.53, deck - 0.03), (1.7, side * 0.9, deck), lin("57534b"), STEEL)
+        for k in range(0 if FAR else 7):
             y = side * (0.55 + k * 0.055)
             m.box((-1.7, y - 0.014, deck - 0.02), (1.7, y + 0.014, deck), lin("57534b"), STEEL)
         for x in (-1.7, -0.6, 0.6, 1.7):
@@ -787,7 +818,7 @@ def tank():
     words = []
     for s in ("side_a", "side_b"):
         words += [(s, -3.03, 2.4, "33", 0.1), (s, -3.03, 2.21, "1203", 0.1), (s, 1.55, 2.5, "RBG 7.812", 0.14), (s, 1.55, 2.27, "58.5 T", 0.1)]
-    weather(m, "tank", 51, 1.1, 1.3, chalk=[("side_a", 0.9, 2.2, 0.2), ("side_b", -1.0, 2.4, 0.2)], words=words)
+    weather(m, "tank", 51, 0.7, 1.3, chalk=[("side_a", 0.9, 2.2, 0.2), ("side_b", -1.0, 2.4, 0.2)], words=words)
     export(m, "tank")
 
 
@@ -818,11 +849,14 @@ def flat_wagon():
     def stack(x0, x1, z, layers, deep):
         for layer in range(layers):
             y = -deep
+            if FAR:
+                m.box((x0, -deep, z), (x1, deep, z + 0.16), lin("8f744e"), WOOD)
+                y = deep
             while y < deep - 0.05:
                 wide = random.uniform(0.2, 0.28)
                 wide = min(wide, deep - y)
                 tone = random.uniform(0.75, 1.3)
-                c = tuple(v * tone for v in lin("b59a72")[:3]) + (1.0,)
+                c = tuple(v * tone for v in lin("8f744e")[:3]) + (1.0,)
                 a = x0 + random.uniform(-0.09, 0.09)
                 b = x1 + random.uniform(-0.09, 0.09)
                 m.box((a, y + 0.008, z), (b, y + wide - 0.008, z + 0.16), c, WOOD)
@@ -1008,4 +1042,7 @@ BUILD = {"boxcar": lambda: boxcar(False), "boxcar_open": lambda: boxcar(True), "
          "flat": flat_wagon, "van": brake_van, "shunter": shunter}
 for name, fn in BUILD.items():
     if not ONLY or name in ONLY:
+        FAR = False
+        fn()
+        FAR = True
         fn()

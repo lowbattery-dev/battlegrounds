@@ -200,8 +200,11 @@ func _join(arm: ViewArm, at: Transform3D, elbow: Vector3) -> Transform3D:
 	# The right hand stays with the grip it holds; only the left one, which travels, is brought under.
 	var kept := _below(at.origin, liked) if arm.left else liked
 	if kept != liked:
-		# The hand turns with its forearm, so the wrist stays as it was.
-		placed.basis = Basis(Quaternion(liked, kept)) * placed.basis
+		# The hand turns after its forearm only as far as the wrist needs, or it would leave its grip on the metal.
+		var bend := placed.basis.z.normalized().angle_to(kept)
+		var about := placed.basis.z.normalized().cross(kept)
+		if bend > LIMIT and about.length_squared() > 1e-8:
+			placed.basis = Basis(about.normalized(), bend - LIMIT) * placed.basis
 		liked = kept
 	arm.place_wrist(placed)
 	arm.aim_elbow(placed.origin + liked * _out_of_sight(placed.origin, liked, reach.length()))
