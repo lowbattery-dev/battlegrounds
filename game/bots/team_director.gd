@@ -175,13 +175,13 @@ func _attack_job(bot: Bot, fresh: BotJob, centre: Vector3, radius: float) -> voi
 	fresh.kind = BotJob.Kind.ATTACK
 	fresh.at = _place_near(bot, centre, radius)
 	# Arriving, the careful ones get behind something and check the angles before moving on.
-	fresh.hold = bot.rng.randf_range(0.8, 2.5)
+	fresh.hold = bot.rng.randf_range(1.5, 4.0)
 	if temper != BotPersona.Temper.RUSHER and not numbers:
 		var check := world.pick_cover(bot, threat_point(), 7.0, null, fresh.at)
 		if check:
 			fresh.at = check.at
 			fresh.duck = check.low
-		fresh.hold = bot.rng.randf_range(4.0, 11.0)
+		fresh.hold = bot.rng.randf_range(5.0, 13.0)
 	var mate := _mate_to_follow(bot)
 	if mate and temper == BotPersona.Temper.RUSHER and bot.rng.randf() < bot.skill.teamwork * 0.5:
 		fresh.kind = BotJob.Kind.ESCORT

@@ -10,12 +10,16 @@ enum Mode { ON_JOB, HUNT, WATCH, FIGHT, COVER, FLEE }
 ## Seconds without sight or sound before someone stops being worth chasing.
 const CHASE_FOR := 9.0
 ## Further than this from where the other side is thought to be, a bot runs.
-const RUN_PAST := 24.0
+const RUN_PAST := 30.0
 ## How near a noise or a team mate's word must be before it is worth going to.
-const HEARD_CHASE := 16.0
+const HEARD_CHASE := 13.0
 ## A slide's key is held this long, and there is no next one for a while.
 const SLIDE_HELD := 0.6
 const SLIDE_AGAIN := 4.0
+## Further off the way it wants to go than this, in degrees, a walker turns before it steps.
+const TURN_FIRST := 75.0
+## A wall this close ahead is nothing to look at.
+const WALL_NEAR := 2.5
 
 var bot: Bot
 var mode: Mode = Mode.ON_JOB
@@ -34,6 +38,9 @@ var _think_gap: float = 0.1
 var _heard_at: float = -100.0
 var _breath_until: float = 0.0
 var _slide_left: float = 0.0
+var _wall_in: float = 0.0
+## How far the eyes are turned aside from a wall, in degrees.
+var _off_wall: float = 0.0
 
 
 func _init(owner: Bot) -> void:
@@ -48,6 +55,7 @@ func reset() -> void:
 	_heard_at = -100.0
 	_breath_until = 0.0
 	_slide_left = 0.0
+	_off_wall = 0.0
 	fight.reset()
 
 
@@ -87,7 +95,7 @@ func think(gap: float) -> void:
 		if target == null:
 			fight.end()
 			mode = Mode.ON_JOB
-			_breath_until = now + bot.rng.randf_range(0.8, 2.5)
+			_breath_until = now + bot.rng.randf_range(1.5, 3.5)
 		else:
 			_lost(best)
 	elif mode == Mode.COVER:
@@ -265,6 +273,42 @@ func _travel(delta: float, goal: Vector3) -> void:
 	_slide_round(delta, run)
 	if bot.mover.jump:
 		bot.tap(&"jump")
+	else:
+		_turn_first()
+
+
+## Nobody walks backwards to somewhere: the body comes round first, and the feet follow.
+func _turn_first() -> void:
+	if bot.wish == Vector3.ZERO:
+		return
+	var facing := -Basis(Vector3.UP, deg_to_rad(bot.yaw)).z
+	var off := rad_to_deg(facing.angle_to(Vector3(bot.wish.x, 0.0, bot.wish.z)))
+	if off <= TURN_FIRST:
+		return
+	bot.urgent = true
+	bot.hold_button(&"sprint", false)
+	bot.wish *= clampf(1.0 - (off - TURN_FIRST) / 45.0, 0.1, 1.0)
+
+
+## Turn towards a heading, but not into a wall right in front: then to the nearest open way.
+func _look_open(delta: float, yaw: float, pitch: float) -> void:
+	_wall_in -= delta
+	if _wall_in <= 0.0:
+		_wall_in = 0.3
+		if _open(yaw):
+			_off_wall = 0.0
+		elif _off_wall == 0.0 or not _open(yaw + _off_wall):
+			var side := 1.0 if bot.rng.randf() < 0.5 else -1.0
+			for turn: float in [50.0, -50.0, 100.0, -100.0, 150.0, -150.0]:
+				_off_wall = turn * side
+				if _open(yaw + _off_wall):
+					break
+	bot.aim_hand.look_way(yaw + _off_wall, pitch)
+
+
+func _open(yaw: float) -> bool:
+	var eye := bot.eyes()
+	return bot.world.clear(eye, eye - Basis(Vector3.UP, deg_to_rad(yaw)).z * WALL_NEAR)
 
 
 ## Now and then a good one comes round a corner on a slide.
@@ -281,7 +325,7 @@ func _look_about(delta: float, towards: Vector3, wide: float) -> void:
 	_scan += delta
 	var to := bot.aim_hand.angles_to(towards)
 	var swing := sin(_scan * 0.9 + bot.phase) * wide + sin(_scan * 2.3) * wide * 0.15
-	bot.aim_hand.look_way(to.x + swing, clampf(to.y, -15.0, 15.0))
+	_look_open(delta, to.x + swing, clampf(to.y, -15.0, 15.0))
 
 
 func _act_hunt(delta: float) -> void:
@@ -304,6 +348,8 @@ func _act_hunt(delta: float) -> void:
 	bot.aim_hand.look_at(look_at)
 	bot.urgent = close
 	bot.hold_button(&"sprint", run and not bot.mover.jump)
+	if not close and not bot.mover.jump:
+		_turn_first()
 	if close and far < 14.0:
 		bot.hold_button(&"aim", bot.trigger.wants_sights(far) and target.age(now) < 4.0)
 	if bot.mover.jump:
@@ -321,7 +367,7 @@ func _act_watch(delta: float) -> void:
 		bot.mover.stop()
 	var to := bot.aim_hand.angles_to(target.at + Vector3.UP * 1.25)
 	_scan += delta
-	bot.aim_hand.look_way(to.x + sin(_scan * 1.3 + bot.phase) * 5.0, to.y)
+	_look_open(delta, to.x + sin(_scan * 1.3 + bot.phase) * 5.0, to.y)
 	var far := bot.global_position.distance_to(target.at)
 	bot.hold_button(&"aim", bot.trigger.wants_sights(far))
 	# Down on one knee to wait.

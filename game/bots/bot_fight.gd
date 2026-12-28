@@ -264,9 +264,13 @@ func act_cover(delta: float, seen: BotContact) -> void:
 			bot.aim_hand.look_at(bot.mover.ahead(5.0) + Vector3.UP * 1.4)
 			bot.hold_button(&"sprint", true)
 			return
-	if not shooting and seen:
-		bot.aim_hand.look_at(seen.at + Vector3.UP * 1.3)
 	var hiding := not peeking
+	if not shooting and seen:
+		# Behind something tall one watches the edge one will come round, not the wall.
+		if there and hiding and not cover.low and cover.peek.distance_to(cover.at) > 0.3:
+			bot.aim_hand.look_at(cover.peek + (seen.at - cover.peek).limit_length(3.0) + Vector3.UP * 1.4)
+		else:
+			bot.aim_hand.look_at(seen.at + Vector3.UP * 1.3)
 	# Low cover is ducked behind; the run to it is made upright.
 	if cover.low and hiding and bot.global_position.distance_to(cover.at) < 1.6:
 		bot.hold_button(&"crouch", true)
