@@ -572,14 +572,15 @@ func _trace(from: Vector3, way: Vector3, report: ShotReport, audible: bool) -> V
 		hit.shooter = shooter
 		hit.weapon = data
 		Fx.impact(hit.position, hit.normal, hit.surface, way, found.collider)
-		if audible and leg == 0:
+		if audible and leg == 0 and hit.surface != &"glass":
 			Sfx.impact(hit.surface, hit.position)
 		if found.collider.has_method(&"take_hit"):
 			var body := found.collider as Hitbox
 			hit.damage = data.damage_at(hit.distance, body.zone if body else &"chest") * strength
 			report.add(found.collider.take_hit(hit), hit)
 			# On through the body, but not into another part of the same one.
-			strength *= 0.5
+			# A pane of glass takes nothing off a bullet.
+			strength *= 1.0 if hit.surface == &"glass" else 0.5
 			query.exclude = _past(query.exclude, found.collider)
 			query.from = hit.position
 			continue

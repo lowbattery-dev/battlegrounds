@@ -74,15 +74,15 @@ static func slash(from_right: bool) -> Action:
 	return a
 
 
-## Right click: drawn back and driven straight in.
+## Right click: drawn back and driven straight in, point first, the forearm coming up from below behind it.
 static func stab() -> Action:
 	var a := Action.new()
 	a.length = Player.STAB_SECONDS
 	_blade(a, 0.0, HIP[0], HIP[1])
-	_blade(a, 0.17, Vector3(0.21, -0.075, -0.27), Vector3(12.0, 8.0, -62.0), E.OUT)
-	_blade(a, Player.STAB_LANDS, Vector3(0.06, -0.085, -0.52), Vector3(4.0, 34.0, -76.0), E.IN)
-	_blade(a, 0.46, Vector3(0.075, -0.095, -0.5), Vector3(2.0, 36.0, -80.0), E.OUT)
-	_blade(a, 0.66, Vector3(0.19, -0.14, -0.31), Vector3(18.0, 16.0, -40.0))
+	_blade(a, 0.17, Vector3(0.21, -0.11, -0.3), Vector3(16.0, 6.0, 14.0), E.OUT)
+	_blade(a, Player.STAB_LANDS, Vector3(0.095, -0.12, -0.5), Vector3(15.0, 34.0, 4.0), E.IN)
+	_blade(a, 0.46, Vector3(0.105, -0.125, -0.485), Vector3(14.0, 36.0, 4.0), E.OUT)
+	_blade(a, 0.66, Vector3(0.14, -0.13, -0.4), Vector3(24.0, 18.0, -6.0))
 	_blade(a, a.length, HIP[0], HIP[1])
 	return a
 

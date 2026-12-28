@@ -59,6 +59,7 @@ static func apply(map: Node3D, path: String) -> ShaderMaterial:
 	for view: Node in map.find_children("*", "MultiMeshInstance3D", true, false):
 		light._tint(view as MultiMeshInstance3D)
 	map.set_meta(&"light_volume", volume)
+	map.set_meta(&"light", light)
 	return lit
 
 

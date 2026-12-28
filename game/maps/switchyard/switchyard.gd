@@ -38,11 +38,18 @@ func _surfaces(walls: ShaderMaterial) -> void:
 
 
 func _live() -> void:
+	SwitchyardGround.dress(self)
+	SwitchyardWagons.dress(self)
 	SwitchyardLight.scenery(self)
 
 
 func _data() -> void:
 	SwitchyardData.fill(self)
+
+
+func bake_extra(space: PhysicsDirectSpaceState3D, wanted: PackedStringArray) -> void:
+	if wanted.has("shade"):
+		SwitchyardGround.bake_shade(space)
 
 
 # ------------------------------------------------------------------ for tests/map.gd

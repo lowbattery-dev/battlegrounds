@@ -68,6 +68,12 @@ func _ready() -> void:
 		plan = load(folder + "plan.png")
 
 
+## Give a material of the map's own the baked light (it needs light_volume, light_from and light_span).
+func light(material: ShaderMaterial) -> void:
+	if has_meta(&"light"):
+		(get_meta(&"light") as MapLight).hand_to(material, get_meta(&"light_volume"))
+
+
 # ------------------------------------------------------------------ what a map says
 
 ## Everything that can be walked on and needs baked light lies inside this.

@@ -33,6 +33,8 @@ const SWITCHES := {
 	&"clouds": true,
 	&"sun_beams": true,
 	&"lens": true,
+	# Near parts of the gun go soft while aiming (depth of field).
+	&"aim_blur": true,
 	&"reflections": true,
 	# One sees into the harbour water at its edges (reads the screen once more).
 	&"water_refraction": true,
