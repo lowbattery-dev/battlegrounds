@@ -1,7 +1,8 @@
 # Puts both hands on every gun: seats the palms on the real metal and wood, wraps each finger round it and lays the
 # first finger on the trigger. Reads build/guns/<id>/model.glb and gun.json (made by art/guns/<id>.py) and writes
 # hands.json next to them; the game's import tool stores the result with the gun.
-#   blender -b --factory-startup -t 3 -P art/hands/fit.py -- <build/guns folder> ak47 m16 ... [--left]
+#   blender -b --factory-startup -t 3 -P art/hands/fit.py -- <build/guns folder> ak47 m16 ... [--left | --ease]
+# --ease keeps the hands as they are and only takes the glove out of the metal where it still sinks in.
 # Then: godot --headless --path game --script res://weapons/models/refit_hands.gd -- ak47 m16 ...
 import sys, os, json, math
 import bpy
@@ -17,7 +18,8 @@ import solver as S
 args = sys.argv[sys.argv.index("--") + 1:]
 # --left: only the left hand on the fore-end, the rest stays as it was.
 LEFT_ONLY = "--left" in args
-args = [a for a in args if a != "--left"]
+EASE_ONLY = "--ease" in args
+args = [a for a in args if a not in ("--left", "--ease")]
 FOLDER, IDS = args[0], args[1:]
 MIRROR = np.array([-1.0, 1.0, 1.0])
 UP = np.array([0.0, 1.0, 0.0])
@@ -168,6 +170,118 @@ def settle(held, angles, wrap_again):
     return angles
 
 
+# How deep the leather may be left in the metal at the very end: it is soft, and 2 mm do not show.
+SOFT = 0.002
+_parts = {}
+for _digit in C.FINGERS + ["thumb"]:
+    _columns = [i for i, n in enumerate(S.NAMES) if n.startswith(_digit) or n == "palm_" + _digit]
+    _parts[_digit] = np.where(S.W[:, _columns].sum(1) > 0.35)[0]
+_body = np.where((S.W[:, S.NAMES.index("hand")] > 0.6) & (S.VERTS[:, 2] < 0.01))[0]
+
+
+def digit_skin(digit, angles):
+    """The leather of one digit, posed."""
+    sel = _parts[digit]
+    T = C.transforms(S.joints, S.axes, angles, digit)
+    out = np.zeros((len(sel), 3))
+    for i, n in enumerate(S.NAMES):
+        w = S.W[sel, i:i + 1]
+        if not w.any():
+            continue
+        M, rest, at = T.get(n, (np.eye(3), 0.0, 0.0))
+        out += w * ((S.VERTS[sel] - rest) @ M.T + at)
+    return out
+
+
+def ease_digit(held, angles, digit):
+    """Opens or swings one digit no further than it takes for its leather to leave the metal and still touch."""
+    names = ["%s%d" % (digit, i) for i in (1, 2, 3)]
+    sizes = [len(S.axes[n]) for n in names]
+    start = np.concatenate([np.array(angles[n], float) for n in names])
+    limit = S.LIMITS["thumb" if digit == "thumb" else "finger"]
+
+    def as_angles(x):
+        out, at = {}, 0
+        for n, size in zip(names, sizes):
+            out[n], at = x[at:at + size], at + size
+        return out
+
+    first = held.sdf(digit_skin(digit, as_angles(start)))
+    if first.min() >= -SOFT:
+        return
+    reach = min(max(float(first.min()), 0.0), 0.003)
+
+    def cost(x):
+        d = held.sdf(digit_skin(digit, as_angles(x)))
+        deep = np.minimum(d + SOFT * 0.7, 0)
+        return (deep ** 2).sum() * 2e5 + float(deep.min()) ** 2 * 3e6 + max(float(d.min()) - reach, 0) ** 2 * 2e5 \
+            + (((x - start) / 30.0) ** 2).sum() * 0.12
+
+    rng = np.random.default_rng(len(digit) * 13 + 5)
+    best, best_cost, step = start, cost(start), 12.0
+    for it in range(420):
+        y = best.copy()
+        if rng.random() < 0.6:
+            y[rng.integers(len(y))] += rng.normal(0, step)
+        else:
+            y += rng.normal(0, step * 0.45, len(y))
+        y = np.clip(y, limit[:, 0], limit[:, 1])
+        c = cost(y)
+        if c < best_cost:
+            best, best_cost = y, c
+        if it % 70 == 69:
+            step *= 0.72
+    angles.update(as_angles(best))
+
+
+def ease_hand(held, angles):
+    """Shifts and tips the whole closed hand until it is out of the metal, without letting the palm float."""
+    skin = S.posed(angles)[::2]
+    palm = S.VERTS[_body]
+    centre = np.array((0.0, -0.01, -0.075))
+    start_R, start_t = held.R.copy(), held.t.copy()
+    if held.sdf(skin).min() >= -SOFT:
+        return
+
+    def place(x):
+        R = start_R
+        for i in range(3):
+            R = turned(R, x[3 + i], np.eye(3)[i])
+        held.R = R
+        # It turns about the middle of the hand.
+        held.t = start_t + x[:3] + start_R @ centre - R @ centre
+
+    def cost(x):
+        place(x)
+        deep = np.minimum(held.sdf(skin) + SOFT * 0.7, 0)
+        return (deep ** 2).sum() * 3e4 + float(deep.min()) ** 2 * 3e6 + max(float(held.sdf(palm).min()) - 0.0015, 0) ** 2 * 2e6 \
+            + (x[:3] ** 2).sum() * 4e3 + ((x[3:] / 25.0) ** 2).sum() * 0.15
+
+    rng = np.random.default_rng(29)
+    scale = np.array([0.004] * 3 + [5.0] * 3)
+    best, best_cost, step = np.zeros(6), cost(np.zeros(6)), 1.0
+    for it in range(500):
+        y = best + rng.normal(0, step, 6) * scale * (rng.random(6) < 0.5)
+        if np.linalg.norm(y[:3]) > 0.018 or np.abs(y[3:]).max() > 16.0:
+            continue
+        c = cost(y)
+        if c < best_cost:
+            best, best_cost = y, c
+        if it % 80 == 79:
+            step *= 0.7
+    place(best)
+
+
+def ease(held, angles):
+    """The last step of every fit: nothing of the glove is left more than a soft 2 mm in the metal."""
+    angles = {b: np.array(v, float) for b, v in angles.items()}
+    for _ in range(2):
+        ease_hand(held, angles)
+        for digit in C.FINGERS + ["thumb"]:
+            ease_digit(held, angles, digit)
+    return angles
+
+
 def seat(held, along_palm=0.014, back=0.0):
     """Press the palm on: out of the metal, but touching. back also slides it until the web meets the back of a grip."""
     normal = held.R @ UP
@@ -265,6 +379,7 @@ def right_hand(trees, gun):
     for finger in ("middle", "ring", "pinky"):
         rules[finger] = {"touch": {0: 0.6, 1: 1.0, 2: 1.0}, "stiff": 0.9}
     angles = settle(held, wrap(held, rules, prefer, thumb), lambda: wrap(held, rules, prefer, thumb))
+    angles = ease(held, angles)
     # A pull is the same hand with the first finger curled a little further.
     pulled = {b: np.array(v, float) for b, v in angles.items()}
     for bone, more in (("index2", 5.0), ("index3", 7.0)):
@@ -307,7 +422,8 @@ def left_under(trees, gun, kind):
     rules = {"thumb": {"target": side, "pull": 5e3, "touch": {1: 0.5, 2: 1.0}, "stiff": 0.3}}
     prefer = [[-3, 45, 55, 32], [0, 50, 60, 36], [1, 54, 62, 38], [3, 56, 60, 36]]
     close = lambda: wrap(held, rules, prefer, [-6, 8, 0, 6, 8], ("index", "middle", "ring", "pinky", "thumb"))
-    return held, settle(held, close(), close)
+    angles = settle(held, close(), close)
+    return held, ease(held, angles)
 
 
 def left_upright(trees, gun, point, lean=0.0, half=0.015, cloud=None, thumb_to=None, forearm=FOREARM_LEFT):
@@ -323,7 +439,61 @@ def left_upright(trees, gun, point, lean=0.0, half=0.015, cloud=None, thumb_to=N
     if thumb_to is not None:
         rules["thumb"] = {"target": held.local(np.array(thumb_to, float) * MIRROR), "pull": 2e4, "touch": {2: 1.0}, "stiff": 0.3}
     close = lambda: wrap(held, rules, prefer, [-4, 14, 4, 14, 14], ("index", "middle", "ring", "pinky", "thumb"))
-    return held, settle(held, close(), close)
+    angles = settle(held, close(), close)
+    return held, ease(held, angles)
+
+
+def loaded(entry, field, left):
+    """A saved hand back on its gun (the left one in the mirrored gun)."""
+    w = np.array(entry["wrist"], float)
+    R, t = w[:9].reshape(3, 3), w[9:]
+    if left:
+        R, t = np.diag(MIRROR) @ R @ np.diag(MIRROR), t * MIRROR
+    return Held(field, R, t), {b: np.array(v, float) for b, v in entry["angles"].items()}
+
+
+def ease_saved(name):
+    """Takes the hands a gun already has out of its metal, leaving everything else as it was."""
+    folder = os.path.join(FOLDER, name)
+    file = os.path.join(folder, "hands.json")
+    if not os.path.exists(file):
+        return
+    gun = json.load(open(os.path.join(folder, "gun.json")))
+    out = json.load(open(file))
+    print("HANDS", name)
+    plain, mirrored = load(folder)
+    for hold, left in (("trigger", False), ("hold", True), ("magazine", True)):
+        if hold not in out:
+            continue
+        parts = mirrored if left else plain
+        trees = [t for n, t in parts.items() if n == "magazine"] if hold == "magazine" else [t for n, t in parts.items() if n != "trigger"]
+        wrist = loaded(out[hold], None, left)[0].t
+        cloud = None
+        if hold == "hold" and gun.get("hold") == "PISTOL" and "trigger" in out:
+            # The second hand of a pistol rests on the first.
+            right, right_angles = loaded(out["trigger"], None, False)
+            points = right.world(S.posed(right_angles)) * MIRROR
+            cloud = KDTree(len(points))
+            for i, p in enumerate(points):
+                cloud.insert(p, i)
+            cloud.balance()
+        held, angles = loaded(out[hold], None, left)
+        # The middle of the hand: ahead of the wrist.
+        held.field = Field(trees, held.world((0.0, -0.01, -0.085)), (0.12, 0.13, 0.14), cloud)
+        before = max(0.0, -held.sdf(S.posed(angles)).min()) * 1000
+        angles = ease(held, angles)
+        d = held.sdf(S.posed(angles))
+        worst = int(d.argmin())
+        print("  %-10s sinks %.1f -> %.1f mm (%s at %s; %d points over 3 mm)" % (hold, before, max(0.0, -d.min()) * 1000,
+              S.NAMES[int(S.W[worst].argmax())], np.round(S.VERTS[worst], 3), int((d < -0.003).sum())))
+        out[hold] = saved(held, angles, left)
+        if hold == "trigger" and "trigger_pulled" in out:
+            # The same hand with the first finger curled as much further as before.
+            pulled = {b: np.array(v, float) for b, v in angles.items()}
+            for bone, more in (("index2", 5.0), ("index3", 7.0)):
+                pulled[bone][0] += more
+            out["trigger_pulled"] = saved(held, pulled, False)
+    json.dump(out, open(file, "w"), separators=(",", ":"))
 
 
 def fit(name):
@@ -381,4 +551,4 @@ def fit(name):
 
 
 for one in IDS:
-    fit(one)
+    (ease_saved if EASE_ONLY else fit)(one)

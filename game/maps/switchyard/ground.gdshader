@@ -10,7 +10,8 @@ uniform sampler2D cinder : source_color, filter_linear_mipmap_anisotropic, repea
 uniform sampler2D cinder_nor : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray world_maps : filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
-// White where the sun reaches the ground, black where something stands in its way (map_bake).
+// Red: where the sun reaches the ground (black: something stands in its way). Green: standing
+// water, frozen, where the yard has sunk. Both painted by map_bake.
 uniform sampler2D shade_map : filter_linear, repeat_disable;
 uniform vec4 shade_rect = vec4(-31.0, -22.0, 62.0, 44.0);
 uniform vec4 tracks = vec4(-16.5, -7.2, 3.2, 7.7);
@@ -69,7 +70,7 @@ void fragment() {
 	wild = max(wild, smoothstep(0.62, 0.76, broad.b + (fine.g - 0.5) * 0.3) * (1.0 - stone) * 0.7);
 	if (wild > 0.01) {
 		vec3 dead = texture(world_maps, vec3(spot.xz * 0.5, grass_layer)).rgb;
-		dead = dot(dead, vec3(0.3, 0.6, 0.1)) * vec3(0.95, 0.72, 0.42) * (0.65 + 0.7 * broad.a);
+		dead = dot(dead, vec3(0.3, 0.6, 0.1)) * vec3(0.4, 0.31, 0.19) * (0.4 + 1.2 * fine.a);
 		col = mix(col, mix(dead, vec3(0.09, 0.07, 0.048), smoothstep(0.55, 0.75, fine.r)), wild);
 		nor = mix(nor, vec3(0.5, 0.5, 1.0), wild * 0.5);
 	}
@@ -78,17 +79,18 @@ void fragment() {
 	float open = smoothstep(0.2, 0.7, baked.a);
 	// Where the sun does not come: frost on the stones, and puddles frozen at their edges.
 	vec2 at_shade = (spot.xz - shade_rect.xy) / shade_rect.zw;
-	float sunlit = textureLod(shade_map, at_shade, 0.0).r;
+	vec2 painted = at_shade == clamp(at_shade, vec2(0.0), vec2(1.0)) ? textureLod(shade_map, at_shade, 0.0).rg : vec2(1.0, 0.0);
+	float sunlit = painted.r;
 	float shaded = (1.0 - sunlit) * open;
 	float grain = dot(col, vec3(0.3, 0.6, 0.1));
 	float frost = shaded * smoothstep(0.38, 0.68, fine.g * 0.55 + fine.r * 0.3 + broad.r * 0.25) * smoothstep(0.02, 0.09, grain);
 	col = mix(col, vec3(0.3, 0.35, 0.43) * (0.6 + grain * 3.0), frost * 0.62);
 	rough = mix(rough, 0.6, frost);
-	float pool = smoothstep(0.665, 0.69, broad.a + (fine.g - 0.5) * 0.035) * (1.0 - stone) * (1.0 - wild) * open;
+	float pool = smoothstep(0.42, 0.55, painted.g + (fine.g - 0.5) * 0.3) * (1.0 - wild);
 	if (pool > 0.0) {
 		// Ice: black water under a skin, white and crazed round the rim.
-		float depth = smoothstep(0.69, 0.75, broad.a);
-		vec3 ice = mix(vec3(0.22, 0.25, 0.29) * (0.7 + fine.b * 0.6), vec3(0.015, 0.014, 0.012), depth);
+		float depth = smoothstep(0.62, 0.9, painted.g + (fine.r - 0.5) * 0.2);
+		vec3 ice = mix(vec3(0.34, 0.38, 0.44) * (0.7 + fine.b * 0.6), vec3(0.07, 0.08, 0.09), depth);
 		float crack = 1.0 - smoothstep(0.0, 0.015, abs(fine.b - 0.5));
 		ice += vec3(0.12) * crack * (1.0 - depth * 0.6);
 		col = mix(col, ice, pool);

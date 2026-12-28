@@ -16,9 +16,10 @@ void vertex() {
 void fragment() {
 	vec3 stone = texture(albedo_tex, UV).rgb;
 	stone = mix(vec3(dot(stone, vec3(0.3, 0.59, 0.11))), stone, 0.35) * vec3(0.75, 0.8, 0.9);
-	vec4 snow = snow_at(spot.xz + spot.y * 0.5);
-	float lying = smoothstep(0.42, 0.62, facing.y + (snow.x - 1.0) * 1.3);
-	vec3 white = SNOW_WHITE * snow.x;
+	float snow = snow_grain(spot.xz + spot.y * 0.5);
+	float drifted = sin(spot.x * 7.3 + spot.y * 5.1) * sin(spot.z * 6.1 - spot.y * 4.3);
+	float lying = smoothstep(0.25, 0.8, facing.y + (snow - 1.0) * 1.1 + drifted * 0.14);
+	vec3 white = SNOW_WHITE * snow;
 	ALBEDO = mix(stone, white * white, lying);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.25;

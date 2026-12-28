@@ -25,13 +25,13 @@ static func dusk(map: Node3D) -> void:
 	air.ambient_energy = 1.3
 	air.fog_color = Color("7282a4")
 	air.fog_density = 0.0042
-	air.hands_light = 1.0
+	air.hands_light = 1.7
 	map.add_child(air)
 	air.photo().shader = load("res://maps/relay/relay_sky.gdshader")
 	for child in air.get_children():
 		if child is WorldEnvironment:
 			var environment := (child as WorldEnvironment).environment
-			environment.ambient_light_color = Color("7488b8")
+			environment.ambient_light_color = Color("8c93a8")
 			environment.ambient_light_sky_contribution = 0.3
 			environment.fog_sun_scatter = 0.1
 			environment.fog_aerial_perspective = 0.3
@@ -48,32 +48,22 @@ static func dusk(map: Node3D) -> void:
 			(child as DirectionalLight3D).directional_shadow_max_distance = 34.0
 	if ResourceLoader.exists("res://maps/relay/surroundings.res"):
 		RenderingServer.global_shader_parameter_set(&"surroundings", load("res://maps/relay/surroundings.res"))
-	map.add_child(Grade.new({&"contrast": 1.05, &"saturation": 1.0, &"lift": 0.02,
-			&"shadow_tint": Vector3(0.95, 0.99, 1.07), &"light_tint": Vector3(1.05, 1.0, 0.95)}))
-
-
-static func _snow_textures(material: ShaderMaterial) -> void:
-	material.set_shader_parameter(&"snow_diff", load(ART + "snow_diff.jpg"))
-	material.set_shader_parameter(&"snow_nor", load(ART + "snow_nor.jpg"))
+	map.add_child(Grade.new({&"contrast": 1.05, &"saturation": 0.94, &"lift": 0.02,
+			&"shadow_tint": Vector3(0.99, 1.0, 1.025), &"light_tint": Vector3(1.05, 1.0, 0.95)}))
 
 
 ## The walls' material, lit and then snowed on.
 static func dress(walls: ShaderMaterial) -> void:
 	walls.shader = load("res://maps/relay/relay.gdshader")
-	_snow_textures(walls)
-	var doors := PackedVector3Array([Vector3(-10.0, 1.5, 0.0), Vector3(6.0, -3.2, 0.0), Vector3(-2.0, 5.5, 0.0), Vector3(6.0, 0.0, RelayStation.UP),
-			Vector3(-27.9, -0.2, 0.0), Vector3(26.7, 0.6, 0.0), Vector3(10.0, 2.4, 0.0), Vector3(13.1, 4.6, 0.0), Vector3(19.5, -20.2, 0.0)])
-	walls.set_shader_parameter(&"doors", doors)
-	walls.set_shader_parameter(&"door_count", doors.size())
-	walls.set_shader_parameter(&"path_count", 0)
-	walls.set_shader_parameter(&"wet", 0.0)
+	walls.set_shader_parameter(&"snow_diff", load(ART + "snow_diff.jpg"))
 
 
 ## The snow on the ground, given the baked light.
 static func snow_material(map: Node3D) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = load("res://maps/relay/snow.gdshader")
-	_snow_textures(material)
+	material.set_shader_parameter(&"snow_diff", load(ART + "snow_diff.jpg"))
+	material.set_shader_parameter(&"snow_nor", load(ART + "snow_nor.jpg"))
 	var path: String = map.scene_file_path.get_base_dir() + "/light.res"
 	if map.has_meta(&"light_volume") and ResourceLoader.exists(path):
 		(load(path) as MapLight).hand_to(material, map.get_meta(&"light_volume"))
@@ -132,22 +122,29 @@ static func _beam(map: Node3D) -> void:
 	shader.code = """shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
 varying vec3 local;
+varying vec3 outward;
 void vertex() {
 	local = VERTEX;
+	// Unshaded surfaces are handed no normal, so the cone's own is worked out here.
+	outward = (MODELVIEW_MATRIX * vec4(VERTEX.x, 0.0, VERTEX.z, 0.0)).xyz;
 }
 void fragment() {
 	float along = clamp(local.y / 26.0 + 0.5, 0.0, 1.0);
-	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
-	ALBEDO = vec3(0.55, 0.66, 0.85) * pow(facing, 3.0) * pow(1.0 - along, 2.0) * smoothstep(0.0, 0.04, along) * 0.11 * smoothstep(0.5, 3.0, -VERTEX.z);
+	float facing = abs(dot(normalize(outward), normalize(VIEW)));
+	// Soft at the rim, thinning along its way, with the falling snow drifting through it.
+	float turn = atan(local.x, local.z);
+	float motes = sin(turn * 9.0 + local.y * 1.3 - TIME * 1.7) * sin(turn * 4.0 - local.y * 2.9 + TIME * 1.1);
+	float body = pow(facing, 5.0) * pow(1.0 - along, 2.6) * smoothstep(0.0, 0.05, along);
+	ALBEDO = vec3(0.62, 0.68, 0.8) * body * (0.11 + 0.045 * motes) * smoothstep(0.5, 3.0, -VERTEX.z);
 }"""
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	var cone := CylinderMesh.new()
 	cone.bottom_radius = 0.42
-	cone.top_radius = 2.6
+	cone.top_radius = 2.0
 	cone.height = 26.0
-	cone.radial_segments = 24
-	cone.rings = 1
+	cone.radial_segments = 28
+	cone.rings = 2
 	cone.cap_top = false
 	cone.cap_bottom = false
 	cone.material = material

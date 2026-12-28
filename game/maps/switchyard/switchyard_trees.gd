@@ -4,7 +4,7 @@ extends Object
 ## from the photograph (art/switchyard/cut_trees.js), in several depths, with the lines left clear.
 
 ## Picture, height in metres, width for each metre of height.
-const KINDS := [["birch_a", 12.5, 0.531], ["birch_b", 13.0, 0.563], ["thicket_a", 4.6, 1.07], ["thicket_b", 5.2, 0.99]]
+const KINDS := [["birch_a", 12.5, 0.531], ["birch_b", 13.0, 0.563], ["thicket_a", 4.0, 1.2], ["thicket_b", 4.7, 1.09]]
 
 
 static func build(map: Node3D) -> void:
@@ -12,13 +12,13 @@ static func build(map: Node3D) -> void:
 	random.seed = 77
 	var cards: Array = [[], [], [], []]
 	# The north bank: thickets low in front, birches on top, more of both behind.
-	_row(cards, random, 2, Vector3(-46, 0, -22.4), Vector3(46, 0, -22.4), 3.6, 0.75)
+	_row(cards, random, 2, Vector3(-46, 0, -24.0), Vector3(46, 0, -24.0), 3.6, 0.75)
 	_row(cards, random, 0, Vector3(-40, 0, -25.5), Vector3(40, 0, -25.5), 7.5, 1.0)
 	_row(cards, random, 1, Vector3(-44, 0, -29.0), Vector3(44, 0, -29.0), 9.0, 1.0)
 	_row(cards, random, 3, Vector3(-55, 0, -33.0), Vector3(55, 0, -33.0), 4.2, 1.2)
 	_row(cards, random, 0, Vector3(-60, 0, -44.0), Vector3(60, 0, -44.0), 7.0, 1.1)
 	# Behind the goods shed and the sheet fence.
-	_row(cards, random, 3, Vector3(-46, 0, 23.6), Vector3(46, 0, 23.6), 4.4, 0.85)
+	_row(cards, random, 3, Vector3(-46, 0, 24.4), Vector3(46, 0, 24.4), 4.4, 0.85)
 	_row(cards, random, 1, Vector3(-44, 0, 27.5), Vector3(44, 0, 27.5), 10.0, 0.9)
 	_row(cards, random, 2, Vector3(-55, 0, 33.0), Vector3(55, 0, 33.0), 4.0, 1.3)
 	_row(cards, random, 0, Vector3(-60, 0, 42.0), Vector3(60, 0, 42.0), 8.0, 1.1)

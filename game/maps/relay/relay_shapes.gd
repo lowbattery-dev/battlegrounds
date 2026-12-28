@@ -59,14 +59,14 @@ static func drift(kit: SiteKit, from: Vector3, to: Vector3, lee: Vector3, wide: 
 	var rows: Array[PackedVector3Array] = []
 	var run := to - from
 	var long := run.length()
-	var count := maxi(6, int(long / 0.3))
+	var count := maxi(6, int(long / 0.45))
 	for i in count + 1:
 		var s := float(i) / count
 		var taper := pow(sin(PI * clampf(s, 0.02, 0.98)), 0.6)
 		var wobble := 1.0 + 0.18 * sin(s * long * 2.3 + from.x) + 0.1 * sin(s * long * 5.1 + from.z)
 		var row := PackedVector3Array()
-		for k in 9:
-			var t := float(k) / 8.0
+		for k in 7:
+			var t := float(k) / 6.0
 			# Out from the spine: a gentle back, a crest, then a quicker fall.
 			var lift := (0.5 + 0.5 * cos(PI * pow(t, 1.5))) * (1.0 - 0.12 * sin(t * PI))
 			var side := lee * (wide * t * wobble * (0.4 + 0.6 * taper) - 0.06)
@@ -79,8 +79,8 @@ static func drift(kit: SiteKit, from: Vector3, to: Vector3, lee: Vector3, wide: 
 ## A rounded cap of snow lying on a flat top, centred on xf (the top's middle).
 static func cap(kit: SiteKit, xf: Transform3D, wide: float, deep: float, high: float) -> void:
 	var rows: Array[PackedVector3Array] = []
-	var across := maxi(4, int(wide / 0.35))
-	var along := maxi(4, int(deep / 0.35))
+	var across := clampi(int(wide / 0.75), 4, 10)
+	var along := clampi(int(deep / 0.75), 4, 8)
 	for i in across + 1:
 		var u := float(i) / across * 2.0 - 1.0
 		var row := PackedVector3Array()
@@ -96,6 +96,61 @@ static func cap(kit: SiteKit, xf: Transform3D, wide: float, deep: float, high: f
 			row.append(xf * Vector3(x * wide * 0.52 * droop, high * round_x * round_z * lumpy - 0.02, z * deep * 0.52 * droop))
 		rows.append(row)
 	sheet(kit, rows, RelayLight.SNOW, Color.WHITE, xf.basis.y)
+
+
+## A stack of army crates filling a space; at is the middle of its underside. Boards, corner irons and
+## rope handles from a few boxes: a tenth of the triangles of the scanned crate.
+static func crates(kit: SiteKit, at: Vector3, size: Vector3, yaw: float) -> void:
+	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), at)
+	kit.collide_box(xf.translated_local(Vector3.UP * size.y * 0.5), size, &"wood")
+	var count := Vector3i(maxi(1, roundi(size.x / 0.9)), maxi(1, roundi(size.y / 0.55)), maxi(1, roundi(size.z / 0.7)))
+	var each := size / Vector3(count)
+	for x in count.x:
+		for y in count.y:
+			for z in count.z:
+				# Only what shows: the ones buried in the middle are never seen.
+				if x > 0 and x < count.x - 1 and z > 0 and z < count.z - 1 and y < count.y - 1:
+					continue
+				var odd := sin(x * 7.1 + y * 13.3 + z * 3.9 + at.x * 1.7)
+				var middle := Vector3(-size.x * 0.5 + each.x * (x + 0.5) + 0.02 * odd, each.y * (y + 0.5), -size.z * 0.5 + each.z * (z + 0.5))
+				var crate := xf * Transform3D(Basis(Vector3.UP, 0.035 * odd), middle)
+				var wood := Color(0.52, 0.42, 0.25).lerp(Color(0.34, 0.37, 0.23), absf(sin(x * 2.3 + z * 5.1 + y + at.z)))
+				kit.surf = DrydockSurf.TIMBER
+				kit.box_xf(crate, each * Vector3(0.96, 0.95, 0.96), wood, &"", 0.0)
+				kit.surf = MapSurf.WOOD
+				kit.box_xf(crate.translated_local(Vector3(0, each.y * 0.28, 0)), Vector3(each.x * 0.99, 0.028, each.z * 0.985), wood.darkened(0.45), &"", 0.0)
+	kit.contact(at, Vector2(size.x, size.z), deg_to_rad(yaw), 0.45, 0.35)
+
+
+## One icicle hanging from "top", a little crooked.
+static func icicle(kit: SiteKit, top: Vector3, long: float, thick: float) -> void:
+	var rows: Array[PackedVector3Array] = []
+	var bend := Vector3(sin(top.x * 37.0), 0.0, cos(top.z * 41.0 + top.x * 11.0)) * long * 0.035
+	for level: Array in [[0.0, 1.0], [0.45, 0.55], [1.0, 0.06]]:
+		var ring := PackedVector3Array()
+		for k in 4:
+			var a := TAU * k / 4.0
+			ring.append(top + bend * float(level[0]) * float(level[0]) + Vector3(cos(a) * thick * float(level[1]), -long * float(level[0]), sin(a) * thick * float(level[1])))
+		rows.append(ring)
+	sheet(kit, rows, DrydockSurf.GLASS, Color(0.66, 0.74, 0.84), rows[1][1] - top - Vector3.DOWN * long * 0.45, true)
+
+
+## A filled sandbag lying along x: slumped, pinched at the ends, each a little different.
+static func bag(kit: SiteKit, xf: Transform3D, size: Vector3, color: Color) -> void:
+	var rows: Array[PackedVector3Array] = []
+	var lean := sin(xf.origin.x * 9.1 + xf.origin.z * 7.3 + xf.origin.y * 23.0)
+	for i in 7:
+		var s := -cos(PI * i / 6.0)
+		var full := pow(maxf(1.0 - pow(absf(s), 3.0), 0.06), 0.4)
+		var ring := PackedVector3Array()
+		for k in 8:
+			var a := TAU * k / 8.0 + 0.39
+			var y := signf(sin(a)) * pow(absf(sin(a)), 0.7) * (0.42 if sin(a) < 0.0 else 0.56)
+			var z := signf(cos(a)) * pow(absf(cos(a)), 0.6) * 0.52
+			var sag := 0.06 * lean * s - 0.08 * pow(absf(s), 3.0)
+			ring.append(xf * Vector3(s * size.x * 0.5, (y * full + sag) * size.y, z * full * size.z * (1.0 + 0.07 * sin(s * 3.0 + lean * 5.0))))
+		rows.append(ring)
+	sheet(kit, rows, MapSurf.SACK, color, Vector3.UP, true)
 
 
 ## A parabolic dish: xf's origin is its deepest point, +y the way it looks.

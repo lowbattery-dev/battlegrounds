@@ -21,6 +21,9 @@ const OWN := {
 	# The lowest thing on these is a sling loop or the bipod's foot, not the metal to clamp to.
 	&"mac11": {"grip": [0.016, -0.108]},
 	&"famas": {"under": [0.042, -0.19]},
+	# Barrels too short to be found: the stub at the very end is what is drawn out or cut.
+	&"spectre": {"barrel": [-0.255, -0.229]},
+	&"kiparis": {"barrel": [-0.216, -0.19]},
 }
 
 
@@ -30,7 +33,10 @@ func _init() -> void:
 		var gun := Arsenal.data(id)
 		if gun.group in [WeaponData.Group.LAUNCHER, WeaponData.Group.SPECIAL]:
 			continue
-		out[id] = _work_out(gun, load("res://weapons/models/%s.res" % id) as GunModel, OWN.get(id, {}))
+		var own: Dictionary = OWN.get(id, {})
+		out[id] = _work_out(gun, load("res://weapons/models/%s.res" % id) as GunModel, own)
+		if own.has("barrel"):
+			out[id]["barrel"] = own.barrel
 	var file := FileAccess.open(OUT, FileAccess.WRITE)
 	var lines := PackedStringArray()
 	for id: StringName in out:

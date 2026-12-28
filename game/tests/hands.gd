@@ -13,8 +13,8 @@ const MOMENT := 45.0
 ## Ticks a bend may stay above BUSY.
 const MOMENT_TICKS := 9
 ## Millimetres the glove may sink into the gun, and the palm may stand off it.
-const SINK := 6.0
-const FLOAT := 7.0
+const SINK := 3.0
+const FLOAT := 4.0
 const ASPECTS: Array[float] = [16.0 / 9.0, 16.0 / 10.0, 21.0 / 9.0]
 const RESTING: Array[String] = ["hip", "aim", "sprint", "crawl"]
 ## Degrees the forearm may turn in one tick before it counts as a pop. The quickest real move, a stab, stays under it.

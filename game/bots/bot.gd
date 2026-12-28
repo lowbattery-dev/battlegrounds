@@ -204,6 +204,13 @@ func _tick_movement(delta: float, stick: Vector2) -> void:
 	super(delta, stick)
 
 
+## Feeling ahead for a stair is a physics question every step. A bot asks it only once something is in
+## the way: a sixtieth of a second later than the player, which nobody can see.
+func _climb_step(delta: float) -> void:
+	if is_on_wall():
+		super(delta)
+
+
 func map_floor() -> float:
 	return world.map.floor_limit if world.map else -1000.0
 
