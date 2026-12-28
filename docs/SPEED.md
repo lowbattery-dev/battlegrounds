@@ -49,6 +49,18 @@ about 5 ms between measurements, so only the large lines mean anything.
 A line for "soft shadow edges" showed 5 ms, but pictures taken with soft and hard edges are the same to the pixel, so
 that was noise and nothing was changed.
 
+## Hitches during play
+
+A further run (1280x720, the PC in use, so only the causes mean something) listed every picture later than 45 ms:
+
+- The first two or three pictures as the loading cover lifts: 75 to 80 ms, the graphics chip.
+- After that nothing that happens only once (first shot of a gun, first death, replay, a sound) stands out: the late
+  pictures come in runs whenever the rules take 8 to 10 ms a step and three or four steps pile up in one picture.
+  At most three are made up now (four before).
+- One run of pictures where 29 new objects are built during play (35 s in): not traced yet.
+
+The Windows program (`art/exe/make.sh`) has not been measured.
+
 ## What would be needed to reach 60
 
 1. A lighter Drydock: the map is half of the chip's work (merge meshes, fewer triangles and materials in the middle
