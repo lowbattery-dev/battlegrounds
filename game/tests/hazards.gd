@@ -287,7 +287,7 @@ func _fire_and_kinds() -> void:
 	print("--- fire and the large blasts")
 	var strip := Flames.strip(main.map, SITE + Vector3(-12, 0, -30), SITE + Vector3(13, 0, -30), 6.0, 2.0)
 	check("a burning strip is one draw (tongues, smoke and bits)", strip.multimesh.instance_count, 100, 400)
-	var burning := weakref(strip)
+	var burning: WeakRef = weakref(strip)
 	var took: float = await _wait_until(func() -> bool: return burning.get_ref() == null, 10.0)
 	check("it burns out, small flames last, and it is gone (s)", took, 5.5, 6.6)
 	var drum := Flames.barrel(main.map, SITE + Vector3(6, 0, -30))
