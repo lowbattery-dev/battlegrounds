@@ -1094,3 +1094,25 @@ func _part_bombpics() -> void:
 	_hurt(player, foes[1], 500.0)
 	await ticks(60 * 6)
 	await snap("b19_watching")
+
+
+## How much of each zone's edge gets drawn, and on what height.
+func _part_border() -> void:
+	await _switch(MatchSetup.Mode.ZONE)
+	var mode := _game as ZoneMode
+	print("      border at the start: %d points" % _points_of(mode.border.mesh))
+	await ticks(5)
+	var drawn := 0
+	for i in mode.map.zones.size():
+		mode.current = i
+		mode.border.lay(mode.map, mode.zone())
+		var points := _points_of(mode.border.mesh)
+		var area := mode.zone()
+		drawn += int(points >= int((area.size.x + area.size.z) * 2.0 / 0.3) * 6)
+		var box := mode.border.get_aabb()
+		print("      zone %s: %d points, floor %.1f, from %.2f to %.2f" % [area.title, points, area.at.y, box.position.y, box.end.y])
+	check("zone: every edge is mostly drawn", drawn == mode.map.zones.size(), drawn)
+
+
+func _points_of(mesh: Mesh) -> int:
+	return (mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() if mesh and mesh.get_surface_count() > 0 else 0

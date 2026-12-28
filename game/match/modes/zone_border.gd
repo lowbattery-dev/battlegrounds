@@ -4,7 +4,7 @@ extends MeshInstance3D
 
 ## Metres between points along the edge, and how high the faint glow stands.
 const STEP := 0.3
-const TALL := 0.34
+const TALL := 0.42
 const SHADER := preload("res://match/modes/zone_border.gdshader")
 
 var _material := ShaderMaterial.new()
@@ -52,13 +52,14 @@ func _ground(space: PhysicsDirectSpaceState3D, at: Vector3) -> Vector3:
 	return hit.position
 
 
-## One stretch: a flat band 5 cm wide on the ground, and an upright veil over it.
+## One stretch: a flat glow 14 cm wide on the ground, and an upright veil over it whose foot is the bright
+## line: a flat line alone is less than a dot thick when seen from across the yard.
 func _quad(builder: SurfaceTool, a: Vector3, b: Vector3, run_a: float, run_b: float) -> void:
 	var along := (b - a).normalized()
-	var across := along.cross(Vector3.UP).normalized() * 0.035
+	var across := along.cross(Vector3.UP).normalized() * 0.07
 	var lift := Vector3.UP * 0.015
 	_face(builder, [a - across + lift, b - across + lift, b + across + lift, a + across + lift],
-			[Vector2(run_a, 0.0), Vector2(run_b, 0.0), Vector2(run_b, 0.0), Vector2(run_a, 0.0)], 0.0)
+			[Vector2(run_a, 0.0), Vector2(run_b, 0.0), Vector2(run_b, 1.0), Vector2(run_a, 1.0)], 0.0)
 	_face(builder, [a + lift, b + lift, b + Vector3.UP * TALL, a + Vector3.UP * TALL],
 			[Vector2(run_a, 0.0), Vector2(run_b, 0.0), Vector2(run_b, 1.0), Vector2(run_a, 1.0)], 1.0)
 

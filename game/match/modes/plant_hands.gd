@@ -9,9 +9,9 @@ const Hands := preload("res://weapons/viewmodel/hands.gd")
 const S := Hands.Shape
 
 ## Where the case is held in front of the eye, below it, and tipped towards it.
-const HELD := Vector3(0.0, -0.2, -0.53)
+const HELD := Vector3(0.0, -0.218, -0.535)
 const BELOW_VIEW := Vector3(0.02, -0.62, -0.42)
-const SET_DOWN := Vector3(0.0, -0.228, -0.56)
+const SET_DOWN := Vector3(0.0, -0.248, -0.565)
 const TIP := 34.0
 ## Seconds to come up, and the share of the whole job spent on it.
 const RISE := 0.45
