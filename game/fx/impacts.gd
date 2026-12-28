@@ -57,6 +57,9 @@ func hit(at: Vector3, normal: Vector3, surface: StringName, direction: Vector3, 
 		if camera.is_position_behind(at) and camera.global_position.distance_to(at) > 3.0:
 			_share = 0.0
 		_face_on = normal.dot((camera.global_position - at).normalized()) > 0.82
+	# A pane of glass shows its own hole.
+	if surface == &"glass":
+		return
 	_scale = _far_scale(camera, at)
 	_shade = _shadow_at(at + normal * 0.06, normal) if _share > 0.0 else 0.0
 	# Chips from a floor land where they started. From a wall they fall out of sight.

@@ -36,6 +36,28 @@ static func drydock(a: Ambience) -> void:
 	a.single(&"dog", [Vector3(-90, 3, 60), Vector3(40, 3, -90)], Vector2(30.0, 90.0), -43.0, 20.0)
 
 
+static func switchyard(a: Ambience) -> void:
+	# A winter noon inland: wind through bare birches, iron ticking in the sun, far things.
+	a.outdoor(&"wind_soft", -37.0)
+	# The goods shed, its office, the signal cabin below and above, the engine shed.
+	a.room(AABB(Vector3(-14, 0.5, 12.3), Vector3(34, 4.2, 8.3)), &"room_shed", -40.0, 0.65, 0.6, 0.55, true)
+	a.room(AABB(Vector3(-13.8, 0.5, 16.6), Vector3(4.4, 2.8, 4.0)), &"room_office", -43.0, 0.75, 0.35, 0.2)
+	a.room(AABB(Vector3(-4, -0.5, -4.6), Vector3(8, 3.2, 5.0)), &"room_office", -43.0, 0.6, 0.35, 0.2)
+	a.room(AABB(Vector3(-4, 2.7, -4.6), Vector3(8, 2.9, 5.0)), &"room_office", -44.0, 0.45, 0.3, 0.2, true)
+	a.room(AABB(Vector3(24.5, -0.5, -20.6), Vector3(5.5, 5.5, 7.4)), &"room_shed", -40.0, 0.55, 0.55, 0.45, true)
+	a.loop(&"clock", Vector3(0.0, 4.9, -4.4), -41.0, 1.5)
+	a.loop(&"lamp_hum", Vector3(3.0, 4.0, 16.4), -45.0, 1.2)
+	a.loop(&"transformer", Vector3(20.6, 1.2, -11.4), -40.0, 1.5)
+	a.loop(&"generator", Vector3(26.0, 0.8, -16.5), -39.0, 2.0)
+	a.single(&"creak_hull", [Vector3(-21.0, 2.0, -16.5), Vector3(3.0, 2.0, -16.5), Vector3(11.0, 1.5, 3.2), Vector3(-15.0, 1.0, -7.2), Vector3(20.0, 2.0, -7.2)], Vector2(7.0, 20.0), -39.0, 4.0)
+	a.single(&"tin_sheet", [Vector3(-12.0, 2.0, 21.3), Vector3(16.0, 2.0, 21.3), Vector3(27.0, 5.5, -16.9), Vector3(3.0, 5.0, 16.0)], Vector2(10.0, 28.0), -38.0, 5.0)
+	a.single(&"halyard", [Vector3(-30.0, 6.0, -23.4), Vector3(11.0, 6.0, -23.4)], Vector2(6.0, 18.0), -41.0, 4.0)
+	a.single(&"drip", [Vector3(-7.0, 1.0, 19.0), Vector3(9.0, 1.0, 13.0), Vector3(27.0, 0.0, -18.0)], Vector2(5.0, 14.0), -41.0, 2.0)
+	a.single(&"bell", [Vector3(-90, 6, -10)], Vector2(60.0, 140.0), -41.0, 20.0)
+	a.single(&"horn", [Vector3(-220, 3, -40), Vector3(180, 3, 30)], Vector2(50.0, 120.0), -38.0, 40.0)
+	a.single(&"dog", [Vector3(-60, 3, -70), Vector3(70, 3, 50)], Vector2(35.0, 100.0), -43.0, 20.0)
+
+
 static func firing_range(a: Ambience) -> void:
 	a.outdoor(&"wind_soft", -39.0)
 	a.outdoor(&"sea_open", -41.0)

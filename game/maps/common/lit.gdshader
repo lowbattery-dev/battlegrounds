@@ -55,23 +55,20 @@ void fragment() {
 	float layer = info.x;
 	int kind = int(info.x + 0.5);
 	bool ours = kind >= 26;
-	vec4 near, broad, bump;
+	vec4 near, bump;
 	if (ours) {
 		// Sheets of paper are cut from one picture by their own corners, so they keep them.
 		vec3 at = vec3(UV * yard_scale[kind - 26], float(kind - 26));
 		near = texture(yard_albedo, at);
 		bump = texture(yard_normal, at);
-		// A second, larger laying would ghost the courses and ridges: none.
-		broad = vec4(0.5);
 	} else {
 		near = texture(albedo_maps, vec3(UV, layer));
-		broad = texture(albedo_maps, vec3(UV * 0.21 + vec2(0.37, 0.13), layer));
 		bump = texture(normal_maps, vec3(UV, layer));
 	}
 	vec4 patches = texture(noise_map, spot.xz * 0.041 + spot.y * vec2(0.029, 0.047));
 	vec4 streak = texture(noise_map, vec2(UV.x * 0.9, UV.y * 0.07 + UV.x * 0.003));
 
-	vec3 detail = near.rgb * 2.0 * mix(vec3(1.0), broad.rgb * 2.0, 0.4);
+	vec3 detail = near.rgb * 2.0 * mix(vec3(1.0), vec3(patches.a * 2.0), 0.3);
 	float tone = dot(detail, vec3(0.3, 0.59, 0.11));
 	vec3 col = COLOR.rgb * detail;
 	col *= 0.86 + patches.r * 0.3;
@@ -123,7 +120,7 @@ void fragment() {
 		vec2 cell = abs(fract(spot.xz / 4.0 + 0.5) - 0.5) * 4.0;
 		float joint = 1.0 - smoothstep(0.008, 0.022, min(cell.x, cell.y));
 		// Oil where the winch, the crane bogies, the truck and the benches have stood.
-		float ragged = (texture(noise_map, spot.xz * 0.31).g - 0.5) * 0.9;
+		float ragged = (patches.g - 0.5) * 0.9;
 		float oil = 0.0;
 		for (int i = 0; i < stain_count; i++) {
 			oil = max(oil, 1.0 - smoothstep(0.45, 1.0, length(spot.xz - stains[i].xy) / stains[i].z + ragged));
@@ -172,7 +169,7 @@ void fragment() {
 	SPECULAR = 0.3;
 	// Rain has left the flat ground damp in broad soft patches; standing water is drawn by
 	// drydock_water.gd.
-	float damp = wet * up_flat * open * smoothstep(0.34, 0.72, texture(noise_map, spot.xz * 0.027 + vec2(0.3)).b);
+	float damp = wet * up_flat * open * smoothstep(0.34, 0.72, patches.b);
 	ALBEDO *= 1.0 - damp * 0.2;
 	ROUGHNESS = mix(ROUGHNESS, 0.42, damp);
 	// The open sky lights the shade; under a roof a warm bounce keeps men and walls readable.

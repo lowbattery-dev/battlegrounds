@@ -17,17 +17,24 @@ const KINDS := {
 			"dust": 16, "earth": 5, "specks": 7, "sparks": 80, "stones": 30, "scorch": 0.6},
 	&"rocket": {"flash": 0.85, "balls": 6, "ball": 0.6, "heat": 1.02, "burn": 0.75, "column": 9, "tone": Color(0.07, 0.06, 0.055),
 			"dust": 22, "earth": 7, "specks": 6, "sparks": 70, "stones": 30, "scorch": 0.8},
-	&"bottle": {"flash": 0.5, "balls": 5, "ball": 0.95, "heat": 1.1, "burn": 1.1, "column": 10, "tone": Color(0.04, 0.035, 0.032),
+	&"bottle": {"flash": 0.4, "balls": 5, "ball": 0.85, "heat": 0.82, "burn": 1.0, "column": 10, "tone": Color(0.04, 0.035, 0.032),
 			"dust": 8, "earth": 0, "specks": 3, "sparks": 40, "stones": 8, "scorch": 0.9},
 	&"strike": {"flash": 0.8, "balls": 7, "ball": 0.95, "heat": 1.0, "burn": 1.3, "column": 22, "tone": Color(0.11, 0.095, 0.08),
 			"dust": 36, "earth": 16, "specks": 9, "sparks": 110, "stones": 60, "scorch": 0.6},
+	# A mortar or artillery shell: earth, nearly black, straight up and ten metres high; no fire.
+	&"shell": {"flash": 0.45, "balls": 0, "ball": 0.0, "heat": 0.0, "burn": 0.0, "column": 4, "tone": Color(0.2, 0.158, 0.115),
+			"dust": 30, "earth": 12, "specks": 3, "sparks": 30, "stones": 70, "scorch": 0.6},
+	# A helicopter or a plane coming to grief: petrol and black smoke, larger than any drum.
+	&"crash": {"flash": 0.6, "balls": 5, "ball": 0.8, "heat": 0.86, "burn": 1.4, "column": 16, "tone": Color(0.035, 0.03, 0.028),
+			"dust": 24, "earth": 10, "specks": 6, "sparks": 130, "stones": 50, "scorch": 0.85},
 	&"burst": {"flash": 2.4, "balls": 0, "ball": 0.0, "heat": 0.0, "burn": 0.0, "column": 3, "tone": Color(0.62, 0.62, 0.62),
 			"dust": 0, "earth": 0, "specks": 2, "sparks": 24, "stones": 0, "scorch": 0.0},
 }
 ## Weapons and gadgets by name; anything else goes off as a hand grenade.
 const OF_ID := {&"sticky": &"sharp", &"charge": &"sharp", &"tripwire": &"sharp", &"crossbow": &"sharp",
 		&"rpg7": &"rocket", &"strela3": &"rocket", &"panzerschreck": &"rocket", &"m72law": &"rocket",
-		&"thumper": &"m40", &"chinalake": &"m40", &"bottle": &"bottle", &"strike": &"strike",
+		&"thumper": &"m40", &"chinalake": &"m40", &"bottle": &"bottle", &"drum": &"bottle", &"gas_bottle": &"sharp", &"napalm": &"bottle",
+		&"mortar": &"shell", &"shell": &"shell", &"crash": &"crash", &"bomb": &"strike", &"strike": &"strike",
 		&"flash": &"burst", &"stun": &"burst"}
 
 var _fx: Node
@@ -39,6 +46,8 @@ var _ray := PhysicsRayQueryParameters3D.new()
 var _shade: float = 0.0
 ## Height of the floor under what is going off.
 var _floor: float = 0.0
+## Height of a roof over it, or INF under the open sky.
+var _roof: float = INF
 
 
 func _init(fx: Node) -> void:
@@ -67,6 +76,11 @@ func explosion(at: Vector3, radius: float, kind: StringName) -> void:
 	var what: Dictionary = KINDS[OF_ID.get(kind, &"frag")]
 	_shade = _shadow_at(at + Vector3.UP * 0.5, Vector3.UP)
 	_floor = _ground(at, radius * 0.6)
+	_roof = _above(at, radius * 0.9)
+	if what.dust > 0 and _fx.get_tree().get_first_node_in_group(&"snow_ground"):
+		# On a map that lies under snow what is thrown up is white; the hole it leaves stays black.
+		what = what.duplicate()
+		what.tone = (what.tone as Color).lerp(Color(0.78, 0.8, 0.84), 0.82)
 	var low := at.y - _floor < radius * 0.35
 	var centre := _clear_of_walls(at, radius * 0.3)
 	_flash(centre, radius * what.flash)
@@ -74,11 +88,21 @@ func explosion(at: Vector3, radius: float, kind: StringName) -> void:
 		_dust_ring(at, radius, what.dust)
 	_column(centre, radius, what)
 	_earth(at, radius, what.earth if low else 0, what.tone)
-	_fireballs(centre, radius, what)
+	if what == KINDS[&"shell"] and low:
+		_column_of_earth(at, radius, what.tone)
+	if what == KINDS[&"bottle"] or what == KINDS[&"crash"]:
+		_petrol(centre, radius, what)
+	else:
+		_fireballs(centre, radius, what)
 	_specks(centre, radius, what.specks)
 	_debris(centre, radius, what)
+	if what.dust > 0:
+		_linger(centre, radius, what.tone)
+	if _roof < INF and what.dust > 0:
+		_shaken_down(centre, radius)
 	if what.scorch > 0.0:
 		_scorch(at, radius * what.scorch)
+		_scorch_walls(at, radius * what.scorch)
 
 
 ## Take away what is still flying.
@@ -109,7 +133,37 @@ func _fireballs(at: Vector3, radius: float, what: Dictionary) -> void:
 		var at_ := at + out * size * 0.5 + Vector3.UP * size * 0.2
 		var burn: float = what.burn * _rng.randf_range(0.85, 1.15)
 		_sim(T.FIREBALL, at_, out * size * 1.1 + Vector3.UP * size * 0.45, burn * 2.0 + _rng.randf_range(0.2, 0.5), -0.3, 2.2,
-				size * 0.95, size * 1.3, Color(0.5, 0.44, 0.38, 1.0), burn, what.heat, 0.0 if i == 0 else 0.02 * i)
+				size * 0.95, size * 1.3, _soot(what), burn, what.heat, 0.0 if i == 0 else 0.02 * i)
+
+
+## What the fireball turns to: black after petrol and rockets, dark grey after explosive.
+func _soot(what: Dictionary) -> Color:
+	return Color(0.5, 0.44, 0.38) if what.burn >= 0.7 else Color(0.9, 0.83, 0.74)
+
+
+## Burning petrol: one rolling mass that lifts off the ground on a stem of fire, lumps breaking out
+## of it, and a splash of flame running out low. All grown into one another, never balls apart.
+func _petrol(at: Vector3, radius: float, what: Dictionary) -> void:
+	var size: float = radius * what.ball
+	var burn: float = what.burn
+	_sim(T.FIREBALL, at + Vector3.UP * size * 0.2, Vector3.UP * size * 0.9, burn * 2.4, -0.4, 2.0,
+			size * 0.75, size * 1.25, Color(0.5, 0.44, 0.38, 1.0), burn, what.heat)
+	for i in 7:
+		var out := _dome()
+		var own := size * _rng.randf_range(0.36, 0.62)
+		_sim(T.FIREBALL, at + out * size * 0.22 + Vector3.UP * size * 0.25, out * size * 0.55 + Vector3.UP * size * _rng.randf_range(0.5, 1.1),
+				burn * 2.0, -0.4, 2.1, own * 0.7, own * 1.35, Color(0.5, 0.44, 0.38, 1.0),
+				burn * _rng.randf_range(0.6, 1.1), what.heat * _rng.randf_range(0.85, 1.05), 0.02 + i * 0.02)
+	for i in 4:
+		var own := size * _rng.randf_range(0.24, 0.34)
+		_sim(T.FIREBALL, at + _jitter(own * 0.3) + Vector3.UP * size * i * 0.07, Vector3.UP * size * 0.25, burn * 1.6, 0.0, 2.0,
+				own, own * 1.5, Color(0.5, 0.44, 0.38, 1.0), burn * 0.6, what.heat * 0.9)
+	for i in 10:
+		var angle := TAU * (i + _rng.randf()) / 10.0
+		var out := Vector3(cos(angle), 0.0, sin(angle))
+		var own := radius * _rng.randf_range(0.14, 0.24)
+		_sim(T.FIREBALL, at + out * 0.3, out * radius * _rng.randf_range(1.2, 2.6) + Vector3.UP * 0.4, _rng.randf_range(0.45, 0.7), 0.6, 3.2,
+				own * 0.6, own * 1.3, Color(0.5, 0.44, 0.38, 0.95), _rng.randf_range(0.3, 0.55), what.heat * 0.85, _rng.randf_range(0.0, 0.05))
 
 
 ## Dark smoke and dust that keeps the shape of the burst, rises and leans off with the wind.
@@ -124,8 +178,13 @@ func _column(at: Vector3, radius: float, what: Dictionary) -> void:
 		var size := radius * _rng.randf_range(0.3, 0.46) * (1.0 if radius > 2.0 else 1.6)
 		var rise := _rng.randf_range(0.3, 1.0) + high * (7.0 if big else 1.8)
 		var out := _dome()
+		var spread := 0.16
+		if _roof < INF:
+			# A roof holds it: it rises no farther than that and rolls out under it instead.
+			rise = minf(rise, maxf(_roof - at.y - size * 0.7, 0.0) * 0.8)
+			spread = 0.34
 		_sim(T.SMOKEBURST, at + Vector3(out.x, 0.0, out.z) * size * 0.45 + Vector3.UP * (0.15 + high * radius * 0.14),
-				Vector3(out.x, 0.0, out.z) * radius * 0.16 + Vector3.UP * rise, _rng.randf_range(3.6, 6.0) * (1.6 if big else 1.0),
+				Vector3(out.x, 0.0, out.z) * radius * spread + Vector3.UP * rise, _rng.randf_range(3.6, 6.0) * (1.6 if big else 1.0),
 				-0.14, 0.95, size * 0.8, size * (1.6 + high * 0.5), colour,
 				0.34 if i < 3 and what.burn > 0.0 else 0.0, what.heat * 0.7, 0.02 + high * (0.5 if big else 0.18))
 
@@ -151,14 +210,70 @@ func _dust_ring(at: Vector3, radius: float, count: int) -> void:
 				Color(0.3 * shade, 0.25 * shade, 0.19 * shade, 0.38), -1.0, 0.0, _rng.randf_range(0.0, 0.04))
 
 
-## Earth and grit thrown up in spurts that fall back.
+## Earth thrown up: spurts that stand on the ground and shoot out of it, and crumbs that fly to
+## their tops and fall back. Nothing of it hangs in the air on its own.
 func _earth(at: Vector3, radius: float, count: int, tone: Color) -> void:
+	var ground := Vector3(at.x, maxf(_floor, at.y - 0.2), at.z)
 	for i in count:
-		var way := (_dome() + Vector3.UP * 0.9).normalized()
-		var speed := radius * _rng.randf_range(1.0, 2.6)
-		var size := radius * _rng.randf_range(0.09, 0.19)
-		_sim(T.SMOKEBURST, at + way * 0.25, way * speed, _rng.randf_range(0.8, 1.7), 3.2, 3.0, size * 0.5, size * 1.7,
-				Color(tone.r * 1.2, tone.g * 1.1, tone.b, 0.85))
+		var way := (_dome() * 0.55 + Vector3.UP).normalized()
+		var top := radius * _rng.randf_range(0.28, 0.75)
+		var shade := _rng.randf_range(0.8, 1.15)
+		var colour := Color(tone.r * 1.25 * shade, tone.g * 1.15 * shade, tone.b * 1.05 * shade, 0.9)
+		var foot := ground + Vector3(way.x, 0.0, way.z) * radius * 0.08
+		_fx.puffs.emit(_fx.now + _rng.randf_range(0.0, 0.05), foot, way, _rng.randf_range(0.65, 1.15), 0.0, 0.05,
+				top * 0.35, top * 1.1, colour, Color(T.GRIT_BURST + 16 * 256 + 256 * 0, 0.0, -1.0, _shade))
+		# The crumbs at its head, as high as it goes.
+		var speed := sqrt(2.0 * 9.8 * top) * 1.25
+		for k in 4:
+			var grey := _rng.randf_range(0.13, 0.3)
+			_chip(foot, (way + _jitter(0.14)).normalized() * speed * _rng.randf_range(0.55, 1.05), _rng.randf_range(0.8, 1.5),
+					_rng.randf_range(0.018, 0.05), Color(grey, grey * 0.86, grey * 0.66), 1.0)
+
+
+## The tall narrow column of a shell: at full height in a fifth of a second, black at the core,
+## clods torn out of its head, standing a second and a half, then sagging and thinning to grey.
+func _column_of_earth(at: Vector3, radius: float, tone: Color) -> void:
+	var ground := Vector3(at.x, maxf(_floor, at.y - 0.2), at.z)
+	var high := radius * 1.5
+	# Spurts standing one within the other make its body.
+	for i in 6:
+		var way := (Vector3.UP + _jitter(0.14)).normalized()
+		var top := high * (1.0 - i * 0.1)
+		_fx.puffs.emit(_fx.now + i * 0.012, ground + _jitter(0.4) * Vector3(1.0, 0.0, 1.0), way, _rng.randf_range(1.2, 1.7), 0.0, 0.05,
+				top * 0.45, top, Color(tone.r, tone.g, tone.b, 0.95), Color(T.GRIT_BURST + 16 * 256, 0.0, -1.0, _shade))
+	# Lumps of dark dust shot up to their heights and braked hard there, then left to sag.
+	for i in 16:
+		var share := (i + 0.5) / 16.0
+		var size := radius * _rng.randf_range(0.34, 0.48) * (0.8 + share * 0.4)
+		var grey := _rng.randf_range(0.8, 1.3)
+		_sim(T.SMOKEBURST, ground + Vector3.UP * 0.3 + _jitter(0.3), Vector3.UP * high * share * 7.0 + _jitter(0.8), _rng.randf_range(2.6, 3.8),
+				0.45, 7.0, size * 0.7, size * 1.5, Color(tone.r * grey, tone.g * grey, tone.b * grey, 0.8), 0.0, 0.0, share * 0.04)
+	for i in 40:
+		var grey := _rng.randf_range(0.12, 0.3)
+		_chip(ground, Vector3(_rng.randf_range(-2.5, 2.5), _rng.randf_range(0.6, 1.15) * sqrt(2.0 * 9.8 * high) * 1.3, _rng.randf_range(-2.5, 2.5)),
+				_rng.randf_range(1.5, 3.0), _rng.randf_range(0.03, 0.12), Color(grey, grey * 0.84, grey * 0.62), 1.0)
+
+
+## A thin haze of dust that hangs in the light for a good while after, drifting.
+func _linger(at: Vector3, radius: float, tone: Color) -> void:
+	var dust := tone.lerp(Color(0.55, 0.5, 0.42), 0.6)
+	for i in 4:
+		var spot := at + Vector3(_rng.randf_range(-0.45, 0.45), _rng.randf_range(0.05, 0.3), _rng.randf_range(-0.45, 0.45)) * radius
+		_sim(T.SMOKEBURST, spot, Vector3(_rng.randf_range(-0.2, 0.2), 0.06, _rng.randf_range(-0.2, 0.2)), _rng.randf_range(8.0, 12.0), 0.0, 0.3,
+				radius * 0.3, radius * _rng.randf_range(0.6, 0.85), Color(dust.r, dust.g, dust.b, 0.13), 0.0, 0.0, 0.5 + i * 0.15)
+
+
+## Dust and grit shaken out of the beams overhead, coming down for a second and more.
+func _shaken_down(at: Vector3, radius: float) -> void:
+	for i in 14:
+		var spot := Vector3(at.x + _rng.randf_range(-radius, radius) * 0.7, _roof - 0.12, at.z + _rng.randf_range(-radius, radius) * 0.7)
+		var late := _rng.randf_range(0.08, 0.7)
+		_sim(T.SMOKEBURST, spot, Vector3.DOWN * 0.7, _rng.randf_range(1.4, 2.4), 0.5, 1.2, 0.12, _rng.randf_range(0.5, 0.9),
+				Color(0.4, 0.36, 0.3, 0.4), 0.0, 0.0, late)
+		for k in 3:
+			var grey := _rng.randf_range(0.16, 0.32)
+			_fx.chips.emit(_fx.now + late + k * 0.07, spot + _jitter(0.2), Vector3.DOWN, 1.6, 9.8, 0.8, 0.02, 0.02, Color(grey, grey * 0.9, grey * 0.76),
+					Color(1.0, _rng.randf_range(-14.0, 14.0), 0.0, maxf(spot.y - _floor, 0.0)))
 
 
 ## Thousands of glowing specks for a third of a second.
@@ -177,14 +292,14 @@ func _debris(at: Vector3, radius: float, what: Dictionary) -> void:
 	for i in int(what.sparks):
 		_spark(up, (_dome() + Vector3.UP * 0.25) * _rng.randf_range(6.0, 20.0) * force, _rng.randf_range(0.2, 0.75), 0.024)
 	for i in int(what.stones):
-		var shade := _rng.randf_range(0.05, 0.2)
+		var shade := _rng.randf_range(0.14, 0.36)
 		var large := _rng.randf()
 		_chip(up, (_dome() + Vector3.UP * 0.3) * _rng.randf_range(3.0, 13.0) * force, _rng.randf_range(1.6, 4.0),
 				0.02 + large * large * large * 0.075, Color(shade, shade * 0.9, shade * 0.76), _rng.randf_range(0.8, 1.6))
 	for i in int(what.stones) / 7:
 		# The trail is laid along the path the clod will fly.
 		var velocity := (_dome() + Vector3.UP * 0.8) * _rng.randf_range(4.0, 9.0) * force
-		_chip(up, velocity, 2.4, 0.09, Color(0.09, 0.07, 0.05), 1.0)
+		_chip(up, velocity, 2.4, 0.11, Color(0.21, 0.17, 0.12), 1.0)
 		for step in 5:
 			var t := 0.05 + step * 0.09
 			_sim(T.SMOKEBURST, _flight(up, velocity, 9.8, 0.8, t), velocity * 0.05, _rng.randf_range(0.6, 1.1), 0.3, 2.0,
@@ -207,6 +322,23 @@ func _embers(at: Vector3, radius: float) -> void:
 		_bits.emit(Bits.Kind.ASH, at + out * radius * 0.25 + Vector3.UP * 0.6, out * _rng.randf_range(0.5, 3.0),
 				_rng.randf_range(2.5, 6.0), _rng.randf_range(0.012, 0.035), _rng.randf_range(0.1, 0.7))
 	_fx.get_tree().call_group(&"blown", &"blast", at, radius)
+
+
+## Black stars on the walls that stood close.
+func _scorch_walls(at: Vector3, size: float) -> void:
+	var world: World3D = _fx.get_viewport().find_world_3d()
+	if world == null:
+		return
+	var from := at + Vector3.UP * 0.5
+	for way: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+		_ray.from = from
+		_ray.to = from + way * size * 0.7
+		var found := world.direct_space_state.intersect_ray(_ray)
+		if found.is_empty() or absf(found.normal.y) > 0.5:
+			continue
+		var near: float = 1.0 - from.distance_to(found.position) / (size * 1.4)
+		_fx.marks.add_scorch(found.position, found.normal, (found.normal as Vector3).cross(Vector3.UP).normalized().rotated(found.normal, _rng.randf() * TAU),
+				size * near * 1.2, T.SCORCH + _rng.randi() % 4, found.collider)
 
 
 ## Black ground that glows for a second in its cracks and smokes thinly for ten.
@@ -273,6 +405,17 @@ func _chip(at: Vector3, velocity: Vector3, life: float, size: float, colour: Col
 
 func _detailed() -> bool:
 	return Settings.values.get(&"weather_detail", true)
+
+
+## A roof over a point within reach, or INF.
+func _above(at: Vector3, reach: float) -> float:
+	var world: World3D = _fx.get_viewport().find_world_3d()
+	if world == null:
+		return INF
+	_ray.from = at + Vector3.UP * 0.3
+	_ray.to = at + Vector3.UP * reach
+	var found := world.direct_space_state.intersect_ray(_ray)
+	return INF if found.is_empty() else (found.position as Vector3).y
 
 
 ## The floor under a point, or far below when there is none within reach.
