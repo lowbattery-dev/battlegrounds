@@ -319,6 +319,15 @@ func _indoors() -> Vector3:
 
 ## A stretch of open ground with nothing overhead, so that what is tested is the reward and not a crane's load.
 func _arena() -> Vector3:
+	if _ground_for_tests == Vector3.INF:
+		_ground_for_tests = _open_ground()
+	return _ground_for_tests
+
+
+var _ground_for_tests := Vector3.INF
+
+
+func _open_ground() -> Vector3:
 	for z: float in [-15.0, -16.0, -17.0, -14.0, -18.0, -19.0]:
 		for x in range(-12, 16, 2):
 			var clear := true
@@ -462,14 +471,17 @@ func _sentry_checks(foes: Array[Fighter]) -> void:
 	_keeper.clear_field()
 	for i in foes.size():
 		_fresh(foes[i], _indoors() + Vector3(i * 0.4, 0.0, 0.0))
-	_keeper.launch(&"sentry", player, PackedVector3Array([Vector3(-4.0, 0.0, -15.0)]), Vector3(1.0, 0.0, 0.0))
+	var post := _arena() * Vector3(1.0, 0.0, 1.0)
+	_keeper.launch(&"sentry", player, PackedVector3Array([post + Vector3(-3.0, 0.0, 0.0)]), Vector3(1.0, 0.0, 0.0))
 	var gun: StreakSentry = _keeper.things(&"sentry")[0]
-	var behind := _fresh(foes[0], Vector3(-10.0, 0.1, -15.0))
+	var behind := _fresh(foes[0], post + Vector3(-9.0, 0.1, 0.0))
 	await _seconds(3.0)
 	check("the sentry does not see behind itself", not behind.down and behind.health.current == 100.0, behind.health.current)
-	var ahead := _fresh(foes[1], Vector3(5.0, 0.1, -15.0))
+	var ahead := _fresh(foes[1], post + Vector3(3.0, 0.1, 0.0))
 	await _seconds(4.0)
-	check("the sentry guards what is in front of it", ahead.down, ahead.health.current)
+	var lens := player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(gun.spot + Vector3.UP * 0.78, ahead.global_position + Vector3.UP, 1))
+	check("the sentry guards what is in front of it", ahead.down, "health %.0f, machines see %s, in the way %s, post %v" % [ahead.health.current,
+			Gear.shows_to_machines(ahead), lens.collider.get_path() if lens else "nothing", gun.spot])
 	var shot := HitInfo.new()
 	shot.damage = 40.0
 	shot.shooter = player
@@ -481,10 +493,10 @@ func _sentry_checks(foes: Array[Fighter]) -> void:
 	check("it can be shot to pieces", gun.health.dead, gun.health.current)
 	await _seconds(7.0)
 	check("and then it is gone", _keeper.things(&"sentry").is_empty())
-	_keeper.launch(&"sentry", player, PackedVector3Array([Vector3(-4.0, 0.0, -15.0)]), Vector3(1.0, 0.0, 0.0))
+	_keeper.launch(&"sentry", player, PackedVector3Array([post + Vector3(-3.0, 0.0, 0.0)]), Vector3(1.0, 0.0, 0.0))
 	gun = _keeper.things(&"sentry")[0]
-	var knifer := _fresh(foes[0], Vector3(-5.3, 0.1, -15.0))
-	_stand(knifer, Vector3(-5.3, 0.1, -15.0), -90.0)
+	var knifer := _fresh(foes[0], post + Vector3(-4.3, 0.1, 0.0))
+	_stand(knifer, post + Vector3(-4.3, 0.1, 0.0), -90.0)
 	knifer.frozen = false
 	knifer.scripted = true
 	knifer.set_physics_process(true)
