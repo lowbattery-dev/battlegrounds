@@ -33,6 +33,10 @@ SKIN = (0.36, 0.17, 0.10, 0.95)
 PUTTY = (0.42, 0.33, 0.17, 0.95)
 SCREEN = (0.055, 0.30, 0.13, 0.05)
 SCREEN_DIM = (0.012, 0.075, 0.035, 0.05)
+# Paler drab for the things that stand on the ground, so that they do not read as black in shade.
+DRAB = (0.105, 0.122, 0.062, 0.9)
+DRAB_DARK = (0.070, 0.082, 0.044, 0.9)
+STEEL = (0.085, 0.087, 0.090, 0.45)
 
 
 class Part:
@@ -469,36 +473,36 @@ def sentry():
     base = Part("base")
     for a in (90, 210, 330):
         d = Vector((math.cos(math.radians(a)), math.sin(math.radians(a)), 0))
-        pipe(base, [Vector((0, 0, 0.52)), d * 0.24 + Vector((0, 0, 0.34)), d * 0.47 + Vector((0, 0, 0.03))], 0.024, OLIVE_DARK, 10)
+        pipe(base, [Vector((0, 0, 0.52)), d * 0.24 + Vector((0, 0, 0.34)), d * 0.47 + Vector((0, 0, 0.03))], 0.024, DRAB_DARK, 10)
         rod(base, Vector((0, 0, 0.30)), d * 0.27 + Vector((0, 0, 0.31)), 0.009, METAL, 6)
-        lathe(base, [(0.0, 0.062), (0.018, 0.055), (0.035, 0.02)], GUNMETAL, 12, d * 0.475, (0, 0, 1))
+        lathe(base, [(0.0, 0.062), (0.018, 0.055), (0.035, 0.02)], STEEL, 12, d * 0.475, (0, 0, 1))
         rod(base, d * 0.21 + Vector((0, 0, 0.36)), d * 0.29 + Vector((0, 0, 0.29)), 0.034, BLACK, 10)
-    lathe(base, [(0.46, 0.055), (0.50, 0.075), (0.56, 0.072), (0.60, 0.05)], GUNMETAL, 16, (0, 0, 0), (0, 0, 1))
+    lathe(base, [(0.46, 0.055), (0.50, 0.075), (0.56, 0.072), (0.60, 0.05)], STEEL, 16, (0, 0, 0), (0, 0, 1))
     rod(base, (0, 0, 0.22), (0, 0, 0.5), 0.02, METAL, 8)
     head = Part("head", (0, 0, 0.62))
-    lathe(head, [(0.585, 0.07), (0.63, 0.085), (0.66, 0.05)], GUNMETAL, 16, (0, 0, 0), (0, 0, 1))
+    lathe(head, [(0.585, 0.07), (0.63, 0.085), (0.66, 0.05)], STEEL, 16, (0, 0, 0), (0, 0, 1))
     for x in (-0.11, 0.11):
-        box(head, (x, 0, 0.72), (0.025, 0.14, 0.18), OLIVE, 0.008)
+        box(head, (x, 0, 0.72), (0.025, 0.14, 0.18), DRAB, 0.008)
         lathe(head, [(-0.022, 0.03), (0.022, 0.03)], METAL, 12, (x * 1.18, 0, 0.77), (1, 0, 0))
-    box(head, (0, 0, 0.645), (0.24, 0.12, 0.03), OLIVE, 0.008)
+    box(head, (0, 0, 0.645), (0.24, 0.12, 0.03), DRAB, 0.008)
     gun = Part("gun", (0, 0, 0.78))
-    box(gun, (0, 0.02, 0.78), (0.15, 0.44, 0.14), GUNMETAL, 0.018, segments=2)
-    box(gun, (0, 0.0, 0.858), (0.11, 0.30, 0.025), OLIVE_DARK, 0.006)
-    rod(gun, (0, 0.23, 0.79), (0, 0.78, 0.79), 0.021, GUNMETAL, 14)
+    box(gun, (0, 0.02, 0.78), (0.15, 0.44, 0.14), STEEL, 0.018, segments=2)
+    box(gun, (0, 0.0, 0.858), (0.11, 0.30, 0.025), DRAB_DARK, 0.006)
+    rod(gun, (0, 0.23, 0.79), (0, 0.78, 0.79), 0.021, STEEL, 14)
     rod(gun, (0, 0.24, 0.79), (0, 0.52, 0.79), 0.040, BLACK, 16)
     for i in range(6):
-        lathe(gun, [(0.0, 0.043), (0.012, 0.043)], GUNMETAL, 16, (0, 0.27 + i * 0.042, 0.79), (0, 1, 0), (False, False))
+        lathe(gun, [(0.0, 0.043), (0.012, 0.043)], STEEL, 16, (0, 0.27 + i * 0.042, 0.79), (0, 1, 0), (False, False))
     lathe(gun, [(0.0, 0.028), (0.02, 0.031), (0.07, 0.03)], BLACK, 12, (0, 0.76, 0.79), (0, 1, 0))
     rod(gun, (0, 0.23, 0.75), (0, 0.55, 0.75), 0.011, METAL, 8)
     box(gun, (0, -0.23, 0.78), (0.12, 0.08, 0.11), BLACK, 0.02)
     # Ammunition box, belt, sight head with its lens, cable.
-    box(gun, (-0.19, 0.0, 0.70), (0.17, 0.26, 0.19), OLIVE, 0.016, segments=2)
-    box(gun, (-0.19, 0.0, 0.80), (0.175, 0.265, 0.022), OLIVE_DARK, 0.006)
+    box(gun, (-0.19, 0.0, 0.70), (0.17, 0.26, 0.19), DRAB, 0.016, segments=2)
+    box(gun, (-0.19, 0.0, 0.80), (0.175, 0.265, 0.022), DRAB_DARK, 0.006)
     for i in range(8):
         t = i / 7.0
         at = Vector((-0.155 + t * 0.09, 0.05, 0.81 + math.sin(t * math.pi) * 0.04))
         rod(gun, at + Vector((0, -0.045, 0)), at + Vector((0, 0.03, 0)), 0.0085, BRASS, 8, 0.004)
-    box(gun, (0.14, 0.02, 0.87), (0.10, 0.17, 0.10), OLIVE, 0.02, segments=2)
+    box(gun, (0.14, 0.02, 0.87), (0.10, 0.17, 0.10), DRAB, 0.02, segments=2)
     lathe(gun, [(0.0, 0.036), (0.035, 0.034)], BLACK, 14, (0.14, 0.105, 0.875), (0, 1, 0))
     lathe(gun, [(0.0, 0.024), (0.004, 0.022)], (0.02, 0.05, 0.09, 0.3), 14, (0.14, 0.141, 0.875), (0, 1, 0))
     pipe(gun, [(0.15, -0.07, 0.87), (0.17, -0.18, 0.80), (0.08, -0.22, 0.70), (0.02, -0.10, 0.68)], 0.010, RUBBER, 8)
@@ -553,21 +557,21 @@ def buggy():
 def crate():
     body = Part("body")
     w, d, h = 1.15, 0.78, 0.66
-    box(body, (0, 0, h / 2), (w - 0.05, d - 0.05, h - 0.05), OLIVE_DARK, 0.008, cut=0.18)
+    box(body, (0, 0, h / 2), (w - 0.05, d - 0.05, h - 0.05), DRAB_DARK, 0.008, cut=0.18)
     # Planks on every face, with gaps.
     for k in range(5):
         x = -w / 2 + 0.115 + k * 0.23
-        box(body, (x, 0, h), (0.212, d, 0.028), OLIVE, 0.008, cut=0.2)
+        box(body, (x, 0, h), (0.212, d, 0.028), DRAB, 0.008, cut=0.2)
         for y in (-d / 2, d / 2):
-            box(body, (x, y, h / 2), (0.212, 0.028, h - 0.02), OLIVE, 0.008, cut=0.2)
+            box(body, (x, y, h / 2), (0.212, 0.028, h - 0.02), DRAB, 0.008, cut=0.2)
     for k in range(3):
         z = 0.11 + k * 0.22
         for x in (-w / 2, w / 2):
-            box(body, (x, 0, z), (0.028, d, 0.205), OLIVE, 0.008, cut=0.2)
+            box(body, (x, 0, z), (0.028, d, 0.205), DRAB, 0.008, cut=0.2)
     # Battens, steel corners, straps, rope handles, stencils.
     for x in (-w / 2 + 0.07, w / 2 - 0.07):
         for y in (-d / 2 - 0.02, d / 2 + 0.02):
-            box(body, (x, y, h / 2), (0.09, 0.025, h + 0.03), OLIVE_DARK, 0.006, cut=0.2)
+            box(body, (x, y, h / 2), (0.09, 0.025, h + 0.03), DRAB_DARK, 0.006, cut=0.2)
     for x in (-0.3, 0.3):
         box(body, (x, 0, h + 0.022), (0.065, d + 0.05, 0.012), CANVAS, 0.003, cut=0.2)
         for y in (-d / 2 - 0.022, d / 2 + 0.022):

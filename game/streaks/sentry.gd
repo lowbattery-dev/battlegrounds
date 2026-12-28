@@ -191,6 +191,11 @@ func _fire(to: Vector3) -> void:
 		Events.player_hit.emit(result, hit)
 
 
+func retire() -> void:
+	_end()
+	super()
+
+
 ## No longer a target, and no longer looking.
 func _end() -> void:
 	_box.collision_layer = 0

@@ -23,7 +23,8 @@ void fragment() {
 	float wide = blotch(spot * 0.23, w);
 	float fine = blotch(spot * 1.9 + 0.37, w);
 	float matte = COLOR.a;
-	vec3 colour = COLOR.rgb * (0.72 + 0.56 * wide) * (0.86 + 0.28 * fine);
+	// The baked shade is deep: lifted here so olive drab reads as paint and not as a black hole.
+	vec3 colour = COLOR.rgb * 1.6 * (0.72 + 0.56 * wide) * (0.86 + 0.28 * fine);
 	// Chips down to dull metal, only here and there.
 	float chip = smoothstep(0.71, 0.76, blotch(spot * 0.9 + 0.11, w) * 0.6 + fine * 0.4) * step(0.55, matte);
 	colour = mix(colour, vec3(0.16, 0.15, 0.135), chip * 0.7);

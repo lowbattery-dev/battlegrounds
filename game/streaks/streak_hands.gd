@@ -23,7 +23,7 @@ func raise(player: Player, what: StringName) -> void:
 	var a := Action.new()
 	a.view_hands = true
 	a.length = StreakCall.SECONDS
-	var up := Vector3(-0.085, -0.085, -0.34) if what == &"handset" else Vector3(-0.045, -0.12, -0.36)
+	var up := Vector3(-0.085, -0.085, -0.34) if what == &"handset" else Vector3(-0.14, -0.115, -0.37)
 	var turn := Vector3(10.0, -14.0, 6.0) if what == &"handset" else Vector3(0.0, -6.0, 0.0)
 	_touch(a, 0.0, Vector3(-0.22, -0.32, -0.3), Vector3(-20.0, 0.0, 16.0))
 	_touch(a, 0.22, up, turn, Action.Ease.OUT)

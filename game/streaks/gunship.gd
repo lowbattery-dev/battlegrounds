@@ -116,7 +116,7 @@ func _on_downed(hit: HitInfo) -> void:
 	super(hit)
 
 
-func _close() -> void:
+func retire() -> void:
 	_leave_the_gun()
 	super()
 
@@ -195,7 +195,7 @@ func _player_gun(delta: float) -> void:
 	var held := test_fire if keeper.game.player.health.dead else (test_fire or Input.is_action_pressed(&"fire"))
 	if held and _shot_in <= 0.0:
 		_shot_in = HEAVY_SHOT
-		var way := -_camera_basis().z
+		var way := -(test_look_basis() if test_look != Vector3.INF else _camera_basis()).z
 		way = (way + Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 0.006).normalized()
 		_fire(at * EYES, way, true)
 		_kick = 1.0
@@ -221,10 +221,26 @@ func _process(delta: float) -> void:
 	if _camera and keeper.call_up.away == self:
 		_kick = move_toward(_kick, 0.0, delta * 12.0)
 		_sight.left = stays - _on
+		_sight.people = _people()
 		# The airframe shivers, and the gun more while it fires.
 		var shiver := Vector3(sin(_age_now() * 67.0), sin(_age_now() * 83.0), 0.0) * (0.0016 + _kick * 0.004)
 		var basis := test_look_basis() if test_look != Vector3.INF else _camera_basis()
 		_camera.global_transform = Transform3D(basis * Basis.from_euler(shiver), body.global_transform * EYES)
+
+
+## Who is below, as the gun camera marks them: [screen place, whether an enemy].
+func _people() -> Array:
+	var out := []
+	for who: Fighter in keeper.game.fighters:
+		var chest := who.global_position + Vector3.UP
+		if who.down or who == by or _camera.is_position_behind(chest):
+			continue
+		var enemy := who.team != team
+		if enemy and not (Gear.shows_to_machines(who) and get_world_3d().direct_space_state.intersect_ray(
+				PhysicsRayQueryParameters3D.create(_camera.global_position, chest, 1)).is_empty()):
+			continue
+		out.append([_camera.unproject_position(chest), enemy])
+	return out
 
 
 func test_look_basis() -> Basis:
@@ -310,7 +326,7 @@ func _splash(where: Vector3, struck: Hitbox, weapon: WeaponData, report: ShotRep
 func _dress(age: float, delta: float, hurt: float) -> void:
 	super(age, delta, hurt)
 	_flash_left -= delta
-	_flash.visible = _flash_left > 0.0 and not keeper.replaying()
+	_flash.visible = _flash_left > 0.0 and not keeper.replaying() and keeper.call_up.away != self
 	var aim := Vector3(1.0, -0.6, 0.0)
 	if keeper.call_up.away == self:
 		aim = body.global_basis.inverse() * -_camera.global_basis.z

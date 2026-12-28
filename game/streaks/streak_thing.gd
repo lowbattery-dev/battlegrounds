@@ -95,6 +95,9 @@ func _process(delta: float) -> void:
 	var replaying := keeper.replaying()
 	var time := keeper.shown_time()
 	var there := time >= born and time < gone and _written > 0
+	if body.visible and not there:
+		for voice: AudioStreamPlayer3D in body.find_children("*", "AudioStreamPlayer3D", true, false):
+			voice.stop()
 	body.visible = there
 	if not there:
 		return

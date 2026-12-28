@@ -10,6 +10,8 @@ var title := ""
 var left := -1.0
 ## The car's sight is a small cross only.
 var small := false
+## Those the camera picks out: [screen place, whether an enemy].
+var people := []
 
 var _face := Control.new()
 
@@ -45,6 +47,13 @@ func _draw_face() -> void:
 		var toward := Vector2.ONE - corner * 2.0
 		HudStyle.line(_face, at, at + Vector2(toward.x * 44.0, 0.0), INK, 2.0)
 		HudStyle.line(_face, at, at + Vector2(0.0, toward.y * 44.0), INK, 2.0)
+	for entry: Array in people:
+		var at: Vector2 = entry[0]
+		var colour: Color = Teams.ENEMY_COLOR if entry[1] else Teams.OWN_COLOR
+		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var tip := at + corner * Vector2(9.0, 14.0)
+			HudStyle.line(_face, tip, tip - Vector2(corner.x * 5.0, 0.0), colour, 1.4)
+			HudStyle.line(_face, tip, tip - Vector2(0.0, corner.y * 5.0), colour, 1.4)
 	var reach := 26.0 if small else 66.0
 	for way: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 		HudStyle.line(_face, middle + way * (6.0 if small else 10.0), middle + way * reach, INK, 1.4)

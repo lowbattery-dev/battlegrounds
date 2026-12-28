@@ -133,6 +133,9 @@ static func dress(view: Viewmodel, pose: Viewmodel.Pose) -> void:
 		held.visible = up != null and pose.shape[0] == S.BELOW and up.time > 0.04
 		if up:
 			held.transform = view._gun.transform * Transform3D(Basis(pose.turn[0]), pose.wrist[0]) * Transform3D(Basis.IDENTITY, -Hands.WRISTS[S.BELOW])
+			if held.get_meta(&"lies_flat"):
+				# The tablet is held by its left edge, its screen leaned back towards the eyes.
+				held.transform *= Transform3D(Basis(Vector3.RIGHT, deg_to_rad(52.0)), Vector3(0.125, 0.018, -0.012))
 	var gear := view.player.gear
 	var kind := &""
 	var layer := view._playing(&"throw")

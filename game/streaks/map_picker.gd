@@ -141,7 +141,7 @@ func _draw_face() -> void:
 		_face.draw_colored_polygon(box, Color(RED, 0.22))
 		box.append(box[0])
 		_face.draw_polyline(box, RED, 1.6, true)
-		_face.draw_colored_polygon(PackedVector2Array([from + along + way * 14.0, from + along + across * 1.4, from + along - across * 1.4]), RED)
+		_face.draw_colored_polygon(PackedVector2Array([from + along + way * 22.0, from + along + across, from + along - across]), RED)
 	# The crosshair.
 	_face.draw_line(Vector2(rect.position.x, cursor.y), Vector2(rect.end.x, cursor.y), Color(GREEN, 0.35), 1.0)
 	_face.draw_line(Vector2(cursor.x, rect.position.y), Vector2(cursor.x, rect.end.y), Color(GREEN, 0.35), 1.0)

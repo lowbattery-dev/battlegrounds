@@ -90,6 +90,7 @@ func _layout() -> void:
 
 
 func _draw_face() -> void:
+	_face.draw_rect(Rect2(Vector2.ZERO, size), Color(0.028, 0.033, 0.04, 0.95))
 	HudStyle.text(_face, Vector2(EDGE, 52.0), "KILLSTREAKS", 30, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_LEFT, Type.sign())
 	var count := Loadout.current().streaks.size()
 	HudStyle.text(_face, Vector2(EDGE, 82.0), "Kills in one life earn them. Pick three.   %d of %d picked." % [count, StreakList.PICKS], 15,

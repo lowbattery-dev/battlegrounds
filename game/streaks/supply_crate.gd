@@ -44,6 +44,11 @@ func flying() -> bool:
 	return false
 
 
+func retire() -> void:
+	_use.enabled = false
+	super()
+
+
 func _step(delta: float) -> void:
 	_age += delta
 	if _down < 0.0:
@@ -68,7 +73,6 @@ func _step(delta: float) -> void:
 	extra = _down
 	_call_bots(delta)
 	if _down > WAITS:
-		_use.enabled = false
 		retire()
 
 

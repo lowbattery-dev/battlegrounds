@@ -131,8 +131,7 @@ func room_for(id: StringName) -> bool:
 		return true
 	var up := 0
 	for entry in _air:
-		var thing: StreakThing = entry[1]
-		up += int(entry[0] in kinds and is_instance_valid(thing) and thing.flying())
+		up += int(entry[0] in kinds and is_instance_valid(entry[1]) and (entry[1] as StreakThing).flying())
 	return up < (MOST_HELICOPTERS if id in HELICOPTERS else MOST_OTHERS)
 
 
@@ -264,17 +263,36 @@ func shoot_up(bot: Bot) -> bool:
 		return true
 	return false
 
-## The roof, deck or ground under this place. The look starts above the roofs but under cranes and wires,
-## so that fire and shells do not hang on a beam.
-func ground(at: Vector3) -> Vector3:
-	var query := PhysicsRayQueryParameters3D.create(Vector3(at.x, ROOFS, at.z), Vector3(at.x, -12.0, at.z), 1)
-	var found := get_world_3d().direct_space_state.intersect_ray(query)
-	return found.get("position", Vector3(at.x, 0.0, at.z))
 
 ## The middle of the map, at ground height.
 func centre() -> Vector3:
 	var rect := game.map.plan_rect
 	return Vector3(rect.get_center().x, 0.0, rect.get_center().y)
+
+
+## The roof, deck or ground under this place. The look starts above the roofs but under the sky, and
+## goes on past narrow things (crane beams, pipes, rails), so that fire and shells do not hang on them.
+func ground(at: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var from := ROOFS
+	for attempt in 4:
+		var found := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(at.x, from, at.z), Vector3(at.x, -12.0, at.z), 1))
+		if found.is_empty():
+			break
+		var spot: Vector3 = found.position
+		if spot.y < 0.6 or _broad(space, spot):
+			return spot
+		from = spot.y - 0.35
+	return Vector3(at.x, 0.0, at.z)
+
+
+## Is there floor at this height on at least three sides of the spot?
+func _broad(space: PhysicsDirectSpaceState3D, spot: Vector3) -> bool:
+	var sides := 0
+	for off: Vector3 in [Vector3(1.0, 0.0, 0.0), Vector3(-1.0, 0.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(0.0, 0.0, -1.0)]:
+		var found := space.intersect_ray(PhysicsRayQueryParameters3D.create(spot + off + Vector3.UP * 0.6, spot + off + Vector3.DOWN * 0.5, 1))
+		sides += int(not found.is_empty())
+	return sides >= 3
 
 
 ## Behind the loading cover: one of every model and effect, so the first call does not freeze.

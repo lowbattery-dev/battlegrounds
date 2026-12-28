@@ -33,6 +33,8 @@ func _on_earned(id: StringName) -> void:
 
 func _process(delta: float) -> void:
 	_said = minf(_said + delta, 99.0)
+	if _keeper.call_up.id != &"":
+		_said = 99.0
 	var now := _rows()
 	if now != _drawn or _said < SAY_SECONDS or not _dangers().is_empty():
 		_drawn = now

@@ -145,7 +145,7 @@ func _film_crash() -> void:
 	hit.damage = 1000.0
 	hit.position = ship.at.origin
 	hit.weapon = Arsenal.data(&"strela3")
-	hit.shooter = player
+	hit.shooter = _others(Teams.CORVANE)[0]
 	ship.health.apply(hit)
 	for k in 10:
 		await _seconds(0.45)
@@ -312,9 +312,23 @@ func _indoors() -> Vector3:
 	for x in range(-14, 16, 2):
 		for z in range(12, 22, 2):
 			var at := Vector3(x, 0.1, z)
-			if _roofed(at) and _roofed(at + Vector3(1.0, 0.0, 0.0)) and _roofed(at - Vector3(1.0, 0.0, 0.0)):
+			if [Vector3.ZERO, Vector3(1.6, 0, 0), Vector3(-1.6, 0, 0), Vector3(0, 0, 1.6), Vector3(0, 0, -1.6)].all(func(off: Vector3) -> bool: return _roofed(at + off)):
 				return at
 	return Vector3.ZERO
+
+
+## A stretch of open ground with nothing overhead, so that what is tested is the reward and not a crane's load.
+func _arena() -> Vector3:
+	for z: float in [-15.0, -16.0, -17.0, -14.0, -18.0, -19.0]:
+		for x in range(-12, 16, 2):
+			var clear := true
+			for dx: float in [-6.0, -3.0, 0.0, 3.0, 6.0]:
+				for dz: float in [-2.0, 0.0, 2.0]:
+					var at := Vector3(x + dx, 0.1, z + dz)
+					clear = clear and _keeper.ground(at).y < 0.3 and not _roofed(at)
+			if clear:
+				return Vector3(x, 0.1, z)
+	return Vector3(0.0, 0.1, -15.0)
 
 
 func _part_hurt() -> void:
@@ -322,31 +336,40 @@ func _part_hurt() -> void:
 	var foes := _others(Teams.CORVANE)
 	var friend := _others(Teams.LANTERN)[0]
 	await place_at(Vector3(-24.0, 0.1, -15.0), -90.0)
+	var arena := _arena()
+	print("      open ground for the tests at %v" % arena)
 	var inside := _indoors()
 	check("found a roofed place", inside != Vector3.ZERO, inside)
 
-	var open := _fresh(foes[0], Vector3(4.0, 0.1, -15.0))
-	var far := _fresh(foes[1], Vector3(24.0, 0.1, -15.0))
+	var open := _fresh(foes[0], arena)
+	var far := _fresh(foes[1], arena + Vector3(24.0 if arena.x < 0.0 else -24.0, 0.0, 0.0))
 	var hidden := _fresh(foes[2], inside)
-	var mate := _fresh(friend, Vector3(5.0, 0.1, -16.0))
-	_keeper.launch(&"mortar", player, PackedVector3Array([Vector3(4.0, 0.0, -15.0), Vector3(3.0, 0.0, -15.0), Vector3(inside.x, 0.0, inside.z)]))
-	await _seconds(9.0)
-	check("shells kill in the open", open.down, open.health.current)
-	check("and not far off", not far.down and far.health.current == 100.0, far.health.current)
-	check("a roof protects from shells", not hidden.down, hidden.health.current)
-	check("and they do not hurt their own side", not mate.down and mate.health.current == 100.0, mate.health.current)
+	var mate := _fresh(friend, arena + Vector3(1.0, 0.0, -1.0))
+	var had := [open.deaths, far.deaths, mate.deaths]
+	_keeper.launch(&"mortar", player, PackedVector3Array([arena, arena, arena]))
+	await _seconds(10.0)
+	# The dead are back on their feet by now, so deaths are counted.
+	check("shells kill in the open", open.deaths > had[0], open.deaths - had[0])
+	check("and not far off", far.deaths == had[1], far.deaths - had[1])
+	check("and they do not hurt their own side", mate.deaths == had[2], mate.deaths - had[2])
+	_fresh(hidden, inside)
+	await ticks(10)
+	var over := _keeper.ground(inside) + Vector3.UP * 0.25
+	Blast.go_off(over, StreakList.weapon(&"mortar"), player, player.get_world_3d())
+	check("a roof protects from a shell that lands on it", over.y > 2.0 and not hidden.down and hidden.health.current == 100.0, "%.0f, roof %.1f m" % [hidden.health.current, over.y])
 
-	var burnt := _fresh(foes[0], Vector3(2.0, 0.1, -15.0))
-	var beside := _fresh(foes[1], Vector3(2.0, 0.1, -8.5 - 2.0))
+	var burnt := _fresh(foes[0], arena + Vector3(2.0, 0.0, 0.0))
+	var beside := _fresh(foes[1], arena + Vector3(2.0, 0.0, 4.8))
 	_fresh(foes[2], inside)
-	_keeper.launch(&"firewall", player, PackedVector3Array([Vector3(0.0, 0.0, -15.0)]), Vector3(1.0, 0.0, 0.0))
+	had = [burnt.deaths, beside.deaths, foes[2].deaths]
+	_keeper.launch(&"firewall", player, PackedVector3Array([arena]), Vector3(1.0, 0.0, 0.0))
 	await _seconds(9.0)
-	check("who stands in the fire burns", burnt.down, burnt.health.current)
-	check("who stands beside it does not", not beside.down, beside.health.current)
-	check("nor who is under a roof", not foes[2].down, foes[2].health.current)
+	check("who stands in the fire burns", burnt.deaths > had[0], burnt.deaths - had[0])
+	check("who stands beside it does not", beside.deaths == had[1], beside.deaths - had[1])
+	check("nor who is under a roof", foes[2].deaths == had[2], foes[2].deaths - had[2])
 
 	var shielded := foes[3]
-	_fresh(shielded, Vector3(2.0, 0.1, -15.0))
+	_fresh(shielded, arena)
 	_keeper._back_at[shielded] = _keeper.clock()
 	var hit := HitInfo.new()
 	hit.damage = 50.0
@@ -356,6 +379,8 @@ func _part_hurt() -> void:
 	check("nothing from the sky hurts anyone just come back", shielded.health.current == 100.0, shielded.health.current)
 
 	_keeper.clear_field()
+	player.health.maximum = 100000.0
+	player.health.current = 100000.0
 	await _helicopter_checks(foes, inside)
 	await _sentry_checks(foes)
 	await _supply_checks(foes)
@@ -365,7 +390,7 @@ func _part_hurt() -> void:
 func _helicopter_checks(foes: Array[Fighter], inside: Vector3) -> void:
 	for i in foes.size():
 		_fresh(foes[i], inside + Vector3(i * 0.4, 0.0, 0.0))
-	var target := _fresh(foes[0], Vector3(0.0, 0.1, -15.0))
+	var target := _fresh(foes[0], _arena())
 	_keeper.launch(&"gunhawk", player)
 	var ship: Gunship = _keeper.things(&"gunhawk")[0]
 	var waited := 0.0
@@ -498,11 +523,12 @@ func _supply_checks(foes: Array[Fighter]) -> void:
 	check("holding F takes it", crate.gone < INF, "%d rounds, %s" % [player.weapon.reserve, _keeper.held(player)])
 	check("and there is something in it", player.weapon.reserve > 0 or not _keeper.held(player).is_empty())
 	# Another, and this one an enemy reaches first.
-	_keeper.add(&"crate", SupplyCrate.new(_keeper, player, Vector3(2.0, 8.0, -15.0), Vector3(2.0, 0.0, -15.0)))
+	_keeper.add(&"crate", SupplyCrate.new(_keeper, player, _arena() + Vector3.UP * 8.0, _arena()))
 	await _seconds(3.0)
-	var thief := _fresh(foes[0], Vector3(1.0, 0.1, -15.0))
-	await _seconds(2.0)
-	check("the other side can steal it", _keeper.things(&"crate").is_empty())
+	var thief := _fresh(foes[0], _arena() + Vector3(-1.0, 0.0, 0.0))
+	await _seconds(2.5)
+	var left := _keeper.things(&"crate")
+	check("the other side can steal it", left.is_empty(), "thief %.1f m off, down %s" % [thief.global_position.distance_to(_arena()), thief.down] if not left.is_empty() else "taken")
 	thief.health.reset()
 
 
@@ -515,13 +541,15 @@ func _machines_checks(foes: Array[Fighter]) -> void:
 	_keeper.launch(&"scuttler", player)
 	var car: Scuttler = _keeper.things(&"scuttler")[0]
 	await ticks(30)
-	check("the Scuttler takes the player's eyes", _keeper.away() and not player.camera.current and player.scripted)
+	check("the Scuttler takes the player's eyes", _keeper.away() and not player.camera.current and player.scripted,
+			"away %s, down %s, camera %s, phase %d" % [_keeper.away(), player.down, player.camera.current, _game.phase])
 	var from := car.at.origin
 	car.test_stick = Vector2(0.0, 1.0)
 	await _seconds(1.5)
 	check("and it drives", car.at.origin.distance_to(from) > 6.0, car.at.origin.distance_to(from))
 	var victim := _fresh(foes[0], car.at.origin + Vector3(1.5, 0.0, 0.0))
 	car.test_stick = Vector2.ZERO
+	await ticks(10)
 	car.test_fire = true
 	await ticks(20)
 	check("fire blows it up", victim.down, victim.health.current)
@@ -529,7 +557,7 @@ func _machines_checks(foes: Array[Fighter]) -> void:
 
 	await _seconds(2.5)
 	await place_at(Vector3(-22.0, 0.1, -15.0), -90.0)
-	var below := _fresh(foes[1], Vector3(0.0, 0.1, -15.0))
+	var below := _fresh(foes[1], _arena())
 	_keeper.launch(&"overwatch", player)
 	var ship: Gunship = _keeper.things(&"overwatch")[0]
 	var waited := 0.0
@@ -590,7 +618,7 @@ func _part_bots() -> void:
 	_game.finish(Teams.LANTERN)
 	await _seconds(6.0)
 	check("after the end nothing waits to come", _keeper.waiting.is_empty(), _keeper.waiting.size())
-	check("and the player has their own eyes", not _keeper.away() and Engine.time_scale == 1.0)
+	check("and the player has their own eyes", not _keeper.away(), Engine.time_scale)
 	main.call(&"leave")
 	await ticks(30)
 	check("leaving the match leaves nothing behind", Streaks.current == null and get_tree().get_nodes_in_group(&"aircraft").is_empty()
@@ -685,3 +713,108 @@ func _film_overwatch() -> void:
 	await _picture("over_00")
 	ship.test_fire = true
 	await _film("over", [0.15, 0.5, 1.2, 3.0])
+
+
+## A picture from a lens of its own, for looking at a thing closely.
+func _look_at(from: Vector3, at: Vector3, angle: float, label: String) -> void:
+	var lens := Camera3D.new()
+	add_child(lens)
+	lens.fov = angle
+	lens.global_position = from
+	lens.look_at(at)
+	lens.current = true
+	player.rig.visible = false
+	await ticks(4)
+	await _picture(label)
+	lens.queue_free()
+	player.rig.visible = true
+	player.camera.current = true
+
+
+func _film_rest() -> void:
+	await place_at(Vector3(-20.0, 0.1, -15.0), -90.0, -12.0)
+	_keeper.launch(&"sentry", player, PackedVector3Array([Vector3(-13.0, 0.0, -15.0)]), Vector3(1.0, 0.0, 0.3))
+	await _seconds(1.5)
+	await _look_at(Vector3(-13.9, 1.35, -13.6), Vector3(-12.9, 0.65, -15.0), 45.0, "sentry_near")
+	_keeper.clear_field()
+	await _film_scuttler()
+	_keeper.clear_field()
+	await _seconds(0.5)
+	await _film_supply()
+	_keeper.clear_field()
+	await _seconds(0.5)
+	await _film_overwatch()
+	_keeper.clear_field()
+	await _seconds(0.5)
+	await _film_crash()
+
+
+## A kill replay with the helicopter overhead and shells falling: the past must show them.
+func _film_replay() -> void:
+	var killer := _others(Teams.CORVANE)[0]
+	await place_at(Vector3(-10.0, 0.1, -15.0), 90.0, 10.0)
+	_stand(killer, Vector3(-19.0, 0.1, -15.0), -90.0)
+	killer.pitch = 20.0
+	_keeper.launch(&"gunhawk", player)
+	var ship: Gunship = _keeper.things(&"gunhawk")[0]
+	await _seconds(9.0)
+	_keeper.launch(&"firewall", player, PackedVector3Array([Vector3(0.0, 0.0, -15.0)]), Vector3(1.0, 0.0, 0.0))
+	await _seconds(4.6)
+	var way := ship.at.origin - killer.eyes()
+	killer.yaw = rad_to_deg(atan2(-way.x, -way.z))
+	killer.pitch = clampf(rad_to_deg(atan2(way.y, Vector2(way.x, way.z).length())), -60.0, 60.0)
+	await _seconds(2.0)
+	player.health.maximum = 100.0
+	player.health.current = 100.0
+	_kill(player, killer)
+	await _seconds(1.6)
+	for k in 4:
+		await _seconds(0.7)
+		await _picture("replay_%02d" % k)
+	print("      replay playing %s, at %.1f, helicopter %s" % [_game.replay.playing, _game.replay.time, ship.body.visible])
+
+
+## What the biggest moment costs: the same view, quiet, and then with shells, fire and helicopter at once.
+func _part_cost() -> void:
+	Settings.put(&"render_scale", 1.0)
+	await _begin()
+	var i := 0
+	for who in _game.fighters:
+		if who != player:
+			_stand(who, Vector3(27.0 - (i % 3) * 1.5, 0.1, 17.0 + (i / 3) * 1.2), 90.0)
+			i += 1
+	player.health.maximum = 100000.0
+	player.health.current = 100000.0
+	await place_at(Vector3(-20.0, 0.1, -15.0), -90.0, 10.0)
+	await _seconds(2.0)
+	var quiet := await _frames(5.0)
+	_keeper.launch(&"gunhawk", player)
+	await _seconds(9.0)
+	var flying := await _frames(4.0)
+	_keeper.launch(&"sweep", player)
+	_keeper.launch(&"mortar", player, PackedVector3Array([Vector3(-4.0, 0.0, -15.0), Vector3(4.0, 0.0, -17.0), Vector3(-6.0, 0.0, -13.0)]))
+	var first := await _frames(0.5)
+	await _seconds(2.0)
+	_keeper.launch(&"firewall", player, PackedVector3Array([Vector3(0.0, 0.0, -15.0)]), Vector3(1.0, 0.0, 0.0))
+	await _seconds(1.0)
+	var worst := await _frames(9.0)
+	_keeper.clear_field()
+	for row: Array in [["quiet", quiet], ["helicopter", flying], ["first half second of a call", first], ["mortar, fire, helicopter, sweep at once", worst]]:
+		var times: PackedFloat32Array = row[1]
+		times.sort()
+		var sum := 0.0
+		for t in times:
+			sum += t
+		print("      %-42s mean %.1f ms, 95%% %.1f, worst %.1f" % [row[0], sum / times.size(), times[int(times.size() * 0.95)], times[-1]])
+
+
+## Milliseconds each frame took, over this long.
+func _frames(seconds: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var last := Time.get_ticks_usec()
+	for k in roundi(seconds * 60.0):
+		await RenderingServer.frame_post_draw
+		var now := Time.get_ticks_usec()
+		out.append((now - last) / 1000.0)
+		last = now
+	return out

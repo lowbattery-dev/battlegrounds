@@ -5,7 +5,7 @@ extends StreakThing
 
 const SPEED := 15.0
 const SMOKES := 12.0
-const COLOUR := Color(0.55, 0.06, 0.5, 0.75)
+const COLOUR := Color(1.0, 0.42, 0.9, 0.8)
 
 var _velocity := Vector3.ZERO
 var _resting := false
@@ -58,7 +58,8 @@ func _step(delta: float) -> void:
 		keeper.add(&"supply", SupplyRun.new(keeper, by, keeper.ground(at.origin)))
 	_smoke_in -= delta
 	if _smoke_in <= 0.0:
-		_smoke_in = 0.11
-		Fx.puff(at.origin + Vector3.UP * 0.1, Vector3(0.25, 1.0, 0.1), randf_range(1.0, 2.2), COLOUR)
+		_smoke_in = 0.09
+		for i in 2:
+			Fx.puff(at.origin + Vector3.UP * (0.1 + i * 0.7), Vector3(0.5, 2.2, 0.2), randf_range(1.6, 3.2), COLOUR)
 	if _age > SMOKES:
 		retire()

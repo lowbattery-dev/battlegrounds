@@ -117,7 +117,7 @@ func _process(_delta: float) -> void:
 	var replaying := game.replay.playing
 	var away := replaying or game.phase == Match.Phase.FINAL_CAM
 	var busy := away or scoreboard.up or game.phase >= Match.Phase.ENDING
-	_map.visible = not busy
+	_map.visible = not busy and not game.streaks.away()
 	_score.visible = not away and game.phase != Match.Phase.ENDING
 	_feed.visible = not away and not scoreboard.up and game.phase != Match.Phase.ENDING
 	_tags.visible = not busy

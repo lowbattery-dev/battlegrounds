@@ -37,6 +37,7 @@ var _tail_disc: ShaderMaterial
 var _rotor_turn := 0.0
 var _dust_in := 0.0
 var _smoke_in := 0.0
+var _smoked := Vector3.INF
 var _rotor_voice: AudioStreamPlayer3D
 var _turbine_voice: AudioStreamPlayer3D
 var _seen_at := Vector3.ZERO
@@ -144,7 +145,7 @@ func _step(delta: float) -> void:
 			var away := Vector3(velocity.x, 0.0, velocity.z).normalized()
 			_fly(delta, at.origin + away * 40.0 + Vector3.UP * 9.0, RUSH)
 			if (at.origin - keeper.centre()).length() > FAR:
-				_close()
+				retire()
 		Flight.FALLING:
 			_fall(delta)
 	_hull.global_transform = at
@@ -169,12 +170,12 @@ func _depart() -> void:
 
 
 ## Gone for good: whatever hangs on it is let go.
-func _close() -> void:
+func retire() -> void:
 	_craft.remove_from_group(&"aircraft")
 	for box in _hull.get_children():
 		if box is Hitbox:
 			(box as Hitbox).collision_layer = 0
-	retire()
+	super()
 
 
 ## Steer for "goal" like a heavy thing: speed builds and dies, the body banks into the turn and the nose
@@ -261,7 +262,7 @@ func _crash(where: Vector3) -> void:
 	if where.y > -0.3:
 		Flames.make(keeper, where, 2.6, 10.0)
 		Flames.make(keeper, where + Vector3(2.0, 0.0, 1.0), 1.4, 8.0)
-	_close()
+	retire()
 
 
 func _dress(_age: float, delta: float, hurt: float) -> void:
@@ -304,7 +305,12 @@ func _trail_smoke(delta: float, hurt: float) -> void:
 	var bad := hurt > 0.68 or hurt >= 1.0
 	_smoke_in = 0.035 if bad else 0.09
 	var from := body.global_transform * EXHAUST
-	Fx.puff(from, Vector3(0.0, 0.3, 0.0), randf_range(1.4, 3.0) if bad else randf_range(0.8, 1.6),
-			Color(0.04, 0.038, 0.036, 0.75) if bad else Color(0.2, 0.19, 0.18, 0.45))
-	if hurt >= 1.0:
-		Fx.puff(from + Vector3(randf_range(-0.6, 0.6), 0.0, randf_range(-0.6, 0.6)), Vector3.UP, 0.9, Color(1.0, 0.45, 0.08, 0.7))
+	var last := from if _smoked == Vector3.INF or _smoked.distance_to(from) > 4.0 else _smoked
+	_smoked = from
+	var steps := maxi(ceili(last.distance_to(from) / 0.4), 1)
+	for i in steps:
+		var spot := last.lerp(from, float(i + 1) / steps) + Vector3(randf_range(-0.2, 0.2), randf_range(-0.2, 0.2), randf_range(-0.2, 0.2))
+		Fx.puff(spot, Vector3(0.0, 0.3, 0.0), randf_range(1.8, 3.2) if bad else randf_range(0.8, 1.6),
+				Color(0.05, 0.047, 0.044, 0.55) if bad else Color(0.2, 0.19, 0.18, 0.3))
+	if hurt >= 1.0 and randf() < 0.7:
+		Fx.puff(from + Vector3(randf_range(-0.5, 0.5), 0.0, randf_range(-0.5, 0.5)), Vector3.UP, 1.1, Color(1.0, 0.5, 0.12, 0.45))

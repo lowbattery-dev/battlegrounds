@@ -20,5 +20,5 @@ void fragment() {
 	METALLIC = mix(0.7, 0.03, smoothstep(0.3, 0.8, COLOR.a));
 	ROUGHNESS = clamp(mix(0.34, 0.7, COLOR.a) + (fine - 0.5) * 0.4, 0.2, 1.0);
 	// The screen of the tablet and the little lamps give their own light (alpha under 0.1).
-	EMISSION = COLOR.rgb * step(COLOR.a, 0.1) * 0.9;
+	EMISSION = COLOR.rgb * step(COLOR.a, 0.1) * 0.4;
 }

@@ -77,6 +77,17 @@ func flying() -> bool:
 	return gone == INF and _age < PASS + 2.0
 
 
+## Cut short, the fire goes out with it.
+func retire() -> void:
+	for loop in _loops:
+		loop.stop()
+	for fire in _fires:
+		if is_instance_valid(fire):
+			fire.queue_free()
+	_fires.clear()
+	super()
+
+
 ## Over the near end of the strip at PASS, low, then pulling up and away.
 func _flight(age: float) -> Transform3D:
 	var over := centre - way * (LENGTH * 0.5 + 14.0)
@@ -117,8 +128,6 @@ func _step(delta: float) -> void:
 	for loop in _loops:
 		loop.volume_db = linear_to_db(clampf((BURNS + EMBERS - burning) / (EMBERS + 2.0), 0.02, 1.0))
 	if burning > BURNS + EMBERS:
-		for loop in _loops:
-			loop.stop()
 		retire()
 
 

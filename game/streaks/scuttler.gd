@@ -8,7 +8,8 @@ const SPEED := 8.5
 const PULL := 14.0
 const TURN := 2.9
 const GRAVITY := 20.0
-const EYE := Vector3(0.0, 0.3, -0.06)
+## The lens on its mast.
+const EYE := Vector3(0.0, 0.245, -0.285)
 ## A bot's car goes off this close to somebody.
 const NEAR := 2.2
 
@@ -194,6 +195,13 @@ func _break() -> void:
 	Fx.puff(at.origin + Vector3.UP * 0.2, Vector3.UP, 0.7, Color(0.1, 0.1, 0.1, 0.7))
 	GearSound.at(&"broken", at.origin)
 	retire()
+
+
+func retire() -> void:
+	_off = true
+	_box.collision_layer = 0
+	_release()
+	super()
 
 
 ## Give the eyes back.
