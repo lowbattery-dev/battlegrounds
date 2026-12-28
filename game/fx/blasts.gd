@@ -21,6 +21,9 @@ const KINDS := {
 			"dust": 8, "earth": 0, "specks": 3, "sparks": 40, "stones": 8, "scorch": 0.9},
 	&"strike": {"flash": 0.8, "balls": 7, "ball": 0.95, "heat": 1.0, "burn": 1.3, "column": 22, "tone": Color(0.11, 0.095, 0.08),
 			"dust": 36, "earth": 16, "specks": 9, "sparks": 110, "stones": 60, "scorch": 0.6},
+	# A mortar shell: high explosive, so earth and dust thrown high, dark smoke, and little fire.
+	&"shell": {"flash": 0.5, "balls": 3, "ball": 0.46, "heat": 0.95, "burn": 0.36, "column": 16, "tone": Color(0.17, 0.145, 0.115),
+			"dust": 34, "earth": 22, "specks": 7, "sparks": 70, "stones": 60, "scorch": 0.75},
 	&"burst": {"flash": 2.4, "balls": 0, "ball": 0.0, "heat": 0.0, "burn": 0.0, "column": 3, "tone": Color(0.62, 0.62, 0.62),
 			"dust": 0, "earth": 0, "specks": 2, "sparks": 24, "stones": 0, "scorch": 0.0},
 }
@@ -28,7 +31,9 @@ const KINDS := {
 const OF_ID := {&"sticky": &"sharp", &"charge": &"sharp", &"tripwire": &"sharp", &"crossbow": &"sharp",
 		&"rpg7": &"rocket", &"strela3": &"rocket", &"panzerschreck": &"rocket", &"m72law": &"rocket",
 		&"thumper": &"m40", &"chinalake": &"m40", &"bottle": &"bottle", &"strike": &"strike",
-		&"flash": &"burst", &"stun": &"burst"}
+		&"flash": &"burst", &"stun": &"burst",
+		# The killstreaks: a helicopter coming apart is a big bomb, the little car a rocket.
+		&"mortar": &"shell", &"crash": &"strike", &"scuttler": &"rocket"}
 
 var _fx: Node
 ## Sparks and embers that are really simulated (the "weather_detail" switch).

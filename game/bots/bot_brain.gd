@@ -68,6 +68,8 @@ func think(gap: float) -> void:
 	var now := bot.world.time
 	var best := bot.senses.pick(target.who if target else null)
 	var danger := bot.grenade.danger()
+	if danger == Vector3.INF and Streaks.current:
+		danger = Streaks.current.danger_to(bot)
 	if danger != Vector3.INF:
 		_flee_from = danger
 		mode = Mode.FLEE
@@ -190,6 +192,8 @@ func act(delta: float) -> void:
 		bot.mover.stop()
 		bot.grenade.tick(delta)
 		bot.urgent = true
+		return
+	if mode == Mode.ON_JOB and Streaks.current and Streaks.current.shoot_up(bot):
 		return
 	match mode:
 		Mode.ON_JOB: _act_job(delta)

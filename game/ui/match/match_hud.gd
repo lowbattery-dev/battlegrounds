@@ -18,6 +18,7 @@ const Scoreboard := preload("res://ui/match/scoreboard.gd")
 const EndScreen := preload("res://ui/match/end_screen.gd")
 const PauseDress := preload("res://ui/match/pause_dress.gd")
 const Menu := preload("res://ui/menu.gd")
+const StreakColumn := preload("res://ui/match/streak_column.gd")
 const Crosshair := preload("res://ui/crosshair.gd")
 
 var game: Match
@@ -53,14 +54,16 @@ func _ready() -> void:
 	_root.add_child(_marks)
 	_feed.marks = _marks
 	_card.marks = _marks
-	for part: Widget in [_tags, _map, _score, _feed, _card, Banners.new(), scoreboard]:
+	for part: Widget in [_tags, _map, _score, _feed, _card, Banners.new(), StreakColumn.new(), scoreboard]:
 		part.watch(game)
 		_root.add_child(part)
 	end_screen.game = game
 	end_screen.again.connect(again.emit)
 	end_screen.leave.connect(leave.emit)
 	add_child(end_screen)
-	add_child(Announcer.new(game))
+	var voice := Announcer.new(game)
+	add_child(voice)
+	game.streaks.announce.connect(voice.say.bind(true))
 	var guns: Array[WeaponData] = []
 	for who in game.fighters:
 		for gun in who.weapons:
@@ -119,7 +122,7 @@ func _process(_delta: float) -> void:
 	_feed.visible = not away and not scoreboard.up and game.phase != Match.Phase.ENDING
 	_tags.visible = not busy
 	# The crosshair, ammunition and hurt edges belong to someone alive and looking.
-	core._play.modulate.a = 0.0 if busy or game.player.down else 1.0
+	core._play.modulate.a = 0.0 if busy or game.player.down or game.streaks.away() else 1.0
 	# Nothing to aim at until the match has begun.
 	for part: HudWidget in core._parts:
 		if part is Crosshair:

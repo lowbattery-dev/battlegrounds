@@ -25,6 +25,7 @@ func run(camera: Camera3D) -> void:
 	_hear()
 	_props(camera)
 	_smoke(camera)
+	_game.streaks.rehearse(camera, self)
 	# A soldier can only hold one gun at a time, so it takes a few rounds to show them all.
 	var keys: Array[StringName] = []
 	keys.assign(guns.keys())
