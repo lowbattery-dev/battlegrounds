@@ -43,6 +43,8 @@ static func go_off(at: Vector3, data: WeaponData, shooter: Node, world: World3D,
 		hit.zone = box.zone
 		report.add(health.apply(hit), hit)
 	report.tell(shooter)
+	# Drums, bottles and panes near it feel it too.
+	Hazards.blasted(Fx.get_tree(), at, data.blast_radius, shooter)
 
 
 static func _open(from: Vector3, to: Vector3, world: World3D) -> bool:
