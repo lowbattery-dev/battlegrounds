@@ -3,7 +3,8 @@ extends TestDriver
 ## the work in one go. Run (add --full to also keep every picture at full size):
 ## godot --fixed-fps 60 --position 4000,4000 --path game -- --test=gun_preview --gun=m4a1 --out=C:/some/folder
 ## Several guns after each other: --gun=m4a1,ak47. A quick look at each in one small sheet: --only=row.
-## Films of what moves, a picture every few ticks: --only=throw,stab,film (the reload from empty).
+## Films of what moves, a picture every few ticks: --only=throw,stab,film (the reload from empty),
+## life (the first draw, the look over after quiet seconds, and close to a wall).
 
 const GunView := preload("res://weapons/viewmodel/gun_view.gd")
 const Arms := preload("res://weapons/viewmodel/arms.gd")
@@ -64,6 +65,9 @@ func _gun(data: WeaponData) -> void:
 	if "stab" in _only:
 		await _film_stab(1 - other)
 		_sheet("stab")
+	if "life" in _only:
+		await _film_life(data, 1 - other)
+		_sheet("life")
 	if "film" in _only:
 		await _film_reload()
 		_sheet("film")
@@ -401,3 +405,35 @@ func _film_reload() -> void:
 		if passed % 9 == 1:
 			await _cell("%s %.2f" % [_id, passed / 60.0])
 	await ticks(10)
+
+
+## The first draw of a life, the look over after quiet seconds, and a wall right ahead.
+func _film_life(data: WeaponData, slot: int) -> void:
+	hold([])
+	player.revive((main.map.get_node("PlayerSpawn") as Node3D).global_transform)
+	player.give(slot, data)
+	player.switch_to(slot)
+	for i in 8:
+		await ticks(9)
+		await _cell("first %.2f" % ((i + 1) * 0.15))
+	await ticks(int(9.0 * 60.0) - 60)
+	for i in 14:
+		await ticks(18)
+		await _cell("look %.1f" % (i * 0.3))
+	var wall := StaticBody3D.new()
+	var slab := CollisionShape3D.new()
+	slab.shape = BoxShape3D.new()
+	(slab.shape as BoxShape3D).size = Vector3(3.0, 3.0, 0.1)
+	wall.add_child(slab)
+	var face := MeshInstance3D.new()
+	face.mesh = BoxMesh.new()
+	(face.mesh as BoxMesh).size = Vector3(3.0, 3.0, 0.1)
+	wall.add_child(face)
+	add_child(wall)
+	var eye := player.camera.global_transform
+	for far: float in [0.8, 0.6, 0.45]:
+		wall.global_transform = Transform3D(eye.basis, eye.origin - eye.basis.z * (far + 0.05))
+		await ticks(30)
+		await _cell("wall at %.2f" % far)
+	wall.queue_free()
+	await ticks(30)

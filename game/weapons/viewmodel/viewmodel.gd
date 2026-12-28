@@ -22,6 +22,7 @@ const Knife := preload("res://weapons/viewmodel/knife.gd")
 const AttachModels := preload("res://weapons/attachments/attach_models.gd")
 const Leaf := preload("res://weapons/attachments/leaf_sight.gd")
 const AimBlur := preload("res://weapons/viewmodel/aim_blur.gd")
+const Life := preload("res://weapons/viewmodel/life.gd")
 ## With the launcher taken up the gun comes up a little, to bring its trigger and sight into view.
 const UNDER_HIP := Vector3(-0.012, 0.022, 0.0)
 ## How far into a full reload the empty pair has gone and the fresh one is what shows.
@@ -44,6 +45,8 @@ const MODELS := "res://weapons/models/%s.res"
 const BRASS_DISTANCE := 2.1
 ## The weapon's own up-down field of view in degrees. It never changes with the game's.
 const VIEW_FOV := 52.0
+## Actions that run on their own clock, from start to end.
+const CLOCKED: Array[StringName] = [&"work", &"throw", &"flourish", &"first", &"look"]
 ## Past this much aim a telescopic sight fills the screen, so the gun is not drawn.
 const SCOPE_HIDES := 0.85
 
@@ -99,6 +102,9 @@ var _pin: MeshInstance3D
 var _muzzle := Muzzle.new()
 var _motion := Motion.new()
 var _aim_blur := AimBlur.new()
+var _life := Life.new()
+## How far a wall ahead has the gun taken aside.
+var _aside: float = 0.0
 var _layers: Array[Layer] = []
 
 var _since_shot: float = 9.0
@@ -191,6 +197,7 @@ func _connect() -> void:
 	weapon = player.weapon
 	player.weapon_changed.connect(_on_weapon_changed)
 	player.grenade_thrown.connect(_on_grenade_thrown)
+	player.revived.connect(_life.reborn)
 	player.landed.connect(_motion.land)
 	player.jumped.connect(_motion.jump)
 	_preload()
@@ -459,11 +466,23 @@ func _tick_layers(delta: float) -> void:
 			layer.weight = move_toward(layer.weight, 0.0, delta / Weapon.CUT_RECOVERY)
 			if layer.weight <= 0.0:
 				_layers.remove_at(i)
-		elif layer.tag == &"work" or layer.tag == &"throw" or layer.tag == &"flourish":
+		elif layer.tag in CLOCKED:
 			layer.clock += delta
 			_advance(layer, layer.action.authored(layer.clock))
 			if layer.time >= layer.action.length:
 				_layers.remove_at(i)
+
+
+## A first draw or a look over the gun gives way to whatever the player does.
+func _tick_life(delta: float) -> void:
+	_aside = _life.aside(delta, player)
+	if player.aim > 0.02 or player.sprinting or _since_shot < 0.1 or player.hands_busy() \
+			or weapon.state == Weapon.State.RELOADING or weapon.state == Weapon.State.LOWERING:
+		_drop(&"first")
+	if Life.busy(player):
+		_drop(&"look")
+	if _life.idle(delta, player) and _layers.is_empty() and _twin == null:
+		_add(&"look", Life.look_over())
 
 
 func _tick_reload(into: float) -> void:
@@ -546,6 +565,7 @@ func update_view(delta: float) -> void:
 	_tick_sounds()
 	_tick_raise(delta)
 	_tick_body(delta)
+	_tick_life(delta)
 	_tick_layers(delta)
 	_motion.update(delta, player)
 	_pose_gun()
@@ -574,6 +594,10 @@ func _tick_raise(delta: float) -> void:
 		if player.knife_out():
 			_drop(&"flourish")
 			_add(&"flourish", Knife.flourish())
+		elif _view and _twin == null:
+			var first := _life.first_draw(_view.rest, _data.key)
+			if first:
+				_add(&"first", first)
 	_was_raising = raising
 	if weapon.state == Weapon.State.LOWERING or weapon.state == Weapon.State.STOWED or player.using:
 		_down = move_toward(_down, 1.0, delta / weapon.lower_seconds())
@@ -644,6 +668,8 @@ func _pose_gun() -> void:
 	var low := Knife.LOW if blade else Poses.lowered(group)
 	at = at.lerp(low[0], away)
 	turn = turn.lerp(low[1], away)
+	at += Life.ASIDE_MOVE * _aside
+	turn += Life.ASIDE_TURN * _aside
 
 	for layer in _layers:
 		var action := layer.action
