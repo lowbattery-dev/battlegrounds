@@ -11,7 +11,6 @@ const SiteBlast := preload("res://match/modes/site_blast.gd")
 const Spectator := preload("res://match/modes/spectator.gd")
 const PlantHands := preload("res://match/modes/plant_hands.gd")
 const Sense := preload("res://bots/bomb_sense.gd")
-const SitePaint := preload("res://match/modes/site_paint.gdshader")
 
 const ROUND_SECONDS := 120.0
 const FUSE := 45.0
@@ -84,10 +83,6 @@ func _ready() -> void:
 	add_child(spectator)
 	add_child(PlantHands.new(self))
 	_defence_end = _end_near_sites()
-	# A map that paints its own letters says so; the others get one sprayed on the floor.
-	if not map.has_meta(&"paints_sites"):
-		for site in map.sites:
-			_spray(site)
 	attackers = _rng.randi_range(Teams.LANTERN, Teams.CORVANE)
 	for i in map.sites.size():
 		_plant_at.append(_make_usable(map.sites[i].at, map.sites[i].size, "plant the charge", "Planting", PLANT_SECONDS,
@@ -122,28 +117,6 @@ func _make_usable(at: Vector3, size: Vector3, words: String, doing: String, seco
 	thing.started.connect(_on_work.bind(thing))
 	thing.stopped.connect(_on_let_go.bind(thing))
 	return thing
-
-
-## The site's letter in old yellow paint on its floor, its head away from the side that comes to it.
-func _spray(site: BattleMap.Area) -> void:
-	var paint := MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = Vector2(1.3, 1.3)
-	paint.mesh = quad
-	var material := ShaderMaterial.new()
-	material.shader = SitePaint
-	material.set_shader_parameter(&"letter", int(site.title == "B"))
-	paint.material_override = material
-	paint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	paint.visibility_range_end = 40.0
-	add_child(paint)
-	var from := Vector3.ZERO
-	for spawn in map.spawns:
-		if spawn.side == Teams.other(_defence_end):
-			from = spawn.at.origin
-			break
-	var way := from - site.at
-	paint.global_transform = Transform3D(Basis(Vector3.UP, atan2(way.x, way.z)) * Basis(Vector3.RIGHT, -PI * 0.5), floor_under(site.at) + Vector3.UP * 0.012)
 
 
 ## Defenders start at whichever end of the map lies nearer the sites.
