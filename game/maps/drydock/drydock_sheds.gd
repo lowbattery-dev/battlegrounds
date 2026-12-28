@@ -34,6 +34,7 @@ static func _paint_shed(map: Drydock, kit: DrydockKit) -> void:
 	kit.skin = []
 	_roof(kit, -20.0, -8.0, 3.25, Color("7d7f7c"), [[-16.0, 13.5], [-12.0, 17.0]])
 	_spray_bay(kit)
+	_paint_work(kit.fine)
 	# A spray screen across the middle, drums, shelves and splashes.
 	kit.surf = MapSurf.SMOOTH
 	kit.wall(Vector3(-14.0, 0, 13.4), Vector3(-14.0, 0, BACK), 2.4, 0.08, [[4.6, 1.5, 0.0, 2.2]], Color("7d8684"), &"wood")
@@ -54,6 +55,56 @@ static func _paint_shed(map: Drydock, kit: DrydockKit) -> void:
 	kit.text(Transform3D(Basis(Vector3.UP, PI), Vector3(-14.0, 2.7, FRONT - 0.17)), "PAINT SHED  2", 0.36, Color("24282b"), 0.17)
 	kit.lamp(Vector3(-17.0, 2.8, 16.0), Color("ffd4a4"), 7.0, 1.0)
 	kit.lamp(Vector3(-11.0, 2.8, 16.0), Color("cfe0ff"), 6.5, 0.85)
+
+
+## What the painters left: doors stand half primed against the back wall, open tins drip on the
+## floor and the masks hang on their pegs.
+static func _paint_work(kit: DrydockKit) -> void:
+	var was := kit.surf
+	kit.surf = MapSurf.SMOOTH
+	var random := RandomNumberGenerator.new()
+	random.seed = 63
+	var tones := [Color("5c352b"), Color("8a867a"), Color("566a78")]
+	# Two steel doors leaning on the back wall, each primed only half way.
+	for part: Array in [[-10.9, 0.95, 1.9, 0.55], [-9.95, 0.8, 1.6, 0.75]]:
+		var xf := Transform3D(Basis(Vector3.RIGHT, 0.13), Vector3(part[0], float(part[2]) * 0.5, 20.68))
+		var split: float = part[3]
+		var high: float = part[2]
+		kit.box_xf(xf.translated_local(Vector3(0, -high * (1.0 - split) * 0.5, 0)), Vector3(part[1], high * split, 0.045), Color("7f4232"), &"", 0.0, M)
+		kit.box_xf(xf.translated_local(Vector3(0, high * split * 0.5, 0)), Vector3(part[1], high * (1.0 - split), 0.045), Color("62615a"), &"", 0.0, M)
+		for i in 9:
+			var x := (i - 4) * float(part[1]) / 10.0
+			var long := random.randf_range(0.02, 0.2)
+			kit.box_xf(xf.translated_local(Vector3(x, high * (split - 0.5) + long * 0.5, -0.024)), Vector3(float(part[1]) / 9.0, long, 0.002), Color("7f4232"), &"", 0.0)
+	# Tins: lids off, runs down the sides, one on its side in its own puddle.
+	for tin: Array in [[-13.6, 19.6, 0.11, 0], [-13.4, 19.95, 0.09, 1], [-13.7, 20.3, 0.11, 2], [-12.9, 20.6, 0.08, 0], [-10.3, 16.7, 0.1, 1],
+			[-10.15, 16.45, 0.08, 1], [-19.5, 17.6, 0.11, 2], [-19.45, 17.25, 0.08, 0], [-13.65, 14.3, 0.1, 0], [-13.5, 14.62, 0.08, 1]]:
+		var at := Vector3(tin[0], 0.0, tin[1])
+		var r: float = tin[2]
+		var high := r * 2.3
+		var paint: Color = tones[tin[3]]
+		kit.cylinder(Transform3D(Basis.IDENTITY, at + Vector3.UP * high * 0.5), r, high, Color("75787a"), &"", 14, M)
+		kit.cylinder(Transform3D(Basis.IDENTITY, at + Vector3.UP * (high + 0.002)), r * 0.86, 0.004, paint, &"", 14)
+		kit.cylinder(Transform3D(Basis.IDENTITY, at + Vector3.UP * (high * 0.45)), r + 0.003, high * 0.5, paint.lerp(Color("bdb8a8"), 0.55), &"", 14)
+		for i in 3:
+			var turn := random.randf() * TAU
+			var long := random.randf_range(0.04, high * 0.8)
+			kit.box(at + Vector3(cos(turn) * (r + 0.005), high - long * 0.5, sin(turn) * (r + 0.005)), Vector3(0.022, long, 0.004), paint, &"", rad_to_deg(PI * 0.5 - turn), 0.0)
+		kit.paint(Transform3D(Basis(Vector3.UP, random.randf() * TAU), at + Vector3(0.04, 0.006, 0.03)), Vector2(r * 2.8, r * 2.2), paint)
+	var tipped := Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(-12.6, 0.09, 19.3))
+	kit.cylinder(tipped, 0.09, 0.21, Color("75787a"), &"", 14, M)
+	for blob: Array in [[0.22, 0.0, 0.34, 0.2], [0.42, 0.05, 0.28, 0.24], [0.6, -0.02, 0.2, 0.13]]:
+		kit.paint(Transform3D(Basis(Vector3.UP, blob[1] * 7.0), Vector3(-12.6 + blob[0], 0.0062, 19.3 + blob[1])), Vector2(blob[2], blob[3]), tones[0])
+	# Two half masks on pegs.
+	for x: float in [-13.62, -13.2]:
+		var face := Transform3D(Basis.IDENTITY, Vector3(x, 1.62, 20.84))
+		face.basis = Basis(Vector3.UP, PI)
+		kit.extrude(face.translated_local(Vector3(0, 0, 0.05)), PackedVector2Array([Vector2(-0.05, -0.06), Vector2(0.05, -0.06), Vector2(0.065, 0.0), Vector2(0.025, 0.07), Vector2(-0.025, 0.07), Vector2(-0.065, 0.0)]),
+				0.07, Color("2a2c2e"), &"", MapMaterials.Kind.MATTE, 0.02)
+		for side: float in [-1.0, 1.0]:
+			kit.cylinder(face * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(side * 0.062, -0.025, 0.085)), 0.036, 0.04, Color("8a867a"), &"", 12)
+		Props.cable(kit, face * Vector3(-0.055, 0.02, 0.05), face * Vector3(0.055, 0.02, 0.05), 0.16, 0.007)
+	kit.surf = was
 
 
 static func _office(map: Drydock, kit: DrydockKit) -> void:
@@ -88,8 +139,10 @@ static func _office(map: Drydock, kit: DrydockKit) -> void:
 	Props.stairs(kit, Vector3(-5.1, 0, 20.1), -90.0, 1.3, 12, 0.25, 0.3, DARK, &"wood")
 	kit.surf = -1
 	# A painted string board closes the side of the flight.
+	kit.surf = MapSurf.SMOOTH
 	kit.extrude(Transform3D(Basis.IDENTITY, Vector3(0, 0, 19.43)), PackedVector2Array([Vector2(-5.1, 0.0), Vector2(-1.5, 0.0), Vector2(-1.5, 3.0), Vector2(-5.1, 0.2)]),
 			0.03, Color("4e5a4f"))
+	kit.surf = -1
 	# Each tread wears a pale nosing, rubbed bright by boots.
 	for i in 12:
 		kit.box(Vector3(-5.09 + 0.3 * i, 0.25 * (i + 1) + 0.006, 20.1), Vector3(0.07, 0.014, 1.32), Color("8a7a5e"), &"", 0.0, 0.0)
@@ -179,6 +232,8 @@ static func _tool_store(map: Drydock, kit: DrydockKit) -> void:
 	kit.crate_stack(Vector3(15.6, 0, 18.3), Vector3(1.0, 1.0, 1.0), 14.0, Color("4b5344"))
 	for z: float in [11.0, 11.8]:
 		kit.drum(Vector3(20.3, 0, z), STEEL)
+	_tool_wall(kit.fine, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(10.63, 1.72, 19.1)))
+	_vice(kit.fine, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(11.5, 0.9, 19.75)))
 	# Chain hoist on its beam.
 	kit.box(Vector3(15.7, 2.95, 13.6), Vector3(10.2, 0.18, 0.14), Color("c08a2a"), &"", 0.0, 0.01, M)
 	Props.cable(kit, Vector3(14.6, 2.85, 13.6), Vector3(14.6, 1.5, 13.6), 0.0, 0.015)
@@ -423,6 +478,76 @@ static func _bench(kit: DrydockKit, at: Vector3, yaw: float) -> void:
 	var tools := MapModels.size("toolbox")
 	kit.model("toolbox", Transform3D(turn * Basis.from_scale(Vector3.ONE * (0.55 / tools.x)), at + turn * Vector3(0.5, 0.9, 0)))
 	kit.contact(at, Vector2(2.0, 0.85), turn.get_euler().y)
+
+
+## The wall the tools hang on, each over its own painted shadow, so a missing one is seen at once.
+static func _tool_wall(kit: DrydockKit, xf: Transform3D) -> void:
+	var was := kit.surf
+	kit.surf = MapSurf.PLYWOOD
+	kit.box_xf(xf.translated_local(Vector3(0, 0, 0.012)), Vector3(2.3, 1.05, 0.022), Color("8a7452"), &"", 0.0)
+	kit.surf = MapSurf.SMOOTH
+	var steel := Color("6f7376")
+	var shade := Color("3b352a")
+	var grip := Color("6b3326")
+	# Spanners, small to large: a shank with an open jaw at each end.
+	for i in 7:
+		var x := -1.02 + i * 0.095
+		var long := 0.2 + i * 0.035
+		var at := xf.translated_local(Vector3(x, 0.4 - long * 0.5, 0.035))
+		kit.box_xf(at.translated_local(Vector3(0, 0, -0.01)), Vector3(0.042 + i * 0.003, long + 0.07, 0.003), shade, &"", 0.0)
+		kit.box_xf(at, Vector3(0.017 + i * 0.0015, long, 0.01), steel, &"", 0.0, M)
+		for end: float in [-0.5, 0.5]:
+			for jaw: float in [-1.0, 1.0]:
+				var half := 0.012 + i * 0.0014
+				kit.box_xf(at.translated_local(Vector3(jaw * half, end * (long + 0.02), 0)) * Transform3D(Basis(Vector3.BACK, jaw * end * 0.7), Vector3.ZERO),
+						Vector3(0.012 + i * 0.001, 0.04 + i * 0.002, 0.012), steel, &"", 0.0, M)
+		kit.box_xf(xf.translated_local(Vector3(x, 0.43, 0.034)), Vector3(0.012, 0.012, 0.022), Color("2b2e30"), &"", 0.0, M)
+	# Two hammers and a mallet.
+	for i in 3:
+		var at := xf.translated_local(Vector3(-0.26 + i * 0.17, 0.14, 0.038))
+		kit.box_xf(at.translated_local(Vector3(0, -0.02, -0.013)), Vector3(0.05, 0.38, 0.003), shade, &"", 0.0)
+		Props.tube(kit, at * Vector3(0, -0.2, 0), at * Vector3(0, 0.15, 0), 0.015, Color("8a6b45"), 8)
+		kit.box_xf(at.translated_local(Vector3(0, 0.17, 0)), Vector3(0.12 + i * 0.012, 0.045 + i * 0.008, 0.04), Color("43474a") if i < 2 else Color("6e5436"), &"", 0.008, M)
+	# A hand saw: its blade tapering to the toe.
+	var saw := xf.translated_local(Vector3(0.52, 0.22, 0.03)) * Transform3D(Basis(Vector3.BACK, -0.12), Vector3.ZERO)
+	kit.extrude(saw, PackedVector2Array([Vector2(-0.26, -0.07), Vector2(-0.26, 0.07), Vector2(0.3, 0.02), Vector2(0.3, -0.035)]), 0.004, Color("8d9194"), &"", M)
+	for bar: Array in [[-0.3, 0.0, 0.045, 0.16], [-0.36, 0.065, 0.11, 0.035], [-0.36, -0.065, 0.11, 0.035], [-0.405, 0.0, 0.035, 0.15]]:
+		kit.box_xf(saw.translated_local(Vector3(bar[0], bar[1], 0.006)), Vector3(bar[2], bar[3], 0.022), grip, &"", 0.0)
+	# Coils of hose and wire on pegs.
+	for coil: Array in [[0.88, 0.2, 0.19, Color("1f2224")], [0.86, -0.27, 0.13, Color("7a3a2c")]]:
+		var centre := Vector3(coil[0], coil[1], 0.05)
+		for turn in 3:
+			var radius: float = coil[2] - turn * 0.012
+			for i in 12:
+				var p := TAU * i / 12.0
+				var q := TAU * (i + 1) / 12.0
+				var off := Vector3(turn * 0.006, -turn * 0.008, turn * 0.012)
+				Props.tube(kit, xf * (centre + off + Vector3(cos(p), sin(p), 0) * radius), xf * (centre + off + Vector3(cos(q), sin(q), 0) * radius), 0.011, coil[3], 5)
+		kit.box_xf(xf.translated_local(centre + Vector3(0, coil[2], 0)), Vector3(0.03, 0.03, 0.08), Color("2b2e30"), &"", 0.0, M)
+	# A row of files and screwdrivers in a rail.
+	kit.box_xf(xf.translated_local(Vector3(-0.55, -0.22, 0.045)), Vector3(0.9, 0.04, 0.05), Color("5a4a38"), &"", 0.0)
+	for i in 11:
+		var x := -0.95 + i * 0.08
+		var long := 0.12 + 0.07 * fposmod(sin(i * 5.1) * 37.1, 1.0)
+		Props.tube(kit, xf * Vector3(x, -0.2, 0.072), xf * Vector3(x, -0.2 + 0.1, 0.072), 0.017, grip if i % 3 else Color("8f7428"), 8)
+		Props.tube(kit, xf * Vector3(x, -0.24, 0.072), xf * Vector3(x, -0.24 - long, 0.072), 0.006, steel, 5)
+	kit.surf = was
+
+
+## A bench vice: two jaws on a slide, the screw and its bar.
+static func _vice(kit: DrydockKit, xf: Transform3D) -> void:
+	var was := kit.surf
+	kit.surf = MapSurf.SMOOTH
+	var body := Color("34495a")
+	var bright := Color("82868a")
+	kit.box_xf(xf.translated_local(Vector3(0, 0.02, 0)), Vector3(0.14, 0.04, 0.17), body, &"", 0.0, M)
+	kit.box_xf(xf.translated_local(Vector3(0, 0.08, -0.03)), Vector3(0.09, 0.09, 0.07), body, &"", 0.01, M)
+	for z: float in [0.0, 0.085]:
+		kit.box_xf(xf.translated_local(Vector3(0, 0.145, z)), Vector3(0.15, 0.06, 0.035), body, &"", 0.008, M)
+		kit.box_xf(xf.translated_local(Vector3(0, 0.178, z)), Vector3(0.15, 0.012, 0.03), bright, &"", 0.0, M)
+	Props.tube(kit, xf * Vector3(0, 0.1, 0.0), xf * Vector3(0, 0.1, 0.2), 0.024, body, 10)
+	Props.tube(kit, xf * Vector3(-0.11, 0.1, 0.19), xf * Vector3(0.11, 0.07, 0.19), 0.008, bright, 6)
+	kit.surf = was
 
 
 ## A tide chart pinned up: paper, a coast line and soundings.

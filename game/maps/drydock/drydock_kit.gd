@@ -139,44 +139,37 @@ func crate_stack(at: Vector3, size: Vector3, yaw: float = 0.0, color: Color = Co
 		contact(at, Vector2(size.x, size.z), deg_to_rad(yaw), 0.45, 0.35)
 	var real := MapModels.size("yd_crate")
 	shadow_box(xf.translated_local(Vector3.UP * size.y * 0.5), size * 0.96)
-	var rows := maxi(1, roundi(size.y / 0.55))
+	# As many as fill the space at the size such a box really is: handles and boards stay true.
+	var rows := maxi(1, roundi(size.y / 0.42))
 	var across := size.z > size.x * 1.05
 	var long := size.z if across else size.x
 	var deep := size.x if across else size.z
-	var along := maxi(1, roundi(long / 1.3))
-	var lines := maxi(1, roundi(deep / 0.66))
+	var along := maxi(1, roundi(long / real.x))
+	var lines := maxi(1, roundi(deep / real.z))
 	var cell := Vector3(long / along, size.y / rows, deep / lines)
 	var face := Basis(Vector3.UP, deg_to_rad(yaw + (90.0 if across else 0.0)))
 	# Weathered pine or faded army green, whichever the colour asked for is nearer.
-	var paint := Color(1.0, 0.9, 0.76) if color.r > color.g else Color(0.74, 0.86, 0.7)
-	var lid := Color("6e5d45") if color.r > color.g else Color("4a5040")
+	var paint := Color(0.86, 0.82, 0.76) if color.r > color.g else Color(0.72, 0.82, 0.7)
 	for r in rows:
 		for i in along:
 			for k in lines:
+				# Those shut in by their neighbours are never seen.
+				if r < rows - 1 and k > 0 and k < lines - 1 and i > 0 and i < along - 1:
+					continue
 				var chance := fposmod(sin((r * 7.0 + i * 3.0 + k * 5.0 + at.x * 1.7 + at.z) * 12.9) * 43758.5, 1.0)
 				# Each sits a little askew, as a fork lift leaves them.
-				var local := Vector3(-long * 0.5 + cell.x * (i + 0.5) + (chance - 0.5) * 0.04, r * cell.y,
-						-deep * 0.5 + cell.z * (k + 0.5) + (fposmod(chance * 7.0, 1.0) - 0.5) * 0.04)
-				var turn := Basis(Vector3.UP, (PI if chance > 0.5 else 0.0) + (fposmod(chance * 13.0, 1.0) - 0.5) * 0.05)
+				var local := Vector3(-long * 0.5 + cell.x * (i + 0.5) + (chance - 0.5) * 0.05, r * cell.y,
+						-deep * 0.5 + cell.z * (k + 0.5) + (fposmod(chance * 7.0, 1.0) - 0.5) * 0.05)
+				var turn := Basis(Vector3.UP, (PI if chance > 0.5 else 0.0) + (fposmod(chance * 13.0, 1.0) - 0.5) * 0.07)
 				var scale := Vector3(cell.x * 0.985 / real.x, cell.y * 0.995 / real.y, cell.z * 0.97 / real.z)
-				var tone := paint * (0.8 + 0.4 * fposmod(chance * 3.0, 1.0))
+				var tone := paint * (0.75 + 0.45 * fposmod(chance * 3.0, 1.0))
 				tone.a = 1.0
 				model("yd_crate", Transform3D(face * turn * Basis.from_scale(scale), at + face * local), tone)
-				_lid(Transform3D(face * turn, at + face * (local + Vector3.UP * cell.y * 0.9)), cell, lid * (0.85 + 0.3 * fposmod(chance * 11.0, 1.0)))
-				if chance > 0.72:
-					text(Transform3D(face, at + face * (local + Vector3(0, cell.y * 0.5, cell.z * 0.5 + 0.004))),
-							["KEEP DRY", "TESSALY YARD", "LOT 27"][i % 3], 0.07, Color("2b281f"))
-
-
-## Boards nailed across a crate, with two battens.
-func _lid(xf: Transform3D, cell: Vector3, color: Color) -> void:
-	var was := surf
-	surf = MapSurf.PLANKS
-	color.a = 1.0
-	box_xf(xf.translated_local(Vector3(0, cell.y * 0.06, 0)), Vector3(cell.x * 0.95, cell.y * 0.07, cell.z * 0.93), color, &"", 0.0)
-	for x: float in [-0.32, 0.32]:
-		box_xf(xf.translated_local(Vector3(x * cell.x, cell.y * 0.105, 0)), Vector3(0.08, 0.02, cell.z * 0.95), color.darkened(0.25), &"", 0.0)
-	surf = was
+				if chance > 0.82 and (k == 0 or k == lines - 1):
+					var out_z := -1.0 if k == 0 else 1.0
+					var side := face * Basis(Vector3.UP, PI if out_z < 0.0 else 0.0)
+					text(Transform3D(side, at + face * (local + Vector3(0, cell.y * 0.5, out_z * (cell.z * 0.5 + 0.004)))),
+							["KEEP DRY", "TESSALY YARD", "LOT 27"][i % 3], 0.06, Color("2b281f"))
 
 
 ## A shipping container that cannot be stood on: real corrugated steel, door end and castings.
@@ -420,9 +413,18 @@ func text(xf: Transform3D, string: String, height: float, color: Color, _stroke:
 
 ## A painted tin sign with our own words, bolted up and facing the z axis of xf.
 func sign_board(xf: Transform3D, lines: Array, width: float, height: float, back: Color = Color("8e2f22")) -> void:
-	var pale := Color("ded8c6")
-	box_xf(xf, Vector3(width, height, 0.025), pale, &"", 0.0, Kind.METAL)
-	box_xf(xf.translated_local(Vector3(0, 0, 0.011)), Vector3(width - 0.06, height - 0.06, 0.008), back, &"", 0.0, Kind.METAL)
+	var pale := Color("b4ae9e")
+	var was := surf
+	surf = MapSurf.SMOOTH
+	box_xf(xf, Vector3(width, height, 0.025), pale, &"", 0.0)
+	box_xf(xf.translated_local(Vector3(0, 0, 0.011)), Vector3(width - 0.06, height - 0.06, 0.008), back.lerp(Color("6c685e"), 0.18), &"", 0.0)
+	# Enamel gone at the four bolts, and a little run below each.
+	for x: float in [-0.5, 0.5]:
+		for y: float in [-0.5, 0.5]:
+			var bolt := Vector3(x * (width - 0.09), y * (height - 0.09), 0.017)
+			box_xf(xf.translated_local(bolt), Vector3(0.026, 0.026, 0.008), Color("4a2f20"), &"", 0.0)
+			box_xf(xf.translated_local(bolt + Vector3(0.003, -0.03, -0.001)), Vector3(0.01, 0.05, 0.004), Color("6b4630"), &"", 0.0)
+	surf = was
 	var row := (height - 0.14) / lines.size()
 	for i in lines.size():
 		var line: String = lines[i]

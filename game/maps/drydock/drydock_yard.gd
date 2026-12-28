@@ -51,9 +51,16 @@ static func _dockside(kit: DrydockKit) -> void:
 	Props.pipe(kit, [Vector3(-14.6, 0.9, 7.7), Vector3(-14.6, 0.9, 6.3), Vector3(-14.6, -1.4, 6.0)], 0.11, RUST)
 	Props.valve(kit, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-13.78, 0.7, 8.2)), 0.18)
 	# Gas bottles in their trolley and the grinder left running.
+	var was := kit.surf
 	for k in 3:
 		var x := 8.6 + k * 0.32
-		kit.cylinder(Transform3D(Basis.IDENTITY, Vector3(x, 0.65, 9.45)), 0.13, 1.3, [Color("a8432f"), Color("26455a"), Color("4b5344")][k], &"metal", 12, M)
-		kit.cylinder(Transform3D(Basis.IDENTITY, Vector3(x, 1.36, 9.45)), 0.04, 0.12, Color("8a7a5e"), &"", 8, M)
+		var paint: Color = [Color("6e3a30"), Color("2f3d49"), Color("454a3c")][k]
+		kit.surf = MapSurf.PAINT_CHIPPED
+		kit.cylinder(Transform3D(Basis.IDENTITY, Vector3(x, 0.63, 9.45)), 0.13, 1.26, paint, &"metal", 12)
+		# The shoulder, the neck ring and the brass valve on top.
+		kit.cylinder(Transform3D(Basis.IDENTITY, Vector3(x, 1.3, 9.45)), 0.13, 0.08, paint.darkened(0.15), &"", 12, MapMaterials.Kind.MATTE, 0.05)
+		kit.cylinder(Transform3D(Basis.IDENTITY, Vector3(x, 1.36, 9.45)), 0.05, 0.05, Color("3a3d3e"), &"", 8, M)
+		kit.cylinder(Transform3D(Basis.IDENTITY, Vector3(x, 1.41, 9.45)), 0.022, 0.07, Color("8a7448"), &"", 8, M)
+	kit.surf = was
 	kit.box(Vector3(-1.9, 0.45, 9.3), Vector3(1.1, 0.9, 0.6), OLIVE, &"metal", 0.0, 0.05, M)
 	kit.cylinder(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(-1.9, 1.05, 9.3)), 0.16, 0.07, Color("93968e"), &"", 16, M)
