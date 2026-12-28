@@ -20,7 +20,9 @@ func _sky() -> void:
 
 
 func _register() -> void:
-	SwitchyardThings.register()
+	# The depot is small: larger squares of it cost far fewer draws than the culling loses.
+	kit.chunk = 32.0
+	kit.fine.chunk = 24.0
 
 
 func _build() -> void:
@@ -38,11 +40,24 @@ func _surfaces(walls: ShaderMaterial) -> void:
 
 
 func _live() -> void:
+	# Small things are not worth drawing from across the yard.
+	for view: Node in find_children("*", "MeshInstance3D", true, false):
+		var mesh := view as MeshInstance3D
+		if mesh.visibility_range_end > 25.0:
+			mesh.visibility_range_end = 21.0
+	SwitchyardHazards.place(self)
+	SwitchyardGround.dress(self)
+	SwitchyardWagons.dress(self)
 	SwitchyardLight.scenery(self)
 
 
 func _data() -> void:
 	SwitchyardData.fill(self)
+
+
+func bake_extra(space: PhysicsDirectSpaceState3D, wanted: PackedStringArray) -> void:
+	if wanted.has("shade"):
+		SwitchyardGround.bake_shade(space)
 
 
 # ------------------------------------------------------------------ for tests/map.gd

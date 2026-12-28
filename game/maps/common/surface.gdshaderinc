@@ -22,15 +22,10 @@ const int GLASS = 36;
 uniform sampler3D light_volume : filter_linear, repeat_disable;
 uniform vec3 light_from;
 uniform vec3 light_span;
-#ifndef FILL_OPEN
-#define FILL_OPEN vec3(0.55, 0.72, 1.12)
-#define FILL_IN vec3(0.46, 0.45, 0.45)
-#define LAMP_POWER 3.9
-#endif
 // The light of the shade out of doors and under a roof, and how strong the baked lamps are.
-uniform vec3 fill_open = FILL_OPEN;
-uniform vec3 fill_in = FILL_IN;
-uniform float lamp_power = LAMP_POWER;
+uniform vec3 fill_open = vec3(0.55, 0.72, 1.12);
+uniform vec3 fill_in = vec3(0.46, 0.45, 0.45);
+uniform float lamp_power = 3.9;
 uniform float frost = 0.0;
 // How damp the flat ground has been left, in broad patches.
 uniform float wet = 1.0;
@@ -42,11 +37,6 @@ uniform float slab_levels = 0.0;
 uniform vec4 tube = vec4(0.0);
 
 #include "res://sky/cloud_shade.gdshaderinc"
-#ifdef WINTER
-#include "res://maps/relay/relay_snow.gdshaderinc"
-// The kit's number for plain snow (relay_light.gd).
-const int SNOW = 38;
-#endif
 
 varying flat vec4 info;
 varying vec3 spot;
@@ -74,13 +64,6 @@ void vertex() {
 void fragment() {
 	int kind = int(info.x + 0.5);
 	float layer = info.x;
-#ifdef WINTER
-	bool plain_snow = kind == SNOW;
-	if (plain_snow) {
-		kind = 24;
-		layer = 24.0;
-	}
-#endif
 	bool ours = kind >= 26;
 	float away = length(VERTEX);
 	// Bumps fade out by 16 m: further off they are smaller than a dot.
@@ -106,6 +89,9 @@ void fragment() {
 	vec4 streak = texture(noise_map, vec2(UV.x * 0.9, UV.y * 0.07 + UV.x * 0.003));
 
 	vec3 detail = near.rgb * 2.0;
+#ifdef LARGE_PATCHES
+	detail *= mix(1.0, patches.a * 2.0, 0.3);
+#endif
 	float tone = dot(detail, vec3(0.3, 0.59, 0.11));
 	vec3 col = COLOR.rgb * detail * (0.86 + patches.r * 0.3) * mix(vec3(1.025, 1.0, 0.965), vec3(0.965, 1.0, 1.03), patches.g);
 
@@ -181,22 +167,6 @@ void fragment() {
 		rough = mix(rough, 0.48, trodden * smoothstep(0.3, 0.75, streak.b));
 	}
 
-#ifdef WINTER
-	// Winter. Level things under the open sky are capped; the foot of walls catches the splash.
-	float skyward = smoothstep(0.3, 0.65, baked.a);
-	float lying = smoothstep(0.5, 0.78, facing.y + (patches.a - 0.5) * 0.55) * skyward;
-	float splashed = foot * upright * skyward * smoothstep(0.35, 0.6, patches.g);
-	float rime = upright * skyward * smoothstep(0.55, 0.85, streak.b * 0.6 + patches.b * 0.5) * 0.22;
-	float white = plain_snow ? 1.0 : clamp(max(lying, max(splashed * 0.75, rime)), 0.0, 1.0);
-	if (white > 0.0) {
-		vec4 snow = snow_at(spot.xz + spot.y * vec2(0.7, 0.45));
-		col = mix(col, SNOW_WHITE * snow.x, white);
-		rough = mix(rough, 0.85, white);
-		metal *= 1.0 - white;
-		bump.ag = mix(bump.ag, snow.yz, white);
-		bump.b = mix(bump.b, 1.0, white);
-	}
-#endif
 	// Into linear light: very nearly pow(col, 2.2), without the pow.
 	col = max(col, vec3(0.0));
 	vec3 lit = col * col * (col * 0.2 + 0.8);
@@ -222,9 +192,4 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.5;
 	NORMAL_MAP = vec3(bump.a, bump.g, 1.0);
 	NORMAL_MAP_DEPTH = (ours ? 1.5 : 1.15) * bumpy;
-#ifdef WINTER
-	if (white > 0.0 && away < 12.0) {
-		EMISSION += vec3(0.9, 0.95, 1.1) * snow_glint(spot, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz)) * white * skyward * (1.0 - smoothstep(4.0, 12.0, away)) * 0.6;
-	}
-#endif
 }

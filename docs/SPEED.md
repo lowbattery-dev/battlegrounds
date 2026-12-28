@@ -49,6 +49,23 @@ about 5 ms between measurements, so only the large lines mean anything.
 A line for "soft shadow edges" showed 5 ms, but pictures taken with soft and hard edges are the same to the pixel, so
 that was noise and nothing was changed.
 
+## Hitches during play
+
+A further run (1280x720, the PC in use, so only the causes mean something) listed every picture later than 45 ms:
+
+- The first two or three pictures as the loading cover lifts: 75 to 80 ms, the graphics chip.
+- After that nothing that happens only once (first shot of a gun, first death, replay, a sound) stands out: the late
+  pictures come in runs whenever the rules take 8 to 10 ms a step and three or four steps pile up in one picture.
+  At most three are made up now (four before).
+- One run of pictures where 29 new objects are built during play (35 s in): not traced yet.
+
+The Windows program (`art/exe/make.sh`) has not been measured.
+
+## Length of a match
+
+Ten bots at Regular on Drydock, two simulated minutes a run: 5.6 minutes to 50 kills before tonight; after it 7.1, 5.9 and
+5.9 minutes. The runs differ a lot by chance, and the wish of 7 to 8 minutes is **not reached**.
+
 ## What would be needed to reach 60
 
 1. A lighter Drydock: the map is half of the chip's work (merge meshes, fewer triangles and materials in the middle
@@ -59,14 +76,14 @@ that was noise and nothing was changed.
 
 ## A lighter surface, quick smooth edges (crew chip, 29 December)
 
-The same picture for less work by the graphics chip. All three maps wear one surface shader
-(`maps/common/surface.gdshaderinc`).
+The same picture for less work by the graphics chip. Drydock and Switchyard wear one surface shader
+(`maps/common/surface.gdshaderinc`); Relay has its own light one.
 
 | Step | What it does | Gain |
 |---|---|---|
-| One lighter surface | No loops over oil, doors and ways for every pixel: those and the large patches are worked out per corner when the map is baked (`maps/common/surface_shade.gd`). One colour read instead of two, bumps only within 16 m, streaks within 28 m | TABLE_SURFACE |
-| Quick smooth edges | FXAA inside the last pass, with a little sharpening, instead of drawing every edge twice (MSAA 2x). MSAA is still there as "Finest edges" | TABLE_EDGES |
-| Lettering | One soft halo behind each word, not two | screen display: 108 draw calls to 90 |
+| One lighter surface | No loops over oil, doors and ways for every pixel: how near those are is worked out per corner when the map is baked (`maps/common/surface_shade.gd`). One colour read instead of two, bumps only within 16 m | the wall shader costs 2.2 ms over a flat colour (5.0 before), at 1280x720 with 3D at 0.67 |
+| Quick smooth edges | FXAA inside the last pass, with a little sharpening, instead of drawing every edge twice (MSAA 2x). MSAA is still there as "Finest edges" | at 1280x720 the chip saves 0.7 to 1.5 ms over MSAA; at 1920x1080 MSAA itself was measured at 8 ms (not measured again alone) |
+| Lettering | One soft halo behind each word, not two | screen display: 108 draw calls to 88 |
 | Things of the yard | Their baked light is read at their corners, bumps only within 16 m | with the surface |
 
 Tried and not kept:

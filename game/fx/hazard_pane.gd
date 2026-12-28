@@ -168,9 +168,18 @@ func _cut() -> void:
 			var c := corners[(y + 1) * (across + 1) + x]
 			var d := corners[(y + 1) * (across + 1) + x + 1]
 			var pairs := [[a, b, c], [d, c, b]] if rng.randf() < 0.5 else [[b, d, a], [c, a, d]]
+			# Some break again into three small ones: no two heaps of glass alike.
+			for big: Array in pairs.duplicate():
+				if rng.randf() < 0.45:
+					var q := rng.randf_range(0.2, 0.6)
+					var w := rng.randf_range(0.15, 0.8 - q)
+					var p_: Vector3 = big[0] * q + big[1] * w + big[2] * (1.0 - q - w)
+					pairs.erase(big)
+					for k in 3:
+						pairs.append([big[k], big[(k + 1) % 3], p_])
 			for tri: Array in pairs:
 				# A few teeth stay standing in the frame.
-				var rim: bool = (x == 0 or x == across - 1 or y == up - 1) and rng.randf() < 0.2
+				var rim: bool = (x == 0 or x == across - 1 or y == up - 1) and rng.randf() < 0.07
 				var middle: Vector3 = (tri[0] + tri[1] + tri[2]) / 3.0
 				_at.append(at * middle)
 				_edge_a.append(at.basis * (tri[1] - tri[0]))

@@ -25,11 +25,10 @@ const TRODDEN := [
 	[7.4, 6.4, 15.0, 8.0], [15.0, 8.0, 29.0, 5.0], [-2.0, 6.0, -2.0, 7.6], [-12.0, 9.0, -22.0, 6.0], [-22.0, 6.0, -30.0, 4.0],
 	[-10.0, 7.0, 7.0, 7.0], [20.0, -18.0, 16.0, -17.0],
 ]
-const CELL := 0.5
 ## The crest, from above: inside this it is flat, outside it falls away.
 const CREST := Rect2(-33.0, -23.0, 66.0, 43.0)
 ## The snow mesh reaches this far.
-const FIELD := Rect2(-52.0, -40.0, 104.0, 82.0)
+const FIELD := Rect2(-48.0, -38.0, 96.0, 75.0)
 
 const CONCRETE := Color(0.47, 0.47, 0.46)
 
@@ -182,6 +181,18 @@ static func _bridges(kit: SiteKit) -> void:
 	for z: float in [11.82, 13.0, 14.18]:
 		kit.box(Vector3(9.0, 0.31, z), Vector3(4.2, 0.07, 0.07), steel.darkened(0.2), &"", 0.0, 0.0, MapKit.Kind.METAL)
 	kit.collide_box(Transform3D(Basis.IDENTITY, Vector3(9.0, 0.35, 13.0)), Vector3(4.2, 0.07, 2.4), &"metal")
+	# Rusty sheets laid across further east, weighed down with stones: cover from above.
+	kit.surf = MapSurf.CORRUGATED_RUST
+	for i in 4:
+		var x := 14.2 + i * 0.86
+		kit.box(Vector3(x, 0.36 + 0.012 * (i % 2), 13.0), Vector3(0.9, 0.035, 2.5 + 0.12 * sin(i * 3.0)), Color(0.4, 0.3, 0.24), &"", 0.0, 0.0, MapKit.Kind.METAL)
+		for rib in 4:
+			kit.box(Vector3(x - 0.3 + rib * 0.2, 0.39 + 0.012 * (i % 2), 13.0), Vector3(0.05, 0.028, 2.45), Color(0.36, 0.27, 0.22), &"", 0.0, 0.0, MapKit.Kind.METAL)
+	kit.collide_box(Transform3D(Basis.IDENTITY, Vector3(15.5, 0.36, 13.0)), Vector3(3.5, 0.05, 2.5), &"metal")
+	RelayShapes.cap(kit, Transform3D(Basis.IDENTITY, Vector3(14.9, 0.4, 12.7)), 1.5, 1.4, 0.09)
+	kit.surf = MapSurf.ROCK
+	for stone: Vector3 in [Vector3(14.3, 0.47, 13.9), Vector3(16.4, 0.47, 12.2), Vector3(16.9, 0.47, 13.8)]:
+		kit.box(stone, Vector3(0.28, 0.14, 0.22), Color(0.3, 0.3, 0.31), &"", stone.x * 40.0, 0.04)
 	# Hand rails on one side of each.
 	for bridge: Array in [[-20.2, -17.0, 14.2], [6.9, 11.1, 14.2]]:
 		for x: float in [bridge[0], (bridge[0] + bridge[1]) * 0.5, bridge[1]]:
@@ -214,40 +225,62 @@ static func _packed(at: Vector2) -> float:
 ## The snow itself, one mesh in squares of 16 m so that what is behind one is not drawn.
 static func snow(map: Node3D) -> void:
 	var material := RelayLight.snow_material(map)
-	var chunk := 16.0
-	var z0 := FIELD.position.y
-	while z0 < FIELD.end.y - 0.1:
-		var x0 := FIELD.position.x
-		while x0 < FIELD.end.x - 0.1:
-			_tile(map, material, Rect2(x0, z0, minf(chunk, FIELD.end.x - x0), minf(chunk, FIELD.end.y - z0)))
-			x0 += chunk
-		z0 += chunk
+	var xs := PackedFloat32Array([FIELD.position.x, -22.0, 0.0, 22.0, FIELD.end.x])
+	var zs := PackedFloat32Array([FIELD.position.y, -2.0, FIELD.end.y])
+	for j in zs.size() - 1:
+		for i in xs.size() - 1:
+			_tile(map, material, Rect2(xs[i], zs[j], xs[i + 1] - xs[i], zs[j + 1] - zs[j]))
+	for cut in CUTS:
+		_bed(map, material, cut)
 
 
+## One piece of the snow: metre squares on the crest, halved where the trench is cut, three metres
+## where nobody walks.
 static func _tile(map: Node3D, material: Material, rect: Rect2) -> void:
-	# Coarse where nobody walks.
-	var step := CELL if CREST.grow(2.0).intersects(rect) else 2.0
-	var wide := roundi(rect.size.x / step)
-	var deep := roundi(rect.size.y / step)
 	var points := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
 	var index := PackedInt32Array()
-	for j in deep + 1:
-		for i in wide + 1:
-			var x := rect.position.x + i * step
-			var z := rect.position.y + j * step
+	var known := {}
+	var corner := func(x: float, z: float) -> int:
+		var key := Vector2i(roundi(x * 4.0), roundi(z * 4.0))
+		if not known.has(key):
+			known[key] = points.size()
 			points.append(Vector3(x, height(x, z), z))
 			normals.append(Vector3(height(x - 0.2, z) - height(x + 0.2, z), 0.4, height(x, z - 0.2) - height(x, z + 0.2)).normalized())
 			colors.append(Color(_packed(Vector2(x, z)) if CREST.has_point(Vector2(x, z)) else 0.0, 0.0, 0.0, 1.0))
-	for j in deep:
-		for i in wide:
-			var x := rect.position.x + (i + 0.5) * step
-			var z := rect.position.y + (j + 0.5) * step
-			if in_hole(x, z) or RelayStation.ROOFED.any(func(floor_of: Rect2) -> bool: return floor_of.grow(-0.2).has_point(Vector2(x, z))):
-				continue
-			var a := j * (wide + 1) + i
-			index.append_array(PackedInt32Array([a, a + 1, a + wide + 2, a, a + wide + 2, a + wide + 1]))
+		return known[key]
+	var square := func(x: float, z: float, side: float) -> void:
+		var centre := Vector2(x + side * 0.5, z + side * 0.5)
+		if in_hole(centre.x, centre.y) or RelayStation.ROOFED.any(func(floor_of: Rect2) -> bool: return floor_of.grow(-0.2).has_point(centre)):
+			return
+		var a: int = corner.call(x, z)
+		var b: int = corner.call(x + side, z)
+		var c: int = corner.call(x + side, z + side)
+		var d: int = corner.call(x, z + side)
+		index.append_array(PackedInt32Array([a, b, c, a, c, d]))
+	var walked := CREST.grow(2.0)
+	var z := rect.position.y
+	while z < rect.end.y - 0.1:
+		var x := rect.position.x
+		var wide_z := 1.0 if z >= walked.position.y - 1.0 and z < walked.end.y else 3.0
+		var deep := minf(wide_z, rect.end.y - z)
+		while x < rect.end.x - 0.1:
+			var side := 1.0 if walked.has_point(Vector2(x + 0.5, z + 0.5)) or wide_z == 1.0 else 3.0
+			side = minf(side, minf(rect.end.x - x, deep))
+			var here := Rect2(x, z, side, side)
+			if side <= 1.0 and HOLES.any(func(hole: Rect2) -> bool: return hole.intersects(here)):
+				for part: Vector2 in [Vector2(0, 0), Vector2(0.5, 0), Vector2(0, 0.5), Vector2(0.5, 0.5)]:
+					square.call(x + part.x * side, z + part.y * side, side * 0.5)
+			else:
+				square.call(x, z, side)
+				# A coarse square in a metre row is filled in downwards.
+				var below := z + side
+				while below < z + deep - 0.1:
+					square.call(x, below, side)
+					below += side
+			x += side
+		z += deep
 	if index.is_empty():
 		return
 	var arrays := []
@@ -263,10 +296,6 @@ static func _tile(map: Node3D, material: Material, rect: Rect2) -> void:
 	view.mesh = mesh
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	map.add_child(view)
-	# The floor of the trench shows through the holes.
-	for cut in CUTS:
-		if rect.encloses(Rect2(cut.get_center(), Vector2.ZERO)):
-			_bed(map, material, cut)
 
 
 static func _bed(map: Node3D, material: Material, cut: Rect2) -> void:
