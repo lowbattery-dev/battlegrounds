@@ -27,6 +27,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	_ground.visible = not game.streaks.jammed(own_team())
 	_ground.queue_redraw()
 	_marks.queue_redraw()
 
@@ -67,6 +68,9 @@ func _spot(world: Vector3) -> Vector2:
 
 func _draw_marks() -> void:
 	var centre := _centre()
+	if game.streaks.jammed(own_team()):
+		_draw_snow()
+		return
 	_marks.draw_arc(centre, RADIUS + 1.0, 0.0, TAU, 64, Color(HudStyle.INK, 0.6), 3.0, true)
 	_marks.draw_arc(centre, RADIUS, 0.0, TAU, 64, Color(HudStyle.WHITE, 0.4), 1.2, true)
 	var north := _spot(_eye().global_position + Vector3(0.0, 0.0, -1000.0))
@@ -77,6 +81,9 @@ func _draw_marks() -> void:
 			continue
 		if who.team == own_team():
 			_arrow(_spot(who.global_position), deg_to_rad(_eye().yaw - who.yaw), Teams.OWN_COLOR, 6.0)
+		elif game.streaks.sees_facing(own_team()) and Gear.shows_to_machines(who):
+			# The High Sweep: where they are now, and which way they look.
+			_arrow(_spot(who.global_position), deg_to_rad(_eye().yaw - who.yaw), Teams.ENEMY_COLOR, 6.5)
 		else:
 			var alpha := clampf((HEARD_SECONDS - (game.play_time - entry.heard_at)) / 0.6, 0.0, 1.0)
 			if alpha > 0.0:
@@ -104,6 +111,22 @@ func _draw_places() -> void:
 		if mark.progress >= 0.0:
 			_marks.draw_arc(at, 11.0, -PI * 0.5, TAU * mark.progress - PI * 0.5, 24, HudStyle.WHITE, 2.0, true)
 		HudStyle.text(_marks, at + Vector2(0.0, 4.0), mark.letter, 11, tint, HORIZONTAL_ALIGNMENT_CENTER, Type.caps())
+
+
+## Jammed: the map is nothing but snow, and a band that rolls through it.
+func _draw_snow() -> void:
+	var centre := _centre()
+	var roll := fmod(game.play_time * 70.0, RADIUS * 2.0) - RADIUS
+	for y in range(-int(RADIUS), int(RADIUS), 4):
+		var half := sqrt(maxf(RADIUS * RADIUS - y * y, 0.0))
+		var lift := 0.2 if absf(y - roll) < 9.0 else 0.0
+		var x := -half
+		while x < half:
+			var wide := minf(randf_range(3.0, 9.0), half - x)
+			var shade := randf_range(0.04, 0.55) + lift
+			_marks.draw_rect(Rect2(centre + Vector2(x, y), Vector2(wide, 4.0)), Color(shade, shade, shade * 1.05, 0.92))
+			x += wide
+	_marks.draw_arc(centre, RADIUS + 1.0, 0.0, TAU, 64, Color(HudStyle.INK, 0.8), 3.0, true)
 
 
 func _arrow(at: Vector2, turn: float, tint: Color, reach: float) -> void:

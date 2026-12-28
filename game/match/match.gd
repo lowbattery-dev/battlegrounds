@@ -52,6 +52,7 @@ var fighters: Array[Fighter] = []
 var spawner: Spawner
 var recorder: Recorder
 var replay: Replay
+var streaks: Streaks
 var phase: Phase = Phase.WAITING
 var countdown: float = COUNTDOWN
 ## Seconds of play so far.
@@ -96,6 +97,8 @@ func _ready() -> void:
 	replay = Replay.new(recorder)
 	add_child(replay)
 	replay.finished.connect(_on_replay_done)
+	streaks = Streaks.new(self)
+	add_child(streaks)
 	Events.fighter_died.connect(_on_fighter_died)
 	Events.shot_fired.connect(_on_shot)
 	Events.decoy_fired.connect(_on_shot)
@@ -335,6 +338,8 @@ func _notice(victim: Fighter, hit: HitInfo) -> KillNotice:
 	notice.weapon = hit.weapon
 	if hit.weapon and hit.weapon.id == &"frag":
 		notice.how = &"grenade"
+	elif hit.weapon and hit.weapon.has_meta(&"streak"):
+		notice.how = &"streak"
 	elif hit.weapon == null:
 		notice.how = &"knife" if by else &"fall"
 	notice.headshot = hit.zone == &"head" and notice.how == &"gun" and not (hit.weapon and hit.weapon.is_explosive())

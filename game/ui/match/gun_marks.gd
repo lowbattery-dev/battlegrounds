@@ -23,6 +23,8 @@ func of(notice: KillNotice) -> Texture2D:
 	# The bomb of Bomb mode is no gun: the feed says its name instead.
 	if notice.how == &"charge":
 		return null
+	if notice.how == &"streak":
+		return StreakList.icon(notice.weapon.id)
 	if notice.weapon and Gear.about(notice.weapon.id) and notice.weapon.id != &"frag":
 		return Gear.icon(notice.weapon.id)
 	if notice.how == &"knife":

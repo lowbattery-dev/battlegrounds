@@ -21,6 +21,7 @@ const Markers := preload("res://ui/match/markers.gd")
 const ModePanel := preload("res://ui/match/mode_panel.gd")
 const RoundCard := preload("res://ui/match/round_card.gd")
 const Menu := preload("res://ui/menu.gd")
+const StreakColumn := preload("res://ui/match/streak_column.gd")
 const Crosshair := preload("res://ui/crosshair.gd")
 
 var game: Match
@@ -59,7 +60,7 @@ func _ready() -> void:
 	_root.add_child(_marks)
 	_feed.marks = _marks
 	_card.marks = _marks
-	for part: Widget in [_places, _tags, _map, _score, _panel, _feed, _card, Banners.new(), scoreboard]:
+	for part: Widget in [_places, _tags, _map, _score, _panel, _feed, _card, Banners.new(), StreakColumn.new(), scoreboard]:
 		part.watch(game)
 		_root.add_child(part)
 	if game is BombMode:
@@ -72,6 +73,7 @@ func _ready() -> void:
 	add_child(end_screen)
 	var announcer := Announcer.new(game)
 	add_child(announcer)
+	game.streaks.announce.connect(announcer.say.bind(true))
 	if game is ObjectiveMatch:
 		(game as ObjectiveMatch).news.connect(announcer.say)
 	if game is BombMode:
@@ -131,7 +133,7 @@ func _process(_delta: float) -> void:
 	var replaying := game.replay.playing
 	var away := replaying or game.phase == Match.Phase.FINAL_CAM
 	var busy := away or scoreboard.up or game.phase >= Match.Phase.ENDING
-	_map.visible = not busy
+	_map.visible = not busy and not game.streaks.away()
 	_score.visible = not away and game.phase != Match.Phase.ENDING
 	_feed.visible = not away and not scoreboard.up and game.phase != Match.Phase.ENDING
 	_tags.visible = not busy
@@ -146,7 +148,7 @@ func _process(_delta: float) -> void:
 			core._play.modulate.a = 0.0
 		_card.visible = not watched
 	# The crosshair, ammunition and hurt edges belong to someone alive and looking.
-	core._play.modulate.a = 0.0 if busy or game.player.down or (game is BombMode and (game as BombMode).cinematic()) else 1.0
+	core._play.modulate.a = 0.0 if busy or game.player.down or game.streaks.away() or (game is BombMode and (game as BombMode).cinematic()) else 1.0
 	# Nothing to aim at until the match has begun.
 	for part: HudWidget in core._parts:
 		if part is Crosshair:

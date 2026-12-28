@@ -44,6 +44,8 @@ func apply(hit: HitInfo) -> Result:
 	if dead or hit.damage <= 0.0:
 		return Result.NONE
 	var by := hit.shooter as Fighter
+	if Streaks.spares(hit, fighter):
+		return Result.NONE
 	if fighter and by and by != fighter:
 		if Teams.friends(fighter, by):
 			return Result.NONE

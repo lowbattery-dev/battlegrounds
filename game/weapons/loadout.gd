@@ -128,6 +128,9 @@ static func _checked(saved: Kit, standard: Kit) -> Kit:
 	for i in 3:
 		if saved.perks[i] == null or saved.perks[i] not in Gear.PERK_GROUPS[i]:
 			saved.perks[i] = standard.perks[i]
+	saved.streaks.assign(saved.streaks.filter(func(id: StringName) -> bool: return id in StreakList.IDS).slice(0, StreakList.PICKS))
+	if saved.streaks.is_empty():
+		saved.streaks = standard.streaks.duplicate()
 	if saved.title.strip_edges() == "":
 		saved.title = standard.title
 	return saved
@@ -158,4 +161,5 @@ static func _made(title: String, primary_gun: StringName, primary_parts: Array, 
 	out.tactical = tactical
 	out.gadget = gadget
 	out.perks.assign(perks)
+	out.streaks.assign(StreakList.DEFAULT)
 	return out
