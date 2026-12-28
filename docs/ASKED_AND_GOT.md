@@ -1,13 +1,22 @@
 # What you asked for, and what you get
 
 Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really does. Checked by looking at the running game, at every milestone.
-**Yes** means it is in and was looked at. **Partly** and **not yet** mean what they say. Last gone through: 27 December 2026, 03:45, in the middle of milestones 3 and 4; the speed measured again at 13:30.
+**Yes** means it is in and was looked at. **Partly** and **not yet** mean what they say. Last gone through: 29 December 2026, at the pause in the early morning.
+
+## Your wishes of the night of 29 December
+
+| You asked for | You get today | What is missing |
+|---|---|---|
+| Everything else as good as the bombing, "improvise yourself" | **Partly.** Two new maps built round real photographs, Bomb and Zone, ten killstreaks with shells, a burning strip and a helicopter, drums that blow up, glass that breaks, livelier guns, a better harbour | Smooth speed; nobody has played or heard the new things yet |
+| Enough space on your laptop | **Yes.** 37 GB free, 17 before. My programs give way while you work | |
+| Commits on GitHub all the time | **Yes** | |
+| Finish, log, pause, and beep until Enter | **Yes** | |
 
 ## Your wishes of the night of 28 December
 
 | You asked for | You get today | What is missing |
 |---|---|---|
-| Realistic explosions and flames, learned from videos | **Yes**, for grenades, rockets and charges | Stones close to the eye are plain triangles; no burning barrels or wrecks on the map yet |
+| Realistic explosions and flames, learned from videos | **Yes**, now with real stones, earth, petrol, shells and burning ground | Drums and glass stand on the two new maps only |
 | Scopes and attachments for the guns, chosen in the lobby without any restrictions | **Yes.** Eight sights, muzzles, grips, laser, lamp, stocks, magazines, one in every place | Looking at every part on every gun |
 | Sliding with C while running, properly tested | **Yes.** Every rule checked one by one, looked at in a match | The test with hundreds of random slides has to run to its end |
 | Primary, secondary and a knife everybody has; the mouse wheel button stabs in passing | **Yes** | The strong stab leaves the forearm in the picture for a moment |
@@ -32,16 +41,16 @@ Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really d
 
 | You asked for | You get today | What is missing |
 |---|---|---|
-| An offline shooter for Windows in the style of Black Ops multiplayer, plus a short campaign | **Partly.** Team Deathmatch runs from start to finish on the first map | Two modes, two maps, the campaign |
-| A normal .exe | **Not yet.** You start it with `Play Battlegrounds.bat` | The .exe comes last, with the polish |
+| An offline shooter for Windows in the style of Black Ops multiplayer, plus a short campaign | **Mostly.** Three modes on three maps with bots, killstreaks, kits | The campaign, smooth speed |
+| A normal .exe | **Yes**, it can be made with one command and passes the checks | The final one comes with the polish |
 | Needs no internet | **Yes** | |
 | Bots with you and against you | **Yes.** They see, hear, take cover, throw grenades and work in teams, at four levels of skill | They kill too fast: a match is over in about three minutes. They cost too much processor time. Not reviewed by fresh eyes yet |
-| Modes: Team Deathmatch, Bomb, Zone, Story | **Partly.** Team Deathmatch | Bomb and Zone are planned in detail, Story is written |
-| At least 3 maps | **Partly.** Drydock, and a firing range | Switchyard and Relay |
+| Modes: Team Deathmatch, Bomb, Zone, Story | **Mostly.** Team Deathmatch, Bomb and Zone on every map | Story is written and spoken, half of mission 1 is built, not in the menu yet |
+| At least 3 maps | **Yes.** Drydock, Switchyard, Relay, and a firing range | They are too heavy for this laptop still |
 | Choose mode, map, difficulty, team size, match length | **Yes** | More modes and maps to choose from |
 | 4 or 5 story levels with objectives, voices and subtitles | **Partly.** Five levels written, all 314 lines spoken by the voices you chose, the engine for missions works, and a robot plays the opening of level 1 | The rest of level 1, the other four levels, and a way in from the menu |
 | Shooting that feels right: recoil, flash, hit markers, reloading, aiming, a sound for every shot, impact and step | **Yes, as far as I can judge** | Only you can judge the feel and the sounds. Please try the range |
-| Killstreaks, perks, ranks, kill replays | **Partly.** Kill replays work, and all 15 perks do | A page to choose perks; killstreaks and ranks |
+| Killstreaks, perks, ranks, kill replays | **Mostly.** Ten killstreaks, all 15 perks, kill replays | Ranks |
 
 ## The guns
 
@@ -73,7 +82,7 @@ Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really d
 
 | You asked for | You get today | What is missing |
 |---|---|---|
-| 60 frames a second at 720p, never below 30, checked at every milestone | **Not yet in a match**, see above. Measured 27 December, midday | |
+| 60 frames a second at 720p, never below 30, checked at every milestone | **Not yet.** Measured on 29 December with the .exe at full screen: 62 on Switchyard, 61 on Relay, 52 on Drydock, no freezes; but the slowest moments still fall to 20 to 24 | See the speed chapter in LOGS.md |
 | Only free assets, with a credits file | **Yes**, all CC0, in `CREDITS.md` | |
 | Hear voice samples first | **Yes.** You chose take A for all ten | |
 | Ask before downloading | **Yes** | |

@@ -4,6 +4,24 @@ Measured on 29 December, night, on the owner's laptop (i5-8250U, Intel UHD 620),
 test that plays like a person (`--test=human`, 30 seconds each, window off the screen, no other test running beside it).
 The owner's own programs were open. A smooth game needs 60 pictures a second, which is 16.7 ms a picture.
 
+## At the pause of 29 December, 3:45 in the morning
+
+A quiet PC, nothing else of ours running, 1920x1080 with the 3D picture at 0.67, 5 against 5, 30 seconds each, after the
+lighter surfaces, the quick smooth edges and everything else of the night were joined.
+
+| Map | Program | Average | Slowest hundredth | Over 33 ms | Freezes over 80 ms |
+|---|---|---|---|---|---|
+| Drydock | developer version | 44 | 12 | 15 % of the time | 2 |
+| Drydock | **Battlegrounds.exe** | **52** | 20 | 6 % | 0 |
+| Switchyard | **Battlegrounds.exe** | **62** | 22 | 3 % | 0 |
+| Relay | **Battlegrounds.exe** | **61** | 24 | 2 % | 0 |
+
+The finished program needs a third less time for the rules (3.7 instead of 5.7 ms a picture) and does not freeze. So
+`Play Battlegrounds.bat` starts it when it is there. Still open: the slowest moments (20 to 24, wanted 45), and Drydock,
+whose picture costs the chip 17 ms.
+
+The tables below are from earlier in the night, all with the developer version.
+
 ## The match, before and after tonight's cheaper soldiers
 
 | Setting | Average | Slowest hundredth | Late by a picture (over 17.5 ms) | Over 33 ms | Freezes over 80 ms |
