@@ -22,7 +22,7 @@ void vertex() {
 	vec3 facing = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	vec4 baked = textureLod(light_volume, (spot + facing * 0.3 - light_from) / light_span, 0.0);
 	float indoors = 1.0 - smoothstep(0.08, 0.65, baked.a);
-	vec3 fill = mix(vec3(0.55, 0.72, 1.12), vec3(0.46, 0.45, 0.45), indoors);
+	vec3 fill = mix(vec3(0.68, 0.77, 0.98), vec3(0.46, 0.45, 0.45), indoors);
 	glow = vec4(baked.rgb * 2.0 * 3.9 + fill * 0.75, smoothstep(0.2, 0.7, baked.a));
 	paint = pow(COLOR.rgb, vec3(2.2)) * 0.8;
 	cloud = cloud_light(spot);

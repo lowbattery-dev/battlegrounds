@@ -37,11 +37,25 @@ From [Poly Haven](https://polyhaven.com), CC0 1.0. Used on the maps.
 
 From [Poly Haven](https://polyhaven.com), CC0 1.0: the sky and far shore from simons_town_harbour, and on Drydock's buildings and yard parts of the models and surfaces listed in `art/drydock` and `game/art/yard` (factory wall, roller shutters, air conditioner, lamps, desks, bins, crates; brick, plaster and sheet-metal surfaces).
 
+## Maps of 29 December
+
+From [Poly Haven](https://polyhaven.com), CC0 1.0:
+
+- Switchyard: sky, far view and birch trees from abandoned_hopper_terminal_02; surfaces green_metal_rust, rusty_metal_02, brown_planks_07
+- Relay: sky from stierberg_sunrise; surfaces snow_01 and aerial_grass_rock; fir_sapling for the firs; boulder_01
+- Drydock, second round: red_brick_03, worn_plaster_wall, painted_plaster_wall, factory_brick, plastered_wall_04, worn_brick_wall, concrete_wall_008, dirty_concrete, weathered_planks, wood_shutter, rusted_shutter, rusty_painted_metal, clay_roof_tiles_02, roof_slates_03
+- Things that blow up: Barrel_01, barrel_03, propane_tank, small_lpg_tank
+
+From [ambientCG](https://ambientcg.com), CC0 1.0: Rocks006 and Gravel024 (the railway ballast).
+
+Sounds of drums, glass, killstreaks and the bomb are made by our own scripts.
+
 ## Tools
 
 | Tool | Licence |
 |---|---|
 | [Godot Engine](https://godotengine.org) 4.8 | MIT |
+| Godot export template 4.8, the part of the engine inside the finished Windows program | MIT |
 | [Blender](https://www.blender.org) 5.3.1, for modelling | GPL (the tool only; what is made with it is ours) |
 | [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) 82M v1.0, which speaks the voices | Apache 2.0 (the recordings made with it are ours) |
 | [ONNX Runtime](https://onnxruntime.ai) 1.32, which runs it | MIT |

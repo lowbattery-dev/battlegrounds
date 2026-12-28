@@ -132,3 +132,8 @@ func test_routes() -> Array:
 
 func test_ceiling() -> float:
 	return 7.0
+
+
+## Blasts throw up snow here, not dust.
+func _enter_tree() -> void:
+	add_to_group(&"snow_ground")

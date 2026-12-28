@@ -29,17 +29,17 @@ second at 1280x720, and never fall below 30.
 | Instance scattering | Litter, weeds and chips on Drydock's ground | **In the game** |
 | Roughness variation | Wet and oily ground, worn steel | **In the game**, could be stronger |
 | Water refraction | Looking into the water at the quay | **In the game**, own switch |
-| Practical lights | Lamps over doors, tubes (one flickers) | **Begun**, more lamps to come |
-| Volumetric steam | `Steam` is built | **Ready**, not placed on the map yet |
-| Depth of field | Lobby | **Partly**: softness while aiming is half done |
+| Practical lights | Lamps over doors, tubes (one flickers), a welder on the ship; warm windows and lamps on Relay | **In the game** |
+| Volumetric steam | A valve on the quay and a drain by the paint shed | **In the game** |
+| Depth of field | Lobby; the near parts of the gun while aiming | **In the game**, own switch, 0.4 ms while aiming |
 | Bloom and colour grade | Lamps, sun on water, fire | **In the game** |
 | PBR textures | Everywhere | **In the game** |
-| Planar reflections | The calm basin mirrors the far shore and sky | **Partly**: ship and crane are not mirrored yet |
+| Planar reflections | The calm basin mirrors shore, ship and cranes | **In the game** |
 | Emissive bloom | Lamps, fire, tracers | **In the game** |
 | Volumetric light | Sun beams through the paint shed's doors and windows | **In the game** |
 | Colour grading | Calm morning grade on Drydock | **In the game** |
 
-None of these has been measured for its cost on a quiet PC yet (`--test=cost` is the tool for it).
+**The price:** on 29 December a match on Drydock was measured at 35 to 40 pictures a second at full screen, 49 at 1280x720. The goal is 60. What each part costs is in [SPEED.md](SPEED.md). Nothing new may be added before that is solved.
 
 ## Rules
 

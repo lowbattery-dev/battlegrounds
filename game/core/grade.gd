@@ -56,4 +56,5 @@ func _process(_delta: float) -> void:
 	# The frame pacer changes the size of the 3D picture as it goes.
 	_material.set_shader_parameter(&"stretch", 1.0 / get_viewport().scaling_3d_scale)
 	if is_instance_valid(_player):
-		_material.set_shader_parameter(&"aim", _player.aim)
+		# The gun has its own softness now; only without it does the whole edge of the picture go soft.
+		_material.set_shader_parameter(&"aim", 0.0 if Settings.on(&"aim_blur") else _player.aim)

@@ -5,6 +5,16 @@ Newest first.
 
 | Date | Question | Decision | Why |
 |---|---|---|---|
+| 29 Dec | What came first in this night? | The rest of the plan at the level of the explosions you liked: two new maps, two new modes, killstreaks, things that blow up; the story comes after that | Three modes on three maps give you the most to play, and the first three missions need the new maps anyway |
+| 29 Dec | How does the second map look? | A rail depot in clear winter light, built round photographs of a real, abandoned rail terminal (free, CC0) | Nothing looks as real as real birch trees |
+| 29 Dec | How does the third map look? | A radio station on a snowy ridge at blue dusk with warm windows and big dishes. The search light has no beam | The beam looked like a sheet of glass; what cannot look real is taken out |
+| 29 Dec | When does a fuel drum go off? | One rifle bullet makes it leak and burn for 1.5 to 4 seconds; a burst or a blast sets it off at once. The kill belongs to whoever shot it | One gets a warning, and a second to use it |
+| 29 Dec | Does glass stop bullets? | No. The first bullet leaves a cracked hole, the second breaks the pane | So nobody is protected by something he can see through |
+| 29 Dec | How soft does the gun get while aiming? | Rear sight, stock and hands go soft, front sight and target stay sharp. A switch turns it off | The original does it, and it costs less than half a millisecond |
+| 29 Dec | How are edges smoothed? | By a quick filter; the old, dearer way is still there as "Finest edges" | The old one cost up to 8 of the 16 milliseconds a picture may take |
+| 29 Dec | Do bots wait longer, so that a match lasts longer? | Only behind cover. A match to 50 now takes about 6 minutes, not the 7 to 8 of the plan | Standing about in the open makes them look like machines |
+| 29 Dec | Do we make a real Windows program already? | Yes, it can be made with one command (`art/exe/make.sh`) | The owner plays that one in the end, so we should test that one |
+| 29 Dec | Who may use the PC first? | You. My programs run at the lowest priority while you touch mouse or keyboard, at most two or three at a time, and none starts when memory or disk space gets short | You need the laptop for your office work |
 | 28 Dec | How long and how fast is the slide? | 5 metres in 0.85 seconds, a bit faster than running, then you stand up again; the dive moved to Z | Long enough to reach cover, too short to skate through the map |
 | 28 Dec | Which key does what now? | 1, 2, 3 or the wheel: primary, secondary, knife. Wheel button or V: quick cut. E: what hangs under the barrel. 4 to 6 are kept for killstreaks | You wanted the knife as third weapon and the wheel button for stabbing |
 | 28 Dec | How many attachments at once? | One in every place of the gun, all at the same time; everything open from the start | "Without any restrictions" |
