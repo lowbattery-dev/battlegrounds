@@ -286,6 +286,7 @@ func _turn_first() -> void:
 	if off <= TURN_FIRST:
 		return
 	bot.urgent = true
+	bot.mover.turning()
 	bot.hold_button(&"sprint", false)
 	bot.wish *= clampf(1.0 - (off - TURN_FIRST) / 45.0, 0.1, 1.0)
 

@@ -174,8 +174,8 @@ func _attack_job(bot: Bot, fresh: BotJob, centre: Vector3, radius: float) -> voi
 			return
 	fresh.kind = BotJob.Kind.ATTACK
 	fresh.at = _place_near(bot, centre, radius)
-	# Arriving, the careful ones get behind something and check the angles before moving on.
-	# Nobody stands about in the open: a short look round, and on. Behind something one may wait.
+	# Arriving, the careful ones get behind something and watch from there. Nobody stands about in
+	# the open: a short look round, and on.
 	fresh.hold = bot.rng.randf_range(0.8, 2.5)
 	if temper != BotPersona.Temper.RUSHER and not numbers:
 		var check := world.pick_cover(bot, threat_point(), 9.0, null, fresh.at)

@@ -58,6 +58,12 @@ func _plan() -> void:
 	_repath_in = 3.0
 
 
+## Standing to turn round is not being stuck.
+func turning() -> void:
+	_check_in = CHECK_EVERY
+	_checked_at = bot.global_position
+
+
 func arrived(within: float = NEAR) -> bool:
 	var off := goal - bot.global_position
 	return Vector2(off.x, off.z).length() < within and absf(off.y) < 1.2
