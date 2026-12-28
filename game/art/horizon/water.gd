@@ -1,12 +1,14 @@
 class_name DrydockHarbour
 extends Node3D
 ## The harbour water round Drydock and its mirror: a second camera under the surface takes the far
-## shore and the big things over the water, small and every other frame, and the water shows that
-## picture upside down. Switches: "reflections" (the mirror) and "water_refraction" (seeing into it).
+## shore and the big things over the water, small and every fourth frame, and the water shows
+## that picture upside down. Switches: "reflections" (the mirror) and "water_refraction" (seeing into it).
 
 ## What the mirror camera sees: everything put on this render layer.
 const MIRRORED_LAYER := 1 << 10
-const MIRROR_SCALE := 0.4
+const MIRROR_SCALE := 0.35
+## The mirror picture is taken every so many frames; the water lays it where it belongs in between.
+const MIRROR_EVERY := 4
 
 var _level := -2.6
 var _material := ShaderMaterial.new()
@@ -76,7 +78,7 @@ func _mirrors() -> bool:
 func _process(_delta: float) -> void:
 	_frame += 1
 	var eye := get_viewport().get_camera_3d()
-	if eye == null or not _mirrors() or _frame % 2 == 0 or not _water_in_view(eye):
+	if eye == null or not _mirrors() or _frame % MIRROR_EVERY != 0 or not _water_in_view(eye):
 		return
 	var size := Vector2i(get_viewport().get_visible_rect().size * get_viewport().scaling_3d_scale * MIRROR_SCALE)
 	if _view.size != size:

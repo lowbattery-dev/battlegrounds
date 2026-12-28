@@ -24,7 +24,6 @@ const TIMBER := Color("4d4033")
 
 static func build(kit: MapKit, map: Node3D, random: RandomNumberGenerator) -> void:
 	var walls := _sheet()
-	var roofs: Array[SurfaceTool] = [_sheet(), _sheet()]
 	var x := -42.0
 	for i in ROW.size():
 		var house: Array = ROW[i]
@@ -33,15 +32,15 @@ static func build(kit: MapKit, map: Node3D, random: RandomNumberGenerator) -> vo
 		var tint: Color = house[4]
 		_walls(walls, house[0], Vector3(x, GROUND, front), size, tint)
 		_trim(kit, house[0], Vector3(x, GROUND, front), size, random)
-		_roof(kit, walls, roofs[house[1]], house[2], Vector3(x, GROUND + size.y, front), size.x, house[0], tint, random)
+		_roof(kit, walls, house[1], house[2], Vector3(x, GROUND + size.y, front), size.x, house[0], tint, random)
 		# Most stand wall to wall, a few leave a gap one can see through.
 		x += size.x + (random.randf_range(0.9, 1.8) if i % 5 == 2 else 0.04)
 	var made := ShaderMaterial.new()
 	made.shader = preload("res://art/horizon/houses.gdshader")
 	made.set_shader_parameter(&"picture", preload("res://art/horizon/houses.png"))
+	made.set_shader_parameter(&"tiles", preload("res://art/horizon/roof_tiles.jpg"))
+	made.set_shader_parameter(&"slates", preload("res://art/horizon/roof_slates.jpg"))
 	_hang(map, walls, made)
-	_hang(map, roofs[0], _roofing(preload("res://art/horizon/roof_tiles.jpg"), Color("8a7e78")))
-	_hang(map, roofs[1], _roofing(preload("res://art/horizon/roof_slates.jpg"), Color("8e9092")))
 	_washing(kit, random)
 	_back_wall(kit)
 
@@ -52,22 +51,13 @@ static func _sheet() -> SurfaceTool:
 	return tool
 
 
-static func _roofing(picture: Texture2D, tone: Color) -> StandardMaterial3D:
-	var made := StandardMaterial3D.new()
-	made.albedo_texture = picture
-	made.albedo_color = tone
-	made.roughness = 0.95
-	made.metallic_specular = 0.1
-	made.cull_mode = BaseMaterial3D.CULL_DISABLED
-	made.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	return made
-
-
+## Fronts and roofs are one mesh and one draw (see houses.gdshader).
 static func _hang(map: Node3D, sheet: SurfaceTool, material: Material) -> void:
 	sheet.generate_tangents()
 	var mesh := sheet.commit()
 	mesh.surface_set_material(0, material)
 	var view := MeshInstance3D.new()
+	view.name = "Fronts"
 	view.mesh = mesh
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	map.add_child(view)
@@ -123,12 +113,13 @@ static func _trim(kit: MapKit, front: int, at: Vector3, size: Vector2, random: R
 			Vector3(at.x + size.x, at.y + 2.9 + random.randf(), at.z - 0.08), 0.22, 0.014)
 
 
-static func _roof(kit: MapKit, walls: SurfaceTool, tiles: SurfaceTool, kind: int, at: Vector3, wide: float,
+static func _roof(kit: MapKit, walls: SurfaceTool, slated: int, kind: int, at: Vector3, wide: float,
 		front: int, tint: Color, random: RandomNumberGenerator) -> void:
 	var rise := random.randf_range(1.5, 2.6)
 	var east := at.x + wide
 	var back := at.z + DEEP
 	var crest := 0.0
+	var covering := Color(tint, 0.0 if slated == 1 else 0.5)
 	if kind == 2:
 		# A flat roof behind a parapet with a stone coping.
 		kit.surf = MapSurf.CONCRETE_DIRTY
@@ -145,10 +136,10 @@ static func _roof(kit: MapKit, walls: SurfaceTool, tiles: SurfaceTool, kind: int
 		for side: float in [-1.0, 1.0]:
 			var low := mid + side * (DEEP * 0.5 + eave)
 			var under := at.y - rise * eave / (DEEP * 0.5)
-			_quad(tiles, [Vector3(at.x - 0.15, under, low), Vector3(east + 0.15, under, low), Vector3(east + 0.15, at.y + rise, mid),
+			_quad(walls, [Vector3(at.x - 0.15, under, low), Vector3(east + 0.15, under, low), Vector3(east + 0.15, at.y + rise, mid),
 					Vector3(at.x - 0.15, at.y + rise, mid)],
 					[Vector2(0, long / 2.2), Vector2(wide / 2.2, long / 2.2), Vector2(wide / 2.2, 0), Vector2(0, 0)],
-					Vector3(0, DEEP * 0.5, side * rise).normalized(), tint)
+					Vector3(0, DEEP * 0.5, side * rise).normalized(), covering)
 		for x: float in [at.x, east]:
 			var out := Vector3.LEFT if x == at.x else Vector3.RIGHT
 			_quad(walls, [Vector3(x, at.y, at.z), Vector3(x, at.y, back), Vector3(x, at.y + rise, mid), Vector3(x, at.y + rise, mid)],
@@ -166,10 +157,10 @@ static func _roof(kit: MapKit, walls: SurfaceTool, tiles: SurfaceTool, kind: int
 		for side: float in [-1.0, 1.0]:
 			var low := mid + side * (wide * 0.5 + 0.2)
 			var under := at.y - rise * 0.2 / (wide * 0.5)
-			_quad(tiles, [Vector3(low, under, at.z - 0.22), Vector3(low, under, back), Vector3(mid, at.y + rise, back),
+			_quad(walls, [Vector3(low, under, at.z - 0.22), Vector3(low, under, back), Vector3(mid, at.y + rise, back),
 					Vector3(mid, at.y + rise, at.z - 0.22)],
 					[Vector2(0, long / 2.2), Vector2(DEEP / 2.2, long / 2.2), Vector2(DEEP / 2.2, 0), Vector2(0, 0)],
-					Vector3(side * rise, wide * 0.5, 0).normalized(), tint)
+					Vector3(side * rise, wide * 0.5, 0).normalized(), covering)
 			kit.surf = MapSurf.WOOD
 			Props.tube(kit, Vector3(low, under, at.z - 0.22), Vector3(mid, at.y + rise, at.z - 0.22), 0.06, TIMBER, 4)
 		_quad(walls, [Vector3(at.x, at.y, at.z), Vector3(east, at.y, at.z), Vector3(mid, at.y + rise, at.z), Vector3(mid, at.y + rise, at.z)],

@@ -110,5 +110,7 @@ void fragment() {
 	float line = smoothstep(0.075, 0.015, abs(out_from - 0.05 - lap)) * smoothstep(0.38, 0.62, texture(noise, spot.xz * 0.33 - TIME * 0.009).b);
 	float patches = smoothstep(0.62, 0.8, grain) * smoothstep(0.8, 0.1, out_from) * (0.4 + 0.6 * texture(noise, spot.xz * 1.3 + TIME * 0.015).g);
 	col = mix(col, vec3(0.5, 0.53, 0.52), min(line * 0.75 + patches * 0.3, 0.8));
+	// Haze lies on the far water, so that it goes over into the far shore without a line.
+	col = mix(col, sky_low * 0.8, smoothstep(80.0, 260.0, far) * 0.4);
 	ALBEDO = col;
 }

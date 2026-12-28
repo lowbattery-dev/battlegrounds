@@ -4,6 +4,7 @@ extends Node3D
 ## crane that slews slowly, smoke from two chimneys that leans with the wind, and a flag. None of
 ## it can be reached, so nothing has a collider. (The gulls are in drydock_scenery.gd.)
 
+const FewKit := preload("res://art/horizon/few_kit.gd")
 ## Where the wind blows to; the same as the clouds' wind (drydock_light.gd).
 const WIND := Vector3(0.91, 0.0, -0.41)
 ## The ferry's line across the harbour, and how long a crossing and the wait after it take.
@@ -50,8 +51,7 @@ func _process(delta: float) -> void:
 
 
 func _build_ferry(water: float) -> void:
-	var kit := MapKit.new()
-	kit.chunk = 64.0
+	var kit := FewKit.new()
 	kit.casts_shadows = false
 	_ferry.add_child(kit)
 	var random := RandomNumberGenerator.new()
@@ -95,7 +95,7 @@ func _smoke(at: Vector3, small: float, big: float, life: float, color: Color) ->
 	quad.material = material
 	var smoke := CPUParticles3D.new()
 	smoke.mesh = quad
-	smoke.amount = 26
+	smoke.amount = 13
 	smoke.lifetime = life
 	smoke.preprocess = life
 	smoke.direction = Vector3(WIND.x * 0.35, 1.0, WIND.z * 0.35)

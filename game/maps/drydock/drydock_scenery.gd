@@ -28,7 +28,9 @@ static func _water(map: Drydock) -> void:
 	var bearing := deg_to_rad(DrydockLight.sun_bearing())
 	var up := deg_to_rad(DrydockLight.SUN_HEIGHT)
 	var to_sun := Vector3(sin(bearing) * cos(up), sin(up), -cos(bearing) * cos(up))
-	map.add_child(DrydockHarbour.new(Rect2(-40.9, -22.0, 81.8, 53.9), WATER, to_sun))
+	var sea := DrydockHarbour.new(Rect2(-40.9, -22.0, 81.8, 53.9), WATER, to_sun)
+	sea.name = "Water"
+	map.add_child(sea)
 
 
 
@@ -53,6 +55,7 @@ static func _gulls(map: Drydock) -> void:
 		many.multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, at))
 		many.multimesh.set_instance_custom_data(i, data)
 	many.extra_cull_margin = 60.0
+	many.name = "Gulls"
 	map.add_child(many)
 
 

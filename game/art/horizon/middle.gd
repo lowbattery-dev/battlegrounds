@@ -7,6 +7,7 @@ extends Object
 ## has a collider.
 
 const Props := preload("res://maps/common/map_props.gd")
+const FewKit := preload("res://art/horizon/few_kit.gd")
 const WHITE := Color("b9b6ac")
 const DARK := Color("2a2c2e")
 const RUBBER := Color("17181a")
@@ -19,6 +20,11 @@ const CARGO: Array[Color] = [Color("96553a"), Color("4f7690"), Color("969887"), 
 
 ## The yard's good container (drydock_kit.gd) for places nobody reaches: no walls, no lettering.
 class Cargo extends DrydockKit:
+	## One piece for each side of the yard.
+	func _batch(group: Group, at: Vector3) -> Batch:
+		chunk = 100000.0
+		return super(group, Vector3((0.0 if at.x < 0.0 else chunk) + 1.0, 0.0, CHUNK_SHIFT + 1.0))
+
 	func put(at: Vector3, yaw: float, color: Color) -> void:
 		_one_container(Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), at), color, 6.0)
 
@@ -33,8 +39,7 @@ class Cargo extends DrydockKit:
 
 
 static func build(map: Node3D, water: float) -> void:
-	var kit := MapKit.new()
-	kit.chunk = 64.0
+	var kit := FewKit.new()
 	kit.casts_shadows = false
 	kit.variation = 0.08
 	kit.name = "Middle"
@@ -44,16 +49,16 @@ static func build(map: Node3D, water: float) -> void:
 	var links: Array[Transform3D] = []
 	_fenders(kit, links, random, water)
 	var cargo := Cargo.new()
-	cargo.chunk = 24.0
 	cargo.casts_shadows = false
+	cargo.name = "Cargo"
 	map.add_child(cargo)
 	_side_quays(kit, cargo, random, water)
 	_second_quay(kit, random, water)
 	_second_yard(kit, random)
-	var swing := MapKit.new()
-	swing.chunk = 64.0
+	var swing := FewKit.new()
 	swing.casts_shadows = false
 	swing.position = DrydockLife.CRANE_HEAD
+	swing.name = "Crane"
 	map.add_child(swing)
 	_cranes(kit, swing)
 	_ship(kit, random, Vector3(-30.0, water, -62.0), deg_to_rad(8.0))
@@ -67,8 +72,9 @@ static func build(map: Node3D, water: float) -> void:
 			(view as VisualInstance3D).layers |= DrydockHarbour.MIRRORED_LAYER
 	map.add_child(DrydockLife.new(water, swing))
 	_hang_links(map, links)
+	# Only what stands over the basin is ever seen in it.
 	for view: Node in kit.get_children():
-		if view is VisualInstance3D:
+		if view is VisualInstance3D and (view as VisualInstance3D).get_aabb().end.z < -20.0:
 			(view as VisualInstance3D).layers |= DrydockHarbour.MIRRORED_LAYER
 
 
@@ -83,7 +89,7 @@ static func _fenders(kit: MapKit, links: Array[Transform3D], random: RandomNumbe
 	for i in 13:
 		var x := -30.0 + i * 5.0 + random.randf_range(-1.2, 1.2)
 		var at := Vector3(x, water + random.randf_range(-0.06, 0.14), -22.24)
-		_tyre(kit, at, random.randf_range(-0.08, 0.08), 0.0, 24)
+		_tyre(kit, at, random.randf_range(-0.08, 0.08), 0.0, 14)
 		for side: float in [-0.28, 0.28]:
 			_chain(kit, links, at + Vector3(side, 0.36, 0.0), Vector3(x + side * 1.6, -0.12, -22.03))
 	for x: float in [-17.0, 19.0]:
@@ -120,7 +126,7 @@ static func _hang_links(map: Node3D, links: Array[Transform3D]) -> void:
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.022
 	ring.outer_radius = 0.042
-	ring.rings = 6
+	ring.rings = 5
 	ring.ring_segments = 3
 	var iron := StandardMaterial3D.new()
 	iron.albedo_color = Color("4a3428")
@@ -137,7 +143,8 @@ static func _hang_links(map: Node3D, links: Array[Transform3D]) -> void:
 	view.multimesh = many
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Links a few centimetres long are nothing from far off.
-	view.visibility_range_end = 45.0
+	view.visibility_range_end = 24.0
+	view.name = "Chains"
 	map.add_child(view)
 
 
