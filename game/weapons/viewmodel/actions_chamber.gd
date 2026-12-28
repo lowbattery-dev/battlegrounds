@@ -83,14 +83,15 @@ static func _handle(a: Action, rest: Rest, t: float) -> void:
 	if model.chamber == GunModel.Chamber.HANDLE_TOP or (side == L and right_side):
 		shape = Hands.Shape.OVERHAND
 	var out := Vector3(1.0 if right_side else -1.0, 0.0, 0.0)
-	var on := Hands.wrist(shape, model.handle + start, side == R)
+	var over := _over(side) if shape == Hands.Shape.OVERHAND else Vector3.ZERO
+	var on := _onto(shape, model.handle + start, side == R, over)
 	var pulled := on + (pull - start)
-	a.hand(side, t + 0.12, on + out * 0.035 + Vector3(0.0, -0.035, 0.02), shape, Vector3(4, 8, 10) * -out.x)
-	a.hand(side, t + 0.34, on, shape, Vector3.ZERO, E.OUT)
-	a.hand(side, t + 0.39, on, shape)
-	a.hand(side, t + 0.52, pulled, shape, Vector3(0, 0, -6) * -out.x, E.OUT)
-	a.hand(side, t + 0.58, pulled, shape, Vector3(0, 0, -6) * -out.x)
-	a.hand(side, t + 0.7, pulled + out * 0.035 + Vector3(0.0, -0.008, 0.012), shape, Vector3(10, 12 * out.x, 14 * -out.x), E.OUT)
+	a.hand(side, t + 0.12, on + out * 0.035 + Vector3(0.0, -0.035, 0.02), shape, over + Vector3(4, 8, 10) * -out.x)
+	a.hand(side, t + 0.34, on, shape, over, E.OUT)
+	a.hand(side, t + 0.39, on, shape, over)
+	a.hand(side, t + 0.52, pulled, shape, over + Vector3(0, 0, -6) * -out.x, E.OUT)
+	a.hand(side, t + 0.58, pulled, shape, over + Vector3(0, 0, -6) * -out.x)
+	a.hand(side, t + 0.7, pulled + out * 0.035 + Vector3(0.0, -0.008, 0.012), shape, over + Vector3(10, 12 * out.x, 14 * -out.x), E.OUT)
 
 	# A dial turns under the hand instead of sliding with it.
 	var carried := pull if model.handle_turn == Vector3.ZERO else start
@@ -111,6 +112,18 @@ static func _handle(a: Action, rest: Rest, t: float) -> void:
 	a.gun(t + 0.65, off + Vector3(-0.012, 0.028, -0.008), Vector3(12, 8 * lean, -19 * lean), E.OUT)
 	a.gun(t + 0.8, off * 0.6 + Vector3(-0.01, 0.018, 0.006), Vector3(6, 7 * lean, -11 * lean))
 	a.sound(t + 0.42, &"reload_bolt", &"reload_bolt")
+
+
+## A hand over the top of the gun turns with its fingers forward, so that the forearm comes from behind
+## and below and not across the picture from the side.
+static func _over(side: int) -> Vector3:
+	return Vector3(0.0, 52.0 if side == Action.LEFT else -52.0, 18.0 if side == Action.LEFT else -18.0)
+
+
+## The wrist of a hand of this shape, turned like that, with the shape still on "point".
+static func _onto(shape: Hands.Shape, point: Vector3, right: bool, turn: Vector3) -> Vector3:
+	var offset := Hands.wrist(shape, Vector3.ZERO, right)
+	return point + Action.basis_of(turn) * offset
 
 
 ## Slap the catch and the bolt runs forward.
@@ -137,14 +150,15 @@ static func _slide(a: Action, rest: Rest, t: float) -> void:
 	var pull := model.handle_pull
 	if pull.z < start.z + 0.008:
 		pull = start + Vector3(0.0, 0.0, 0.012)
-	var on := Hands.wrist(Hands.Shape.OVERHAND, model.handle + start)
+	var over := _over(L) * 0.7
+	var on := _onto(Hands.Shape.OVERHAND, model.handle + start, false, over)
 	var pulled := on + (pull - start)
-	a.hand(L, t + 0.14, on + Vector3(-0.045, 0.025, 0.03), Hands.Shape.OVERHAND, Vector3(0, -14, 14))
-	a.hand(L, t + 0.28, on, Hands.Shape.OVERHAND, Vector3.ZERO, E.OUT)
-	a.hand(L, t + 0.34, on, Hands.Shape.OVERHAND)
-	a.hand(L, t + 0.46, pulled, Hands.Shape.OVERHAND, Vector3.ZERO, E.OUT)
-	a.hand(L, t + 0.5, pulled, Hands.Shape.OVERHAND)
-	a.hand(L, t + 0.66, pulled + Vector3(-0.035, 0.012, 0.035), Hands.Shape.OVERHAND, Vector3(0, -16, 12), E.OUT)
+	a.hand(L, t + 0.14, on + Vector3(-0.045, 0.025, 0.03), Hands.Shape.OVERHAND, over + Vector3(0, -14, 14))
+	a.hand(L, t + 0.28, on, Hands.Shape.OVERHAND, over, E.OUT)
+	a.hand(L, t + 0.34, on, Hands.Shape.OVERHAND, over)
+	a.hand(L, t + 0.46, pulled, Hands.Shape.OVERHAND, over, E.OUT)
+	a.hand(L, t + 0.5, pulled, Hands.Shape.OVERHAND, over)
+	a.hand(L, t + 0.66, pulled + Vector3(-0.035, 0.012, 0.035), Hands.Shape.OVERHAND, over + Vector3(0, -16, 12), E.OUT)
 	a.part_move(part, t + 0.34, start)
 	a.part_move(part, t + 0.46, pull, E.OUT)
 	_release(a, part, pull, t + 0.5)

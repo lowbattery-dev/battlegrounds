@@ -259,4 +259,4 @@ func _elbow(side: int, wrist: Vector3, aim: float, home: Vector3) -> Vector3:
 	drift.y = minf(drift.y, 0.0)
 	# A hand up on top of the gun comes in from the side, not from under the chin.
 	var high := maxf(wrist.y - home.y - 0.05, 0.0)
-	return elbow + drift + Vector3(high * (-1.8 if side == 0 else 1.8), -high, -high * 1.4)
+	return elbow + drift + Vector3(high * (-0.8 if side == 0 else 0.8), -high * 1.2, -high * 0.6)
