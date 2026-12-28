@@ -513,8 +513,6 @@ def roof_arc(m, x0, x1, half_w, spring, rise, color, over=0.07, ribs=True, thick
 
 def angle(m, a, b, n, color, wide=0.09, thick=0.028, step=0.22, run=0.3):
     # A riveted angle iron or strut standing proud of a wall that faces "n".
-    if FAR:
-        return
     a, b, n = Vector(a), Vector(b), Vector(n)
     off = n * (thick / 2)
     x = (b - a).normalized()

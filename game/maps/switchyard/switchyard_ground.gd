@@ -88,7 +88,7 @@ static func _weeds(kit: SiteKit) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 56
 	# Along the fences.
-	for i in 900:
+	for i in 520:
 		var along := random.randf_range(-1.0, 1.0)
 		var at := Vector3(along * 31.0, 0.0, (20.9 + random.randfn(0.0, 0.5)) * (-1.0 if i % 3 else 1.0))
 		if i % 4 == 0:
@@ -97,7 +97,7 @@ static func _weeds(kit: SiteKit) -> void:
 			continue
 		kit.tuft(at, random.randf_range(0.12, 0.42))
 	# The bank beyond the north fence, shaggy with last year's grass.
-	for i in 700:
+	for i in 380:
 		var spot := Vector3(random.randf_range(-33.0, 33.0), 0.0, -random.randf_range(21.3, 26.0))
 		spot.y = height(spot.x, spot.z)
 		kit.tuft(spot, random.randf_range(0.22, 0.55))

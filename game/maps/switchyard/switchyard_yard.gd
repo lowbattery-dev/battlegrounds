@@ -13,7 +13,7 @@ const PALE := Color("cfc8b4")
 const STACKS := [
 	# The ends: what hides the starts from each other.
 	[-23.8, -19.7, 0.8, 1.7, 1.9, "sleepers"], [-23.6, -9.3, 1.2, 1.6, 2.2, "crates"], [-24.0, 5.6, 1.0, 2.0, 2.2, "sleepers"],
-	[-23.6, 13.4, 1.4, 3.2, 2.4, "crates"], [24.2, -8.9, 1.2, 1.8, 2.2, "crates"], [23.6, -1.8, 1.2, 2.8, 2.2, "sleepers"],
+	[-23.6, 13.4, 1.4, 3.2, 2.4, "crates"], [25.7, -8.2, 1.2, 1.8, 2.2, "crates"], [23.6, -1.8, 1.2, 2.8, 2.2, "sleepers"],
 	[24.0, 5.5, 1.0, 2.0, 2.2, "crates"], [24.6, 14.6, 1.4, 3.0, 2.2, "sleepers"],
 	# Lane A, between the north siding and the middle track.
 	[-4.6, -12.2, 2.6, 1.1, 2.0, "sleepers"], [-10.5, -9.8, 1.6, 1.0, 1.1, "drums"], [3.0, -9.8, 1.2, 1.4, 2.0, "crates"],
@@ -22,7 +22,7 @@ const STACKS := [
 	[-19.5, -3.6, 1.2, 2.4, 1.9, "sleepers"], [15.5, -2.4, 1.2, 2.4, 2.0, "crates"], [-9.5, -1.4, 1.2, 1.2, 1.1, "drums"],
 	[-21.8, -2.6, 1.4, 1.4, 1.1, "crates"],
 	# Lane C and the line along the platform.
-	[-4.5, 5.6, 1.1, 1.6, 2.1, "crates"], [6.5, 5.4, 2.4, 1.0, 1.0, "rails"], [14.0, 7.7, 2.2, 1.7, 1.9, "trolley"],
+	[-4.5, 5.6, 1.1, 1.6, 2.1, "crates"], [6.5, 5.4, 2.4, 1.0, 1.0, "rails"], [14.0, 7.7, 2.2, 1.7, 1.9, "trolley"], [-11.5, 7.7, 2.2, 1.7, 2.0, "trolley"],
 	[-17.0, 5.6, 2.4, 1.0, 1.1, "sleepers"],
 	# Beyond the platform's ends.
 	[-22.5, 16.0, 3.0, 1.4, 1.3, "rails"], [25.0, 18.6, 1.6, 2.4, 1.4, "drums"],
