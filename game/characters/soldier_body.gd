@@ -10,6 +10,11 @@ const FULL_PIXELS := 70.0
 const HALF_PIXELS := 32.0
 const CLOSE_PIXELS := 150.0
 const MOST_EVERY_TIME := 5
+## One behind a wall is posed every so many times, and looked for again this often.
+const HIDDEN_EVERY := 4
+const HIDDEN_LOOK := 7
+## Head, middle, feet and either side: metres up, and across the line of sight.
+const HIDDEN_POINTS: Array[Vector2] = [Vector2(1.75, 0.0), Vector2(1.1, 0.0), Vector2(0.2, 0.0), Vector2(1.3, 0.5), Vector2(1.3, -0.5)]
 
 ## How many soldiers were big on the screen in the frame before, and in this one so far.
 static var _big := [0, 0, -1]
@@ -46,6 +51,9 @@ var _pack := 0
 var _inside := false
 var _waited := 0.0
 var _skip := 0
+## Behind a wall from where the camera is, and the frame to look again.
+var _unseen := false
+var _look_due := 0
 var _was_down := false
 ## How many hits have been shown, and when the enemy last grunted.
 var _hurts := -1
@@ -90,8 +98,8 @@ func setup(for_team: int, health: Health = null) -> void:
 		instance.visibility_range_end = MESH_RANGES[level + 1]
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_meshes.append(instance)
-	# Shadows come from the middle level: nobody reads a shadow's pockets.
-	_shadow = _body_instance(1, skin)
+	# Shadows come from the coarsest level: nobody reads a shadow's pockets, and every level worn is skinned again.
+	_shadow = _body_instance(2, skin)
 	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_shadow.visibility_range_end = 45.0
 
@@ -211,10 +219,15 @@ func _interval() -> int:
 		return 1
 	var to := global_position - camera.global_position
 	var far := maxf(to.length(), 0.1)
-	# Behind the camera only the hitboxes matter, and they ride along with the body.
-	if far > 6.0 and to.dot(-camera.global_basis.z) < 0.0:
+	# Behind the camera or off to the side of the picture only the hitboxes matter, and they ride
+	# along with the body. The margin is for a turn of the head.
+	var view := get_viewport().get_visible_rect().size
+	var half := atan(tan(deg_to_rad(camera.fov) * 0.5) * view.x / maxf(view.y, 1.0)) + 0.16
+	if far > 6.0 and to.dot(-camera.global_basis.z) < far * cos(half):
 		return 6
-	var tall := 1.8 * get_viewport().get_visible_rect().size.y / (2.0 * far * tan(deg_to_rad(camera.fov) * 0.5))
+	if far > 6.0 and _hidden(camera):
+		return HIDDEN_EVERY
+	var tall := 1.8 * view.y / (2.0 * far * tan(deg_to_rad(camera.fov) * 0.5))
 	if tall < FULL_PIXELS:
 		return 2 if tall >= HALF_PIXELS else 3
 	var frame := Engine.get_process_frames()
@@ -222,6 +235,25 @@ func _interval() -> int:
 		_big = [_big[1], 0, frame]
 	_big[1] += 1
 	return 2 if tall < CLOSE_PIXELS and _big[0] > MOST_EVERY_TIME else 1
+
+
+## Is a wall between the camera and all of this soldier? Asked a few times a second.
+func _hidden(camera: Camera3D) -> bool:
+	var frame := Engine.get_process_frames()
+	if frame < _look_due:
+		return _unseen
+	_look_due = frame + HIDDEN_LOOK
+	var space := get_world_3d().direct_space_state
+	var across := (global_position - camera.global_position).cross(Vector3.UP).normalized()
+	_ray.collision_mask = 1
+	_ray.from = camera.global_position
+	_unseen = true
+	for point in HIDDEN_POINTS:
+		_ray.to = global_position + Vector3.UP * point.x + across * point.y
+		if space.intersect_ray(_ray).is_empty():
+			_unseen = false
+			break
+	return _unseen
 
 
 func _pose_body(state: BodyState, delta: float) -> void:

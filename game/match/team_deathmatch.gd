@@ -5,7 +5,7 @@ extends Match
 ## How long a place where someone fell stays worth looking at.
 const HOT_SECONDS := 8.0
 ## How much of a side goes to look, against 1 for the rest of the map together.
-const HOT_WEIGHT := 0.35
+const HOT_WEIGHT := 0.25
 
 ## The place worth a look, for each team.
 var _hot: Dictionary[int, MatchGoal] = {}

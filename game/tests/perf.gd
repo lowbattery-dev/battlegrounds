@@ -1,7 +1,7 @@
 extends TestDriver
-## Measures the frame rate the way the game is really played: full screen, 3D drawn at
-## 720p, sun shadows and smooth edges on, moving, turning and firing the whole time.
-## Run: godot --path game -- --test=perf [--seconds=40]
+## Measures the frame rate on the firing range the way the game is really played: a 1920x1080
+## window, 3D drawn at 720p, sun shadows and smooth edges on, moving, turning and firing all along.
+## Run: godot --resolution 1920x1080 --position 4000,4000 --path game -- --test=perf [--seconds=40]
 
 const TARGET_FPS := 60.0
 const FLOOR_FPS := 30.0
@@ -23,7 +23,6 @@ func _run() -> void:
 		if argument.begins_with("--seconds="):
 			seconds = argument.trim_prefix("--seconds=").to_float()
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	player.weapon.infinite_reserve = true
 	await ticks(120)
 
