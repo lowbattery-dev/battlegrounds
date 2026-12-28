@@ -7,7 +7,7 @@ extends Object
 const PATH := "res://maps/drydock/baked.scn"
 const DRAWN_BY: Array[String] = ["drydock", "drydock_kit", "drydock_ground", "drydock_hull", "drydock_quay",
 		"drydock_sheds", "drydock_yard", "drydock_walls", "drydock_fittings", "drydock_scatter",
-		"drydock_surf"]
+		"drydock_surf", "drydock_ship"]
 
 
 static func stamp() -> String:
