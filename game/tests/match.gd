@@ -1,7 +1,7 @@
 extends TestDriver
 ## Proof for Team Deathmatch, in parts that each take under a minute. It starts in a Short match, 6 a side.
 ## Run: godot --headless --fixed-fps 60 --path game -- --test=match --part=full
-## Parts: full, rules, spawns, recorder, leave. --stand-in uses the simple bots whatever else is there.
+## Parts: full, rules, spawns, recorder, leave, zone, bomb, rounds. --stand-in uses the simple bots whatever else is there.
 
 ## Stop the full match here, so the part stays under a minute on a busy machine.
 const FULL_MOST_MS := 400000
@@ -524,3 +524,142 @@ func _part_cost() -> void:
 		_game._physics_process(0.0)
 		_game.recorder._physics_process(0.0)
 	print("match and recorder: %.1f us a tick" % ((Time.get_ticks_usec() - clock) / 600.0))
+
+
+# ---------------------------------------------------------------- the other modes
+
+## Leave whatever is on and start a Short match of this mode, six a side, the player on Lantern.
+func _switch(mode: int) -> void:
+	var setup := _game.setup.copy()
+	setup.mode = mode
+	await main.start_match(setup)
+	_game = main.game
+	player = main.player
+	player.scripted = true
+	player.equip(Kit.new())
+
+
+## Everyone out of the way, at their own end.
+func _clear_away() -> void:
+	for who in _game.fighters:
+		if not who.down:
+			_game.spawner.forget_claims()
+			who.teleport(_game.spawner.opening(who.team))
+
+
+func _put(who: Fighter, at: Vector3) -> void:
+	who.teleport(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.05))
+
+
+## Play to the end of the match, the player steered by the simple brain.
+func _play_out(most_ms: int, each: Callable = Callable()) -> void:
+	var started := Time.get_ticks_msec()
+	var brain := RunnerBrain.new(_game.map, 2, 11)
+	while _game.phase != Match.Phase.RESULT and Time.get_ticks_msec() - started < most_ms:
+		player.script_buttons.clear()
+		player.script_move = Vector2.ZERO
+		if not player.down and not player.frozen:
+			brain.think(player, 1.0 / 60.0)
+		if each.is_valid():
+			each.call()
+		await get_tree().physics_frame
+
+
+func _part_zone() -> void:
+	await _switch(MatchSetup.Mode.ZONE)
+	var mode := _game as ZoneMode
+	var popups: Array = []
+	Events.score_popup.connect(func(points: int, reason: String) -> void: popups.append([points, reason]))
+	await _still()
+	mode.moves_in = 1000.0
+	_clear_away()
+	var friends := _team(player.team)
+	var foes := _team(Teams.other(player.team))
+	friends.erase(player)
+	var them := Teams.other(player.team)
+	await ticks(10)
+	check("zone: nobody inside, nobody scores", mode.scores[1] == 0 and mode.scores[2] == 0 and mode.holder == Teams.NONE, mode.scores)
+	_put(player, mode.zone().at)
+	await ticks(185)
+	check("zone: alone inside, a point a second", mode.scores[player.team] == 3 and mode.holder == player.team, mode.scores)
+	check("zone: ten a second to who holds it", player.score == 30, player.score)
+	_put(foes[0], mode.zone().at + Vector3(1.2, 0.0, 0.0))
+	await ticks(180)
+	check("zone: both inside, nobody scores", mode.contested and mode.scores[player.team] == 3 and mode.scores[them] == 0, mode.scores)
+	check("zone: marker warns", mode.marks()[0].alarm and mode.marks()[0].verb == "Contested", mode.marks()[0].verb)
+	_hurt(foes[0], player, 500.0)
+	check("zone: 50 more for a kill there", popups.any(func(p: Array) -> bool: return p[0] == 50), popups)
+	_put(player, _game.spawner.opening(player.team).origin)
+	_put(foes[1], mode.zone().at)
+	await ticks(125)
+	check("zone: theirs when only they are in it", mode.scores[them] == 2, mode.scores)
+	_put(foes[1], _game.spawner.opening(them).origin)
+	mode.moves_in = 10.3
+	await ticks(30)
+	var next := mode.coming
+	check("zone: next one shown 10 s early", next >= 0 and next != mode.current and mode.marks().size() == 2, [mode.current, next])
+	await ticks(610)
+	check("zone: it moves to the one shown", mode.current == next and mode.coming < 0 and mode.moves_in > 58.0, [mode.current, mode.moves_in])
+	var repeats := 0
+	var seen := {}
+	for i in 40:
+		var was := mode.current
+		mode.moves_in = 0.001
+		await ticks(3)
+		repeats += int(was == mode.current)
+		seen[mode.current] = true
+	check("zone: never the same twice, all four come", repeats == 0 and seen.size() == mode.map.zones.size(), [repeats, seen.keys()])
+	mode.moves_in = 1000.0
+	var inside := 0
+	var far := 0.0
+	for i in 60:
+		var who := friends[i % friends.size()]
+		_game.spawner.forget_claims()
+		var at := mode._near_spawn(who).origin
+		inside += int(mode.zone().holds(at))
+		far += at.distance_to(mode.zone().at) / 60.0
+		who.global_position = at
+	check("zone: come back near it, never inside", inside == 0 and far < 38.0, "%.1f m on average, %d inside" % [far, inside])
+	_clear_away()
+	_game.scores[player.team] = _game.setup.score_limit() - 1
+	_put(player, mode.zone().at)
+	await ticks(70)
+	check("zone: ends at the points", mode.phase == Match.Phase.ENDING and mode.winner == player.team, [mode.phase, mode.scores])
+	await _switch(MatchSetup.Mode.ZONE)
+	mode = _game as ZoneMode
+	await _still()
+	_game.scores[them] = 7
+	_game.play_time = _game.setup.seconds() - 0.3
+	await ticks(40)
+	check("zone: ends on time, more points wins", mode.phase == Match.Phase.ENDING and mode.winner == them, [mode.phase, mode.winner])
+	await _zone_match()
+
+
+## A whole Short match of Zone with six a side.
+func _zone_match() -> void:
+	await _switch(MatchSetup.Mode.ZONE)
+	var mode := _game as ZoneMode
+	_game.countdown = 0.0
+	var held := [0, 0, 0, 0]
+	var probe := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	await _play_out(420000, func() -> void:
+		if mode.phase != Match.Phase.PLAYING:
+			return
+		held[3 if mode.contested else mode.holder] += 1
+		if Engine.get_physics_frames() % 30 == 0:
+			for who in mode.fighters:
+				var bot := who as Bot
+				if bot and not bot.down:
+					probe[bot.brain.mode] += 1.0
+					probe[6] += 1.0
+					probe[7] += float(mode.zone().holds(bot.global_position))
+					probe[8] += bot.global_position.distance_to(mode.zone().at))
+	print("      modes job/hunt/watch/fight/cover/flee ", probe.slice(0, 6).map(func(v: float) -> int: return int(v * 100 / probe[6])), " inside %.0f %%, %.1f m off" % [probe[7] * 100 / probe[6], probe[8] / probe[6]])
+	var total: int = maxi(held[0] + held[1] + held[2] + held[3], 1)
+	print("      held by nobody %d %%, Lantern %d %%, Corvane %d %%, both %d %%" % [held[0] * 100 / total, held[1] * 100 / total, held[2] * 100 / total, held[3] * 100 / total])
+	var kills := 0
+	for who in mode.fighters:
+		kills += who.kills
+	check("zone match: reaches the end", mode.phase == Match.Phase.RESULT, "%.0f s of play, %s, %d kills" % [mode.play_time, mode.scores, kills])
+	check("zone match: somebody holds it", (held[1] + held[2]) * 100 / total >= 35, (held[1] + held[2]) * 100 / total)
+	check("zone match: both sides score", mode.scores[1] > 10 and mode.scores[2] > 10, mode.scores)

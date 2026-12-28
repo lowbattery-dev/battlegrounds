@@ -10,6 +10,8 @@ var team: int
 var world: BotWorld
 ## Set by the match. With none, the team hunts.
 var goals: Array[MatchGoal] = []
+## A mode that knows better than the usual share-out (zone_sense.gd, bomb_sense.gd).
+var planner: RefCounted
 ## Sightings on their way to team mates: [arrives, to, who, at, unsure].
 var _radio: Array = []
 var _reported := {}
@@ -110,6 +112,8 @@ func job(bot: Bot) -> BotJob:
 	var fresh := BotJob.new()
 	fresh.born = world.time
 	_jobs[bot] = fresh
+	if planner and planner.call(&"plan", self, bot, fresh):
+		return fresh
 	var trade: Vector3 = _trades.get(bot, Vector3.INF)
 	if trade != Vector3.INF:
 		_trades.erase(bot)

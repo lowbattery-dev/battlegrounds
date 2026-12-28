@@ -17,6 +17,8 @@ const Banners := preload("res://ui/match/banners.gd")
 const Scoreboard := preload("res://ui/match/scoreboard.gd")
 const EndScreen := preload("res://ui/match/end_screen.gd")
 const PauseDress := preload("res://ui/match/pause_dress.gd")
+const Markers := preload("res://ui/match/markers.gd")
+const ModePanel := preload("res://ui/match/mode_panel.gd")
 const Menu := preload("res://ui/menu.gd")
 const Crosshair := preload("res://ui/crosshair.gd")
 
@@ -33,6 +35,9 @@ var _map := Minimap.new()
 var _score := ScorePanel.new()
 var _feed := KillFeed.new()
 var _card := DeathCard.new()
+## Only in the modes with a place to fight over.
+var _places := Markers.new()
+var _panel := ModePanel.new()
 var _menu_view: Menu.View = Menu.View.CLOSED
 
 
@@ -53,14 +58,17 @@ func _ready() -> void:
 	_root.add_child(_marks)
 	_feed.marks = _marks
 	_card.marks = _marks
-	for part: Widget in [_tags, _map, _score, _feed, _card, Banners.new(), scoreboard]:
+	for part: Widget in [_places, _tags, _map, _score, _panel, _feed, _card, Banners.new(), scoreboard]:
 		part.watch(game)
 		_root.add_child(part)
 	end_screen.game = game
 	end_screen.again.connect(again.emit)
 	end_screen.leave.connect(leave.emit)
 	add_child(end_screen)
-	add_child(Announcer.new(game))
+	var announcer := Announcer.new(game)
+	add_child(announcer)
+	if game is ObjectiveMatch:
+		(game as ObjectiveMatch).news.connect(announcer.say)
 	var guns: Array[WeaponData] = []
 	for who in game.fighters:
 		for gun in who.weapons:
@@ -118,6 +126,8 @@ func _process(_delta: float) -> void:
 	_score.visible = not away and game.phase != Match.Phase.ENDING
 	_feed.visible = not away and not scoreboard.up and game.phase != Match.Phase.ENDING
 	_tags.visible = not busy
+	_places.visible = not busy
+	_panel.visible = not away and not scoreboard.up
 	# The crosshair, ammunition and hurt edges belong to someone alive and looking.
 	core._play.modulate.a = 0.0 if busy or game.player.down else 1.0
 	# Nothing to aim at until the match has begun.

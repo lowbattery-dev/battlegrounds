@@ -32,6 +32,9 @@ func _ready() -> void:
 		setup.team_size = 6
 		setup.length = 0
 		setup.side = Teams.LANTERN
+		for argument in OS.get_cmdline_user_args():
+			if argument.begins_with("--mode="):
+				setup.mode = int(argument.trim_prefix("--mode="))
 		await start_match(setup)
 	elif _test == "human":
 		# It plays from the start screen, as a person would.
@@ -96,7 +99,7 @@ func start_match(setup: MatchSetup) -> void:
 	leave()
 	var cover := await _cover(MatchMaps.LIST[setup.map].title.to_upper())
 	_add_hud()
-	game = TeamDeathmatch.new(setup)
+	game = _mode(setup)
 	add_child(game)
 	map = game.map
 	map.add_child(Ambience.for_map(StringName(MatchMaps.LIST[setup.map].title.to_lower())))
@@ -110,6 +113,13 @@ func start_match(setup: MatchSetup) -> void:
 	await _show(cover)
 	_take_mouse()
 	game.begin()
+
+
+func _mode(setup: MatchSetup) -> Match:
+	match setup.mode:
+		MatchSetup.Mode.ZONE:
+			return ZoneMode.new(setup)
+	return TeamDeathmatch.new(setup)
 
 
 ## Take down whatever is up.
