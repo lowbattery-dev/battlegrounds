@@ -307,7 +307,8 @@ func _look_open(delta: float, yaw: float, pitch: float) -> void:
 
 
 func _open(yaw: float) -> bool:
-	var eye := bot.eyes()
+	# From standing height: what one can stand up and look over is no wall.
+	var eye := bot.global_position + Vector3.UP * 1.5
 	return bot.world.clear(eye, eye - Basis(Vector3.UP, deg_to_rad(yaw)).z * WALL_NEAR)
 
 

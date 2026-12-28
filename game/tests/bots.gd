@@ -573,6 +573,8 @@ func _watch_bots() -> void:
 		if child is CanvasLayer:
 			child.visible = false
 	_rng.seed = int(_argument("seed", "5"))
+	Settings.put(&"vsync", false)
+	Settings.put(&"render_scale", 1.0)
 	_team_up([1, 1], 5)
 	var camera := Camera3D.new()
 	camera.fov = 75.0

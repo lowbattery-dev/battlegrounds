@@ -1,0 +1,58 @@
+# How fast the game runs
+
+Measured on 29 December, night, on the owner's laptop (i5-8250U, Intel UHD 620), Drydock, a team deathmatch played by the
+test that plays like a person (`--test=human`, 30 seconds each, window off the screen, no other test running beside it).
+The owner's own programs were open. A smooth game needs 60 pictures a second, which is 16.7 ms a picture.
+
+## The match, before and after tonight's cheaper soldiers
+
+| Setting | Average | Slowest hundredth | Late by a picture (over 17.5 ms) | Over 33 ms | Freezes over 80 ms |
+|---|---|---|---|---|---|
+| 1920x1080, 3D at 0.67, 5 against 5, before | 40 | 15 | 91 % of the time | 22 % | 2 |
+| the same, after | 37 | 14 | 92 % | 34 % | 3 |
+| 1920x1080, 3D at 0.67, 6 against 6, before | 36 | 12 | 94 % | 37 % | 3 |
+| the same, after | 38 | 13 | 92 % | 30 % | 4 |
+| 1280x720, 3D at 1.0, 5 against 5, before | 49 | 17 | 66 % | 17 % | 2 |
+| 1920x1080, vsync on, 5 against 5, after | 35 | 12 | 96 % | 34 % | 8 |
+
+**The game is not smooth yet: it is far from 60.** The cheaper soldiers make no difference that can be seen through the
+noise of this PC (two runs of the same thing differ by about 10 %). The freezes counted are mostly the first two pictures
+as the loading cover lifts (60 to 90 ms).
+
+## Who waits for whom (5 against 5 at 1920x1080, an average picture)
+
+| Part | ms |
+|---|---|
+| Graphics chip, drawing the 3D picture | 20 |
+| Processor: the rules (movement, weapons, bots), 1.5 steps a picture at 40 a second | 7 |
+| Processor: telling the chip what to draw (230 draw calls) | 8.5 |
+| Processor: everything else once a picture (soldiers' poses, screen display) | 5 |
+
+Both the chip and the processor are over budget, so neither alone can be fixed to reach 60.
+
+## What each part of the picture costs
+
+A match standing still, three views, 1920x1080, 3D at 0.67 (`--test=cost`). One picture: about 25 ms. The PC drifts by
+about 5 ms between measurements, so only the large lines mean anything.
+
+| Part switched off | Saves |
+|---|---|
+| The yard itself (the map: 270 000 triangles, 140 draw calls) | 13 ms |
+| Smooth edges (MSAA 2x) | 8 ms |
+| Fog | 4 ms |
+| Moving particles | 3 ms |
+| Grade, lens and aim blur | 2 ms |
+| Sun shadows | 2 ms |
+| The gun and hands | 2 ms |
+| All the soldiers, the screen display, glow, clouds | under 1 ms each |
+
+A line for "soft shadow edges" showed 5 ms, but pictures taken with soft and hard edges are the same to the pixel, so
+that was noise and nothing was changed.
+
+## What would be needed to reach 60
+
+1. A lighter Drydock: the map is half of the chip's work (merge meshes, fewer triangles and materials in the middle
+   distance, stronger distance limits).
+2. Cheaper fighters on the processor: every fighter costs about 0.25 ms a step just to stand and walk (the physics of
+   moving), bots' thinking adds little (about 0.3 ms for eleven).
+3. A choice in the settings for smooth edges off, and the 3D part smaller, for players who prefer speed to looks.
