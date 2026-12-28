@@ -26,6 +26,9 @@ func think(gap: float) -> void:
 	super(gap)
 	if push == Vector3.INF:
 		return
+	if all_out and bot.using != null:
+		fight.end()
+		mode = Mode.ON_JOB
 	if mode == Mode.HUNT or mode == Mode.WATCH:
 		mode = Mode.ON_JOB
 	elif mode == Mode.COVER and (all_out or bot.health.current > SHAKEN):

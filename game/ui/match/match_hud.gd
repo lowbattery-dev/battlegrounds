@@ -19,6 +19,7 @@ const EndScreen := preload("res://ui/match/end_screen.gd")
 const PauseDress := preload("res://ui/match/pause_dress.gd")
 const Markers := preload("res://ui/match/markers.gd")
 const ModePanel := preload("res://ui/match/mode_panel.gd")
+const RoundCard := preload("res://ui/match/round_card.gd")
 const Menu := preload("res://ui/menu.gd")
 const Crosshair := preload("res://ui/crosshair.gd")
 
@@ -61,6 +62,10 @@ func _ready() -> void:
 	for part: Widget in [_places, _tags, _map, _score, _panel, _feed, _card, Banners.new(), scoreboard]:
 		part.watch(game)
 		_root.add_child(part)
+	if game is BombMode:
+		var rounds := RoundCard.new()
+		rounds.watch(game)
+		_root.add_child(rounds)
 	end_screen.game = game
 	end_screen.again.connect(again.emit)
 	end_screen.leave.connect(leave.emit)
@@ -69,6 +74,10 @@ func _ready() -> void:
 	add_child(announcer)
 	if game is ObjectiveMatch:
 		(game as ObjectiveMatch).news.connect(announcer.say)
+	if game is BombMode:
+		# The score here is rounds and the clock a round's: the lines about points and the last minute do not fit.
+		for words: StringName in [&"last_minute", &"nearly", &"nearly_lost"]:
+			announcer._told_once[words] = true
 	var guns: Array[WeaponData] = []
 	for who in game.fighters:
 		for gun in who.weapons:
@@ -128,8 +137,16 @@ func _process(_delta: float) -> void:
 	_tags.visible = not busy
 	_places.visible = not busy
 	_panel.visible = not away and not scoreboard.up
+	if game is BombMode:
+		_score.visible = false
+		var watched := (game as BombMode).cinematic()
+		if watched:
+			for part: Control in [_map, _feed, _places, _panel, _tags]:
+				part.visible = false
+			core._play.modulate.a = 0.0
+		_card.visible = not watched
 	# The crosshair, ammunition and hurt edges belong to someone alive and looking.
-	core._play.modulate.a = 0.0 if busy or game.player.down else 1.0
+	core._play.modulate.a = 0.0 if busy or game.player.down or (game is BombMode and (game as BombMode).cinematic()) else 1.0
 	# Nothing to aim at until the match has begun.
 	for part: HudWidget in core._parts:
 		if part is Crosshair:

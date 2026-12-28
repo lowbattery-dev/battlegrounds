@@ -12,6 +12,8 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if game is ZoneMode:
 		_zone(game as ZoneMode)
+	elif game is BombMode:
+		_bomb(game as BombMode)
 
 
 func _zone(mode: ZoneMode) -> void:
@@ -25,3 +27,42 @@ func _zone(mode: ZoneMode) -> void:
 			HudStyle.AMBER if soon else HudStyle.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Type.number())
 
 
+func _bomb(mode: BombMode) -> void:
+	if mode.phase == Match.Phase.ENDING or mode.cinematic():
+		return
+	var middle := size.x * 0.5
+	var seconds := ceili(mode.time_left())
+	var urgent := mode.charge.planted or seconds <= 20
+	var clock := "%d:%02d" % [seconds / 60, seconds % 60]
+	var tint := HudStyle.RED if urgent else HudStyle.WHITE
+	if mode.charge.planted:
+		tint = HudStyle.RED.lerp(HudStyle.WHITE, mode.charge.lamp * 0.5)
+	HudStyle.shade(self, Vector2(middle, TOP), Vector2(190.0, 46.0), 0.4)
+	HudStyle.text(self, Vector2(middle, TOP + 10.0), clock, 32, tint, HORIZONTAL_ALIGNMENT_CENTER, Type.number())
+	var own := own_team()
+	var them := Teams.other(own)
+	HudStyle.text(self, Vector2(middle - 62.0, TOP + 8.0), str(mode.scores[own]), 24, Teams.OWN_COLOR, HORIZONTAL_ALIGNMENT_RIGHT, Type.number())
+	HudStyle.text(self, Vector2(middle + 62.0, TOP + 8.0), str(mode.scores[them]), 24, Teams.ENEMY_COLOR, HORIZONTAL_ALIGNMENT_LEFT, Type.number())
+	_figures(mode, own, middle - 92.0, -1.0, Teams.OWN_COLOR)
+	_figures(mode, them, middle + 92.0, 1.0, Teams.ENEMY_COLOR)
+	var part := "ATTACK" if mode.attackers == own else "DEFEND"
+	var round_words := "ROUND %d  \u00b7  %s  \u00b7  FIRST TO %d" % [mode.round_number, part, mode.setup.score_limit()]
+	HudStyle.text(self, Vector2(middle, TOP + 30.0), round_words, 10, Color(HudStyle.DIM, 0.9), HORIZONTAL_ALIGNMENT_CENTER, Type.caps())
+	if mode.charge.carrier == mode.player and not mode.player.down:
+		HudStyle.text(self, Vector2(middle, size.y - 92.0), "YOU CARRY THE CHARGE", 12, HudStyle.AMBER, HORIZONTAL_ALIGNMENT_CENTER, Type.caps())
+
+
+## One small standing figure for each of a side, dim once they are down.
+func _figures(mode: BombMode, team: int, from: float, way: float, tint: Color) -> void:
+	var i := 0
+	for who in mode.fighters:
+		if who.team != team:
+			continue
+		var x := from + way * i * 12.0
+		var colour := Color(tint, 0.18) if who.down else tint
+		draw_circle(Vector2(x, TOP - 8.0), 3.0, colour)
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 4.0, TOP - 4.0), Vector2(x + 4.0, TOP - 4.0),
+				Vector2(x + 3.0, TOP + 5.0), Vector2(x + 1.0, TOP + 5.0), Vector2(x, TOP + 1.0), Vector2(x - 1.0, TOP + 5.0), Vector2(x - 3.0, TOP + 5.0)]), colour)
+		if who == mode.charge.carrier and team == own_team():
+			draw_rect(Rect2(x - 3.0, TOP + 8.0, 6.0, 3.0), HudStyle.AMBER)
+		i += 1

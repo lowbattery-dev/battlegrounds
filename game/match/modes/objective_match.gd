@@ -5,8 +5,6 @@ extends Match
 
 ## Something the announcer should tell the player's team (the event's name in the lines).
 signal news(event: StringName, urgent: bool)
-## A short medal for the player, shown under the crosshair.
-signal medal(words: String)
 
 
 ## A place shown on the screen and the map: a letter, what to do there, and how far somebody is at it.

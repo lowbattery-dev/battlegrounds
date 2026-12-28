@@ -13,11 +13,14 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	if game.phase == Match.Phase.FINAL_CAM:
-		_replay_head("FINAL KILL")
+		_replay_head("LAST KILL OF THE ROUND" if game is BombMode and (game as BombMode).round_replay() else "FINAL KILL")
 		_final_names()
 		_prompt("Skip", size.y - 56.0, game.can_skip())
 		return
 	if game.phase != Match.Phase.PLAYING or not game.player.down or game.died_to == null:
+		return
+	# Watching a team mate, or the round played out: nothing left to say about your own death.
+	if game is BombMode and not game.replay.playing and ((game as BombMode).viewed() != game.player or (game as BombMode).round_state == BombMode.Round.OVER):
 		return
 	if game.replay.playing:
 		_replay_head("KILL CAM")

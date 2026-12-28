@@ -119,6 +119,8 @@ func start_match(setup: MatchSetup) -> void:
 
 func _mode(setup: MatchSetup) -> Match:
 	match setup.mode:
+		MatchSetup.Mode.BOMB:
+			return BombMode.new(setup)
 		MatchSetup.Mode.ZONE:
 			return ZoneMode.new(setup)
 	return TeamDeathmatch.new(setup)
