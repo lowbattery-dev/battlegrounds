@@ -506,6 +506,10 @@ func _wild(random: RandomNumberGenerator, floor_limit: float, seen: Dictionary) 
 	var total := 0
 	var view := player.camera.global_position
 	var was_on := false
+	# Set when the robot comes back to life, which moves it however near the old spot it lands.
+	var reborn: Array[bool] = [false]
+	var on_revived := func() -> void: reborn[0] = true
+	player.revived.connect(on_revived)
 	while total < 600:
 		var buttons: Array = [&"sprint"] if random.randf() < 0.94 else []
 		var extra := random.randf()
@@ -559,7 +563,8 @@ func _wild(random: RandomNumberGenerator, floor_limit: float, seen: Dictionary) 
 			was_on = player.slide.on
 			var now := player.camera.global_position
 			# Killed by its own grenade, the robot is set down somewhere else: that is not a walk.
-			var moved_off := from.distance_to(player.global_position) > 1.0
+			var moved_off: bool = reborn[0] or player.down or from.distance_to(player.global_position) > 1.0
+			reborn[0] = false
 			var step := now.distance_to(view) if not player.mantling and not moved_off else 0.0
 			if step > 0.25:
 				print("view step %.2f at " % step, from.snappedf(0.1), " level %.2f low %.2f slide %s dive %s air %s" % [player.level, player.slide.low, player.slide.on, player.diving, not player.on_ground])
@@ -575,7 +580,10 @@ func _wild(random: RandomNumberGenerator, floor_limit: float, seen: Dictionary) 
 			if player.global_position.y < floor_limit:
 				seen.out += 1
 				print("out of the map near ", from.snappedf(0.1))
-				return total
+				break
+		if player.global_position.y < floor_limit:
+			break
+	player.revived.disconnect(on_revived)
 	return total
 
 
