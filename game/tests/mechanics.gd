@@ -70,6 +70,10 @@ func _movement() -> void:
 	check("walking speed", _speed(), 4.5, 4.7, "m/s")
 	hold([], Vector2(1, 0))
 	await ticks(60)
+	hold([])
+	check("time to stop from a walk or a strafe", await _frames_until(func() -> bool: return _speed() < 0.2) / 60.0, 0.05, 0.14, "s")
+	hold([], Vector2(1, 0))
+	await ticks(60)
 	check("sideways speed", _speed(), 3.6, 3.75, "m/s")
 	hold([], Vector2(0, -1))
 	await ticks(60)
@@ -78,7 +82,8 @@ func _movement() -> void:
 	await ticks(60)
 	check("sprint speed", _speed(), 6.8, 7.0, "m/s")
 	hold([])
-	check("time to stop from a sprint", await _frames_until(func() -> bool: return _speed() < 0.2) / 60.0, 0.15, 0.45, "s")
+	# The owner wants no floating: walking stops in about a tenth of a second, a sprint a little more.
+	check("time to stop from a sprint", await _frames_until(func() -> bool: return _speed() < 0.2) / 60.0, 0.08, 0.2, "s")
 	await place(Vector3(0, 0.05, 0))
 	hold([&"sprint"], Vector2(0, 1))
 	await ticks(20)
@@ -251,6 +256,15 @@ func _handling() -> void:
 	await ticks(30)
 	weapon.cancel_reload()
 	check("early cancel gives no rounds", weapon.ammo, 5, 5)
+
+	await fresh_gun()
+	await place(Vector3(0, 0.05, 0))
+	hold([&"sprint"], Vector2(0, 1))
+	await ticks(40)
+	hold([&"aim"], Vector2(0, 1))
+	check("from a run to the sights", await _frames_until(func() -> bool: return player.aim >= 1.0) / 60.0, 0.2, 0.34, "s")
+	hold([])
+	await ticks(40)
 
 	# Switching to the pistol and back.
 	await fresh_gun()

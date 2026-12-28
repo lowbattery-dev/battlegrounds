@@ -93,6 +93,7 @@ func stop() -> void:
 	if not playing:
 		return
 	playing = false
+	Hazards.show_now(get_tree())
 	for node in _hidden:
 		if is_instance_valid(node):
 			node.visible = true
@@ -155,6 +156,7 @@ func _step(delta: float) -> void:
 	_scope.visible = _puppet.weapon.data.scoped
 	_show_grenades()
 	_replay_events(before, time)
+	Hazards.show_past(get_tree(), recorder.clock - time, time - before)
 
 
 func _show_grenades() -> void:

@@ -210,7 +210,7 @@ func _process(delta: float) -> void:
 	if gear.last_stand:
 		camera.rotation_degrees.z += 14.0
 
-	var zoom := lerpf(1.0, current_zoom(), smoothstep(0.0, 1.0, aim))
+	var zoom := lerpf(1.0, current_zoom(), eased_aim(aim))
 	camera.fov = vertical_fov(Settings.num(&"fov")) * zoom * (1.0 + SLIDE_WIDER * _wide * (1.0 - aim))
 	# A blast near by rattles the view without moving the aim.
 	camera.h_offset = randf_range(-SHAKE, SHAKE) * _shake

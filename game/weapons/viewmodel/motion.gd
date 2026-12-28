@@ -91,7 +91,7 @@ func clear() -> void:
 
 func update(delta: float, player: Player) -> void:
 	_clock += delta
-	var aim := smoothstep(0.0, 1.0, player.aim)
+	var aim := Player.eased_aim(player.aim)
 	var loose := lerpf(1.0, 0.12, aim)
 	var back := _back.update(delta)
 	kick_back = back.x
