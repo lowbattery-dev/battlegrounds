@@ -6,6 +6,8 @@ uniform sampler2D ripples : filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform sampler2D mirror : source_color, filter_linear, repeat_disable;
 uniform float mirrored = 0.0;
+// From the world to the mirror picture, as it was when that was taken (it is older than the view).
+uniform mat4 mirror_clip;
 // The island: x and z of its north west corner and of its south east one.
 uniform vec4 shore = vec4(-40.9, -22.0, 40.9, 31.9);
 uniform vec3 to_sun = vec3(0.35, 0.28, -0.9);
@@ -51,8 +53,11 @@ void fragment() {
 		// The picture taken from under the water is upside down to the eye, which is what a
 		// mirror shows. The waves drag it out up and down.
 		vec3 lean = (VIEW_MATRIX * vec4(up - vec3(0.0, 1.0, 0.0), 0.0)).xyz;
-		vec2 uv = vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y) + vec2(lean.x * 0.12, -abs(lean.y + lean.z) * 0.22 + slope.y * 0.05);
-		above = textureLod(mirror, clamp(uv, vec2(0.002), vec2(0.998)), 0.0).rgb;
+		vec4 clip = mirror_clip * vec4(spot, 1.0);
+		vec2 uv = vec2(0.5 + 0.5 * clip.x / clip.w, 0.5 - 0.5 * clip.y / clip.w);
+		uv += vec2(lean.x * 0.085, -abs(lean.y + lean.z) * 0.12 + slope.y * 0.035);
+		// Water gives back a little less than it gets, and a touch greener.
+		above = textureLod(mirror, clamp(uv, vec2(0.002), vec2(0.998)), 0.0).rgb * vec3(0.8, 0.86, 0.87);
 	}
 
 	// How far out from the quay wall.
@@ -105,5 +110,7 @@ void fragment() {
 	float line = smoothstep(0.075, 0.015, abs(out_from - 0.05 - lap)) * smoothstep(0.38, 0.62, texture(noise, spot.xz * 0.33 - TIME * 0.009).b);
 	float patches = smoothstep(0.62, 0.8, grain) * smoothstep(0.8, 0.1, out_from) * (0.4 + 0.6 * texture(noise, spot.xz * 1.3 + TIME * 0.015).g);
 	col = mix(col, vec3(0.5, 0.53, 0.52), min(line * 0.75 + patches * 0.3, 0.8));
+	// Haze lies on the far water, so that it goes over into the far shore without a line.
+	col = mix(col, sky_low * 0.8, smoothstep(80.0, 260.0, far) * 0.4);
 	ALBEDO = col;
 }
