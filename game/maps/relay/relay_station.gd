@@ -8,7 +8,7 @@ extends Object
 const ROOFED: Array[Rect2] = [Rect2(-10.0, -5.5, 16.0, 11.0), Rect2(-31.2, -2.6, 3.4, 4.8), Rect2(26.6, -1.4, 3.8, 4.0), Rect2(10.0, 0.0, 5.2, 4.6),
 		Rect2(19.4, -22.0, 4.4, 3.6)]
 const UP := 3.45
-const BRICK := Color(0.5, 0.33, 0.27)
+const BRICK := Color(0.34, 0.29, 0.27)
 const RENDER := Color(0.55, 0.55, 0.52)
 const PLASTER := Color(0.62, 0.6, 0.53)
 const CONCRETE := Color(0.5, 0.5, 0.49)
@@ -27,6 +27,7 @@ static func build(map: BuiltMap, kit: SiteKit) -> void:
 	_below(kit)
 	_above(kit)
 	_outside(map, kit)
+	_leaves(kit)
 	_hut(kit, Rect2(-31.2, -2.6, 3.4, 4.8), 2.7, "e", Color(0.44, 0.45, 0.42))
 	_hut(kit, Rect2(26.6, -1.4, 3.8, 4.0), 2.6, "w", Color(0.45, 0.41, 0.35))
 	_hut(kit, Rect2(19.4, -22.0, 4.4, 3.6), 2.8, "w", Color(0.42, 0.44, 0.46))
@@ -37,21 +38,21 @@ static func build(map: BuiltMap, kit: SiteKit) -> void:
 static func _shell(kit: SiteKit) -> void:
 	kit.room = Vector3(-2.0, 0.0, 0.0)
 	# Below: brick outside, old plaster inside, a painted dado.
-	kit.surf = MapSurf.PLASTER
+	kit.surf = MapSurf.SMOOTH
 	kit.skin = [DrydockSurf.BRICK, BRICK]
 	kit.dado = Color(0.22, 0.29, 0.27)
-	kit.wall(Vector3(-9.8, 0, -5.5), Vector3(-9.8, 0, 5.5), 3.2, 0.4, [[7.0, 1.4, 0.0, 2.3]], PLASTER)
-	kit.wall(Vector3(5.8, 0, -5.5), Vector3(5.8, 0, 5.5), 3.2, 0.4, [[2.3, 1.4, 0.0, 2.3], [8.6, 1.2, 1.2, 2.2]], PLASTER)
-	kit.wall(Vector3(-9.6, 0, -5.3), Vector3(5.6, 0, -5.3), 3.2, 0.4, [[8.6, 1.6, 1.1, 2.2], [12.6, 1.6, 1.1, 2.2]], PLASTER)
-	kit.wall(Vector3(-9.6, 0, 5.3), Vector3(5.6, 0, 5.3), 3.2, 0.4, [[2.6, 1.6, 1.1, 2.2], [7.6, 1.5, 0.0, 2.3], [12.4, 1.6, 1.1, 2.2]], PLASTER)
+	_wall(kit, Vector3(-9.8, 0, -5.5), Vector3(-9.8, 0, 5.5), 3.2, 0.4, [[7.0, 1.4, 0.0, 2.3]], PLASTER)
+	_wall(kit, Vector3(5.8, 0, -5.5), Vector3(5.8, 0, 5.5), 3.2, 0.4, [[2.3, 1.4, 0.0, 2.3], [8.6, 1.2, 1.2, 2.2]], PLASTER)
+	_wall(kit, Vector3(-9.6, 0, -5.3), Vector3(5.6, 0, -5.3), 3.2, 0.4, [[8.6, 1.6, 1.1, 2.2], [12.6, 1.6, 1.1, 2.2]], PLASTER)
+	_wall(kit, Vector3(-9.6, 0, 5.3), Vector3(5.6, 0, 5.3), 3.2, 0.4, [[2.6, 1.6, 1.1, 2.2], [7.6, 1.5, 0.0, 2.3], [12.4, 1.6, 1.1, 2.2]], PLASTER)
 	# Above: rendered concrete with wide windows north and south.
 	kit.skin = [DrydockSurf.PLASTER, RENDER]
 	kit.dado = Color(0.3, 0.31, 0.26)
 	var wide_windows := [[4.0, 2.7, 0.95, 2.35], [8.6, 3.0, 0.95, 2.35], [13.0, 2.6, 0.95, 2.35]]
-	kit.wall(Vector3(-9.6, UP, -5.3), Vector3(5.6, UP, -5.3), 2.9, 0.4, wide_windows.duplicate(), PLASTER)
-	kit.wall(Vector3(-9.6, UP, 5.3), Vector3(5.6, UP, 5.3), 2.9, 0.4, wide_windows.duplicate(), PLASTER)
-	kit.wall(Vector3(-9.8, UP, -5.5), Vector3(-9.8, UP, 5.5), 2.9, 0.4, [[5.0, 2.4, 0.95, 2.35]], PLASTER)
-	kit.wall(Vector3(5.8, UP, -5.5), Vector3(5.8, UP, 5.5), 2.9, 0.4, [[2.4, 1.8, 0.95, 2.35], [5.5, 1.2, 0.0, 2.25]], PLASTER)
+	_wall(kit, Vector3(-9.6, UP, -5.3), Vector3(5.6, UP, -5.3), 2.9, 0.4, wide_windows.duplicate(), PLASTER)
+	_wall(kit, Vector3(-9.6, UP, 5.3), Vector3(5.6, UP, 5.3), 2.9, 0.4, wide_windows.duplicate(), PLASTER)
+	_wall(kit, Vector3(-9.8, UP, -5.5), Vector3(-9.8, UP, 5.5), 2.9, 0.4, [[5.0, 2.4, 0.95, 2.35]], PLASTER)
+	_wall(kit, Vector3(5.8, UP, -5.5), Vector3(5.8, UP, 5.5), 2.9, 0.4, [[2.4, 1.8, 0.95, 2.35], [5.5, 1.2, 0.0, 2.25]], PLASTER)
 	kit.skin = []
 	kit.dado = Color(0, 0, 0, 0)
 	# Ground floor: a poured slab.
@@ -61,6 +62,9 @@ static func _shell(kit: SiteKit) -> void:
 	_floor(kit, Rect2(-9.6, -3.6, 15.2, 8.7))
 	_floor(kit, Rect2(-3.4, -5.1, 9.0, 1.5))
 	_floor(kit, Rect2(-9.6, -5.1, 0.8, 1.5))
+	# The control room's ceiling, under the roof slab.
+	kit.surf = MapSurf.SMOOTH
+	kit.box(Vector3(-2.0, 6.33, 0.0), Vector3(15.2, 0.04, 10.2), PLASTER.darkened(0.28), &"", 0.0, 0.0)
 	# Plinth, the slab's edge showing outside, and the roof's.
 	kit.surf = MapSurf.CONCRETE_DIRTY
 	for band: Array in [[0.14, 0.28, 0.05], [3.32, 0.27, 0.07], [6.47, 0.26, 0.28]]:
@@ -84,14 +88,46 @@ static func _floor(kit: SiteKit, rect: Rect2) -> void:
 	var middle := rect.get_center()
 	kit.surf = DrydockSurf.TIMBER
 	kit.box(Vector3(middle.x, UP - 0.02, middle.y), Vector3(rect.size.x, 0.05, rect.size.y), Color(0.34, 0.26, 0.19), &"", 0.0, 0.0)
-	kit.surf = MapSurf.PLASTER
+	kit.surf = MapSurf.SMOOTH
 	kit.box(Vector3(middle.x, 3.23, middle.y), Vector3(rect.size.x, 0.06, rect.size.y), PLASTER.darkened(0.15), &"", 0.0, 0.0)
 	kit.collide_box(Transform3D(Basis.IDENTITY, Vector3(middle.x, (3.2 + UP) * 0.5, middle.y)), Vector3(rect.size.x, UP - 3.2, rect.size.y), &"wood")
 
 
+## A wall with openings, framed in weathered concrete and not in a yard shed's brown timber.
+## Each opening is [distance along, width, sill, head].
+static func _wall(kit: SiteKit, from: Vector3, to: Vector3, height: float, thick: float, openings: Array, color: Color,
+		surface: StringName = &"concrete") -> void:
+	var run := to - from
+	var long := run.length()
+	var along := run / long
+	var yaw := rad_to_deg(atan2(-run.z, run.x))
+	var cursor := 0.0
+	openings.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for hole: Array in openings:
+		var start: float = hole[0] - hole[1] * 0.5
+		var end: float = hole[0] + hole[1] * 0.5
+		var sill: float = hole[2]
+		var head: float = hole[3]
+		kit._piece(from, along, cursor, start, 0.0, height, thick, color, surface, yaw)
+		kit._piece(from, along, start, end, 0.0, sill, thick, color, surface, yaw)
+		kit._piece(from, along, start, end, head, height, thick, color, surface, yaw)
+		cursor = end
+		var was := kit.surf
+		kit.surf = MapSurf.CONCRETE
+		var middle := from + along * float(hole[0])
+		var trim := CONCRETE.darkened(0.08)
+		for side: float in [-0.5, 0.5]:
+			kit.box(middle + along * (float(hole[1]) * side) + Vector3.UP * (sill + head) * 0.5, Vector3(0.09, head - sill, thick + 0.07), trim, &"", yaw, 0.0)
+		kit.box(middle + Vector3.UP * (head + 0.05), Vector3(float(hole[1]) + 0.3, 0.14, thick + 0.1), trim, &"", yaw, 0.0)
+		if sill > 0.1:
+			kit.box(middle + Vector3.UP * (sill - 0.02), Vector3(float(hole[1]) + 0.22, 0.09, thick + 0.18), trim.lightened(0.08), &"", yaw, 0.0)
+		kit.surf = was
+	kit._piece(from, along, cursor, long, 0.0, height, thick, color, surface, yaw)
+
+
 ## Steel frames and glazing bars in the openings, sills outside, icicles under the upper sills.
 static func _windows(kit: SiteKit) -> void:
-	kit.surf = MapSurf.PAINT
+	kit.surf = MapSurf.SMOOTH
 	for face: float in [-1.0, 1.0]:
 		var z := face * 5.42
 		for hole: Array in [[-5.6, 2.7], [-1.0, 3.0], [3.4, 2.6]]:
@@ -118,17 +154,17 @@ static func _frame(kit: SiteKit, at: Vector3, wide: float, high: float, along_x:
 
 ## Icicles hanging in a ragged row from "from" along "run".
 static func _icicles(kit: SiteKit, from: Vector3, run: Vector3, longest: float) -> void:
-	var was := kit.surf
-	kit.surf = DrydockSurf.GLASS
 	var length := run.length()
 	var x := 0.06
 	var i := 0
 	while x < length:
-		var tall := longest * 0.7 * (0.25 + 0.75 * absf(sin(i * 12.9 + from.x * 3.0 + from.z)))
-		kit.cylinder(Transform3D(Basis.IDENTITY, from + run * (x / length) + Vector3.DOWN * tall * 0.5), 0.0015, tall, Color(0.78, 0.86, 0.95), &"", 5, MapKit.Kind.MATTE, 0.016)
-		x += 0.07 + 0.11 * absf(sin(i * 7.3 + from.z))
+		# They gather where the melt runs off: long ones in clumps, stubs and gaps between.
+		var clump := pow(absf(sin(i * 0.53 + from.x + from.z * 2.0)), 2.0)
+		var tall := longest * (0.12 + 0.9 * clump * absf(sin(i * 12.9 + from.x * 3.0)))
+		if tall > 0.05:
+			RelayShapes.icicle(kit, from + run * (x / length), tall, 0.007 + tall * 0.035)
+		x += 0.09 + 0.45 * absf(sin(i * 7.3 + from.z)) * (1.1 - clump)
 		i += 1
-	kit.surf = was
 
 
 static func _stairs(map: BuiltMap, kit: SiteKit) -> void:
@@ -302,8 +338,8 @@ static func _table(kit: SiteKit, at: Vector3, wide: float, deep: float, high: fl
 ## The control room: the desk under the south windows, the map, the clocks, the recorders.
 static func _above(kit: SiteKit) -> void:
 	for at: Vector3 in [Vector3(-6.0, UP + 2.45, 2.6), Vector3(0.6, UP + 2.45, 2.6), Vector3(0.0, UP + 2.45, -2.4)]:
-		kit.lamp(at, Color("ffbd72"), 6.5, 0.85, UP + 2.9)
-		kit.lamps.append([at + Vector3(0.9, 0.2, -0.6), Color("ffbd72"), 3.4, 0.4])
+		kit.lamp(at, Color("ffc690"), 7.0, 0.95, UP + 2.9)
+		kit.lamps.append([at + Vector3(0.9, 0.2, -0.6), Color("ffc690"), 3.0, 0.16])
 	# The long desk and its sloping board of dials.
 	kit.surf = MapSurf.PAINT
 	var desk := Color(0.27, 0.34, 0.3)
@@ -364,6 +400,10 @@ static func _above(kit: SiteKit) -> void:
 
 ## Lamps over the doors, downpipes, conduit and boxes on the walls, sandbags by the doors.
 static func _outside(map: BuiltMap, kit: SiteKit) -> void:
+	# The sites' letters, stencilled large where each is defended.
+	kit.text(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(19.38, 1.6, -19.0)), "A", 1.1, Color(0.75, 0.62, 0.12))
+	kit.text(Transform3D(Basis(Vector3.UP, 0.0), Vector3(11.0, 1.25, 4.62)), "B", 1.0, Color(0.75, 0.62, 0.12))
+	kit.text(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-10.02, 1.75, 3.6)), "4", 1.2, Color(0.62, 0.62, 0.58))
 	for lamp: Array in [[Vector3(-10.16, 2.62, 1.5), Vector3.LEFT], [Vector3(6.16, 2.62, -3.2), Vector3.RIGHT],
 			[Vector3(-2.0, 2.62, 5.66), Vector3.BACK], [Vector3(6.16, UP + 2.5, 0.0), Vector3.RIGHT]]:
 		var at: Vector3 = lamp[0]
@@ -385,6 +425,20 @@ static func _outside(map: BuiltMap, kit: SiteKit) -> void:
 		kit.bar(run[0], run[1], 0.035, IRON.lightened(0.1))
 
 
+## Steel leaves standing open at the doors: the west and east ones and the hatch down to the trench.
+static func _leaves(kit: SiteKit) -> void:
+	for leaf: Array in [[Vector3(-10.0, 0.0, 0.75), 195.0, "4"], [Vector3(6.0, 0.0, -3.95), 14.0, ""], [Vector3(-2.8, 0.0, 5.5), -97.0, "TRENCH"]]:
+		var turn := Basis(Vector3.UP, deg_to_rad(leaf[1]))
+		var xf := Transform3D(turn, leaf[0])
+		kit.surf = DrydockSurf.DOOR
+		kit.box_xf(xf.translated_local(Vector3(-0.66, 1.12, 0.0)), Vector3(1.28, 2.2, 0.06), Color(0.22, 0.3, 0.27), &"metal", 0.0, MapKit.Kind.METAL)
+		kit.surf = MapSurf.SMOOTH
+		for y: float in [0.35, 1.1, 1.9]:
+			kit.box_xf(xf.translated_local(Vector3(-0.66, y, 0.0)), Vector3(1.24, 0.07, 0.085), IRON.lightened(0.1), &"", 0.0, MapKit.Kind.METAL)
+		for z: float in [-0.07, 0.07]:
+			kit.box_xf(xf.translated_local(Vector3(-1.14, 1.05, z)), Vector3(0.04, 0.18, 0.05), IRON, &"", 0.0, MapKit.Kind.METAL)
+
+
 ## A small flat-roofed hut with a door on one side ("e" or "w") and another on the south.
 static func _hut(kit: SiteKit, rect: Rect2, high: float, door: String, color: Color) -> void:
 	var x0 := rect.position.x + 0.14
@@ -396,10 +450,10 @@ static func _hut(kit: SiteKit, rect: Rect2, high: float, door: String, color: Co
 	kit.surf = DrydockSurf.SHEET
 	var deep := rect.size.y
 	var side := [[deep * 0.5, 1.3, 0.0, 2.15]]
-	kit.wall(Vector3(x0, 0, rect.position.y), Vector3(x0, 0, rect.end.y), high, 0.14, side if door == "w" else [[deep * 0.5, 0.9, 1.2, 1.9]], color, &"metal")
-	kit.wall(Vector3(x1, 0, rect.position.y), Vector3(x1, 0, rect.end.y), high, 0.14, side.duplicate() if door == "e" else [[deep * 0.5, 0.9, 1.2, 1.9]], color, &"metal")
-	kit.wall(Vector3(x0 + 0.07, 0, z0), Vector3(x1 - 0.07, 0, z0), high, 0.14, [[rect.size.x * 0.5 - 0.2, 0.9, 1.2, 1.9]], color, &"metal")
-	kit.wall(Vector3(x0 + 0.07, 0, z1), Vector3(x1 - 0.07, 0, z1), high, 0.14, [[rect.size.x * 0.5 - 0.2, 1.3, 0.0, 2.15]], color, &"metal")
+	_wall(kit, Vector3(x0, 0, rect.position.y), Vector3(x0, 0, rect.end.y), high, 0.14, side if door == "w" else [[deep * 0.5, 0.9, 1.2, 1.9]], color, &"metal")
+	_wall(kit, Vector3(x1, 0, rect.position.y), Vector3(x1, 0, rect.end.y), high, 0.14, side.duplicate() if door == "e" else [[deep * 0.5, 0.9, 1.2, 1.9]], color, &"metal")
+	_wall(kit, Vector3(x0 + 0.07, 0, z0), Vector3(x1 - 0.07, 0, z0), high, 0.14, [[rect.size.x * 0.5 - 0.2, 0.9, 1.2, 1.9]], color, &"metal")
+	_wall(kit, Vector3(x0 + 0.07, 0, z1), Vector3(x1 - 0.07, 0, z1), high, 0.14, [[rect.size.x * 0.5 - 0.2, 1.3, 0.0, 2.15]], color, &"metal")
 	kit.surf = MapSurf.PLANKS
 	kit.box(Vector3(middle.x, -0.04, middle.y), Vector3(rect.size.x - 0.2, 0.1, rect.size.y - 0.2), Color(0.26, 0.2, 0.15), &"", 0.0, 0.0)
 	kit.surf = DrydockSurf.PATCH
@@ -414,10 +468,10 @@ static func _stone_hut(map: BuiltMap, kit: SiteKit) -> void:
 	var stone := Color(0.45, 0.43, 0.41)
 	kit.room = Vector3(12.6, 0.0, 2.3)
 	kit.surf = DrydockSurf.BLOCK
-	kit.wall(Vector3(10.25, 0, 0.0), Vector3(10.25, 0, 4.6), 2.4, 0.5, [[2.4, 1.4, 0.0, 2.1]], stone)
-	kit.wall(Vector3(14.95, 0, 0.0), Vector3(14.95, 0, 4.6), 2.4, 0.5, [[2.3, 0.9, 1.1, 1.8]], stone)
-	kit.wall(Vector3(10.5, 0, 0.25), Vector3(14.7, 0, 0.25), 2.4, 0.5, [[2.1, 0.8, 1.1, 1.8]], stone)
-	kit.wall(Vector3(10.5, 0, 4.35), Vector3(14.7, 0, 4.35), 2.4, 0.5, [[2.6, 1.4, 0.0, 2.1]], stone)
+	_wall(kit, Vector3(10.25, 0, 0.0), Vector3(10.25, 0, 4.6), 2.4, 0.5, [[2.4, 1.4, 0.0, 2.1]], stone)
+	_wall(kit, Vector3(14.95, 0, 0.0), Vector3(14.95, 0, 4.6), 2.4, 0.5, [[2.3, 0.9, 1.1, 1.8]], stone)
+	_wall(kit, Vector3(10.5, 0, 0.25), Vector3(14.7, 0, 0.25), 2.4, 0.5, [[2.1, 0.8, 1.1, 1.8]], stone)
+	_wall(kit, Vector3(10.5, 0, 4.35), Vector3(14.7, 0, 4.35), 2.4, 0.5, [[2.6, 1.4, 0.0, 2.1]], stone)
 	kit.surf = MapSurf.CONCRETE_DIRTY
 	kit.box(Vector3(12.6, -0.04, 2.3), Vector3(4.4, 0.1, 4.2), Color(0.28, 0.26, 0.23), &"", 0.0, 0.0)
 	# A pitched roof of rusted sheets with stone gables.

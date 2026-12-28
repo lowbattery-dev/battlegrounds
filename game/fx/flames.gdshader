@@ -8,6 +8,8 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, skip_
 
 uniform sampler2D loops : filter_linear_mipmap, repeat_disable;
 uniform float size = 1.0;
+// Seconds since it was lit, for a fire that catches piece by piece.
+uniform float age = 1000.0;
 uniform vec3 wind = vec3(0.2, 0.0, 0.1);
 uniform vec3 smoke_light = vec3(0.5);
 
@@ -21,9 +23,12 @@ vec2 cell(float index, vec2 uv) {
 	return (vec2(mod(index, 16.0), floor(index / 16.0)) + uv) / vec2(16.0, 8.0);
 }
 
-// custom: x = 0 a tongue of flame, 1 smoke, 2 a glowing bit; y = phase; z = chance.
+// custom: x = 0 a tongue of flame, 1 smoke, 2 a glowing bit; y = phase; z = chance; w = when it
+// catches. Each stands where its instance does, as large as its instance is scaled.
 void vertex() {
 	vec3 base = MODEL_MATRIX[3].xyz;
+	// Not yet alight it has no size at all.
+	float own = size * length(MODEL_MATRIX[0].xyz) * smoothstep(INSTANCE_CUSTOM.w, INSTANCE_CUSTOM.w + 0.25, age);
 	float kind = INSTANCE_CUSTOM.x;
 	float phase = INSTANCE_CUSTOM.y;
 	float chance = INSTANCE_CUSTOM.z;
@@ -39,10 +44,11 @@ void vertex() {
 	vec3 at;
 	if (kind < 0.5) {
 		// Spread across the fire, each with its own height.
-		float tall = size * (0.7 + chance * 0.9);
-		at = base + side * ((phase - 0.5) * size * 0.9 + VERTEX.x * size * 0.6) + vec3(0.0, high * tall - tall * 0.07, 0.0)
-				+ wind * high * high * size * 0.6 + normalize(eye - base) * (chance - 0.5) * size * 0.5;
-		float run = TIME * (19.0 + chance * 6.0) + phase * 97.0;
+		// Narrow licking tongues, some twice the height of others.
+		float tall = own * (0.6 + chance * chance * 1.5);
+		at = base + side * ((phase - 0.5) * own * 0.85 + VERTEX.x * own * 0.42) + vec3(0.0, high * tall - tall * 0.07, 0.0)
+				+ wind * high * high * own * 0.6 + normalize(eye - base) * (chance - 0.5) * own * 0.5;
+		float run = TIME * (24.0 + chance * 9.0) + phase * 97.0;
 		float first = chance > 0.35 ? 32.0 : 0.0;
 		float frame = mod(floor(run), 32.0);
 		blend = fract(run);
@@ -51,8 +57,8 @@ void vertex() {
 		fade = 1.0;
 		at = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
 	} else if (kind < 1.5) {
-		float tall = size * 4.2;
-		at = base + vec3(0.0, size * 0.12 + high * tall, 0.0) + side * VERTEX.x * size * (1.0 + high * 1.7)
+		float tall = own * 4.2;
+		at = base + vec3(0.0, own * 0.12 + high * tall, 0.0) + side * VERTEX.x * own * (1.0 + high * 1.7)
 				+ wind * high * high * tall * 0.9;
 		float run = TIME * 9.0 + phase * 64.0;
 		float frame = mod(floor(run), 64.0);
@@ -64,8 +70,8 @@ void vertex() {
 		at = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
 	} else {
 		float p = fract(TIME * (0.45 + chance * 0.4) + phase);
-		vec3 spot = base + vec3(sin(chance * 50.0 + p * 7.0) * 0.45, p * (1.5 + chance * 1.8), cos(chance * 31.0 + p * 6.0) * 0.45) * size
-				+ wind * p * p * size * 2.0;
+		vec3 spot = base + vec3(sin(chance * 50.0 + p * 7.0) * 0.45, p * (1.5 + chance * 1.8), cos(chance * 31.0 + p * 6.0) * 0.45) * own
+				+ wind * p * p * own * 2.0;
 		at = (VIEW_MATRIX * vec4(spot, 1.0)).xyz;
 		float wide = max(0.018, -at.z * 0.0017);
 		at.xy += VERTEX.xy * wide;
@@ -90,12 +96,13 @@ void fragment() {
 		}
 		if (card < 0.5) {
 			// Orange to red with yellow at the root; it lights more than it covers.
-			ALBEDO = (hot_gas(tex.b * 0.84) * 0.9) * cover;
+			// Deep orange with red at the torn tops; yellow only at the very root.
+			ALBEDO = (hot_gas(tex.b * (0.66 + 0.14 * smoothstep(0.6, 0.95, UV.y)))) * cover;
 			ALPHA = cover * 0.65;
 		} else {
 			// Black smoke, lit orange from below.
 			float below = smoothstep(0.55, 1.0, UV.y);
-			cover = clamp(cover * 1.6, 0.0, 0.92);
+			cover = clamp(cover * 2.1, 0.0, 0.92);
 			ALBEDO = (smoke_light * (0.25 + 0.55 * tex.r) * 0.16 + vec3(0.5, 0.11, 0.015) * below * 0.5) * cover;
 			ALPHA = cover;
 		}
