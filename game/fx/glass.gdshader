@@ -26,7 +26,8 @@ float grime(vec2 p) {
 // A thin line d metres off, never thinner than a pixel.
 float line(float d, float wide) {
 	float soft = max(fwidth(d), 0.0001);
-	return (1.0 - smoothstep(wide, wide + soft, d)) * clamp(wide * 2.0 / soft, 0.35, 1.0);
+	// A crack catches the light and is seen from much farther than it is wide.
+	return (1.0 - smoothstep(wide, wide + soft, d)) * clamp(wide * 5.0 / soft, 0.6, 1.0);
 }
 
 void fragment() {
@@ -50,13 +51,13 @@ void fragment() {
 		float which = floor(bent);
 		float length_ = 0.07 + 0.42 * pow(hash(vec2(which, seed)), 2.0);
 		float off = abs(fract(bent) - 0.5 - (hash(vec2(which, seed + 3.0)) - 0.5) * 0.5) / spokes * TAU * r;
-		float crack = line(off, 0.0009 * (1.0 - r / length_) + 0.0002) * step(r, length_);
+		float crack = line(off, 0.0022 * (1.0 - r / length_) + 0.0004) * step(r, length_);
 		// Rings of short chords near the hole.
 		for (int k = 0; k < 3; k++) {
 			float ring = 0.022 + 0.033 * float(k * k + k) * 0.5 + hash(vec2(which, float(k) + seed)) * 0.016;
-			crack = max(crack, line(abs(r - ring), 0.0005) * step(0.35, hash(vec2(which + 7.0, float(k) + seed))));
+			crack = max(crack, line(abs(r - ring), 0.0011) * step(0.35, hash(vec2(which + 7.0, float(k) + seed))));
 		}
-		float frost = (1.0 - smoothstep(0.012, 0.05, r)) * (0.5 + noise(p * 320.0) * 0.6);
+		float frost = (1.0 - smoothstep(0.015, 0.075, r)) * (0.5 + noise(p * 320.0) * 0.6);
 		crack = max(crack, clamp(frost, 0.0, 0.85));
 		colour = mix(colour, vec3(0.75, 0.8, 0.8), crack);
 		alpha = mix(alpha, 0.9, crack);
@@ -65,7 +66,7 @@ void fragment() {
 		if (r < open) {
 			discard;
 		}
-		EMISSION = vec3(0.05, 0.06, 0.065) * crack;
+		EMISSION = vec3(0.2, 0.23, 0.25) * crack;
 	}
 	ALBEDO = colour;
 	ALPHA = alpha;

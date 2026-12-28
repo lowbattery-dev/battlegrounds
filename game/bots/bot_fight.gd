@@ -110,6 +110,16 @@ func _guards(spot: BattleMap.Cover, threat: Vector3) -> bool:
 
 # ---------------------------------------------------------------- every tick
 
+## A whole drum or gas bottle close beside them, far enough from oneself and in plain view, or INF.
+func _drum_beside(who: Fighter) -> Vector3:
+	if bot.skill.grade < 1.5:
+		return Vector3.INF
+	var drum := Hazards.target_near(bot.get_tree(), who.global_position + Vector3.UP * 0.5, 3.2)
+	if drum == Vector3.INF or drum.distance_to(bot.global_position) < 7.5:
+		return Vector3.INF
+	# Short of its own steel, which would otherwise hide it.
+	return drum if bot.world.clear(bot.eyes(), drum.move_toward(bot.eyes(), 0.45)) else Vector3.INF
+
 ## Aim and shoot at whoever is in sight. True while they are.
 func _shoot(delta: float, seen: BotContact) -> bool:
 	if seen == null or not is_instance_valid(seen.who) or seen.who.down:
@@ -120,8 +130,14 @@ func _shoot(delta: float, seen: BotContact) -> bool:
 		# Seen every moment, not just when they last thought about it.
 		var who := seen.who
 		var point := BotSenses.point_of(who.global_position, who.level, _point(seen.points))
+		var moving := who.velocity
+		# The skilled shoot the drum beside a man rather than the man.
+		var drum := _drum_beside(who)
+		if drum != Vector3.INF:
+			point = drum
+			moving = Vector3.ZERO
 		var far := bot.eyes().distance_to(point)
-		bot.aim_hand.track(point, who.velocity, delta)
+		bot.aim_hand.track(point, moving, delta)
 		if now >= seen.react_at and seen.noticed:
 			if not _knife(far, point):
 				_arm(far)
