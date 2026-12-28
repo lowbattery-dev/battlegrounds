@@ -85,6 +85,8 @@ func _fact(at: Vector2, head: String, body: String) -> void:
 
 func _why() -> String:
 	var top := maxi(game.scores[Teams.LANTERN], game.scores[Teams.CORVANE])
+	if game is BombMode:
+		return "Rounds %d to %d" % [top, mini(game.scores[Teams.LANTERN], game.scores[Teams.CORVANE])]
 	return "Score limit reached" if top >= game.setup.score_limit() else "Time ran out"
 
 

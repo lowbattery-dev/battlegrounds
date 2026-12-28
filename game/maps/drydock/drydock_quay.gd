@@ -5,7 +5,7 @@ extends Object
 
 const Props := preload("res://maps/common/map_props.gd")
 const M := MapMaterials.Kind.METAL
-const YELLOW := Color("c08a2a")
+const YELLOW := Color("9a7d4a")
 const BLUE := Color("3f6f8f")
 const RUST := Color("8a4f36")
 const OLIVE := Color("4b5344")
@@ -22,12 +22,15 @@ static func build(map: Drydock, kit: DrydockKit) -> void:
 ## A portal crane on rails, taller than anything else: the yard's landmark.
 static func _crane(kit: DrydockKit) -> void:
 	kit.keep = true
+	# Old paint over old steel: chipped, rusting at every joint.
+	kit.surf = MapSurf.PAINT_CHIPPED
 	for z: float in [-19.6, -11.2]:
 		for off: float in [-0.12, 0.12]:
 			kit.box(Vector3(0, 0.04, z + off), Vector3(44.0, 0.08, 0.07), Color("4a5258"), &"", 0.0, 0.0, M)
 		for x: float in [-2.6, 4.6]:
 			kit.box(Vector3(x, 4.0, z), Vector3(0.55, 8.0, 0.55), YELLOW, &"metal", 0.0, 0.04, M)
 			kit.box(Vector3(x, 0.45, z), Vector3(1.5, 0.6, 0.8), Color("24282b"), &"metal", 0.0, 0.08, M)
+			_leg(kit, x, z)
 			for wheel: float in [-0.45, 0.45]:
 				kit.cylinder(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(x + wheel, 0.27, z)), 0.24, 0.3, Color("24282b"), &"", 14, M)
 		Props.tube(kit, Vector3(-2.6, 2.0, z), Vector3(4.6, 7.6, z), 0.09, YELLOW, 8)
@@ -59,7 +62,34 @@ static func _crane(kit: DrydockKit) -> void:
 	Props.cable(kit, tip, tip + Vector3(0, -9.0, 0), 0.0, 0.02)
 	kit.box(tip + Vector3(0, -9.4, 0), Vector3(0.45, 0.8, 0.3), YELLOW, &"", 0.0, 0.1, M)
 	Props.tube(kit, tip + Vector3(0, -9.8, 0), tip + Vector3(0.2, -10.3, 0), 0.06, Color("24282b"), 8)
+	kit.surf = -1
 	kit.keep = false
+
+
+## What a crane leg carries: bolted splices that bleed rust, a base painted in worn warning bands
+## and the rivets down its flanges.
+static func _leg(kit: DrydockKit, x: float, z: float) -> void:
+	# All small enough to leave out from far off.
+	kit.keep = false
+	var rust := Color("5e3a26")
+	for side: float in [-1.0, 1.0]:
+		var face := Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(x, 0, z + side * 0.276))
+		var flank := Transform3D(Basis(Vector3.UP, side * PI * 0.5), Vector3(x + side * 0.276, 0, z))
+		for xf: Transform3D in [face, flank]:
+			for y: float in [2.6, 5.4]:
+				kit.box_xf(xf.translated_local(Vector3(0, y, 0.006)), Vector3(0.5, 0.34, 0.012), YELLOW.darkened(0.18), &"", 0.0, M)
+				for bx: float in [-0.17, 0.17]:
+					for by: float in [-0.11, 0.11]:
+						kit.box_xf(xf.translated_local(Vector3(bx, y + by, 0.02)), Vector3(0.035, 0.035, 0.018), rust.lightened(0.12), &"", 0.0, M)
+				DrydockShip.worn_face(kit, xf.translated_local(Vector3(0, y - 0.62, 0.002)), 0.5, 0.86, YELLOW)
+			for i in 3:
+				kit.box_xf(xf.translated_local(Vector3(0, 0.92 + i * 0.3, 0.004)), Vector3(0.55, 0.14, 0.006), Color("26251f"), &"", 0.0)
+			for i in 12:
+				var y := 1.85 + i * 0.5
+				for bx: float in [-0.235, 0.235]:
+					if absf(y - 2.6) > 0.2 and absf(y - 5.4) > 0.2:
+						kit.box_xf(xf.translated_local(Vector3(bx, y, 0.006)), Vector3(0.024, 0.024, 0.012), YELLOW.darkened(0.12), &"", 0.0, M)
+	kit.keep = true
 
 
 static func _stacks(kit: DrydockKit) -> void:

@@ -12,7 +12,7 @@ const STOCK := [
 ]
 const MODELS := "res://art/switchyard/wagons/"
 ## How far off the light copy takes over (metres).
-const NEAR := 17.0
+const NEAR := 15.0
 ## The floor of a boxcar, the deck of a flat wagon.
 const FLOOR := 1.15
 ## Lowest hanging part between the wheels: room to crawl under.
@@ -43,8 +43,20 @@ static func dress(map: Switchyard) -> void:
 		var light := _view(map, kind + "_far", _place(stock), made[key])
 		light.visibility_range_begin = NEAR
 		light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var shade := _view(map, kind + "_far", _place(stock), made[key])
-		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_shadows(map)
+
+
+## All the wagons' shadows from one mesh of the light copies: one draw for the lot.
+static func _shadows(map: Switchyard) -> void:
+	var tool := SurfaceTool.new()
+	for stock: Array in STOCK:
+		var view := _view(map, str(stock[0]) + "_far", _place(stock), null)
+		tool.append_from(view.mesh, 0, view.transform)
+		view.free()
+	var shade := MeshInstance3D.new()
+	shade.mesh = tool.commit()
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	map.add_child(shade)
 
 
 static func _view(map: Switchyard, name: String, at: Transform3D, paint: Material) -> MeshInstance3D:

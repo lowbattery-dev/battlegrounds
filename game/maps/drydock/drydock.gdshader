@@ -173,8 +173,8 @@ void fragment() {
 	ROUGHNESS = mix(ROUGHNESS, 0.42, damp);
 	// The open sky lights the shade; under a roof a warm bounce keeps men and walls readable.
 	float indoors = 1.0 - smoothstep(0.08, 0.65, baked.a);
-	// Out of doors the shade takes the cold blue of the sky behind the dawn.
-	vec3 fill = mix(vec3(0.55, 0.72, 1.12), vec3(0.46, 0.45, 0.45), indoors);
+	// Out of doors the shade takes a cool sky light, not so blue that paint and steel turn navy.
+	vec3 fill = mix(vec3(0.68, 0.77, 0.98), vec3(0.46, 0.45, 0.45), indoors);
 	EMISSION = ALBEDO * (baked.rgb * 2.0 * 3.9 + fill);
 	// Steel under a roof has no sky to mirror.
 	METALLIC *= mix(0.25, 1.0, open);

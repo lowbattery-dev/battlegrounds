@@ -45,6 +45,10 @@ func _live() -> void:
 		var mesh := view as MeshInstance3D
 		if mesh.visibility_range_end > 25.0:
 			mesh.visibility_range_end = 21.0
+	for view: Node in find_children("*", "MultiMeshInstance3D", true, false):
+		# The dry grass (it has no model's name).
+		if str(view.get_meta(&"model", "")) == "":
+			(view as MultiMeshInstance3D).visibility_range_end = 26.0
 	SwitchyardHazards.place(self)
 	SwitchyardGround.dress(self)
 	SwitchyardWagons.dress(self)

@@ -17,6 +17,9 @@ const Banners := preload("res://ui/match/banners.gd")
 const Scoreboard := preload("res://ui/match/scoreboard.gd")
 const EndScreen := preload("res://ui/match/end_screen.gd")
 const PauseDress := preload("res://ui/match/pause_dress.gd")
+const Markers := preload("res://ui/match/markers.gd")
+const ModePanel := preload("res://ui/match/mode_panel.gd")
+const RoundCard := preload("res://ui/match/round_card.gd")
 const Menu := preload("res://ui/menu.gd")
 const StreakColumn := preload("res://ui/match/streak_column.gd")
 const Crosshair := preload("res://ui/crosshair.gd")
@@ -34,6 +37,9 @@ var _map := Minimap.new()
 var _score := ScorePanel.new()
 var _feed := KillFeed.new()
 var _card := DeathCard.new()
+## Only in the modes with a place to fight over.
+var _places := Markers.new()
+var _panel := ModePanel.new()
 var _menu_view: Menu.View = Menu.View.CLOSED
 
 
@@ -54,16 +60,26 @@ func _ready() -> void:
 	_root.add_child(_marks)
 	_feed.marks = _marks
 	_card.marks = _marks
-	for part: Widget in [_tags, _map, _score, _feed, _card, Banners.new(), StreakColumn.new(), scoreboard]:
+	for part: Widget in [_places, _tags, _map, _score, _panel, _feed, _card, Banners.new(), StreakColumn.new(), scoreboard]:
 		part.watch(game)
 		_root.add_child(part)
+	if game is BombMode:
+		var rounds := RoundCard.new()
+		rounds.watch(game)
+		_root.add_child(rounds)
 	end_screen.game = game
 	end_screen.again.connect(again.emit)
 	end_screen.leave.connect(leave.emit)
 	add_child(end_screen)
-	var voice := Announcer.new(game)
-	add_child(voice)
-	game.streaks.announce.connect(voice.say.bind(true))
+	var announcer := Announcer.new(game)
+	add_child(announcer)
+	game.streaks.announce.connect(announcer.say.bind(true))
+	if game is ObjectiveMatch:
+		(game as ObjectiveMatch).news.connect(announcer.say)
+	if game is BombMode:
+		# The score here is rounds and the clock a round's: the lines about points and the last minute do not fit.
+		for words: StringName in [&"last_minute", &"nearly", &"nearly_lost"]:
+			announcer._told_once[words] = true
 	var guns: Array[WeaponData] = []
 	for who in game.fighters:
 		for gun in who.weapons:
@@ -121,8 +137,18 @@ func _process(_delta: float) -> void:
 	_score.visible = not away and game.phase != Match.Phase.ENDING
 	_feed.visible = not away and not scoreboard.up and game.phase != Match.Phase.ENDING
 	_tags.visible = not busy
+	_places.visible = not busy
+	_panel.visible = not away and not scoreboard.up
+	if game is BombMode:
+		_score.visible = false
+		var watched := (game as BombMode).cinematic()
+		if watched:
+			for part: Control in [_map, _feed, _places, _panel, _tags]:
+				part.visible = false
+			core._play.modulate.a = 0.0
+		_card.visible = not watched
 	# The crosshair, ammunition and hurt edges belong to someone alive and looking.
-	core._play.modulate.a = 0.0 if busy or game.player.down or game.streaks.away() else 1.0
+	core._play.modulate.a = 0.0 if busy or game.player.down or game.streaks.away() or (game is BombMode and (game as BombMode).cinematic()) else 1.0
 	# Nothing to aim at until the match has begun.
 	for part: HudWidget in core._parts:
 		if part is Crosshair:

@@ -27,7 +27,8 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var middle := size.x * 0.5
-	if game.phase == Match.Phase.COUNTDOWN:
+	# Bomb's later rounds open with their own card (round_card.gd).
+	if game.phase == Match.Phase.COUNTDOWN and not (game is BombMode and (game as BombMode).round_number > 1):
 		_intro(middle)
 	if _go_age < GO_SECONDS and game.phase == Match.Phase.PLAYING:
 		HudStyle.text(self, Vector2(middle, size.y * 0.3), "Go", 44, Color(HudStyle.WHITE, 1.0 - _go_age / GO_SECONDS), HORIZONTAL_ALIGNMENT_CENTER, Type.sign())
@@ -40,12 +41,15 @@ func _draw() -> void:
 
 
 func _intro(middle: float) -> void:
-	var top := 92.0
+	# Under the big clock of the modes that have one.
+	var top := 124.0 if game is ObjectiveMatch else 92.0
 	HudStyle.shade(self, Vector2(middle, top + 40.0), Vector2(380.0, 130.0), 0.55)
 	HudStyle.text(self, Vector2(middle, top), game.title().to_upper(), 16, HudStyle.AMBER, HORIZONTAL_ALIGNMENT_CENTER, Type.caps())
 	HudStyle.text(self, Vector2(middle, top + 54.0), game.map.title.to_upper(), 56, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Type.sign())
 	var side: String = Teams.NAMES[own_team()]
 	HudStyle.text(self, Vector2(middle, top + 86.0), "You fight for %s  \u00b7  %s" % [side, game.aim_words()], 17, HudStyle.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	if game is ObjectiveMatch:
+		HudStyle.text(self, Vector2(middle, top + 116.0), (game as ObjectiveMatch).job_words(), 20, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	var left := ceili(game.countdown)
 	var beat := 1.0 + 0.25 * clampf((game.countdown - left + 1.0 - 0.85) / 0.15, 0.0, 1.0)
 	HudStyle.text(self, Vector2(middle, size.y - 196.0), "MATCH BEGINS IN", 14, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Type.caps())

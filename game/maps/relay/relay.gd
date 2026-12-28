@@ -85,25 +85,21 @@ func _live() -> void:
 			thing.visibility_range_end = 22.0
 
 
-## Things that break or blow up come from fx/hazards.gd, once the game has it: fuel drums, gas
-## bottles and the glass in the wide windows upstairs.
+## Fuel drums, gas bottles and the glass in the wide windows upstairs (fx/hazards.gd).
 func _hazards() -> void:
-	if not ResourceLoader.exists("res://fx/hazards.gd"):
-		return
-	var hazards: GDScript = load("res://fx/hazards.gd")
 	for spot: Array in [[Vector3(19.4, 0.0, 11.0), 0.3], [Vector3(-2.2, 0.0, -11.2), 1.9], [Vector3(-19.4, 0.0, 9.0), 0.8], [Vector3(18.0, 0.0, -18.0), 2.4]]:
-		hazards.call(&"drum", self, spot[0], spot[1])
-	hazards.call(&"bottle", self, Vector3(2.4, 0.0, 5.82), 0.0)
-	hazards.call(&"bottle", self, Vector3(12.0, 0.0, -0.32), PI)
+		Hazards.drum(self, spot[0], spot[1])
+	Hazards.bottle(self, Vector3(2.4, 0.0, 5.82), 0.0)
+	Hazards.bottle(self, Vector3(12.0, 0.0, -0.32), PI)
 	# Glass would stand between the lamps and the snow while the light is being worked out.
 	if rebuild:
 		return
 	var high := RelayStation.UP + 1.65
 	for face: float in [-1.0, 1.0]:
 		for hole: Array in [[-5.6, 2.7], [-1.0, 3.0], [3.4, 2.6]]:
-			hazards.call(&"pane", self, Transform3D(Basis(Vector3.UP, 0.0 if face > 0.0 else PI), Vector3(hole[0], high, face * 5.42)), Vector2(hole[1] - 0.1, 1.34))
-	hazards.call(&"pane", self, Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-9.92, high, -0.5)), Vector2(2.3, 1.34))
-	hazards.call(&"pane", self, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(5.92, high, -3.1)), Vector2(1.7, 1.34))
+			Hazards.pane(self, Transform3D(Basis(Vector3.UP, 0.0 if face > 0.0 else PI), Vector3(hole[0], high, face * 5.42)), Vector2(hole[1] - 0.1, 1.34))
+	Hazards.pane(self, Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-9.92, high, -0.5)), Vector2(2.3, 1.34))
+	Hazards.pane(self, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(5.92, high, -3.1)), Vector2(1.7, 1.34))
 
 
 func _data() -> void:

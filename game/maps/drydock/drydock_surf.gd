@@ -16,9 +16,6 @@ const THINGS: Array[String] = ["window_wide", "window_square", "window_narrow", 
 		"desk", "drawers", "chair", "tyre", "gas_bottle", "trash_bag", "carton", "bin", "wall_clock",
 		"hand_truck", "radio", "extinguisher"]
 const LITTER: Array[String] = ["yd_stone", "yd_chip", "yd_leaf", "yd_litter"]
-## Things from the shared set that the yard lights in its own way.
-const SHARED: Array[String] = ["crate"]
-
 static var _made: Array[ShaderMaterial] = []
 
 
@@ -32,11 +29,14 @@ static func register() -> void:
 		_light(found.mesh)
 		MapModels.register("yd_" + name, found.mesh)
 		scene.free()
-	for name: String in SHARED:
-		# The range draws this one too, in its own way.
-		var copy := MapModels.mesh(name).duplicate() as Mesh
-		_light(copy)
-		MapModels.register("yd_" + name, copy)
+	# The army crate, lighter than the range's own (art/drydock/build_crate.py), in the same pictures.
+	var full := MapModels.mesh("crate").duplicate() as Mesh
+	_light(full)
+	var light := (load(DIR + "props/army_crate.glb") as PackedScene).instantiate()
+	var crate: Mesh = (light.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	crate.surface_set_material(0, full.surface_get_material(0))
+	MapModels.register("yd_crate", crate)
+	light.free()
 	DrydockScatter.register()
 
 
@@ -98,7 +98,7 @@ static func _copies(map: Node3D, light: DrydockLight) -> void:
 			continue
 		copies.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if model in LITTER:
-			copies.visibility_range_end = 24.0
+			copies.visibility_range_end = 19.0
 		for i in many.instance_count:
 			var at := many.get_instance_transform(i).origin + Vector3.UP * 0.6
 			var tone := many.get_instance_color(i) / lerpf(0.5, 1.0, light.sky_at(at))

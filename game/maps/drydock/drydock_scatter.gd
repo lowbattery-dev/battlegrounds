@@ -57,7 +57,7 @@ static func build(_map: Drydock, kit: DrydockKit) -> void:
 		var to := Vector3(edge[2], 0.0, edge[3])
 		var out := Vector3(edge[4], 0.0, edge[5])
 		var long := from.distance_to(to)
-		for i in int(long * 9.0 * float(edge[6])):
+		for i in int(long * 6.5 * float(edge[6])):
 			var along := random.randf()
 			# More towards the ends, where the wind leaves it.
 			if random.randf() < 0.25:
@@ -69,7 +69,7 @@ static func build(_map: Drydock, kit: DrydockKit) -> void:
 	for block: Array in BLOCKS:
 		var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(block[4])), Vector3(block[0], 0.0, block[1]))
 		var half := Vector2(block[2], block[3])
-		for i in int((half.x + half.y) * 22.0):
+		for i in int((half.x + half.y) * 16.0):
 			var side := random.randi() % 4
 			var t := random.randf_range(-1.0, 1.0)
 			var off := 0.02 + pow(random.randf(), 2.0) * 0.4

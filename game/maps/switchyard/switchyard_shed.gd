@@ -15,7 +15,7 @@ const EAVES := 4.8
 const RIDGE := 6.2
 ## Middles of the skylights along the south pitch.
 const SKYLIGHTS: Array[float] = [-7.0, 3.0, 13.0]
-const BRICK := Color("8d7f76")
+const BRICK := Color("8b5f4d")
 const TIMBER := Color("54422f")
 const IRON := Color("4a4640")
 const STONE := Color("8d8a80")

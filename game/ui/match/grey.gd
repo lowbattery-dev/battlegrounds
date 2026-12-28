@@ -1,5 +1,6 @@
 extends ColorRect
-## Under everything else on the screen: grey in the countdown, coming back to colour as play begins.
+## Under everything else on the screen: grey in the countdown and over a Bomb round's card, coming back
+## to colour as play begins.
 
 var game: Match
 
@@ -15,7 +16,11 @@ func _init() -> void:
 
 func _process(delta: float) -> void:
 	var drain := material as ShaderMaterial
-	var wanted := 1.0 if game.phase <= Match.Phase.COUNTDOWN else 0.0
+	var over := false
+	if game is BombMode:
+		var mode := game as BombMode
+		over = mode.phase == Match.Phase.PLAYING and mode.round_state == BombMode.Round.OVER and not mode.cinematic() and not mode.fast
+	var wanted := 1.0 if game.phase <= Match.Phase.COUNTDOWN or over else 0.0
 	var now: float = move_toward(drain.get_shader_parameter(&"amount"), wanted, delta * 2.0)
 	drain.set_shader_parameter(&"amount", now)
 	visible = now > 0.0

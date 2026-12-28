@@ -139,12 +139,12 @@ static func icicle(kit: SiteKit, top: Vector3, long: float, thick: float) -> voi
 static func bag(kit: SiteKit, xf: Transform3D, size: Vector3, color: Color) -> void:
 	var rows: Array[PackedVector3Array] = []
 	var lean := sin(xf.origin.x * 9.1 + xf.origin.z * 7.3 + xf.origin.y * 23.0)
-	for i in 7:
-		var s := -cos(PI * i / 6.0)
+	for i in 5:
+		var s := -cos(PI * i / 4.0)
 		var full := pow(maxf(1.0 - pow(absf(s), 3.0), 0.06), 0.4)
 		var ring := PackedVector3Array()
-		for k in 8:
-			var a := TAU * k / 8.0 + 0.39
+		for k in 7:
+			var a := TAU * k / 7.0 + 0.45
 			var y := signf(sin(a)) * pow(absf(sin(a)), 0.7) * (0.42 if sin(a) < 0.0 else 0.56)
 			var z := signf(cos(a)) * pow(absf(cos(a)), 0.6) * 0.52
 			var sag := 0.06 * lean * s - 0.08 * pow(absf(s), 3.0)

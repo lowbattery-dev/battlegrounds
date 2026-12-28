@@ -13,13 +13,21 @@ const Cards := preload("res://ui/lobby/kit_cards.gd")
 const KitTabs := preload("res://ui/lobby/kit_tabs.gd")
 const Thumbs := preload("res://ui/gun_thumbs.gd")
 const SetupRow := preload("res://ui/match/setup_row.gd")
+const MapPlan := preload("res://ui/match/map_plan.gd")
 const EDGE := 44.0
 const LEFT_WIDE := 292.0
 const RIGHT_WIDE := 336.0
-const TOP := 116.0
+const TOP := 126.0
+## Each mode in two lines, in the order of MatchSetup.MODES.
+const RULES: Array = [
+	["100 points a kill. You come back after three seconds.", "First side to the kill limit, or ahead on time."],
+	["Carry the charge to A or B, or stop it. One life a round.", "Hold F to plant or defuse. Sides swap halfway."],
+	["Stand in the zone with no enemy there: a point a second.", "It moves every minute; the next shows 10 s early."],
+]
 
 var setup: MatchSetup
 
+var _plan := MapPlan.new()
 var _rows: Array[SetupRow] = []
 var _left := VBoxContainer.new()
 var _right := VBoxContainer.new()
@@ -43,6 +51,8 @@ func _ready() -> void:
 	_build_match()
 	_build_kit()
 	add_child(_tabs)
+	_plan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_plan)
 	_tabs.picked.connect(func() -> void:
 		_show_kit()
 		kit_changed.emit())
@@ -56,7 +66,8 @@ func _ready() -> void:
 func _build_match() -> void:
 	_left.add_theme_constant_override(&"separation", 6)
 	add_child(_left)
-	_row("Mode", func(_by: int) -> void: pass, func() -> String: return MatchSetup.MODES[setup.mode])
+	_row("Mode", func(by: int) -> void: setup.mode = posmod(setup.mode + by, MatchSetup.MODES.size()),
+			func() -> String: return MatchSetup.MODES[setup.mode])
 	_row("Map", func(by: int) -> void: setup.map = MatchMaps.step(setup.map, by),
 			func() -> String: return MatchMaps.LIST[setup.map].title)
 	_row("Difficulty", func(by: int) -> void: setup.difficulty = posmod(setup.difficulty + by, MatchSetup.DIFFICULTIES.size()),
@@ -96,7 +107,8 @@ func _row(label: String, change: Callable, words: Callable) -> void:
 		Sfx.play(&"ui_select")
 		change.call(by)
 		row.show_value(words.call())
-		queue_redraw())
+		queue_redraw()
+		_plan.queue_redraw())
 
 
 func _build_kit() -> void:
@@ -131,6 +143,8 @@ func refresh() -> void:
 	_tabs.refresh()
 	_show_kit()
 	queue_redraw()
+	_plan.setup = setup
+	_plan.queue_redraw()
 
 
 func take_focus() -> void:
@@ -161,15 +175,20 @@ func _layout() -> void:
 	_right.size.x = RIGHT_WIDE
 	_tabs.size = Vector2(minf(size.x - 2.0 * EDGE, 880.0), 44.0)
 	_tabs.position = Vector2((size.x - _tabs.size.x) * 0.5, size.y - 58.0)
+	# Between the soldier and the kit, clear of both.
+	_plan.position = Vector2(size.x - EDGE - RIGHT_WIDE - 214.0, size.y - 236.0)
+	_plan.size = Vector2(196.0, 144.0)
 	queue_redraw()
 
 
 func _draw() -> void:
-	HudStyle.text(self, Vector2(EDGE, 66.0), "TEAM DEATHMATCH", 40, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_LEFT, Type.sign())
-	HudStyle.text(self, Vector2(EDGE, 90.0), "You and your team against bots.", 14, HudStyle.DIM)
+	var mode := setup.mode if setup else 0
+	HudStyle.text(self, Vector2(EDGE, 66.0), MatchSetup.MODES[mode].to_upper(), 40, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_LEFT, Type.sign())
+	for i in 2:
+		HudStyle.text(self, Vector2(EDGE, 90.0 + i * 18.0), RULES[mode][i], 14, HudStyle.DIM)
 	HudStyle.text(self, Vector2(size.x - EDGE, 52.0), "YOUR KIT:  %s" % Loadout.current().title.to_upper(), 20, HudStyle.WHITE,
 			HORIZONTAL_ALIGNMENT_RIGHT, Type.sign())
 	if setup:
 		var map: Dictionary = MatchMaps.LIST[setup.map]
 		HudStyle.text(self, Vector2(EDGE, size.y - 90.0), "%s. %s." % [map.title, map.about], 14, HudStyle.DIM)
-		HudStyle.text(self, Vector2(EDGE, size.y - 70.0), "First to %d kills, or %d minutes." % [MatchSetup.KILLS[setup.length], MatchSetup.MINUTES[setup.length]], 14, HudStyle.DIM)
+		HudStyle.text(self, Vector2(EDGE, size.y - 70.0), setup.goal_words(), 14, HudStyle.DIM)
