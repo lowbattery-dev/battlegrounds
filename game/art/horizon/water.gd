@@ -95,6 +95,7 @@ func _process(_delta: float) -> void:
 	_camera.keep_aspect = eye.keep_aspect
 	_camera.near = 1.0
 	_camera.far = 600.0
+	_material.set_shader_parameter(&"mirror_clip", _camera.get_camera_projection() * Projection(_camera.global_transform.affine_inverse()))
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 

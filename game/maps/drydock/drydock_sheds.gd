@@ -32,7 +32,7 @@ static func _paint_shed(map: Drydock, kit: DrydockKit) -> void:
 	kit.wall(Vector3(-8, 0, FRONT), Vector3(-8, 0, BACK), 3.2, 0.25, [[3.0, 1.6, 0.0, 2.3], [8.0, 1.2, 1.0, 2.1]], BLOCK)
 	_painted(kit, Vector3.ZERO, Color(0, 0, 0, 0))
 	kit.skin = []
-	_roof(kit, -20.0, -8.0, 3.25, Color("7d7f7c"), [[-16.0, 13.5], [-12.0, 17.0]])
+	_roof(kit, -20.0, -8.0, 3.25, Color("807c72"), [[-16.0, 13.5], [-12.0, 17.0]])
 	_spray_bay(kit)
 	# A spray screen across the middle, drums, shelves and splashes.
 	kit.surf = MapSurf.SMOOTH
@@ -75,7 +75,7 @@ static func _office(map: Drydock, kit: DrydockKit) -> void:
 	kit.skin = []
 	kit.surf = -1
 	_upper_floor(kit)
-	_roof(kit, -6.0, 8.0, 6.05, Color("737b80"), [])
+	_roof(kit, -6.0, 8.0, 6.05, Color("77736a"), [])
 	_office_things(kit)
 	# The clock, the name, and the dark painted base.
 	_clock(kit, Vector3(1.0, 5.3, FRONT - 0.2))
@@ -168,7 +168,7 @@ static func _tool_store(map: Drydock, kit: DrydockKit) -> void:
 	kit.wall(Vector3(21, 0, FRONT), Vector3(21, 0, BACK), 3.2, 0.25, [[6.0, 1.8, 0.0, 2.3]], BLOCK)
 	_painted(kit, Vector3.ZERO, Color(0, 0, 0, 0))
 	kit.skin = []
-	_roof(kit, 10.5, 21.0, 3.25, Color("737b80"), [[14.0, 15.0], [18.0, 13.0]])
+	_roof(kit, 10.5, 21.0, 3.25, Color("7a756b"), [[14.0, 15.0], [18.0, 13.0]])
 	_store_things(kit)
 	_shelves(kit.fine, Vector3(13.0, 0, 15.4), 0.0, 3.0)
 	_shelves(kit.fine, Vector3(18.0, 0, 18.0), 90.0, 3.4)
