@@ -5,12 +5,14 @@ extends Object
 
 ## Kind, x, z, turned about, paint.
 const STOCK := [
-	["boxcar", -21.0, -16.5, false, "56604a"], ["boxcar", -8.75, -16.5, true, "7a3a2b"], ["tank", 3.25, -16.5, false, "5c605e"],
-	["tank", 14.75, -16.5, true, "4a5347"], ["shunter", 24.6, -16.5, false, "2f5747"],
+	["boxcar", -21.0, -16.5, false, "56604a"], ["boxcar", -8.75, -16.5, true, "7a3a2b"], ["tank", 3.25, -16.5, false, "454a48"],
+	["tank", 14.75, -16.5, true, "354032"], ["shunter", 24.6, -16.5, false, "1f3b2e"],
 	["flat", -15.0, -7.2, false, "ffffff"], ["hopper", 10.5, -7.2, false, "8f9089"], ["hopper", 20.5, -7.2, true, "73756f"],
 	["boxcar_open", -13.0, 3.2, false, "7c382a"], ["boxcar_open", 11.0, 3.2, true, "44566a"], ["van", 21.6, 3.2, false, "59644c"],
 ]
 const MODELS := "res://art/switchyard/wagons/"
+## How far off the light copy takes over (metres).
+const NEAR := 17.0
 ## The floor of a boxcar, the deck of a flat wagon.
 const FLOOR := 1.15
 ## Lowest hanging part between the wheels: room to crawl under.
@@ -26,22 +28,34 @@ static func _place(stock: Array) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, PI if stock[3] else 0.0), Vector3(stock[1], 0.0, stock[2]))
 
 
-## The models themselves, one draw each; every one takes the baked light and its own paint.
+## The models themselves: the full one near, a light copy from NEAR metres on, and the light copy
+## again as the only thing that throws a shadow.
 static func dress(map: Switchyard) -> void:
 	var made := {}
 	for stock: Array in STOCK:
 		var kind: String = stock[0]
-		var scene := (load(MODELS + kind + ".glb") as PackedScene).instantiate()
-		var view: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
 		var key: String = kind + stock[4]
 		if not made.has(key):
 			made[key] = _paint(map, kind, Color(stock[4] as String))
-		var wagon := MeshInstance3D.new()
-		wagon.mesh = view.mesh
-		wagon.material_override = made[key]
-		wagon.transform = _place(stock)
-		map.add_child(wagon)
-		scene.free()
+		var full := _view(map, kind, _place(stock), made[key])
+		full.visibility_range_end = NEAR
+		full.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var light := _view(map, kind + "_far", _place(stock), made[key])
+		light.visibility_range_begin = NEAR
+		light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var shade := _view(map, kind + "_far", _place(stock), made[key])
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+
+
+static func _view(map: Switchyard, name: String, at: Transform3D, paint: Material) -> MeshInstance3D:
+	var scene := (load(MODELS + name + ".glb") as PackedScene).instantiate()
+	var view := MeshInstance3D.new()
+	view.mesh = (scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	view.material_override = paint
+	view.transform = at
+	map.add_child(view)
+	scene.free()
+	return view
 
 
 static func _paint(map: Switchyard, kind: String, tint: Color) -> ShaderMaterial:
