@@ -21,6 +21,7 @@ const Extra := preload("res://weapons/viewmodel/actions_extra.gd")
 const Knife := preload("res://weapons/viewmodel/knife.gd")
 const AttachModels := preload("res://weapons/attachments/attach_models.gd")
 const Leaf := preload("res://weapons/attachments/leaf_sight.gd")
+const AimBlur := preload("res://weapons/viewmodel/aim_blur.gd")
 ## With the launcher taken up the gun comes up a little, to bring its trigger and sight into view.
 const UNDER_HIP := Vector3(-0.012, 0.022, 0.0)
 ## How far into a full reload the empty pair has gone and the fresh one is what shows.
@@ -97,6 +98,7 @@ var _grenade: MeshInstance3D
 var _pin: MeshInstance3D
 var _muzzle := Muzzle.new()
 var _motion := Motion.new()
+var _aim_blur := AimBlur.new()
 var _layers: Array[Layer] = []
 
 var _since_shot: float = 9.0
@@ -142,6 +144,7 @@ func _ready() -> void:
 	var daylight := Daylight.new()
 	daylight.player = player
 	add_child(daylight)
+	add_child(_aim_blur)
 	_knife = _prop(&"knife", &"body", KNIFE)
 	_grenade = _prop(&"m67", &"body", GRENADE)
 	_pin = _prop(&"m67", &"pin", PIN)
@@ -594,11 +597,13 @@ func _tick_body(delta: float) -> void:
 func _pose_gun() -> void:
 	var model := _view.model
 	var group := weapon.data.group
-	var aim := smoothstep(0.0, 1.0, player.aim)
+	var aim := Player.eased_aim(player.aim)
 	var blade := player.knife_out()
 	var hip := Knife.HIP if blade else Poses.hip(group)
 	var reach := PISTOL_REACH if model.hold == GunModel.Hold.PISTOL and not blade else 0.0
 	var aim_at := Vector3(0.0, -model.sight_height, -model.eye_relief - reach - model.rear_sight_z)
+	var rear := model.eye_relief + reach
+	_aim_blur.focus(player.aim, rear, rear + model.rear_sight_z - model.front_sight_z)
 	# The launcher is aimed through its own ladder, which stands beside the gun.
 	var ladder := smoothstep(0.0, 1.0, _under_share) if model.hinges.has(&"leaf_bead") else 0.0
 	if ladder > 0.0:
@@ -882,7 +887,7 @@ func _pose(delta: float) -> void:
 	if scoped:
 		_arms.hide_all()
 	else:
-		var aim := smoothstep(0.0, 1.0, player.aim)
+		var aim := Player.eased_aim(player.aim)
 		var home := Poses.hip(_data.group)[0].lerp(Vector3(0.0, -view.model.sight_height, -0.22), aim)
 		for side in 2:
 			if side == 0 and _twin and _pair_share < 0.5:

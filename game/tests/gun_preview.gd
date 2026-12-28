@@ -3,6 +3,7 @@ extends TestDriver
 ## the work in one go. Run (add --full to also keep every picture at full size):
 ## godot --fixed-fps 60 --position 4000,4000 --path game -- --test=gun_preview --gun=m4a1 --out=C:/some/folder
 ## Several guns after each other: --gun=m4a1,ak47. A quick look at each in one small sheet: --only=row.
+## Films of what moves, a picture every few ticks: --only=throw,stab,film (the reload from empty).
 
 const GunView := preload("res://weapons/viewmodel/gun_view.gd")
 const Arms := preload("res://weapons/viewmodel/arms.gd")
@@ -57,6 +58,15 @@ func _gun(data: WeaponData) -> void:
 	if "row" in _only:
 		await _row(data)
 		_sheet("row")
+	if "throw" in _only:
+		await _film_throw()
+		_sheet("throw")
+	if "stab" in _only:
+		await _film_stab(1 - other)
+		_sheet("stab")
+	if "film" in _only:
+		await _film_reload()
+		_sheet("film")
 	if "model" in _only:
 		await _outside(data)
 		await _held(data)
@@ -338,3 +348,56 @@ func _moves(data: WeaponData, other: int) -> void:
 	hold([])
 	await ticks(30)
 	await _cell("lying")
+
+
+## A grenade from the pulled pin to the gun back in place, a picture every 3 ticks once the button is let go.
+func _film_throw() -> void:
+	hold([])
+	_back()
+	await ticks(30)
+	hold([&"grenade"])
+	await ticks(40)
+	await _cell("cooking")
+	hold([])
+	for i in 19:
+		await ticks(3)
+		await _cell("throw %.2f" % ((i + 1) * 0.05))
+	await ticks(30)
+
+
+## The strong stab with the knife in the hand.
+func _film_stab(slot: int) -> void:
+	hold([])
+	_back()
+	await ticks(20)
+	player.switch_to(2)
+	await ticks(70)
+	await _cell("knife in hand")
+	hold([&"aim"])
+	await ticks(2)
+	hold([])
+	for i in 19:
+		await ticks(3)
+		await _cell("stab %.2f" % ((i + 1) * 0.05))
+	await ticks(30)
+	player.switch_to(slot)
+	await ticks(60)
+
+
+## A reload from empty, a picture every 9 ticks.
+func _film_reload() -> void:
+	var weapon := player.weapon
+	hold([])
+	_back()
+	await ticks(30)
+	weapon.cancel_reload()
+	weapon.ammo = 0
+	await ticks(10)
+	weapon.start_reload()
+	var passed := 0
+	while weapon.state == Weapon.State.RELOADING and passed < 600:
+		await ticks(1)
+		passed += 1
+		if passed % 9 == 1:
+			await _cell("%s %.2f" % [_id, passed / 60.0])
+	await ticks(10)

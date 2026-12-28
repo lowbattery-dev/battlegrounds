@@ -37,7 +37,8 @@ func _process(delta: float) -> void:
 
 
 func _wanted() -> Show:
-	if not has_player():
+	# A knife has nothing to reload.
+	if not has_player() or player.knife_out():
 		return Show.NOTHING
 	var weapon := player.weapon
 	if weapon.state == Weapon.State.RELOADING:
