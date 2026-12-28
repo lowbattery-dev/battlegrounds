@@ -60,6 +60,9 @@ func _ready() -> void:
 	var walls := MapLight.apply(self, folder + "light.res")
 	if walls:
 		_surfaces(walls)
+		# Only the shared surface reads values at the corners; a map may have dressed its walls in its own.
+		if walls.shader.resource_path.ends_with("lit.gdshader"):
+			SurfaceShade.dress(self, walls, MapBaked.setting(walls))
 	_live()
 	_data()
 	_navigation()

@@ -73,3 +73,20 @@ Ten bots at Regular on Drydock, two simulated minutes a run: 5.6 minutes to 50 k
 2. Cheaper fighters on the processor: every fighter costs about 0.25 ms a step just to stand and walk (the physics of
    moving), bots' thinking adds little (about 0.3 ms for eleven).
 3. A choice in the settings for smooth edges off, and the 3D part smaller, for players who prefer speed to looks.
+
+## A lighter surface, quick smooth edges (crew chip, 29 December)
+
+The same picture for less work by the graphics chip. Drydock and Switchyard wear one surface shader
+(`maps/common/surface.gdshaderinc`); Relay has its own light one.
+
+| Step | What it does | Gain |
+|---|---|---|
+| One lighter surface | No loops over oil, doors and ways for every pixel: how near those are is worked out per corner when the map is baked (`maps/common/surface_shade.gd`). One colour read instead of two, bumps only within 16 m | the wall shader costs 2.2 ms over a flat colour (5.0 before), at 1280x720 with 3D at 0.67 |
+| Quick smooth edges | FXAA inside the last pass, with a little sharpening, instead of drawing every edge twice (MSAA 2x). MSAA is still there as "Finest edges" | at 1280x720 the chip saves 0.7 to 1.5 ms over MSAA; at 1920x1080 MSAA itself was measured at 8 ms (not measured again alone) |
+| Lettering | One soft halo behind each word, not two | screen display: 108 draw calls to 88 |
+| Things of the yard | Their baked light is read at their corners, bumps only within 16 m | with the surface |
+
+Tried and not kept:
+- Lettering from distance fields (108 to 65 draw calls): it broke the shapes of some letters.
+- Switching off the sky's share in the haze: under 1 ms, not worth a change in the look.
+- The baked light per corner as well: it needed twice the triangles.
