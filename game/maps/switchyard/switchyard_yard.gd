@@ -6,7 +6,7 @@ extends Object
 
 const IRON := Color("4a4640")
 const RUST := Color("6e4a34")
-const BRICK := Color("8d7f76")
+const BRICK := Color("8b5f4d")
 const PALE := Color("cfc8b4")
 
 ## Cover: x, z, long, deep, tall, what it is.
