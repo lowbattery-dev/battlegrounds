@@ -2,7 +2,7 @@ class_name RelayLight
 extends Object
 ## Blue dusk on the ridge: the sun just gone low in the south west leaving a band of orange, everything
 ## else lit by a clear blue sky, warm lamps baked into the walls and snow. Also the things that live:
-## the mast lamps that breathe, the search light's beam, falling snow and the chimney's smoke.
+## the mast lamps that breathe, falling snow and the chimney's smoke.
 
 ## The kit's layer number for plain snow (maps/relay/relay.gdshader).
 const SNOW := 38
@@ -64,15 +64,12 @@ static func snow_material(map: Node3D) -> ShaderMaterial:
 	material.shader = load("res://maps/relay/snow.gdshader")
 	material.set_shader_parameter(&"snow_diff", load(ART + "snow_diff.jpg"))
 	material.set_shader_parameter(&"snow_nor", load(ART + "snow_nor.jpg"))
-	var path: String = map.scene_file_path.get_base_dir() + "/light.res"
-	if map.has_meta(&"light_volume") and ResourceLoader.exists(path):
-		(load(path) as MapLight).hand_to(material, map.get_meta(&"light_volume"))
+	(map as BuiltMap).light(material)
 	return material
 
 
 static func live(map: Node3D) -> void:
 	_mast_lamps(map)
-	_beam(map)
 	var weather := Weather.new()
 	weather.snow = 0.45
 	weather.wind = Vector3(1.6, 0.0, 1.1)
@@ -111,45 +108,3 @@ void fragment() {
 		view.position = at
 		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		map.add_child(view)
-
-
-## The search light's beam, a soft cone through the falling snow.
-static func _beam(map: Node3D) -> void:
-	if not map.has_meta(&"beam"):
-		return
-	var from: Transform3D = map.get_meta(&"beam")
-	var shader := Shader.new()
-	shader.code = """shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
-varying vec3 local;
-varying vec3 outward;
-void vertex() {
-	local = VERTEX;
-	// Unshaded surfaces are handed no normal, so the cone's own is worked out here.
-	outward = (MODELVIEW_MATRIX * vec4(VERTEX.x, 0.0, VERTEX.z, 0.0)).xyz;
-}
-void fragment() {
-	float along = clamp(local.y / 26.0 + 0.5, 0.0, 1.0);
-	float facing = abs(dot(normalize(outward), normalize(VIEW)));
-	// Soft at the rim, thinning along its way, with the falling snow drifting through it.
-	float turn = atan(local.x, local.z);
-	float motes = sin(turn * 9.0 + local.y * 1.3 - TIME * 1.7) * sin(turn * 4.0 - local.y * 2.9 + TIME * 1.1);
-	float body = pow(facing, 5.0) * pow(1.0 - along, 2.6) * smoothstep(0.0, 0.05, along);
-	ALBEDO = vec3(0.62, 0.68, 0.8) * body * (0.11 + 0.045 * motes) * smoothstep(0.5, 3.0, -VERTEX.z);
-}"""
-	var material := ShaderMaterial.new()
-	material.shader = shader
-	var cone := CylinderMesh.new()
-	cone.bottom_radius = 0.42
-	cone.top_radius = 2.0
-	cone.height = 26.0
-	cone.radial_segments = 28
-	cone.rings = 2
-	cone.cap_top = false
-	cone.cap_bottom = false
-	cone.material = material
-	var view := MeshInstance3D.new()
-	view.mesh = cone
-	view.transform = from.translated_local(Vector3(0, 13.0, 0))
-	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	map.add_child(view)

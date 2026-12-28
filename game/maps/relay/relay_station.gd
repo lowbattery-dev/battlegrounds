@@ -34,6 +34,17 @@ static func build(map: BuiltMap, kit: SiteKit) -> void:
 	_stone_hut(map, kit)
 
 
+## An enamel shade on a flex from the ceiling, its bulb, and the light they give.
+static func _lamp(kit: SiteKit, at: Vector3, color: Color, reach: float, strength: float, ceiling: float) -> void:
+	kit.lamps.append([at + Vector3.DOWN * 0.12, color, reach, strength])
+	var was := kit.surf
+	kit.surf = MapSurf.SMOOTH
+	kit.cylinder(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.17), 0.23, 0.14, Color(0.16, 0.22, 0.2), &"", 10, MapKit.Kind.METAL, 0.07)
+	kit.box(Vector3(at.x, (at.y + 0.24 + ceiling) * 0.5, at.z), Vector3(0.018, ceiling - at.y - 0.24, 0.018), IRON, &"", 0.0, 0.0)
+	kit.box(at + Vector3.UP * 0.085, Vector3(0.13, 0.035, 0.13), Color("fff0cc"), &"", 0.0, 0.0, MapKit.Kind.GLOW)
+	kit.surf = was
+
+
 ## Walls, floors and ceiling.
 static func _shell(kit: SiteKit) -> void:
 	kit.room = Vector3(-2.0, 0.0, 0.0)
@@ -227,7 +238,7 @@ static func _roof(map: BuiltMap, kit: SiteKit) -> void:
 ## The ground floor: warm and crowded.
 static func _below(kit: SiteKit) -> void:
 	for at: Vector3 in [Vector3(-6.6, 2.62, 0.6), Vector3(-0.6, 2.62, 1.2), Vector3(3.2, 2.62, -2.6)]:
-		kit.lamp(at, WARM, 7.0, 0.95, 3.2)
+		_lamp(kit, at, WARM, 7.0, 0.95, 3.2)
 	_diesel(kit, Vector3(1.8, 0.0, 1.4))
 	for i in 2:
 		_rack(kit, Vector3(-7.6 + i * 2.2, 0.0, -0.9))
@@ -300,11 +311,10 @@ static func _rack(kit: SiteKit, at: Vector3, yaw: float = 0.0) -> void:
 	for row in 4:
 		var y := 0.34 + row * 0.47
 		kit.box_xf(xf.translated_local(Vector3(0, y, 0)), Vector3(1.5, 0.035, 0.5), Color(0.34, 0.36, 0.36), &"", 0.0, MapKit.Kind.METAL)
-		for i in 7:
-			var x := -0.6 + i * 0.2 + 0.03 * sin(row * 3.0 + i)
+		for i in 5:
+			var x := -0.56 + i * 0.28 + 0.03 * sin(row * 3.0 + i)
 			for side: float in [-0.14, 0.14]:
 				var tall := 0.13 + 0.05 * absf(sin(i * 4.1 + row * 2.0 + side * 9.0))
-				kit.cylinder(xf.translated_local(Vector3(x, y + 0.055, side)), 0.035, 0.05, IRON, &"", 8, MapKit.Kind.METAL)
 				kit.cylinder(xf.translated_local(Vector3(x, y + 0.08 + tall * 0.5, side)), 0.03, tall, Color(0.2, 0.17, 0.16), &"", 8, MapKit.Kind.METAL, 0.018)
 				kit.box_xf(xf.translated_local(Vector3(x, y + 0.085 + tall * 0.25, side)), Vector3(0.034, tall * 0.35, 0.064), Color(1.0, 0.46, 0.12), &"", 0.0, MapKit.Kind.GLOW)
 	kit.lamps.append([xf * Vector3(0, 1.0, 0.7), Color("ff6a22"), 3.2, 0.7])
@@ -338,7 +348,7 @@ static func _table(kit: SiteKit, at: Vector3, wide: float, deep: float, high: fl
 ## The control room: the desk under the south windows, the map, the clocks, the recorders.
 static func _above(kit: SiteKit) -> void:
 	for at: Vector3 in [Vector3(-6.0, UP + 2.45, 2.6), Vector3(0.6, UP + 2.45, 2.6), Vector3(0.0, UP + 2.45, -2.4)]:
-		kit.lamp(at, Color("ffc690"), 7.0, 0.95, UP + 2.9)
+		_lamp(kit, at, Color("ffc690"), 7.0, 0.95, UP + 2.9)
 		kit.lamps.append([at + Vector3(0.9, 0.2, -0.6), Color("ffc690"), 3.0, 0.16])
 	# The long desk and its sloping board of dials.
 	kit.surf = MapSurf.PAINT
@@ -459,7 +469,7 @@ static func _hut(kit: SiteKit, rect: Rect2, high: float, door: String, color: Co
 	kit.surf = DrydockSurf.PATCH
 	kit.box(Vector3(middle.x, high + 0.08, middle.y), Vector3(rect.size.x + 0.5, 0.16, rect.size.y + 0.5), Color(0.19, 0.19, 0.2), &"metal", 0.0, 0.03)
 	_icicles(kit, Vector3(rect.position.x - 0.2, high - 0.01, rect.end.y + 0.22), Vector3(rect.size.x + 0.4, 0, 0), 0.24)
-	kit.lamp(Vector3(middle.x, high - 0.35, middle.y), WARM, 4.5, 0.8, high)
+	_lamp(kit, Vector3(middle.x, high - 0.35, middle.y), WARM, 4.5, 0.8, high)
 	_table(kit, Vector3(x1 - 0.55 if door == "w" else x0 + 0.55, 0.0, z0 + 0.55), 0.8, 0.7)
 
 
