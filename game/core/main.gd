@@ -32,6 +32,9 @@ func _ready() -> void:
 		setup.team_size = 6
 		setup.length = 0
 		setup.side = Teams.LANTERN
+		for argument in OS.get_cmdline_user_args():
+			if argument.begins_with("--map="):
+				setup.map = int(argument.trim_prefix("--map="))
 		await start_match(setup)
 	elif _test == "human":
 		# It plays from the start screen, as a person would.

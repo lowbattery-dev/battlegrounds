@@ -80,6 +80,11 @@ func _go(delta: float) -> void:
 		global_position += step
 		_flown += step.length()
 		return
+	# Through a pane, which does not survive it.
+	if found.collider.has_meta(&"glass"):
+		(found.collider.get_meta(&"glass") as Node).call(&"shatter", velocity * 0.25)
+		global_position += step
+		return
 	global_position = found.position + found.normal * 0.03
 	match id:
 		&"sticky":
