@@ -2,6 +2,8 @@ extends Node3D
 ## The end of a site: a great blast with more going off round it, everyone near thrown down, fires left
 ## burning on black ground, and everybody shown it for three seconds from a good place to see.
 
+const GunView := preload("res://weapons/viewmodel/gun_view.gd")
+
 const SECONDS := 3.4
 const RADIUS := 10.0
 ## Nobody this near lives.
@@ -29,6 +31,8 @@ func _init() -> void:
 func _ready() -> void:
 	_camera.fov = 62.0
 	_camera.far = 400.0
+	# Nothing held in anyone's hands belongs in this view.
+	_camera.cull_mask &= ~GunView.HELD_LAYER
 	add_child(_camera)
 	set_process(false)
 

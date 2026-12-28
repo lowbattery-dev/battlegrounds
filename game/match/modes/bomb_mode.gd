@@ -66,6 +66,8 @@ var _score_before := {}
 var _kills_before := {}
 var _steer_in := 0.0
 var _told_last := false
+## This round began with the sides changing over.
+var _swapped := false
 ## Who was last busy planting or defusing, and when.
 var _worker: Fighter
 var _worked_at := -10.0
@@ -202,17 +204,16 @@ func begin() -> void:
 
 
 func _say_side() -> void:
-	say(&"attack" if player.team == attackers else &"defend", true)
+	say(&"swap" if _swapped else (&"attack" if player.team == attackers else &"defend"), true)
 
 
 ## Everyone back at their end, whole, and the charge to one of the attackers.
 func _new_round() -> void:
 	normal_pace()
 	round_number += 1
-	var swapped := round_number == setup.score_limit() and round_number > 1
-	if swapped:
+	_swapped = round_number == setup.score_limit() and round_number > 1
+	if _swapped:
 		attackers = defenders()
-		say(&"swap", true)
 		told.emit("Sides swap")
 	round_state = Round.FREEZE
 	round_clock = 0.0
@@ -232,7 +233,7 @@ func _new_round() -> void:
 	Fx.clear()
 	spawner.forget_claims()
 	for entry in cards:
-		_bring_to_start(entry, swapped)
+		_bring_to_start(entry, _swapped)
 	var mine := alive(attackers)
 	charge.carried_by(mine[_rng.randi() % mine.size()])
 	_choose_site()

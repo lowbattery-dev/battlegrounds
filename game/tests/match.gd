@@ -641,11 +641,12 @@ func _part_zone() -> void:
 	await _zone_match()
 
 
-## A whole Short match of Zone with six a side.
+## The last two and a half minutes of a Short match of Zone with six a side, to the end.
 func _zone_match() -> void:
 	await _switch(MatchSetup.Mode.ZONE)
 	var mode := _game as ZoneMode
 	_game.countdown = 0.0
+	_game.play_time = _game.setup.seconds() - 150.0
 	var held := [0, 0, 0, 0]
 	var probe := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 	await _play_out(420000, func() -> void:
