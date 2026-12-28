@@ -234,7 +234,7 @@ func _act_job(delta: float) -> void:
 	if _held >= job.hold:
 		job = null
 		return
-	if job.duck:
+	if job.duck and _sees_over(job.face):
 		bot.hold_button(&"crouch", true)
 	if job.goal and (job.goal.kind == &"plant" or job.goal.kind == &"defuse"):
 		bot.hold_button(&"interact", true)
@@ -307,6 +307,12 @@ func _look_open(delta: float, yaw: float, pitch: float) -> void:
 	bot.aim_hand.look_way(yaw + _off_wall, pitch)
 
 
+## Would it still see that way from down on one knee? Waiting with one's nose against a crate is no watch.
+func _sees_over(point: Vector3) -> bool:
+	var eye := bot.global_position + Vector3.UP * 1.05
+	return bot.world.clear(eye, eye + (point - eye).limit_length(WALL_NEAR))
+
+
 func _open(yaw: float) -> bool:
 	# From standing height: what one can stand up and look over is no wall.
 	var eye := bot.global_position + Vector3.UP * 1.5
@@ -373,7 +379,7 @@ func _act_watch(delta: float) -> void:
 	var far := bot.global_position.distance_to(target.at)
 	bot.hold_button(&"aim", bot.trigger.wants_sights(far))
 	# Down on one knee to wait.
-	bot.hold_button(&"crouch", bot.skill.cover > 0.4 and bot.wish == Vector3.ZERO)
+	bot.hold_button(&"crouch", bot.skill.cover > 0.4 and bot.wish == Vector3.ZERO and _sees_over(target.at))
 
 
 func _act_flee(delta: float) -> void:
