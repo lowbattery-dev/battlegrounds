@@ -19,6 +19,8 @@ var _rank := {}
 var _round := -1
 ## The site the defenders were last drawn to, or -1.
 var _drawn := -1
+## One smoke or flash goes in ahead of the charge each round.
+var _screened := false
 
 
 func _init(of: BombMode) -> void:
@@ -30,6 +32,7 @@ func _rank_of(head: TeamDirector, bot: Bot) -> int:
 		_round = mode.round_number
 		_rank.clear()
 		_drawn = -1
+		_screened = false
 		defuser = null
 	if not _rank.has(bot):
 		_rank[bot] = head.members().find(bot)
@@ -208,6 +211,9 @@ func steer(head: TeamDirector) -> void:
 	var charge := mode.charge
 	if head.team == mode.defenders():
 		_listen(head)
+	elif mode.round_state == BombMode.Round.LIVE:
+		_follow(head)
+		_screen(head)
 	for bot in head.members():
 		var brain := bot.brain as Head
 		if brain == null:
@@ -235,6 +241,32 @@ func steer(head: TeamDirector) -> void:
 		brain.push = push
 		# Nearly done, or no time left to stop: finish the job under fire.
 		brain.all_out = all_out or bot.using != null and bot.using.progress > 0.6 and bot.skill.grade > 1.0
+
+
+## When you carry it, your team goes where you are going.
+func _follow(head: TeamDirector) -> void:
+	var carrier := mode.charge.carrier
+	if carrier != mode.player:
+		return
+	var wanted := mode.map.sites[mode.target_site].at.distance_to(carrier.global_position)
+	for i in mode.map.sites.size():
+		if mode.map.sites[i].at.distance_to(carrier.global_position) < wanted - 9.0:
+			mode.target_site = i
+			head.set_goals(head.goals)
+			return
+
+
+## Somebody near the site with a smoke or a flash throws it in before the carrier gets there.
+func _screen(head: TeamDirector) -> void:
+	if _screened:
+		return
+	var site := mode.map.sites[mode.target_site]
+	for bot in head.members():
+		var far := bot.global_position.distance_to(site.at)
+		if bot != mode.charge.carrier and bot.skill.grade >= 1.0 and far > 7.0 and far < 19.0 and bot.gear.tacticals > 0 \
+				and bot.kit.tactical in [&"smoke", &"flash"] and bot.gear.bot_hands and bot.gear.bot_hands.throw_at(site.at + Vector3.UP * 0.3):
+			_screened = true
+			return
 
 
 ## Enemies seen near one site draw the spare defenders to it.

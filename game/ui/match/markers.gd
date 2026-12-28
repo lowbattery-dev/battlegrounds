@@ -22,7 +22,8 @@ func _draw() -> void:
 	if camera == null or objective == null:
 		return
 	for mark in objective.marks():
-		_one(camera, mark)
+		if not mark.map_only:
+			_one(camera, mark)
 
 
 func _one(camera: Camera3D, mark: ObjectiveMatch.Mark) -> void:
@@ -40,7 +41,9 @@ func _one(camera: Camera3D, mark: ObjectiveMatch.Mark) -> void:
 	var alpha := clampf(0.35 + held.distance_to(middle) / CLEAR_RADIUS * 0.65, 0.35, 1.0)
 	var tint := HudStyle.RED if mark.alarm else mark.tint
 	tint.a *= alpha
-	var grow := 1.0 + (0.14 * absf(sin(_clock * BEAT)) if mark.alarm else 0.0)
+	# Smaller the further off, as a thing in the world would be, but never too small to read.
+	var near := clampf(1.2 - camera.global_position.distance_to(mark.at) / 70.0, 0.75, 1.15)
+	var grow := near * (1.0 + (0.14 * absf(sin(_clock * BEAT)) if mark.alarm else 0.0))
 	var reach_out := SIZE * grow
 	var shape := PackedVector2Array([held + Vector2(0, -reach_out), held + Vector2(reach_out, 0), held + Vector2(0, reach_out), held + Vector2(-reach_out, 0)])
 	draw_colored_polygon(shape, Color(HudStyle.INK, 0.5 * alpha))

@@ -175,8 +175,9 @@ func _layout() -> void:
 	_right.size.x = RIGHT_WIDE
 	_tabs.size = Vector2(minf(size.x - 2.0 * EDGE, 880.0), 44.0)
 	_tabs.position = Vector2((size.x - _tabs.size.x) * 0.5, size.y - 58.0)
-	_plan.position = Vector2(EDGE, size.y - 236.0)
-	_plan.size = Vector2(LEFT_WIDE, 130.0)
+	# Between the soldier and the kit, clear of both.
+	_plan.position = Vector2(size.x - EDGE - RIGHT_WIDE - 214.0, size.y - 236.0)
+	_plan.size = Vector2(196.0, 144.0)
 	queue_redraw()
 
 

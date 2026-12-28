@@ -81,6 +81,10 @@ func _ready() -> void:
 	add_child(spectator)
 	add_child(PlantHands.new(self))
 	_defence_end = _end_near_sites()
+	# A map that paints its own letters says so; the others get one sprayed on the floor.
+	if not map.has_meta(&"paints_sites"):
+		for site in map.sites:
+			_spray(site)
 	attackers = _rng.randi_range(Teams.LANTERN, Teams.CORVANE)
 	for i in map.sites.size():
 		_plant_at.append(_make_usable(map.sites[i].at, map.sites[i].size, "plant the charge", "Planting", PLANT_SECONDS,
@@ -115,6 +119,28 @@ func _make_usable(at: Vector3, size: Vector3, words: String, doing: String, seco
 	thing.started.connect(_on_work.bind(thing))
 	thing.stopped.connect(_on_let_go.bind(thing))
 	return thing
+
+
+## The site's letter in old yellow paint on its floor, its head away from the side that comes to it.
+func _spray(site: BattleMap.Area) -> void:
+	var paint := Label3D.new()
+	paint.text = site.title
+	paint.font = Type.sign()
+	paint.font_size = 220
+	paint.pixel_size = 0.0062
+	paint.outline_size = 0
+	paint.shaded = true
+	paint.double_sided = false
+	paint.modulate = Color(0.8, 0.66, 0.24, 0.62)
+	paint.visibility_range_end = 45.0
+	add_child(paint)
+	var from := Vector3.ZERO
+	for spawn in map.spawns:
+		if spawn.side == Teams.other(_defence_end):
+			from = spawn.at.origin
+			break
+	var way := from - site.at
+	paint.global_transform = Transform3D(Basis(Vector3.UP, atan2(way.x, way.z)) * Basis(Vector3.RIGHT, -PI * 0.5), floor_under(site.at) + Vector3.UP * 0.012)
 
 
 ## Defenders start at whichever end of the map lies nearer the sites.
@@ -547,6 +573,10 @@ func _on_let_go(by: Fighter, _thing: Usable) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# The round's replay can be skipped by the living as well.
+	if _round_replay and (event.is_action_pressed(&"interact") or event.is_action_pressed(&"fire")):
+		skip_replay()
+		return
 	var watching := phase == Phase.PLAYING and player.down and not replay.playing and _cam_due < 0.0 and round_state != Round.OVER
 	if not watching:
 		super(event)
@@ -615,11 +645,15 @@ func marks() -> Array[Mark]:
 		return found
 	for i in map.sites.size():
 		var mark := _mark(map.sites[i].at + Vector3.UP * 1.7, map.sites[i].title, "Plant" if attacking else "Defend",
-				HudStyle.AMBER if attacking and charge.carrier == player else HudStyle.WHITE)
+				HudStyle.AMBER if attacking else Teams.OWN_COLOR)
 		if _plant_at[i].user:
 			mark.progress = _plant_at[i].progress
 			mark.alarm = not attacking
 		found.append(mark)
+	if attacking and charge.state == Charge.State.CARRIED and charge.carrier != viewed():
+		var carried := _mark(charge.carrier.global_position, "C", "", HudStyle.AMBER)
+		carried.map_only = true
+		found.append(carried)
 	if attacking and charge.state == Charge.State.DROPPED:
 		found.append(_mark(charge.position + Vector3.UP * 0.5, "C", "Take", HudStyle.AMBER))
 	return found

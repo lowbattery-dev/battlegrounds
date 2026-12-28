@@ -17,6 +17,8 @@ class Mark:
 	var progress: float = -1.0
 	## Beating red: somebody is taking it from you.
 	var alarm: bool = false
+	## Only on the map: something a team mate carries.
+	var map_only: bool = false
 
 
 ## The places to show the player now.

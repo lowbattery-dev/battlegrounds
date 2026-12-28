@@ -67,6 +67,7 @@ func _next(mode: BombMode, middle: float) -> void:
 
 func _watching(mode: BombMode, middle: float) -> void:
 	var who := mode.viewed()
+	HudStyle.text(self, Vector2(middle, size.y - 124.0), "You return next round", 16, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	HudStyle.text(self, Vector2(middle, size.y - 96.0), "WATCHING", 11, HudStyle.DIM, HORIZONTAL_ALIGNMENT_CENTER, Type.caps())
 	HudStyle.text(self, Vector2(middle, size.y - 72.0), who.display_name, 24, Teams.OWN_COLOR, HORIZONTAL_ALIGNMENT_CENTER, Type.sign())
 	var keys := [[InputSetup.key_name(&"fire"), "Next"], [InputSetup.key_name(&"interact"), "Skip to the end of the round"]]

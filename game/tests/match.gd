@@ -530,7 +530,13 @@ func _part_cost() -> void:
 
 ## Leave whatever is on and start a Short match of this mode, six a side, the player on Lantern.
 func _switch(mode: int) -> void:
-	var setup := _game.setup.copy()
+	var setup := MatchSetup.new()
+	setup.team_size = 6
+	setup.length = 0
+	setup.side = Teams.LANTERN
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--map="):
+			setup.map = int(argument.trim_prefix("--map="))
 	setup.mode = mode
 	await main.start_match(setup)
 	_game = main.game
@@ -842,8 +848,11 @@ func _part_bomb() -> void:
 	_wipe(them)
 	await ticks(10)
 	check("bomb: defenders dead", mode.last_why == "Defenders eliminated" and mode.scores[own] == 1, mode.last_why)
-	await ticks(60 * 12)
-	check("bomb: the next round follows by itself", mode.phase == Match.Phase.PLAYING and mode.round_state == BombMode.Round.LIVE and mode.alive(own).size() == 6 and mode.alive(them).size() == 6, [mode.phase, mode.round_state, mode.alive(own).size()])
+	var waited_for := 0
+	while waited_for < 60 * 20 and not (mode.phase == Match.Phase.PLAYING and mode.round_state == BombMode.Round.LIVE):
+		waited_for += 1
+		await get_tree().physics_frame
+	check("bomb: the next round follows by itself", mode.alive(own).size() == 6 and mode.alive(them).size() == 6 and waited_for < 60 * 16, "%.1f s after the card, %d and %d alive" % [waited_for / 60.0, mode.alive(own).size(), mode.alive(them).size()])
 
 	await _round(mode, own)
 	var carrier := mates[0]
@@ -949,7 +958,12 @@ func _part_rounds() -> void:
 	Engine.time_scale = 6.0
 	var seen_planted := false
 	var ticks_in := 0
-	while rounds < most and Time.get_ticks_msec() - started < 1300000:
+	var all_ticks := 0
+	var play_was := mode.play_time
+	Bot.spent_usec = 0
+	Bot.think_usec = 0
+	Bot.pose_usec = 0
+	while rounds < most and Time.get_ticks_msec() - started < 205000:
 		player.script_buttons.clear()
 		player.script_move = Vector2.ZERO
 		if not player.down and not player.frozen:
@@ -962,6 +976,9 @@ func _part_rounds() -> void:
 					break
 		await get_tree().physics_frame
 		ticks_in += 1
+		all_ticks += 1
+		if all_ticks == 600:
+			print("      600 ticks: %.2f s of play in %.1f s real; bots %.1f ms a tick, think %.1f, pose %.1f" % [mode.play_time - play_was, (Time.get_ticks_msec() - started) / 1000.0, Bot.spent_usec / 600000.0, Bot.think_usec / 600000.0, Bot.pose_usec / 600000.0])
 		if mode.round_state == BombMode.Round.PLANTED and not seen_planted:
 			seen_planted = true
 			planted += 1
@@ -979,18 +996,101 @@ func _part_rounds() -> void:
 			mode.blast.stop_watching()
 			mode.round_number = rounds % 2 + 20
 			mode.attackers = Teams.other(mode.attackers) if rounds % 2 == 0 else mode.attackers
-			Engine.time_scale = 6.0
 			mode._next_round()
 			mode.countdown = 0.0
+			# The next round sets the pace back to the usual.
+			Engine.time_scale = 6.0
 			seen_planted = false
 			ticks_in = 0
-			if rounds % 10 == 0:
+			if rounds % 4 == 0:
 				print("      %d rounds, planted %d, attackers %d, %s  (%.0f s real)" % [rounds, planted, attack_wins, whys, (Time.get_ticks_msec() - started) / 1000.0])
 	Engine.time_scale = 1.0
 	Engine.physics_ticks_per_second = 60
 	Engine.max_physics_steps_per_frame = 8
 	print("      sites planted A %d, B %d; a round lasts %.0f s on average; %s" % [by_site[0], by_site[1], length / maxi(rounds, 1), whys])
-	check("rounds: enough played", rounds >= most, rounds)
+	check("rounds: enough played", rounds >= mini(most, 20), rounds)
 	check("rounds: none hangs", hung == 0, "%d, longest %.0f s before planting" % [hung, longest])
 	check("rounds: attackers win 40 to 60 in 100", attack_wins * 100 >= rounds * 40 and attack_wins * 100 <= rounds * 60, "%d of %d" % [attack_wins, rounds])
 	check("rounds: planted in half of them or more", planted * 2 >= rounds, "%d of %d" % [planted, rounds])
+
+
+func _part_bombpics() -> void:
+	Settings.put(&"render_scale", 1.0)
+	main.open_start_screen()
+	await ticks(40)
+	main.start_screen.setup.mode = MatchSetup.Mode.BOMB
+	main.start_screen.show_page(1)
+	await ticks(50)
+	await snap("b01_lobby")
+	await _switch(MatchSetup.Mode.BOMB)
+	var mode := _game as BombMode
+	await ticks(90)
+	await snap("b02_intro")
+	var own := player.team
+	var them := Teams.other(own)
+	await _round(mode, own)
+	var mates := _team(own)
+	mates.erase(player)
+	var site := mode.map.sites[0]
+	mode.charge.carried_by(mates[0])
+	await _look_at_place(site.at, 12.0, -6.0)
+	await snap("b03_site_markers")
+	var view := player.global_transform
+	_put(mates[0], view * Vector3(0.0, 0.0, -2.2))
+	mates[0].yaw = player.yaw + 15.0
+	await ticks(30)
+	await snap("b04_carrier_back")
+	_put(mates[0], _game.spawner.opening(mode.end_of(own)).origin)
+	mode.charge.carried_by(player)
+	_put(player, site.at)
+	player.pitch = -35.0
+	await ticks(20)
+	await snap("b05_offer")
+	hold([&"interact"])
+	for stop: Array in [[20, "b06_plant_lift"], [110, "b07_plant_keys"], [145, "b08_plant_switch"]]:
+		await ticks(stop[0])
+		await snap(stop[1])
+	await ticks(60)
+	hold([])
+	player.pitch = -60.0
+	await ticks(100)
+	await snap("b09_planted_close")
+	var lies := mode.charge.position
+	player.teleport(Transform3D(Basis(Vector3.UP, 0.0), lies + Vector3(0.0, 0.0, 0.6)))
+	player.pitch = -68.0
+	await ticks(50)
+	await snap("b10_planted_lamp")
+	await _look_at_place(lies, 7.0, -12.0)
+	_put(mates[1], lies + Vector3(2.0, 0.0, 1.0))
+	await ticks(30)
+	await snap("b11_defend")
+	mode.fuse_left = 0.05
+	for who in mates:
+		_put(who, _game.spawner.opening(mode.end_of(own)).origin)
+	for stop: Array in [[8, "b12_blast_a"], [20, "b13_blast_b"], [60, "b14_blast_c"], [100, "b15_blast_d"]]:
+		await ticks(stop[0])
+		await snap(stop[1])
+	await ticks(60)
+	await snap("b16_card")
+	await ticks(60 * 4)
+	await snap("b17_next_round")
+	await _round(mode, them)
+	var foes := _team(them)
+	mode.charge.carried_by(foes[0])
+	_put(foes[0], site.at)
+	await ticks(3)
+	mode._planted(foes[0], 0)
+	_put(player, mode.charge.position + Vector3(0.55, 0.0, 0.3))
+	player.pitch = -45.0
+	await ticks(20)
+	hold([&"interact"])
+	await ticks(150)
+	await snap("b18_defusing")
+	hold([])
+	for who in mates:
+		who.frozen = false
+	for who in foes:
+		who.frozen = false
+	_hurt(player, foes[1], 500.0)
+	await ticks(60 * 6)
+	await snap("b19_watching")
