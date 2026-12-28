@@ -27,6 +27,8 @@ func _run() -> void:
 		var started := Time.get_ticks_msec()
 		var light: Resource = load(DIR + "drydock_light.gd").bake(space, map.lamps)
 		print("light ", error_string(ResourceSaver.save(light, DIR + "light.res", ResourceSaver.FLAG_COMPRESS)), " in ", Time.get_ticks_msec() - started, " ms")
+	if wanted.has("mesh"):
+		print("shading ", error_string(load(DIR + "drydock_baked.gd").keep_shading()))
 	if wanted.has("covers") and ResourceLoader.exists("res://maps/common/cover_finder.gd"):
 		map.region.navigation_mesh = load(DIR + "navigation.res")
 		for i in 30:

@@ -60,6 +60,7 @@ func _ready() -> void:
 	var walls := MapLight.apply(self, folder + "light.res")
 	if walls:
 		_surfaces(walls)
+		SurfaceShade.dress(self, walls, MapBaked.setting(walls))
 	_live()
 	_data()
 	_navigation()

@@ -1,4 +1,7 @@
 // The last pass over the picture, under the screen display. In order:
+//   smooth edges: jagged steps are found by their brightness and blended along their length (FXAA),
+//   which costs a small part of what drawing every edge twice (MSAA) costs; flat places get back a
+//   little of the sharpness lost in scaling the picture up,
 //   the lens: a slight bend and colour fringe towards the edges,
 //   the colour grade: contrast with a gentle S-curve, warm lights against cool shade,
 //   sunbeams: light smeared out from the sun through the gaps in whatever is in front of it,
@@ -7,8 +10,8 @@
 // so that they cost nothing across the rest of the screen.
 // While aiming, the lower part and the outer edges are blurred (in upright ovals, as a wide
 // cinema lens does), so the rear of the gun goes soft and the middle stays sharp.
-// Every part is skipped by a uniform when it has nothing to do. One read of the screen in the
-// middle; three at the edges (fringe), four where blurred, four more near the sun for beams.
+// Every part is skipped by a uniform when it has nothing to do. Five reads of the screen where it
+// is flat, nine on an edge; two more at the rim (fringe), four where blurred, four more for beams.
 shader_type canvas_item;
 render_mode unshaded, blend_disabled;
 
@@ -23,6 +26,14 @@ uniform vec3 light_tint = vec3(1.008, 1.0, 0.988);
 uniform float lift = 0.026;
 uniform float vignette = 0.17;
 uniform float grain = 0.018;
+// Smooth edges, worked out here (the "quick" kind). Off when the chip does it itself (MSAA).
+uniform bool smooth_edges = true;
+// How far apart two dots of the 3D picture are, in dots of the screen (more than one when the
+// picture is drawn smaller and scaled up).
+uniform float stretch = 1.0;
+// How much of the sharpness lost in scaling is put back.
+uniform float sharpen = 0.22;
+const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 
 // Set every frame by core/lens.gd.
 uniform float lens = 0.0;
@@ -38,6 +49,40 @@ float outside_bar(vec2 p, vec2 a, vec2 b, float thin, float thick) {
 	vec2 along = b - a;
 	float h = clamp(dot(p - a, along) / max(dot(along, along), 0.0001), 0.0, 1.0);
 	return length(p - a - along * h) - mix(thin, thick, h);
+}
+
+// The picture at a spot with its steps blended: nothing changes where neighbours are alike; across
+// an edge it is read along the edge's own direction. Thin things (wires, rails) keep part of
+// themselves, so that they do not fade away.
+vec3 smoothed(sampler2D picture, vec2 uv, vec2 dot_size) {
+	vec3 middle = textureLod(picture, uv, 0.0).rgb;
+	// Each corner read lies between four dots of the 3D picture and so takes in all of them.
+	vec2 half_dot = dot_size * 0.5;
+	vec3 nw = textureLod(picture, uv - half_dot, 0.0).rgb;
+	vec3 ne = textureLod(picture, uv + vec2(half_dot.x, -half_dot.y), 0.0).rgb;
+	vec3 sw = textureLod(picture, uv + vec2(-half_dot.x, half_dot.y), 0.0).rgb;
+	vec3 se = textureLod(picture, uv + half_dot, 0.0).rgb;
+	float lm = dot(middle, LUMA);
+	float lnw = dot(nw, LUMA);
+	float lne = dot(ne, LUMA);
+	float lsw = dot(sw, LUMA);
+	float lse = dot(se, LUMA);
+	float low = min(lm, min(min(lnw, lne), min(lsw, lse)));
+	float high = max(lm, max(max(lnw, lne), max(lsw, lse)));
+	if (high - low < max(0.045, high * 0.11)) {
+		// Flat: sharpen a little, never past what is round about.
+		vec3 crisp = middle + (middle - (nw + ne + sw + se) * 0.25) * sharpen;
+		return clamp(crisp, vec3(0.0), vec3(1.0));
+	}
+	vec2 along = vec2((lsw + lse) - (lnw + lne), (lnw + lsw) - (lne + lse));
+	float least = max((lnw + lne + lsw + lse) * 0.03, 0.0078);
+	along = clamp(along / (min(abs(along.x), abs(along.y)) + least), vec2(-6.0), vec2(6.0)) * dot_size;
+	vec3 close = (textureLod(picture, uv - along * 0.1667, 0.0).rgb + textureLod(picture, uv + along * 0.1667, 0.0).rgb) * 0.5;
+	vec3 wide = close * 0.5 + (textureLod(picture, uv - along * 0.5, 0.0).rgb + textureLod(picture, uv + along * 0.5, 0.0).rgb) * 0.25;
+	// The long reach is taken only if it has not strayed past the edge.
+	float l = dot(wide, LUMA);
+	vec3 result = (l < low || l > high) ? close : wide;
+	return mix(middle, result, 0.85);
 }
 
 void fragment() {
@@ -66,12 +111,17 @@ void fragment() {
 		col = (textureLod(screen, uv + step * vec2(1.0, 0.4), 0.0).rgb + textureLod(screen, uv + step * vec2(-0.4, 1.0), 0.0).rgb
 				+ textureLod(screen, uv + step * vec2(-1.0, -0.4), 0.0).rgb + textureLod(screen, uv + step * vec2(0.4, -1.0), 0.0).rgb) * 0.25;
 	} else {
-		col = textureLod(screen, uv, 0.0).rgb;
+		if (smooth_edges) {
+			col = smoothed(screen, uv, SCREEN_PIXEL_SIZE * stretch);
+		} else {
+			col = textureLod(screen, uv, 0.0).rgb;
+		}
 		if (edge > 0.02) {
-			// Red bends a hair more than blue.
+			// Red bends a hair more than blue: what differs a step to each side is added.
 			vec2 apart = centre * edge * 0.0025;
-			col.r = textureLod(screen, uv + apart, 0.0).r;
-			col.b = textureLod(screen, uv - apart, 0.0).b;
+			vec3 here = textureLod(screen, uv, 0.0).rgb;
+			col.r = clamp(col.r + textureLod(screen, uv + apart, 0.0).r - here.r, 0.0, 1.0);
+			col.b = clamp(col.b + textureLod(screen, uv - apart, 0.0).b - here.b, 0.0, 1.0);
 		}
 	}
 

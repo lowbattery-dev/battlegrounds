@@ -34,6 +34,12 @@ func _run() -> void:
 		var started := Time.get_ticks_msec()
 		var light: Resource = load("res://maps/common/map_light.gd").bake(space, map.get(&"lamps"), bounds)
 		print("light ", error_string(ResourceSaver.save(light, _dir + "light.res", ResourceSaver.FLAG_COMPRESS)), " in ", Time.get_ticks_msec() - started, " ms")
+	if wanted.has("mesh"):
+		var walls := ShaderMaterial.new()
+		map.call(&"_surfaces", walls)
+		# Loaded here: naming them at the top would compile the game before its autoloads are up.
+		var setting: Dictionary = load("res://maps/common/map_baked.gd").setting(walls)
+		print("shading ", error_string(load("res://maps/common/surface_shade.gd").keep(_dir + "baked.scn", setting)))
 	if wanted.has("covers"):
 		var region: NavigationRegion3D = map.get(&"region")
 		region.navigation_mesh = load(_dir + "navigation.res")

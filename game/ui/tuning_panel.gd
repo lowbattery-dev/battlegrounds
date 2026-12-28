@@ -12,7 +12,7 @@ const EDGE := 48.0
 ## Switches the Fast button turns off, and the few only the Best button turns on. A new one is one line.
 const FAST_OFF: Array[StringName] = [&"shadows", &"smooth_edges", &"grade", &"clouds", &"sun_beams", &"lens", &"aim_blur",
 	&"reflections", &"water_refraction", &"weather_detail"]
-const BEST_ON: Array[StringName] = [&"sea_reflections"]
+const BEST_ON: Array[StringName] = [&"sea_reflections", &"fine_edges"]
 ## Picture sharpness for Fast, Balanced and Best.
 const SHARPNESS := {"Fast": 0.55, "Balanced": 0.67, "Best": 1.0}
 
@@ -41,7 +41,8 @@ const SECTIONS := [
 		[&"fullscreen", "Full screen", "Off: play in a window."],
 		[&"water_refraction", "Clear water", "See into the harbour water. Off is faster."],
 		[&"shadows", "Shadows", "Off is faster."],
-		[&"smooth_edges", "Smooth edges", "Softens jagged lines. Off is faster."],
+		[&"smooth_edges", "Smooth edges", "Softens jagged lines. Off is a little faster."],
+		[&"fine_edges", "Finest edges", "Draws every edge twice. Much slower."],
 		[&"grade", "Film look", "Contrast, tint, grain and blur when aiming. Off is faster."],
 		[&"aim_blur", "Soft gun when aiming", "The near parts of the gun go soft, as in a camera. Off is faster."],
 		[&"clouds", "Clouds", "Drifting clouds and their shadows. Off shows a still sky."],

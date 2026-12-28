@@ -63,6 +63,7 @@ func _ready() -> void:
 	DrydockSigns.hang(self, words)
 	DrydockLight.apply(self, DIR + "light.res")
 	DrydockSurf.dress(self, DIR + "light.res")
+	DrydockBaked.shade(self)
 	DrydockFittings.live(self)
 	DrydockScenery.build(self)
 	DrydockWater.build(self)
