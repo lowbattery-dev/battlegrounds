@@ -35,6 +35,8 @@ func _ready() -> void:
 		for argument in OS.get_cmdline_user_args():
 			if argument.begins_with("--mode="):
 				setup.mode = int(argument.trim_prefix("--mode="))
+			if argument.begins_with("--map="):
+				setup.map = int(argument.trim_prefix("--map="))
 		await start_match(setup)
 	elif _test == "human":
 		# It plays from the start screen, as a person would.
