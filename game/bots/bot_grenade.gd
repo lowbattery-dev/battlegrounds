@@ -136,4 +136,7 @@ func danger() -> Vector3:
 			_danger_seen[thing] = bot.world.time + bot.skill.reaction if spotted else INF
 		if bot.world.time >= _danger_seen[thing]:
 			return at
+	# A leaking drum or a lit gas bottle is as good as a grenade, to those who have learnt what it means.
+	if bot.skill.grade > 0.5:
+		return Hazards.danger(bot.get_tree(), bot.global_position, 6.5)
 	return Vector3.INF

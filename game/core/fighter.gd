@@ -32,6 +32,8 @@ const BACK_SHARE := 0.7
 const PUSH := 10.0
 const GRIP := 5.5
 const GRIP_FLOOR := 2.54
+## With no key down the feet brake harder: a stop in about a tenth of a second.
+const STOP_GRIP := 12.0
 const AIR_PUSH := 1.0
 const JUMP_SPEED := 6.3
 const GRAVITY := 20.0
@@ -88,8 +90,8 @@ const GRENADES := 2
 const HITBOX_MASK := 0b101
 ## What the boots throw up in a slide, by surface.
 const SLIDE_DUST := {
-	&"concrete": Color(0.62, 0.6, 0.56, 0.3), &"dirt": Color(0.46, 0.37, 0.27, 0.5),
-	&"wood": Color(0.55, 0.47, 0.37, 0.24), &"metal": Color(0.6, 0.62, 0.64, 0.16),
+	&"concrete": Color(0.45, 0.43, 0.4, 0.16), &"dirt": Color(0.31, 0.24, 0.16, 0.26),
+	&"wood": Color(0.38, 0.32, 0.25, 0.13), &"metal": Color(0.42, 0.43, 0.45, 0.09),
 }
 
 @onready var shape: CollisionShape3D = $Shape
@@ -179,6 +181,7 @@ var _lie_down: bool = false
 var _dive_recover: float = 0.0
 var _scrape: SlideSound
 var _was_sliding: bool = false
+var _braking: bool = false
 var _scrape_left: float = 0.0
 ## Where the body and eyes were a tick ago, to draw them smoothly between ticks.
 var _prev_position := Vector3.ZERO
@@ -541,10 +544,10 @@ func _tick_slide_signs(delta: float) -> void:
 	if slide.on:
 		_scrape_left -= delta
 		if _scrape_left <= 0.0 and slide.pace > 4.0:
-			_scrape_left = 0.07
+			_scrape_left = 0.05
 			var surface := _floor_surface()
 			var at := global_position + slide.way * 0.75 + Vector3.UP * 0.08
-			Fx.puff(at, (Vector3.UP * 0.35 - slide.way * 0.45), 0.55 * slide.pace / slide.top, SLIDE_DUST.get(surface, SLIDE_DUST[&"concrete"]))
+			Fx.puff(at, (Vector3.UP * 0.35 - slide.way * 0.45), 0.42 * slide.pace / slide.top, SLIDE_DUST.get(surface, SLIDE_DUST[&"concrete"]))
 		if _scrape == null:
 			_scrape = SlideSound.new(own_ears)
 			add_child(_scrape)
@@ -609,12 +612,18 @@ func _wants_aim() -> bool:
 	return _aim_toggled if not Settings.on(&"hold_to_aim") and not scripted else pressed(&"aim")
 
 
+## What the eye gets for a share of the aim: one pull that starts at once and ends softly. The camera, the
+## gun and its sway all follow it, so they arrive together.
+static func eased_aim(share: float) -> float:
+	return lerpf(smoothstep(0.0, 1.0, share), share * (2.0 - share), 0.6)
+
+
 func _tick_aim(delta: float) -> void:
 	if not Settings.on(&"hold_to_aim") and not scripted and just_pressed(&"aim"):
 		_aim_toggled = not _aim_toggled
 	_bolt_left -= delta
 	gun_ready = move_toward(gun_ready, 0.0 if sprinting or hands_busy(false) else 1.0, delta / weapon.data.sprint_out_time)
-	var can_aim := _wants_aim() and not knife_out() and melee_time < 0.0 and gun_ready > 0.6 \
+	var can_aim := _wants_aim() and not knife_out() and melee_time < 0.0 and gun_ready > 0.15 \
 			and weapon.state == Weapon.State.READY and _bolt_left <= 0.0
 	if can_aim:
 		aim = move_toward(aim, 1.0, delta / weapon.data.aim_time)
@@ -648,7 +657,10 @@ func _tick_movement(delta: float, stick: Vector2) -> void:
 		if slide.on:
 			flat = slide.advance(delta)
 		else:
+			# A lunge at somebody keeps its pace until the blade is there.
+			_braking = push == Vector2.ZERO and not (melee_time >= 0.0 and melee_time < MELEE_LANDS)
 			flat = _grip(flat, delta)
+			_braking = false
 			flat = _push(flat, wish, top, PUSH, delta)
 		velocity.y = 0.0
 	else:
@@ -720,7 +732,7 @@ func _grip(flat: Vector3, delta: float) -> Vector3:
 	var speed := flat.length()
 	if speed < 0.01:
 		return Vector3.ZERO
-	var strength := DIVE_GRIP if diving or _dive_recover > 0.0 else GRIP
+	var strength := DIVE_GRIP if diving or _dive_recover > 0.0 else (STOP_GRIP if _braking else GRIP)
 	return flat * maxf(speed - maxf(speed, GRIP_FLOOR) * strength * delta, 0.0) / speed
 
 
@@ -911,6 +923,7 @@ func _land_blade() -> void:
 	else:
 		melee_length = STAB_MISS_SECONDS if stab else (MELEE_MISS_SECONDS if melee_kind == &"quick" else SLASH_SECONDS)
 		_scratch()
+	Hazards.slashed(get_tree(), eye.origin, -eye.basis.z)
 	knifed.emit(melee_hit, cut)
 
 
