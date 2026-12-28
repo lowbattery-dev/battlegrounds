@@ -8,7 +8,7 @@ const ROCKET := 130.0
 const STRELA := 260.0
 
 var team: int = 0
-var _blasted := -1000
+var _blasted: int = -1000
 
 
 func _init() -> void:
@@ -22,9 +22,9 @@ func apply(hit: HitInfo) -> Result:
 	var harm := 1.0
 	if hit.weapon and hit.weapon.is_explosive():
 		# A rocket strikes and then bursts: count it once.
-		if Time.get_ticks_msec() - _blasted < 150:
+		if Engine.get_physics_frames() - _blasted < 6:
 			return Result.NONE
-		_blasted = Time.get_ticks_msec()
+		_blasted = Engine.get_physics_frames()
 		harm = STRELA if hit.weapon.id == &"strela3" else ROCKET
 	elif hit.weapon and hit.weapon.group == WeaponData.Group.SNIPER:
 		harm = 4.0
