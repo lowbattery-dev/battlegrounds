@@ -51,3 +51,28 @@ static func firing_range(a: Ambience) -> void:
 	a.single(&"tin_sheet", [Vector3(20.0, 3.0, -13.0), Vector3(23.5, 3.2, 9.0), Vector3(14.0, 3.2, 20.0)], Vector2(12.0, 32.0), -39.0, 5.0)
 	a.single(&"creak_hull", [Vector3(-23.0, 3.0, -12.0), Vector3(-34.7, 5.0, 0.0)], Vector2(20.0, 45.0), -42.0, 4.0)
 	a.single(&"horn", [Vector3(-250, 3, -150), Vector3(-200, 3, 60)], Vector2(60.0, 130.0), -40.0, 40.0)
+
+
+static func relay(a: Ambience) -> void:
+	a.outdoor(&"wind_snow", -37.0)
+	a.outdoor(&"wind_soft", -42.0)
+	# The station below and above, and the huts.
+	a.room(AABB(Vector3(-9.6, -0.5, -5.1), Vector3(15.2, 3.7, 10.2)), &"room_shed", -39.0, 0.75, 0.5, 0.35)
+	a.room(AABB(Vector3(-9.6, 3.2, -5.1), Vector3(15.2, 3.2, 10.2)), &"room_office", -40.0, 0.6, 0.4, 0.3)
+	a.room(AABB(Vector3(10.0, -0.5, 0.0), Vector3(5.2, 3.2, 4.6)), &"room_shed", -41.0, 0.55, 0.35, 0.2)
+	a.room(AABB(Vector3(-31.2, -0.5, -2.6), Vector3(3.4, 3.2, 4.8)), &"room_shed", -42.0, 0.5, 0.3, 0.2, true)
+	a.room(AABB(Vector3(26.6, -0.5, -1.4), Vector3(3.8, 3.1, 4.0)), &"room_shed", -42.0, 0.5, 0.3, 0.2, true)
+	# The diesel, the racks of valves, the mast's transmitter, the clocks upstairs and the lamps.
+	a.loop(&"generator", Vector3(1.8, 0.8, 1.4), -36.0, 2.5)
+	for x: float in [-7.6, -5.4]:
+		a.loop(&"lamp_hum", Vector3(x, 1.4, -0.9), -42.0, 1.2)
+	a.loop(&"transformer", Vector3(21.6, 1.4, -20.2), -38.0, 2.0)
+	a.loop(&"clock", Vector3(5.4, 5.7, -2.4), -40.0, 1.5)
+	a.loop(&"lamp_hum", Vector3(-10.2, 2.6, 1.5), -45.0, 1.0)
+	# Wires and lattice in the wind, loose sheet metal, and far down the valley a dog and the church.
+	a.single(&"halyard", [Vector3(16.5, 9.0, -19.6), Vector3(3.6, 1.0, -22.4), Vector3(30.0, 1.0, -22.0)], Vector2(5.0, 15.0), -39.0, 5.0)
+	a.single(&"creak_crane", [Vector3(16.5, 16.0, -19.6), Vector3(-20.5, 6.0, -16.6), Vector3(-10.4, 5.0, -19.4)], Vector2(8.0, 22.0), -38.0, 7.0)
+	a.single(&"tin_sheet", [Vector3(-21.6, 2.7, 6.0), Vector3(23.6, 2.7, 3.0), Vector3(12.6, 3.0, 2.3)], Vector2(10.0, 28.0), -39.0, 5.0)
+	a.single(&"creak_hull", [Vector3(21.6, 1.5, 7.8), Vector3(-6.0, 7.0, -1.6)], Vector2(12.0, 30.0), -41.0, 4.0)
+	a.single(&"bell", [Vector3(-32, -48, 231)], Vector2(60.0, 140.0), -43.0, 40.0)
+	a.single(&"dog", [Vector3(-60, -46, 220), Vector3(150, -30, 190)], Vector2(30.0, 90.0), -44.0, 40.0)

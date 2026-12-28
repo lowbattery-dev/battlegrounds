@@ -22,6 +22,7 @@ static func build(map: BuiltMap, kit: SiteKit) -> void:
 	_tanks(kit)
 	_cover(kit)
 	_screens(kit)
+	_yard_lamps(map, kit)
 	_rocks(kit)
 	_drifts(kit)
 	_snow_on_things(kit)
@@ -191,7 +192,8 @@ static func _snowcat(map: BuiltMap, kit: SiteKit, at: Transform3D) -> void:
 		kit.bar(at * Vector3(-2.28, 1.63, z), at * Vector3(-0.38, 1.63, z), 0.05, IRON)
 	kit.surf = MapSurf.SACK
 	kit.pillow(at.translated_local(Vector3(-1.55, 1.38, 0.1)), Vector3(1.0, 0.34, 0.55), Color(0.2, 0.22, 0.17))
-	kit.model("yd_crate", at.translated_local(Vector3(-0.85, 1.2, -0.45)).scaled_local(Vector3.ONE * 0.75), Color.WHITE)
+	RelayShapes.crates(kit, at * Vector3(-0.85, 1.2, -0.45), Vector3(0.6, 0.45, 0.55), yaw + 8.0)
+	kit.surf = MapSurf.PAINT_CHIPPED
 	# Exhaust, lamps, mirrors.
 	kit.surf = MapSurf.RUST
 	kit.cylinder(at.translated_local(Vector3(-0.42, 1.95, 0.82)), 0.07, 1.4, IRON, &"", 10, MapKit.Kind.METAL)
@@ -260,22 +262,65 @@ static func _screens(kit: SiteKit) -> void:
 		var each := (float(wall[2]) - from) / count
 		for i in count:
 			var z := from + each * (i + 0.5)
-			var high := 2.45 + 0.05 * sin(i * 5.1 + x)
+			var high := 2.55 + 0.34 * sin(i * 2.9 + x) * sin(i * 1.3)
+			if x < 0.0 and i == 2:
+				_wired_gap(kit, Vector3(x, 0.0, z), each)
+				continue
 			kit.surf = DrydockSurf.PATCH if i % 3 == 1 else MapSurf.CONCRETE_DIRTY
 			kit.box(Vector3(x + 0.015 * sin(i * 3.7), high * 0.5, z), Vector3(0.2, high, each - 0.05), CONCRETE.darkened(0.1 * absf(sin(i * 2.3))), &"concrete", 0.0, 0.035)
 			kit.box(Vector3(x, 0.16, z), Vector3(0.62, 0.32, each - 0.12), CONCRETE.darkened(0.2), &"concrete", 0.0, 0.05)
-			RelayShapes.cap(kit, Transform3D(Basis.IDENTITY, Vector3(x, high, z)), 0.26, each - 0.08, 0.13)
+			RelayShapes.cap(kit, Transform3D(Basis.IDENTITY, Vector3(x, high, z)), 0.26, each - 0.08, 0.08 + 0.12 * absf(sin(i * 4.7)))
+			# Holes where the shutters were tied, and rusty eyes to lift it by.
+			for face: float in [-0.106, 0.106]:
+				for tie: Vector2 in [Vector2(-0.3, 0.75), Vector2(0.3, 0.75), Vector2(-0.3, 1.85), Vector2(0.3, 1.85)]:
+					kit.box(Vector3(x + face + 0.015 * sin(i * 3.7), tie.y, z + tie.x), Vector3(0.008, 0.05, 0.05), Color(0.1, 0.09, 0.08), &"", 0.0, 0.0)
+			kit.box(Vector3(x, high + 0.06, z + each * 0.3), Vector3(0.05, 0.16, 0.03), Color(0.3, 0.16, 0.08), &"", 0.0, 0.0)
 	# Signs on the slabs, seen from the station side.
 	kit.sign_board(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-22.48, 1.55, -8.0)), ["DANGER", "HIGH VOLTAGE", "KEEP OUT"], 0.9, 0.7)
 	kit.sign_board(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(22.48, 1.6, -7.2)), ["CHAIN RELAY 4", "NO ENTRY WITHOUT PASS"], 1.3, 0.6, Color("24404e"))
+	kit.sign_board(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-22.72, 1.6, -7.6)), ["CHAIN RELAY 4", "ALL VISITORS REPORT", "TO THE DUTY OFFICER"], 1.3, 0.75, Color("24404e"))
+	kit.sign_board(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(22.72, 1.55, -8.8)), ["DANGER", "FALLING ICE"], 0.9, 0.5)
 	for shed: Array in [[Rect2(-22.6, 3.0, 2.0, 6.6), -1.0], [Rect2(22.8, 0.8, 1.8, 4.4), 1.0]]:
 		_shed(kit, shed[0], shed[1])
 	for stack: Array in [[Vector3(-22.4, 0, -3.5), Vector3(1.0, 1.9, 1.6), 3.0], [Vector3(-18.4, 0, -12.0), Vector3(1.4, 2.0, 2.0), -8.0],
 			[Vector3(19.0, 0, -12.2), Vector3(1.4, 2.0, 2.0), 7.0], [Vector3(-21.0, 0, 12.0), Vector3(1.6, 1.0, 0.8), 0.0]]:
 		kit.surf = -1
-		kit.crate_stack(stack[0], stack[1], stack[2])
+		RelayShapes.crates(kit, stack[0], stack[1], stack[2])
 		RelayShapes.cap(kit, Transform3D(Basis(Vector3.UP, deg_to_rad(stack[2])), (stack[0] as Vector3) + Vector3.UP * (stack[1] as Vector3).y),
 				(stack[1] as Vector3).x * 0.96, (stack[1] as Vector3).z * 0.96, 0.1)
+
+
+## Two lamps on poles by the slabs: warm pools that show where one is.
+static func _yard_lamps(map: BuiltMap, kit: SiteKit) -> void:
+	for post: Array in [[Vector3(-22.6, 0.0, -4.0), 1.0], [Vector3(22.6, 0.0, -3.8), -1.0], [Vector3(-10.8, 0.0, 10.0), 1.0], [Vector3(17.6, 0.0, -20.6), -1.0]]:
+		var at: Vector3 = post[0]
+		var side: float = post[1]
+		kit.surf = MapSurf.STEEL
+		kit.cylinder(Transform3D(Basis.IDENTITY, at + Vector3.UP * 1.9), 0.07, 3.8, IRON.lightened(0.1), &"metal", 8, MapKit.Kind.METAL)
+		kit.bar(at + Vector3(0, 3.75, 0), at + Vector3(side * 0.7, 3.9, 0), 0.05, IRON)
+		var head := at + Vector3(side * 0.75, 3.85, 0)
+		kit.box(head + Vector3.UP * 0.07, Vector3(0.42, 0.1, 0.26), IRON, &"", 0.0, 0.03, MapKit.Kind.METAL)
+		kit.box(head, Vector3(0.3, 0.05, 0.18), Color(1.0, 0.78, 0.45), &"", 0.0, 0.0, MapKit.Kind.GLOW)
+		RelayShapes.cap(kit, Transform3D(Basis.IDENTITY, head + Vector3.UP * 0.12), 0.42, 0.26, 0.09)
+		map.lamps.append([head + Vector3.DOWN * 0.25, Color("ffac58"), 7.5, 1.5])
+
+
+## Where a slab has gone: its stump, and barbed wire strung across. One sees through but cannot pass.
+static func _wired_gap(kit: SiteKit, at: Vector3, wide: float) -> void:
+	kit.surf = MapSurf.CONCRETE_CRACKED
+	kit.box(at + Vector3.UP * 0.4, Vector3(0.22, 0.8, wide - 0.05), CONCRETE.darkened(0.15), &"concrete", 0.0, 0.05)
+	RelayShapes.cap(kit, Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.8), 0.28, wide - 0.1, 0.1)
+	kit.fence_off(at + Vector3.UP * 1.8, Vector3(0.2, 2.0, wide))
+	kit.surf = MapSurf.RUST
+	for i in 4:
+		var y := 1.05 + i * 0.36
+		var half := Vector3(0, 0, wide * 0.5)
+		var sag := at + Vector3(0.02 * sin(i * 3.0), y - 0.07, 0.1 * sin(i * 5.0))
+		kit.bar(at + Vector3.UP * y - half, sag, 0.014, IRON.lightened(0.2))
+		kit.bar(sag, at + Vector3.UP * (y + 0.04 * sin(i * 2.0)) + half, 0.014, IRON.lightened(0.2))
+		for k in 5:
+			var p := at + Vector3(0, y - 0.04, -wide * 0.4 + k * wide * 0.2)
+			kit.bar(p + Vector3(0, -0.035, -0.02), p + Vector3(0, 0.035, 0.02), 0.008, IRON.lightened(0.3))
 
 
 ## A closed stores shed with a lean roof; "face" is the side its door is on (-1 west, 1 east).
@@ -319,7 +364,7 @@ static func _cover(kit: SiteKit) -> void:
 			[Vector3(27.0, 0, 9.6), Vector3(1.2, 1.6, 1.2), 30.0]]:
 		var at: Vector3 = stack[0]
 		var size: Vector3 = stack[1]
-		kit.crate_stack(at, size, stack[2])
+		RelayShapes.crates(kit, at, size, stack[2])
 		RelayShapes.cap(kit, Transform3D(Basis(Vector3.UP, deg_to_rad(stack[2])), at + Vector3.UP * size.y), size.x * 0.96, size.z * 0.96, 0.1)
 	for reel: Array in [[Vector3(-20.6, 0, -4.0), 20.0], [Vector3(-13.0, 0, 8.6), 80.0], [Vector3(2.4, 0, 8.2), -15.0], [Vector3(20.4, 0, -12.6), 50.0],
 			[Vector3(-1.6, 0, -18.0), 100.0]]:
@@ -347,7 +392,7 @@ static func sandbags(kit: SiteKit, from: Vector3, to: Vector3, rows: int) -> voi
 			if (row % 2) == 1 and (i == 0 or i == count):
 				size.x = each * 0.6
 			var tone := Color(0.42, 0.36, 0.25).darkened(0.14 * absf(sin(i * 5.3 + row * 2.0 + from.x)))
-			kit.pillow(Transform3D(Basis(Vector3.UP, yaw + 0.07 * sin(i * 3.1 + row)), from + along * t + Vector3.UP * (0.11 + row * 0.205)), size, tone)
+			RelayShapes.bag(kit, Transform3D(Basis(Vector3.UP, yaw + 0.07 * sin(i * 3.1 + row)), from + along * t + Vector3.UP * (0.11 + row * 0.205)), size, tone)
 	var high := 0.21 * rows
 	kit.collide_box(Transform3D(Basis(Vector3.UP, yaw), from + run * 0.5 + Vector3.UP * high * 0.5), Vector3(long, high, 0.42), &"dirt")
 	RelayShapes.cap(kit, Transform3D(Basis(Vector3.UP, yaw), from + run * 0.5 + Vector3.UP * (high + 0.015)), long * 0.98, 0.36, 0.08)
@@ -376,9 +421,9 @@ static func _reel(kit: SiteKit, at: Vector3, yaw: float) -> void:
 ## Boulders broken out of the ridge, snow on their backs.
 static func _rocks(kit: SiteKit) -> void:
 	for rock: Array in [[-14.4, -11.4, 2.4, 1.5, 1.9], [-14.0, -12.6, 1.3, 0.9, 1.2], [8.6, -16.4, 1.8, 1.7, 2.3], [25.4, -15.6, 3.2, 2.3, 2.6],
-			[-28.6, -18.0, 3.0, 2.0, 3.4], [-1.4, -21.8, 2.6, 1.2, 1.8], [18.6, -5.8, 1.6, 1.1, 1.5], [-20.0, 16.6, 2.6, 1.6, 2.2],
+			[-30.8, -20.4, 3.0, 2.0, 3.4], [-1.4, -21.8, 2.6, 1.2, 1.8], [18.6, -5.8, 1.6, 1.1, 1.5], [-20.0, 16.6, 2.6, 1.6, 2.2],
 			[-6.0, 17.6, 3.4, 1.9, 2.4], [11.6, 17.2, 2.4, 1.4, 2.0], [23.6, 17.8, 3.8, 2.4, 3.0], [-30.4, 17.4, 3.6, 2.6, 3.2],
-			[31.6, 15.4, 3.0, 2.2, 3.6], [-31.6, -22.0, 4.4, 3.0, 3.0], [31.8, -23.0, 4.2, 3.4, 3.2], [-23.6, -22.8, 3.2, 1.8, 2.2],
+			[31.6, 15.4, 3.0, 2.2, 3.6], [-31.6, -22.0, 4.4, 3.0, 3.0], [31.8, -23.0, 4.2, 3.4, 3.2],
 			[12.8, -23.2, 3.6, 1.7, 2.0], [-32.6, 12.0, 2.2, 2.4, 3.8], [32.8, -16.0, 2.0, 2.2, 4.2], [-33.2, -10.0, 2.2, 1.9, 3.0]]:
 		_boulder(kit, Vector3(rock[0], float(rock[3]) * 0.62, rock[1]), Vector3(rock[2], rock[3], rock[4]))
 
@@ -388,9 +433,14 @@ static func _boulder(kit: SiteKit, at: Vector3, size: Vector3) -> void:
 	var real := MapModels.size("rl_boulder")
 	var scale := Vector3(size.x / real.x, size.y * 1.15 / real.y, size.z / real.z)
 	var turn := Basis(Vector3.UP, fposmod(at.x * 7.31 + at.z * 3.17, TAU))
-	var xf := Transform3D(turn * Basis.from_scale(scale), at - Vector3.UP * size.y * 0.6)
+	var xf := Transform3D(turn * Basis.from_scale(scale), at - Vector3.UP * size.y * 0.76)
 	kit.model("rl_boulder", xf)
 	kit.collide_convex(MapModels.points("rl_boulder", xf), &"concrete")
+	kit.surf = -1
+	var half := size.x * 0.42
+	# Heaped on the side towards the station, where one comes by.
+	var side := -signf(at.z)
+	RelayShapes.drift(kit, Vector3(at.x - half, 0.0, at.z + side * size.z * 0.3), Vector3(at.x + half, 0.0, at.z + side * size.z * 0.3), Vector3(0, 0, side), size.z * 0.34, 0.08 + size.y * 0.07)
 
 
 ## Snow the wind has heaped against walls, rocks and tanks.
@@ -422,7 +472,6 @@ static func _drifts(kit: SiteKit) -> void:
 ## Snow on the roofs, parapets and ledges.
 static func _snow_on_things(kit: SiteKit) -> void:
 	# The station's roof and its parapet.
-	RelayShapes.cap(kit, Transform3D(Basis.IDENTITY, Vector3(-2.0, 6.58, 0.0)), 15.6, 10.6, 0.16)
 	for side: float in [-1.0, 1.0]:
 		RelayShapes.cap(kit, Transform3D(Basis.IDENTITY, Vector3(-2.0, 7.37, side * 5.62)), 16.6, 0.36, 0.12)
 		RelayShapes.cap(kit, Transform3D(Basis.IDENTITY, Vector3(-2.0 + side * 8.19, 7.37, 0.0)), 0.36, 11.4, 0.12)

@@ -113,6 +113,8 @@ static func for_map(map_name: StringName) -> Ambience:
 	match map_name:
 		&"drydock":
 			Places.drydock(ambience)
+		&"relay":
+			Places.relay(ambience)
 		&"range":
 			Places.firing_range(ambience)
 		_:
