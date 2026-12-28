@@ -17,7 +17,7 @@ const KINDS := {
 			"dust": 16, "earth": 5, "specks": 7, "sparks": 80, "stones": 30, "scorch": 0.6},
 	&"rocket": {"flash": 0.85, "balls": 6, "ball": 0.6, "heat": 1.02, "burn": 0.75, "column": 9, "tone": Color(0.07, 0.06, 0.055),
 			"dust": 22, "earth": 7, "specks": 6, "sparks": 70, "stones": 30, "scorch": 0.8},
-	&"bottle": {"flash": 0.5, "balls": 5, "ball": 0.95, "heat": 1.1, "burn": 1.1, "column": 10, "tone": Color(0.04, 0.035, 0.032),
+	&"bottle": {"flash": 0.4, "balls": 5, "ball": 0.85, "heat": 0.82, "burn": 1.0, "column": 10, "tone": Color(0.04, 0.035, 0.032),
 			"dust": 8, "earth": 0, "specks": 3, "sparks": 40, "stones": 8, "scorch": 0.9},
 	&"strike": {"flash": 0.8, "balls": 7, "ball": 0.95, "heat": 1.0, "burn": 1.3, "column": 22, "tone": Color(0.11, 0.095, 0.08),
 			"dust": 36, "earth": 16, "specks": 9, "sparks": 110, "stones": 60, "scorch": 0.6},
@@ -27,7 +27,7 @@ const KINDS := {
 ## Weapons and gadgets by name; anything else goes off as a hand grenade.
 const OF_ID := {&"sticky": &"sharp", &"charge": &"sharp", &"tripwire": &"sharp", &"crossbow": &"sharp",
 		&"rpg7": &"rocket", &"strela3": &"rocket", &"panzerschreck": &"rocket", &"m72law": &"rocket",
-		&"thumper": &"m40", &"chinalake": &"m40", &"bottle": &"bottle", &"strike": &"strike",
+		&"thumper": &"m40", &"chinalake": &"m40", &"bottle": &"bottle", &"drum": &"bottle", &"gas_bottle": &"sharp", &"strike": &"strike",
 		&"flash": &"burst", &"stun": &"burst"}
 
 var _fx: Node
@@ -74,7 +74,10 @@ func explosion(at: Vector3, radius: float, kind: StringName) -> void:
 		_dust_ring(at, radius, what.dust)
 	_column(centre, radius, what)
 	_earth(at, radius, what.earth if low else 0, what.tone)
-	_fireballs(centre, radius, what)
+	if what == KINDS[&"bottle"]:
+		_petrol(centre, radius, what)
+	else:
+		_fireballs(centre, radius, what)
 	_specks(centre, radius, what.specks)
 	_debris(centre, radius, what)
 	if what.scorch > 0.0:
@@ -110,6 +113,31 @@ func _fireballs(at: Vector3, radius: float, what: Dictionary) -> void:
 		var burn: float = what.burn * _rng.randf_range(0.85, 1.15)
 		_sim(T.FIREBALL, at_, out * size * 1.1 + Vector3.UP * size * 0.45, burn * 2.0 + _rng.randf_range(0.2, 0.5), -0.3, 2.2,
 				size * 0.95, size * 1.3, Color(0.5, 0.44, 0.38, 1.0), burn, what.heat, 0.0 if i == 0 else 0.02 * i)
+
+
+## Burning petrol: one rolling mass that lifts off the ground on a stem of fire, lumps breaking out
+## of it, and a splash of flame running out low. All grown into one another, never balls apart.
+func _petrol(at: Vector3, radius: float, what: Dictionary) -> void:
+	var size: float = radius * what.ball
+	var burn: float = what.burn
+	_sim(T.FIREBALL, at + Vector3.UP * size * 0.2, Vector3.UP * size * 0.9, burn * 2.4, -0.4, 2.0,
+			size * 0.75, size * 1.25, Color(0.5, 0.44, 0.38, 1.0), burn, what.heat)
+	for i in 7:
+		var out := _dome()
+		var own := size * _rng.randf_range(0.36, 0.62)
+		_sim(T.FIREBALL, at + out * size * 0.22 + Vector3.UP * size * 0.25, out * size * 0.55 + Vector3.UP * size * _rng.randf_range(0.5, 1.1),
+				burn * 2.0, -0.4, 2.1, own * 0.7, own * 1.35, Color(0.5, 0.44, 0.38, 1.0),
+				burn * _rng.randf_range(0.6, 1.1), what.heat * _rng.randf_range(0.85, 1.05), 0.02 + i * 0.02)
+	for i in 4:
+		var own := size * _rng.randf_range(0.24, 0.34)
+		_sim(T.FIREBALL, at + _jitter(own * 0.3) + Vector3.UP * size * i * 0.07, Vector3.UP * size * 0.25, burn * 1.6, 0.0, 2.0,
+				own, own * 1.5, Color(0.5, 0.44, 0.38, 1.0), burn * 0.6, what.heat * 0.9)
+	for i in 10:
+		var angle := TAU * (i + _rng.randf()) / 10.0
+		var out := Vector3(cos(angle), 0.0, sin(angle))
+		var own := radius * _rng.randf_range(0.14, 0.24)
+		_sim(T.FIREBALL, at + out * 0.3, out * radius * _rng.randf_range(1.2, 2.6) + Vector3.UP * 0.4, _rng.randf_range(0.45, 0.7), 0.6, 3.2,
+				own * 0.6, own * 1.3, Color(0.5, 0.44, 0.38, 0.95), _rng.randf_range(0.3, 0.55), what.heat * 0.85, _rng.randf_range(0.0, 0.05))
 
 
 ## Dark smoke and dust that keeps the shape of the burst, rises and leans off with the wind.

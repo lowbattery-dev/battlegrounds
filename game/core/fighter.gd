@@ -923,6 +923,7 @@ func _land_blade() -> void:
 	else:
 		melee_length = STAB_MISS_SECONDS if stab else (MELEE_MISS_SECONDS if melee_kind == &"quick" else SLASH_SECONDS)
 		_scratch()
+	Hazards.slashed(get_tree(), eye.origin, -eye.basis.z)
 	knifed.emit(melee_hit, cut)
 
 
