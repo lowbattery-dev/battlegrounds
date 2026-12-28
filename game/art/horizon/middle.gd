@@ -20,6 +20,11 @@ const CARGO: Array[Color] = [Color("96553a"), Color("4f7690"), Color("969887"), 
 
 ## The yard's good container (drydock_kit.gd) for places nobody reaches: no walls, no lettering.
 class Cargo extends DrydockKit:
+	## Ribs further apart than on the yard's own boxes: half the triangles, and behind a fence nobody
+	## can count them.
+	func _corrugated_face(xf: Transform3D, wide: float, color: Color, seed: int) -> void:
+		super(Transform3D(xf.basis * Basis.from_scale(Vector3(1.6, 1.0, 1.0)), xf.origin), wide / 1.6, color, seed)
+
 	## One piece for each side of the yard.
 	func _batch(group: Group, at: Vector3) -> Batch:
 		chunk = 100000.0
@@ -62,7 +67,7 @@ static func build(map: Node3D, water: float) -> void:
 	map.add_child(swing)
 	_cranes(kit, swing)
 	_ship(kit, random, Vector3(-30.0, water, -62.0), deg_to_rad(8.0))
-	_boats(kit, links, random, water)
+	_boats(kit, random, water)
 	DrydockHouses.build(kit, map, random)
 	kit.finish()
 	cargo.finish()
@@ -112,13 +117,13 @@ static func _tyre(kit: MapKit, at: Vector3, sway: float, yaw: float, parts: int)
 ## A chain of oval links, every other one turned: all of one chain's links are drawn at once.
 static func _chain(_kit: MapKit, links: Array[Transform3D], from: Vector3, to: Vector3) -> void:
 	var run := to - from
-	var count := int(run.length() / 0.085)
+	var count := int(run.length() / 0.11)
 	var along := run.normalized()
 	var side := along.cross(Vector3.FORWARD).normalized()
 	for i in count:
 		var face := side if i % 2 == 0 else along.cross(side).normalized()
 		# A ring lying in the plane of "along" and "face", drawn out along the chain.
-		var basis := Basis(face, face.cross(along).normalized(), along * 1.7)
+		var basis := Basis(face * 1.15, face.cross(along).normalized(), along * 2.2)
 		links.append(Transform3D(basis, from.lerp(to, (i + 0.5) / count)))
 
 
@@ -126,13 +131,24 @@ static func _hang_links(map: Node3D, links: Array[Transform3D]) -> void:
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.022
 	ring.outer_radius = 0.042
-	ring.rings = 5
+	ring.rings = 4
 	ring.ring_segments = 3
 	var iron := StandardMaterial3D.new()
 	iron.albedo_color = Color("4a3428")
 	iron.metallic = 0.6
 	iron.roughness = 0.45
 	ring.material = iron
+	# A west half and an east half, each with its own middle to be judged from.
+	for side: float in [-1.0, 1.0]:
+		var middle := Vector3(16.0 * side, -1.3, -22.0)
+		var mine: Array[Transform3D] = []
+		for link in links:
+			if (link.origin.x < 0.0) == (side < 0.0):
+				mine.append(Transform3D(link.basis, link.origin - middle))
+		_one_half(map, ring, middle, mine)
+
+
+static func _one_half(map: Node3D, ring: Mesh, middle: Vector3, links: Array[Transform3D]) -> void:
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.mesh = ring
@@ -141,6 +157,7 @@ static func _hang_links(map: Node3D, links: Array[Transform3D]) -> void:
 		many.set_instance_transform(i, links[i])
 	var view := MultiMeshInstance3D.new()
 	view.multimesh = many
+	view.position = middle
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Links a few centimetres long are nothing from far off.
 	view.visibility_range_end = 24.0
@@ -215,7 +232,7 @@ static func _second_quay(kit: MapKit, random: RandomNumberGenerator, water: floa
 	kit.surf = MapSurf.SMOOTH
 	for i in 37:
 		var x := -64.0 + i * 4.0 + random.randf_range(-0.6, 0.6)
-		_tyre(kit, Vector3(x, water + random.randf_range(0.4, 1.0), -68.7), random.randf_range(-0.1, 0.1), 0.0, 9)
+		_tyre(kit, Vector3(x, water + random.randf_range(0.4, 1.0), -68.7), random.randf_range(-0.1, 0.1), 0.0, 6)
 	for x: float in [-41.0, -6.0, 23.0, 58.0]:
 		_ladder(kit, Vector3(x, -0.4, -68.75), water)
 	for i in 9:
@@ -254,17 +271,16 @@ static func _second_quay(kit: MapKit, random: RandomNumberGenerator, water: floa
 					_container(kit, Vector3(x, 0.8, z), [Color("7d4f3e"), Color("4d6574")][i % 2], 90.0 + random.randf_range(-6, 6))
 
 
-## A window on a wall face. xf stands in the wall's face with +z out of it.
+## A window on a wall face. xf stands in the wall's face with +z out of it. So far off, the frame is
+## one plate behind the glass that shows round its edge.
 static func _window(kit: MapKit, xf: Transform3D, wide: float, high: float, frame: Color, lively: float, bars: int = 2) -> void:
 	kit.surf = MapSurf.SMOOTH
 	var glass := GLASS.lerp(SKY_GLASS, lively)
-	kit.box_xf(xf.translated_local(Vector3(0, 0, -0.03)), Vector3(wide, high, 0.1), glass, &"", 0.0)
-	for side: float in [-1.0, 1.0]:
-		kit.box_xf(xf.translated_local(Vector3(side * wide * 0.5, 0, 0.04)), Vector3(0.09, high + 0.09, 0.14), frame, &"", 0.0)
-		kit.box_xf(xf.translated_local(Vector3(0, side * high * 0.5, 0.04)), Vector3(wide + 0.09, 0.09, 0.14), frame, &"", 0.0)
-	for i in range(1, bars):
-		kit.box_xf(xf.translated_local(Vector3(-wide * 0.5 + wide * i / bars, 0, 0.04)), Vector3(0.05, high, 0.06), frame, &"", 0.0)
-	kit.box_xf(xf.translated_local(Vector3(0, high * 0.18, 0.04)), Vector3(wide, 0.05, 0.06), frame, &"", 0.0)
+	kit.box_xf(xf.translated_local(Vector3(0, 0, -0.02)), Vector3(wide + 0.14, high + 0.14, 0.08), frame, &"", 0.0)
+	kit.box_xf(xf.translated_local(Vector3(0, 0, -0.01)), Vector3(wide, high, 0.12), glass, &"", 0.0)
+	if bars > 1:
+		kit.box_xf(xf.translated_local(Vector3(0, 0, 0.06)), Vector3(0.06, high, 0.04), frame, &"", 0.0)
+	kit.box_xf(xf.translated_local(Vector3(0, high * 0.18, 0.06)), Vector3(wide, 0.05, 0.04), frame, &"", 0.0)
 	kit.box_xf(xf.translated_local(Vector3(0, -high * 0.5 - 0.09, 0.09)), Vector3(wide + 0.3, 0.09, 0.22), Color("8a867c"), &"", 0.0)
 
 
@@ -478,7 +494,7 @@ static func hull(kit: MapKit, xf: Transform3D, long: float, beam: float, free: f
 
 ## A rail: posts and two wires from one point to another.
 static func _rail(kit: MapKit, from: Vector3, to: Vector3) -> void:
-	var posts := maxi(int(from.distance_to(to) / 1.6), 1)
+	var posts := maxi(int(from.distance_to(to) / 2.4), 1)
 	for i in posts + 1:
 		var at := from.lerp(to, float(i) / posts)
 		Props.tube(kit, at, at + Vector3(0, 1.0, 0), 0.035, WHITE, 3)
@@ -534,7 +550,7 @@ static func _ship(kit: MapKit, random: RandomNumberGenerator, at: Vector3, yaw: 
 
 
 ## Work boats at their moorings and a red buoy.
-static func _boats(kit: MapKit, links: Array[Transform3D], random: RandomNumberGenerator, water: float) -> void:
+static func _boats(kit: MapKit, random: RandomNumberGenerator, water: float) -> void:
 	for one: Array in [[14.0, -52.0, 0.35, 8.5, Color("2e4a5e")], [27.0, -63.0, -0.1, 11.0, Color("394a38")],
 			[-55.0, -40.0, 1.2, 7.0, Color("b0aca0")], [46.0, -45.0, 2.0, 7.5, Color("73332a")], [55.0, 8.0, 1.65, 9.0, Color("31465c")]]:
 		var xf := Transform3D(Basis(Vector3.UP, one[2]), Vector3(one[0], water, one[1]))
@@ -550,7 +566,7 @@ static func _boats(kit: MapKit, links: Array[Transform3D], random: RandomNumberG
 		kit.surf = MapSurf.STEEL
 		Props.tube(kit, mast, mast + Vector3(0, long * 0.42, 0), 0.045, DARK, 4)
 		Props.cable(kit, mast + Vector3(0, long * 0.42, 0), xf * Vector3(long * 0.48, 1.1, 0.0), 0.05, 0.012)
-		_chain(kit, links, xf * Vector3(long * 0.5, 0.9, 0.0), xf * Vector3(long * 0.66, -0.2, 0.3))
+		Props.cable(kit, xf * Vector3(long * 0.5, 0.9, 0.0), xf * Vector3(long * 0.66, -0.2, 0.3), 0.1, 0.03)
 	for at: Vector3 in [Vector3(-4.0, water, -41.0), Vector3(36.0, water, -48.0)]:
 		kit.surf = MapSurf.PAINT_CHIPPED
 		kit.cylinder(Transform3D(Basis.IDENTITY, at + Vector3(0, 0.25, 0)), 0.75, 0.9, Color("8a2e20"), &"", 14, MapKit.Kind.METAL, 0.55)
