@@ -8,8 +8,8 @@ const [src, out] = process.argv.slice(2);
 const CUTS = {
 	birch_a: [6330, 190, 1080, 2040, 544, 1024],
 	birch_b: [480, 330, 1080, 1920, 576, 1024],
-	thicket_a: [7110, 1180, 1080, 1010, 548, 512],
-	thicket_b: [1700, 980, 1200, 1210, 508, 512],
+	thicket_a: [7110, 1180, 1080, 900, 612, 512],
+	thicket_b: [1700, 980, 1200, 1100, 560, 512],
 };
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 // Mean over (2r+1) squares, by running sums.
@@ -60,9 +60,8 @@ for (const [name, [left, top, w, h, wide, tall]] of Object.entries(CUTS)) {
 		// White bark is as bright as the sky but not as blue.
 		const bark = clamp((0.01 - blues[i]) / 0.06);
 		let a = sure[i] ? 0 : clamp(Math.max(darker * 1.15, warmer, bark));
-		// Low down there is no sky to key against: all of it is bush and bank.
-		const y = Math.floor(i / w) / h;
-		if (top + y * h > 2030) a = Math.max(a, clamp((top + y * h - 2030) / 60) * (1 - sure[i]));
+		// The haze on the horizon is pale and still a little blue; bark and twigs are not.
+		a *= 1 - clamp((lights[i] - 0.5) / 0.1) * clamp((blues[i] + 0.015) / 0.035);
 		alpha[i] = a;
 		const m = Math.max(a, 0.3);
 		for (let k = 0; k < 3; k++) fore[k][i] = clamp((c[k][i] - b[k] * (1 - m)) / m) * 0.65 + c[k][i] * 0.35;

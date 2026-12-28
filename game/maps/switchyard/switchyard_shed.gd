@@ -15,7 +15,7 @@ const EAVES := 4.8
 const RIDGE := 6.2
 ## Middles of the skylights along the south pitch.
 const SKYLIGHTS: Array[float] = [-7.0, 3.0, 13.0]
-const BRICK := Color("8a5a48")
+const BRICK := Color("8d7f76")
 const TIMBER := Color("54422f")
 const IRON := Color("4a4640")
 const STONE := Color("8d8a80")
@@ -169,10 +169,10 @@ static func _roof(kit: SiteKit) -> void:
 
 static func _stores(kit: SiteKit) -> void:
 	# Stacks tall enough that no one sees from end to end.
-	kit.crate_stack(Vector3(-6.0, HIGH, 15.0), Vector3(2.4, 1.9, 1.2), 0.0)
-	kit.crate_stack(Vector3(-1.0, HIGH, 18.4), Vector3(1.6, 1.1, 1.6), 4.0, Color("6c7a50"))
-	kit.crate_stack(Vector3(3.5, HIGH, 15.6), Vector3(1.2, 1.9, 2.6), -3.0)
-	kit.crate_stack(Vector3(13.5, HIGH, 14.8), Vector3(1.4, 1.9, 1.4), 8.0, Color("6c7a50"))
+	var boards := RandomNumberGenerator.new()
+	boards.seed = 8
+	for stack: Array in [[-6.0, 15.0, 2.4, 1.9, 1.2, 0.0], [-1.0, 18.4, 1.6, 1.1, 1.6, 4.0], [3.5, 15.6, 1.2, 1.9, 2.6, -3.0], [13.5, 14.8, 1.4, 1.9, 1.4, 8.0]]:
+		SwitchyardYard.crates(kit, Vector3(stack[0], HIGH, stack[1]), Vector3(stack[2], stack[3], stack[4]), stack[5], boards)
 	# Sacks, laid across each other on a pallet.
 	var random := RandomNumberGenerator.new()
 	random.seed = 3
@@ -203,7 +203,7 @@ static func _stores(kit: SiteKit) -> void:
 	for spot: Array in [[6.8, 19.8, 0.2], [7.3, 19.7, -0.3], [7.0, 19.75, 1.4], [15.8, 19.9, 0.6], [-7.6, 19.9, -0.2]]:
 		kit.model("yd_carton", Transform3D(Basis(Vector3.UP, spot[2]), Vector3(spot[0], HIGH, spot[1])))
 	# Loads waiting on the platform.
-	kit.crate_stack(Vector3(-1.5, HIGH, 10.2), Vector3(1.4, 1.5, 1.4), 6.0)
+	SwitchyardYard.crates(kit, Vector3(-1.5, HIGH, 10.2), Vector3(1.4, 1.5, 1.4), 6.0, random)
 	for i in 4:
 		var at := Vector3(10.2 + i * 0.66, HIGH, 11.6 - (i % 2) * 0.12)
 		kit.cylinder(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.55), 0.3, 1.1, Color("6b5236"), &"wood", 16)

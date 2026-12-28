@@ -41,8 +41,7 @@ static func _tracks(kit: SiteKit) -> void:
 			if near:
 				for side: float in [-0.7525, 0.7525]:
 					kit.box(Vector3(x, 0.082, z + side), Vector3(0.17, 0.028, 0.34), RUSTY.darkened(0.2), &"", turn, 0.0, MapKit.Kind.METAL)
-					for dz: float in [-0.115, 0.115]:
-						kit.box(Vector3(x + dz * 0.3, 0.11, z + side + dz), Vector3(0.035, 0.035, 0.035), RUSTY, &"", 25.0, 0.0, MapKit.Kind.METAL)
+					kit.box(Vector3(x, 0.11, z + side + 0.115), Vector3(0.035, 0.035, 0.035), RUSTY, &"", 25.0, 0.0, MapKit.Kind.METAL)
 			x += 0.63
 		for side: float in [-0.7525, 0.7525]:
 			var from := -FAR
@@ -97,6 +96,11 @@ static func _weeds(kit: SiteKit) -> void:
 		if _on_track(at.z):
 			continue
 		kit.tuft(at, random.randf_range(0.12, 0.42))
+	# The bank beyond the north fence, shaggy with last year's grass.
+	for i in 700:
+		var spot := Vector3(random.randf_range(-33.0, 33.0), 0.0, -random.randf_range(21.3, 26.0))
+		spot.y = height(spot.x, spot.z)
+		kit.tuft(spot, random.randf_range(0.22, 0.55))
 	# Clumps between the tracks, where no wheel or boot goes often.
 	for clump in 60:
 		var middle := Vector3(random.randf_range(-29.0, 29.0), 0.0, [-19.4, -13.9, -9.2, -5.3, 1.2, 5.4][clump % 6] + random.randf_range(-0.3, 0.3))
@@ -166,17 +170,26 @@ static func _patch(from: Vector2, size: Vector2) -> ArrayMesh:
 	return tool.commit()
 
 
-## Which ground the sun reaches, for the frost: map_bake asks for it with "shade".
+## Where water stands: x, z, how far across.
+const PUDDLES: Array[Vector3] = [Vector3(-19.5, -10.6, 1.5), Vector3(5.6, -11.6, 0.9), Vector3(-7.5, 5.7, 1.3), Vector3(18.4, 5.9, 1.0),
+		Vector3(-19.0, 15.6, 1.8), Vector3(25.6, -5.2, 1.1), Vector3(-2.4, -10.2, 0.7), Vector3(11.0, -4.4, 0.8)]
+
+
+## Which ground the sun reaches, for the frost, and where the puddles are: map_bake asks for it with "shade".
 static func bake_shade(space: PhysicsDirectSpaceState3D) -> void:
 	const PER_METRE := 4
 	var sun := SwitchyardLight.sun_way()
-	var image := Image.create_empty(62 * PER_METRE, 44 * PER_METRE, false, Image.FORMAT_L8)
+	var image := Image.create_empty(62 * PER_METRE, 44 * PER_METRE, false, Image.FORMAT_RGB8)
 	var ray := PhysicsRayQueryParameters3D.new()
 	ray.collision_mask = 1
 	for y in image.get_height():
 		for x in image.get_width():
 			ray.from = Vector3(-31.0 + (x + 0.5) / PER_METRE, 0.04, -22.0 + (y + 0.5) / PER_METRE)
 			ray.to = ray.from + sun * 40.0
-			image.set_pixel(x, y, Color.WHITE if space.intersect_ray(ray).is_empty() else Color.BLACK)
+			var water := 0.0
+			for puddle in PUDDLES:
+				var off := Vector2(ray.from.x - puddle.x, (ray.from.z - puddle.y) * 1.5)
+				water = maxf(water, 1.0 - off.length() / puddle.z)
+			image.set_pixel(x, y, Color(1.0 if space.intersect_ray(ray).is_empty() else 0.0, water, 0.0))
 	image.resize(image.get_width() / 2, image.get_height() / 2, Image.INTERPOLATE_BILINEAR)
 	print("shade ", error_string(image.save_png(ProjectSettings.globalize_path("res://maps/switchyard/shade.png"))))
