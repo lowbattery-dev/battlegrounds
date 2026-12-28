@@ -1,7 +1,7 @@
 extends TestDriver
 ## Tries the bots on a small proving ground and measures what they do.
 ## Run: godot --headless --fixed-fps 60 --path game -- --test=bots --part=smoke
-## Parts: smoke, react, aim, fair, cover, soak, duel, cost, film (needs a window and --out=).
+## Parts: smoke, react, aim, fair, cover, soak, duel, cost, film and watch_bots (need a window and --out=).
 
 ## Where the proving ground stands. A real map (--map=drydock) stands at the origin instead.
 var AT := Vector3(1000.0, 0.0, 1000.0)
@@ -381,8 +381,11 @@ func _match(minutes: float) -> Dictionary:
 	Bot.spent_usec = 0
 	var last_usec := 0
 	var total := int(minutes * 3600.0)
+	var odd := Audit.new()
+	Events.fighter_died.connect(odd.on_death)
 	for tick in total:
 		await get_tree().physics_frame
+		odd.tick(bots)
 		seen.tick_ms.append((Bot.spent_usec - last_usec) / 1000.0)
 		last_usec = Bot.spent_usec
 		for bot in bots:
@@ -421,6 +424,7 @@ func _match(minutes: float) -> Dictionary:
 		seen.grenades += bot.state.throws
 		seen.stabs += bot.state.stabs
 		seen.snags += bot.mover.snags
+	odd.report()
 	return seen
 
 
@@ -559,3 +563,104 @@ func _film() -> void:
 		for bot in [a, b]:
 			if bot.down:
 				respawn(bot)
+
+
+# ---------------------------------------------------------------- watching them
+
+## One bot after another seen from just behind, one picture a second, as sheets of film.
+func _watch_bots() -> void:
+	for child in main.get_children():
+		if child is CanvasLayer:
+			child.visible = false
+	_rng.seed = int(_argument("seed", "5"))
+	Settings.put(&"vsync", false)
+	Settings.put(&"render_scale", 1.0)
+	_team_up([1, 1], 5)
+	var camera := Camera3D.new()
+	camera.fov = 75.0
+	main.add_child(camera)
+	camera.current = true
+	var seconds := int(_argument("seconds", "24"))
+	for n in int(_argument("bots", "5")):
+		var bot: Bot = bots[(n * 3) % bots.size()]
+		var sheet := Image.create(1600, 225 * (seconds / 4), false, Image.FORMAT_RGB8)
+		var back := Vector3.ZERO
+		for second in seconds:
+			for tick in 60:
+				await get_tree().physics_frame
+				for other in bots:
+					if other.down and tick == 0:
+						respawn(other)
+				var ahead := -Basis(Vector3.UP, deg_to_rad(bot.yaw)).z
+				back = ahead if back == Vector3.ZERO else back.slerp(ahead, 0.04).normalized()
+				var head := bot.body.global_position + Vector3.UP * 1.7
+				var from := head - back * 3.0 + Vector3.UP * 0.7
+				var wall := camera.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(head, from, 1))
+				camera.look_at_from_position(from if wall.is_empty() else head.lerp(wall.position, 0.85), head + back * 3.0, Vector3.UP)
+			await RenderingServer.frame_post_draw
+			var shot := get_viewport().get_texture().get_image()
+			shot.convert(Image.FORMAT_RGB8)
+			shot.resize(400, 225)
+			sheet.blit_rect(shot, Rect2i(0, 0, 400, 225), Vector2i(400 * (second % 4), 225 * (second / 4)))
+		sheet.save_jpg(out.path_join("watch_%d_%s.jpg" % [n, bot.display_name]), 0.85)
+
+
+## Things a person would not do, counted while a match runs.
+class Audit:
+	extends RefCounted
+
+	## What counts, and after how many ticks of it in a row.
+	const AFTER := {"staring at a wall": 75, "running on the spot": 60, "bunched with a team mate": 90,
+		"walking backwards outside a fight": 75, "standing in the open doing nothing": 300}
+	var _runs := {}
+	var times := {}
+	var ticks := {}
+	var own := 0
+	var knives := 0
+	var pistols := 0
+	var deaths := 0
+
+	func on_death(victim: Fighter, hit: HitInfo) -> void:
+		deaths += 1
+		own += int(hit.shooter == victim)
+		knives += int(hit.weapon != null and hit.weapon.shot == WeaponData.Shot.BLADE)
+		pistols += int(hit.weapon != null and hit.weapon.group == WeaponData.Group.PISTOL)
+
+	func _mark(bot: Bot, what: String, now: bool) -> void:
+		var key := [bot, what]
+		var run: int = _runs.get(key, 0) + 1 if now else 0
+		_runs[key] = run
+		if run == AFTER[what]:
+			times[what] = times.get(what, 0) + 1
+			ticks[what] = ticks.get(what, 0) + AFTER[what]
+			if OS.get_cmdline_user_args().has("--where"):
+				print("      %s %s at %s mode %s job %s" % [bot.display_name, what, bot.global_position.snapped(Vector3.ONE * 0.1),
+					BotBrain.Mode.keys()[bot.brain.mode], BotJob.Kind.keys()[bot.brain.job.kind] if bot.brain.job else "-"])
+		elif run > AFTER[what]:
+			ticks[what] += 1
+
+	func tick(bots: Array) -> void:
+		for bot: Bot in bots:
+			var calm := not bot.down and bot.brain.mode != BotBrain.Mode.FIGHT and bot.brain.mode != BotBrain.Mode.COVER
+			var going := Vector2(bot.velocity.x, bot.velocity.z).length()
+			var stare := false
+			if calm and Engine.get_physics_frames() % 6 == 0:
+				var view := bot.view()
+				var hit := bot.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(view.origin, view.origin - view.basis.z * 1.6, 1))
+				_runs[[bot, "wall"]] = not hit.is_empty()
+			stare = calm and _runs.get([bot, "wall"], false)
+			_mark(bot, "staring at a wall", stare)
+			_mark(bot, "running on the spot", not bot.down and bot.wish.length() > 0.5 and going < 0.6)
+			var near := false
+			for other: Bot in bots:
+				if other != bot and not other.down and not bot.down and other.team == bot.team and other.global_position.distance_to(bot.global_position) < 1.2:
+					near = true
+			_mark(bot, "bunched with a team mate", near)
+			var facing := -Basis(Vector3.UP, deg_to_rad(bot.yaw)).z
+			_mark(bot, "walking backwards outside a fight", calm and going > 1.0 and facing.dot(bot.velocity.normalized()) < -0.3)
+			_mark(bot, "standing in the open doing nothing", calm and going < 0.1 and bot.crouch < 0.5 and bot.brain.mode == BotBrain.Mode.ON_JOB)
+
+	func report() -> void:
+		for what: String in AFTER:
+			print("      %-36s %3d times, %5.1f s in all" % [what, times.get(what, 0), ticks.get(what, 0) / 60.0])
+		print("      deaths %d: %d by the knife, %d by a pistol, %d by their own hand" % [deaths, knives, pistols, own])

@@ -117,6 +117,9 @@ func _open_arc(arc: PackedVector3Array) -> bool:
 		var next := mini(i + 3, arc.size() - 2)
 		if not bot.world.clear(arc[i], arc[next]):
 			return false
+		# Close to the hand the grenade must clear an edge by its own size, or it drops back.
+		if i < 6 and not bot.world.clear(arc[i] + Vector3.DOWN * 0.15, arc[next] + Vector3.DOWN * 0.15):
+			return false
 		i = next
 	return true
 
@@ -131,9 +134,12 @@ func danger() -> Vector3:
 		if far > thing.data.blast_radius + 2.0:
 			continue
 		if not _danger_seen.has(thing):
-			# Some are missed, and seeing one takes a moment.
-			var spotted: bool = bot.rng.randf() < 0.25 + bot.skill.grade * 0.22 and (far < 3.0 or bot.world.clear(bot.eyes(), at + Vector3.UP * 0.2))
+			# Some are missed, and seeing one takes a moment. Nobody forgets where their own one went.
+			var spotted: bool = thing.shooter == bot or bot.rng.randf() < 0.25 + bot.skill.grade * 0.22 and (far < 3.0 or bot.world.clear(bot.eyes(), at + Vector3.UP * 0.2))
 			_danger_seen[thing] = bot.world.time + bot.skill.reaction if spotted else INF
 		if bot.world.time >= _danger_seen[thing]:
 			return at
+	# A leaking drum or a lit gas bottle is as good as a grenade, to those who have learnt what it means.
+	if bot.skill.grade > 0.5:
+		return Hazards.danger(bot.get_tree(), bot.global_position, 6.5)
 	return Vector3.INF

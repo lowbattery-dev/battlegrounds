@@ -74,10 +74,12 @@ static func throw() -> Action:
 	a.view_hands = true
 	a.length = THROW_SECONDS
 	_touch(a, 0.0, READY, S.BELOW, Vector3(6, 0, 0))
-	_touch(a, 0.09, Vector3(-0.2, 0.01, -0.28), S.BELOW, Vector3(36, 0, 14), E.OUT)
-	_touch(a, 0.18, Vector3(-0.05, 0.045, -0.52), S.BELOW, Vector3(-44, 0, -10), E.IN)
-	_touch(a, 0.3, Vector3(0.03, -0.09, -0.5), S.FLAT, Vector3(-64, 0, -16), E.OUT)
-	_touch(a, THROW_SECONDS, Vector3(-0.22, -0.3, -0.3), S.FLAT, Vector3(-30, 0, 0))
+	# Back a little, over, and on down to the lower left: the forearm stays below the hand all the way.
+	_touch(a, 0.06, Vector3(-0.17, -0.02, -0.34), S.BELOW, Vector3(30, 6, 22), E.OUT)
+	_touch(a, 0.15, Vector3(-0.11, -0.02, -0.52), S.BELOW, Vector3(18, 16, 28), E.IN)
+	_touch(a, 0.26, Vector3(-0.19, -0.14, -0.49), S.FLAT, Vector3(28, -20, -12), E.OUT)
+	_touch(a, 0.36, Vector3(-0.29, -0.3, -0.42), S.FLAT, Vector3(14, -22, -12))
+	_touch(a, THROW_SECONDS, Vector3(-0.3, -0.42, -0.32), S.FLAT, Vector3(0, -20, 0))
 	a.gun(0.0, Vector3(0.065, -0.08, 0.03), Vector3(-16, -14, -22))
 	a.gun(0.2, Vector3(0.08, -0.095, 0.03), Vector3(-20, -18, -26))
 	a.gun(0.48, Vector3.ZERO, Vector3.ZERO, E.OVER)

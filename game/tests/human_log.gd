@@ -29,6 +29,8 @@ var _tick_began := 0
 var _physics_ms := 0.0
 var _draw_began := 0
 var _draw_ms := 0.0
+var _bots_usec := 0
+var _pose_usec := 0
 var _resources := 0
 var _nodes := 0
 var _seen_once := {}
@@ -130,7 +132,10 @@ func _frame_done(delta: float) -> void:
 		RenderingServer.viewport_get_measured_render_time_cpu(view) + RenderingServer.get_frame_setup_time_cpu(),
 		RenderingServer.viewport_get_measured_render_time_gpu(view), ", ".join(_notes),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
-		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+		(Bot.spent_usec - _bots_usec) / 1000.0, (Bot.pose_usec - _pose_usec) / 1000.0])
+	_bots_usec = Bot.spent_usec
+	_pose_usec = Bot.pose_usec
 	_notes = []
 	_physics_ms = 0.0
 	_ticks = 0
@@ -248,7 +253,7 @@ func report(out: String, extra: PackedStringArray) -> void:
 				over += 1
 				spent += ms
 		lines.append("over %4.1f ms      %d frames, %.1f%% of the time" % [limit, over, 100.0 * spent / total])
-	for column: Array in [["script (frame)", 3], ["rules (ticks)", 4], ["drawing call", 5], ["render cpu", 6], ["render chip", 7], ["draw calls", 9], ["triangles", 10]]:
+	for column: Array in [["script (frame)", 3], ["rules (ticks)", 4], ["drawing call", 5], ["render cpu", 6], ["render chip", 7], ["draw calls", 9], ["triangles", 10], ["of rules: bots", 11], ["of script: bodies", 12]]:
 		var sum := 0.0
 		for row: Array in rows:
 			sum += row[column[1]]
@@ -277,7 +282,7 @@ func report(out: String, extra: PackedStringArray) -> void:
 	var file := FileAccess.open(out.path_join("report.txt"), FileAccess.WRITE)
 	file.store_string("\n".join(lines) + "\n")
 	var table := FileAccess.open(out.path_join("frames.csv"), FileAccess.WRITE)
-	table.store_line("seconds,ms,ticks,script,rules,draw,render_cpu,render_gpu,notes,calls,triangles")
+	table.store_line("seconds,ms,ticks,script,rules,draw,render_cpu,render_gpu,notes,calls,triangles,bots,bodies")
 	for row: Array in rows:
 		table.store_csv_line(PackedStringArray(row.map(func(v: Variant) -> String: return "%.2f" % v if v is float else str(v))))
 	print("\n".join(lines))

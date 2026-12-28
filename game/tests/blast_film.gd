@@ -21,7 +21,7 @@ const SPOTS := {
 }
 ## Radius of each kind, as the game's weapons have it.
 const RADII := {"frag": 6.5, "sticky": 6.0, "rocket": 5.7, "m40": 7.62, "charge": 5.0,
-		"tripwire": 4.5, "bottle": 4.0, "strike": 14.0, "flash": 1.1, "stun": 1.1}
+		"tripwire": 4.5, "bottle": 4.0, "strike": 14.0, "flash": 1.1, "stun": 1.1, "drum": 5.0, "gas_bottle": 3.5, "pane": 1.0, "shell": 6.0, "crash": 8.0, "mortar": 6.0, "strip": 6.0}
 const IDS := {"rocket": &"rpg7", "m40": &"thumper"}
 
 var _shots := "frag:open:10"
@@ -30,6 +30,9 @@ var _later: Array[float] = [2.0, 4.0, 6.0]
 var _full: Array[int] = [1, 3, 6, 12, 20]
 var _label := Label.new()
 var _cost := false
+## Drums, bottles and panes set down for the shot being filmed, and a pane to be hit again.
+var _set_down: Array[Node] = []
+var _later_shot: Node
 
 
 func _run() -> void:
@@ -95,14 +98,53 @@ func _stand(place: String, distance: float) -> Vector3:
 	var at: Vector3 = ground.get("position", Vector3(flat.x, feet.y, flat.z))
 	at.y += 0.08
 	var look := at + Vector3.UP * minf(1.2 + distance * 0.04, 3.0) - eye
-	player.pitch = atan2(look.y, Vector2(look.x, look.z).length())
+	player.pitch = rad_to_deg(atan2(look.y, Vector2(look.x, look.z).length()))
 	await ticks(60)
 	print("shot at %s, %.1f m away" % [at, eye.distance_to(at)])
 	return at
 
 
+## A drum, two bottles or a pane set down at the spot and hit, as a bullet would.
+func _hazard(kind: String, at: Vector3) -> Node:
+	for old: Node in _set_down:
+		if is_instance_valid(old):
+			old.queue_free()
+	_set_down.clear()
+	var floor_ := at + Vector3.DOWN * 0.08
+	var made: Node3D
+	if kind == "drum":
+		made = Hazards.drum(main.map, floor_, 0.4)
+	elif kind == "bottle":
+		made = Hazards.bottle(main.map, floor_, atan2(player.eyes().x - at.x, player.eyes().z - at.z))
+	else:
+		made = Hazards.pane(main.map, Transform3D(Basis(Vector3.UP, atan2(player.eyes().x - at.x, player.eyes().z - at.z)), floor_ + Vector3.UP * 1.3), Vector2(1.2, 1.0))
+	_set_down.append(made)
+	return made
+
+
+func _shoot_at(thing: Node, high: float) -> void:
+	var hit := HitInfo.new()
+	hit.damage = 30.0
+	var to := (thing as Node3D).global_position + Vector3.UP * high
+	hit.direction = (to - player.eyes()).normalized()
+	hit.position = to - hit.direction * 0.27
+	hit.normal = -hit.direction
+	hit.shooter = player
+	thing.call(&"shot", hit)
+
+
 func _go(kind: String, at: Vector3) -> Node:
 	match kind:
+		"drum":
+			_shoot_at(_set_down[0], 0.5)
+		"bottle":
+			_shoot_at(_set_down[0].get_child(0), 0.6)
+		"pane":
+			_shoot_at(_set_down[0], -0.1)
+			_later_shot = _set_down[0]
+		"strip":
+			var side := player.global_basis.x * 12.5
+			return Flames.strip(main.map, at - side, at + side, 6.0, 10.0)
 		"smoke", "gas":
 			return GearCloud.make(main.map, at, StringName(kind), null)
 		"fire", "steam":
@@ -122,10 +164,16 @@ func _film(kind: String, place: String, distance: float) -> void:
 	var name_ := "%s_%s_%d" % [kind, place, int(distance)]
 	var cells: Array[Image] = []
 	_label.text = "%s before" % name_
-	cells.append(await _grab(""))
+	if kind in ["drum", "bottle", "pane"]:
+		_hazard(kind, at)
+		await ticks(8)
+	cells.append(await _grab(name_ + "_f00"))
 	var made := _go(kind, at)
 	var frames := int(_seconds * 30.0)
 	for i in frames:
+		if i == 12 and is_instance_valid(_later_shot):
+			_shoot_at(_later_shot, 0.1)
+			_later_shot = null
 		await ticks(2)
 		_label.text = "%.2f" % ((i + 1) / 30.0)
 		cells.append(await _grab(name_ + "_f%02d" % (i + 1) if _full.has(i + 1) else ""))
