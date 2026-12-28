@@ -15,8 +15,14 @@ static func build(map: Drydock, kit: DrydockKit) -> void:
 	_corners(kit)
 
 
-## What moves cannot be baked: the two tubes over the shed's near door.
+## What moves cannot be baked: the two tubes over the shed's near door, the welder at the ship and
+## steam from the pump's valve and the drain by the paint shed.
 static func live(map: Drydock) -> void:
+	var weld := DrydockWeld.new()
+	weld.position = Vector3(0.95, 0.2, -4.09)
+	map.add_child(weld)
+	Steam.make(map, Vector3(-14.6, 0.95, 7.7), Vector3(0.1, 0.35, -1.0), 0.9, 0.8, Steam.Kind.HISS)
+	Steam.make(map, Vector3(-12.3, 0.03, 9.35), Vector3.UP, 1.3, 0.8)
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://maps/drydock/drydock_tube.gdshader")
 	for z: float in [-0.07, 0.07]:
@@ -77,6 +83,8 @@ static func desk(kit: DrydockKit, at: Vector3, yaw: float) -> void:
 	kit.fine.model("yd_desk_lamp", lamp, Color(0.16, 0.24, 0.2))
 	kit.box_xf(lamp * Transform3D(Basis.IDENTITY, Vector3(0, 0.6, 0.23)), Vector3(0.045, 0.012, 0.045), Color("ffe2b0"), &"", 0.0, MapMaterials.Kind.GLOW)
 	kit.lamps.append([xf * Vector3(0.42, 1.05, 0.0), Color("ffb050"), 2.4, 0.75])
+	_mug(kit, xf * Vector3(random.randf_range(0.2, 0.55), 0.79, random.randf_range(0.1, 0.25)), Color("a59f8d"))
+	_mug(kit, xf * Vector3(random.randf_range(-0.7, -0.35), 0.79, random.randf_range(0.12, 0.28)), Color("3f5563"))
 	if random.randf() < 0.55:
 		kit.fine.model("yd_radio", xf * Transform3D(Basis(Vector3.UP, 0.3).scaled(Vector3.ONE * 0.6), Vector3(-0.52, 0.79, -0.15)))
 	else:
@@ -84,6 +92,17 @@ static func desk(kit: DrydockKit, at: Vector3, yaw: float) -> void:
 	kit.fine.model("yd_chair", xf * Transform3D(Basis(Vector3.UP, PI + random.randf_range(-0.35, 0.35)).scaled(Vector3.ONE * 0.92), Vector3(random.randf_range(-0.1, 0.1), 0.0, 0.2)))
 	kit.keep = keep
 	kit.contact(at, Vector2(1.6, 0.75), turn.get_euler().y)
+
+
+## A tea mug, handle and all, with the dregs in it.
+static func _mug(kit: DrydockKit, at: Vector3, color: Color) -> void:
+	var was := kit.surf
+	kit.surf = MapSurf.SMOOTH
+	kit.cylinder(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.047), 0.041, 0.094, color, &"", 14)
+	kit.cylinder(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.0945), 0.035, 0.002, Color("2b1c10"), &"", 14)
+	for bar: Array in [[0.055, 0.07, 0.03, 0.012], [0.068, 0.047, 0.012, 0.05], [0.055, 0.024, 0.03, 0.012]]:
+		kit.box(at + Vector3(bar[0], bar[1], 0), Vector3(bar[2], bar[3], 0.014), color, &"", 0.0, 0.0)
+	kit.surf = was
 
 
 ## A steel drawer cabinet, as solid as the box it replaces.
@@ -113,7 +132,96 @@ static func _indoors(kit: DrydockKit) -> void:
 		kit.fine.model("yd_gas_bottle", Transform3D(Basis(Vector3.UP, 0.7).scaled(Vector3.ONE * float(spot[1])), spot[0]))
 	_stack(kit, Vector3(20.55, 0, 14.3), &"metal", Vector3(0.5, 1.3, 0.55))
 	kit.model("yd_hand_truck", Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(20.52, 0, 14.3)))
+	_partition(kit)
 	kit.keep = keep
+
+
+## The harbour office wall: a dado, the tide table chalked up, a calendar, the telephone, notices
+## and the box files. The partition stands at x 0.8 with nothing on it from z 12.6 to 17.0.
+static func _partition(kit: DrydockKit) -> void:
+	var was := kit.surf
+	kit.surf = MapSurf.SMOOTH
+	for side: float in [-1.0, 1.0]:
+		var face := Transform3D(Basis(Vector3.UP, side * PI * 0.5), Vector3(0.8 + side * 0.062, 0.0, 14.8))
+		# Dado and its rail, on the stretch between the doors.
+		kit.box_xf(face.translated_local(Vector3(0, 0.575, 0.004)), Vector3(4.68, 1.15, 0.008), Color("566a5c"), &"", 0.0)
+		kit.box_xf(face.translated_local(Vector3(0, 1.17, 0.012)), Vector3(4.68, 0.05, 0.024), Color("3b332a"), &"", 0.0)
+		kit.box_xf(face.translated_local(Vector3(0, 0.06, 0.012)), Vector3(4.68, 0.11, 0.024), Color("2e2a24"), &"", 0.0)
+	var west := Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(0.737, 0.0, 14.8))
+	_tides(kit, west.translated_local(Vector3(-1.25, 1.85, 0)))
+	_calendar(kit, west.translated_local(Vector3(0.35, 1.72, 0)))
+	_telephone(kit, west.translated_local(Vector3(1.55, 1.45, 0)))
+	kit.model("yd_wall_clock", west.translated_local(Vector3(0.35, 2.4, 0.03)))
+	for i in 7:
+		var at := west.translated_local(Vector3(0.82 + 0.02 * (i % 3), 2.18 - 0.31 * (i % 3) - 0.04 * (i % 2), 0.006 + i * 0.001))
+		if i < 6:
+			kit.sheet(at.translated_local(Vector3(0.24 * (i / 3), 0, 0)) * Transform3D(Basis(Vector3.BACK, (i % 3 - 1) * 0.05), Vector3.ZERO), Vector2(0.21, 0.29), 5 + i % 3)
+	var east := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0.863, 0.0, 14.8))
+	_files(kit, east.translated_local(Vector3(0.6, 1.55, 0)))
+	for i in 4:
+		kit.sheet(east.translated_local(Vector3(-1.6 + i * 0.3, 1.75 - 0.05 * (i % 2), 0.008)), Vector2(0.24, 0.33), 5 + i % 3)
+	kit.surf = was
+
+
+## A blackboard with the week\x27s tides chalked on it.
+static func _tides(kit: DrydockKit, xf: Transform3D) -> void:
+	kit.box_xf(xf.translated_local(Vector3(0, 0, 0.012)), Vector3(1.24, 0.86, 0.022), Color("5a4734"), &"", 0.0)
+	kit.box_xf(xf.translated_local(Vector3(0, 0, 0.025)), Vector3(1.14, 0.76, 0.006), Color("20251f"), &"", 0.0)
+	kit.box_xf(xf.translated_local(Vector3(0, -0.45, 0.05)), Vector3(1.0, 0.025, 0.07), Color("5a4734"), &"", 0.0)
+	kit.box_xf(xf.translated_local(Vector3(0.25, -0.425, 0.055)), Vector3(0.08, 0.018, 0.018), Color("d8d6cc"), &"", 0.0)
+	var lines := ["TIDES  TESSALY REACH", "MON  0412  4.1   1036  0.9", "TUE  0458  4.3   1121  0.7", "WED  0541  4.4   1204  0.6", "THU  0623  4.2   1246  0.8", "DOCK GATE SHUT 0600"]
+	for i in lines.size():
+		kit.text(xf.translated_local(Vector3(0, 0.29 - i * 0.115, 0.031)), lines[i], 0.055 if i == 0 else 0.045, Color("b9b8ae"))
+
+
+static func _calendar(kit: DrydockKit, xf: Transform3D) -> void:
+	kit.box_xf(xf.translated_local(Vector3(0, 0, 0.005)), Vector3(0.42, 0.56, 0.006), Color("bdb8a8"), &"", 0.0)
+	kit.box_xf(xf.translated_local(Vector3(0, 0.2, 0.009)), Vector3(0.42, 0.14, 0.004), Color("5f3a30"), &"", 0.0)
+	kit.text(xf.translated_local(Vector3(0, 0.2, 0.013)), "DECEMBER", 0.06, Color("d8d6cc"))
+	for row in 5:
+		var week := ""
+		for day in 7:
+			var n := row * 7 + day + 1
+			week += ("%2d " % n) if n <= 31 else "   "
+		kit.text(xf.translated_local(Vector3(0, 0.07 - row * 0.065, 0.01)), week.strip_edges(), 0.027, Color("2a2c2e"))
+	# Yesterday, ringed in red pencil.
+	for bar: Array in [[0.0, 0.02, 0.05, 0.005], [0.0, -0.02, 0.05, 0.005], [-0.025, 0.0, 0.005, 0.04], [0.025, 0.0, 0.005, 0.04]]:
+		kit.box_xf(xf.translated_local(Vector3(-0.012 + bar[0], -0.19 + bar[1], 0.012)), Vector3(bar[2], bar[3], 0.003), Color("8a2a22"), &"", 0.0)
+
+
+## A black wall telephone with its handset hung up and its cord looping.
+static func _telephone(kit: DrydockKit, xf: Transform3D) -> void:
+	var black := Color("1c1d1e")
+	kit.box_xf(xf.translated_local(Vector3(0, 0, 0.045)), Vector3(0.19, 0.25, 0.09), black, &"", 0.02)
+	kit.cylinder(xf * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, -0.02, 0.095)), 0.06, 0.012, Color("8f8b7e"), &"", 14, M)
+	for i in 8:
+		var a := TAU * i / 10.0
+		kit.box_xf(xf.translated_local(Vector3(cos(a) * 0.04, -0.02 + sin(a) * 0.04, 0.103)), Vector3(0.012, 0.012, 0.004), black, &"", 0.0)
+	Props.tube(kit, xf * Vector3(-0.1, 0.15, 0.1), xf * Vector3(0.1, 0.15, 0.1), 0.018, black, 6)
+	for x: float in [-0.1, 0.1]:
+		kit.box_xf(xf.translated_local(Vector3(x, 0.135, 0.095)), Vector3(0.05, 0.055, 0.06), black, &"", 0.01)
+	Props.cable(kit, xf * Vector3(-0.11, 0.11, 0.09), xf * Vector3(-0.03, -0.13, 0.06), 0.22, 0.006)
+
+
+## A shelf of box files, leaning where one has been taken out.
+static func _files(kit: DrydockKit, xf: Transform3D) -> void:
+	var tones := [Color("4a5258"), Color("5f3a30"), Color("4b5344"), Color("6e5d45"), Color("2f3b46")]
+	for y: float in [0.0, 0.46]:
+		kit.box_xf(xf.translated_local(Vector3(0, y - 0.015, 0.14)), Vector3(1.5, 0.028, 0.28), Color("5a4734"), &"", 0.0)
+		for x: float in [-0.65, 0.65]:
+			Props.tube(kit, xf * Vector3(x, y - 0.22, 0.01), xf * Vector3(x, y - 0.03, 0.25), 0.012, Color("2b2e30"), 5)
+		var x := -0.71
+		var i := int(y * 10.0)
+		while x < 0.66:
+			var wide := 0.055 + 0.022 * fposmod(sin(i * 7.3) * 91.7, 1.0)
+			var tall := 0.3 + 0.04 * fposmod(sin(i * 3.1) * 57.3, 1.0)
+			var lean := -0.2 if i % 9 == 5 else 0.0
+			if i % 11 != 7:
+				var spine := xf * Transform3D(Basis(Vector3.BACK, lean), Vector3(x + wide * 0.5, y + tall * 0.5, 0.13))
+				kit.box_xf(spine, Vector3(wide - 0.006, tall, 0.23), tones[i % 5], &"", 0.0)
+				kit.box_xf(spine.translated_local(Vector3(0, 0.07, 0.117)), Vector3(wide * 0.6, 0.07, 0.003), Color("bdb8a8"), &"", 0.0)
+			x += wide
+			i += 1
 
 
 ## A thing big enough to bump into: the collider goes with it.

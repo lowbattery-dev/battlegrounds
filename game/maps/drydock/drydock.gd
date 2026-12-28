@@ -55,7 +55,7 @@ func _ready() -> void:
 		# Small things are not worth drawing from across the yard.
 		for view: Node in kit.fine.get_children():
 			if view is GeometryInstance3D:
-				(view as GeometryInstance3D).visibility_range_end = 27.0
+				(view as GeometryInstance3D).visibility_range_end = 20.0
 				(view as GeometryInstance3D).visibility_range_end_margin = 3.0
 	if rebuild:
 		print("drawing ", error_string(DrydockBaked.keep([kit, kit.fine])))
@@ -63,6 +63,7 @@ func _ready() -> void:
 	DrydockSigns.hang(self, words)
 	DrydockLight.apply(self, DIR + "light.res")
 	DrydockSurf.dress(self, DIR + "light.res")
+	DrydockBaked.shade(self)
 	DrydockFittings.live(self)
 	DrydockScenery.build(self)
 	DrydockWater.build(self)

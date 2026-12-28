@@ -132,6 +132,11 @@ func _watch_blasts() -> void:
 			_live_at[free] = thing.global_position
 
 
+## A reward's explosion, which no projectile made.
+func note_boom(at: Vector3, radius: float) -> void:
+	_boom(at, radius)
+
+
 func _boom(at: Vector3, radius: float) -> void:
 	var slot := booms_written % BOOMS
 	boom_times[slot] = clock

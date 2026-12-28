@@ -204,6 +204,9 @@ func _new_round() -> void:
 	charge.clear()
 	get_tree().call_group(&"projectiles", &"queue_free")
 	Fx.clear()
+	# Drums and glass stand whole again, and nothing of the last round stays in the air.
+	Hazards.reset(map)
+	streaks.clear_field()
 	spawner.forget_claims()
 	for entry in cards:
 		_bring_to_start(entry, _swapped)
@@ -384,6 +387,7 @@ func _explode() -> void:
 	say_sides("exploded", attackers)
 	charge.clear()
 	blast.go(self, at, not fast)
+	Hazards.blasted(get_tree(), at, 10.0, null)
 
 
 func _elimination() -> void:

@@ -5,7 +5,7 @@ signal closed
 
 const SECTIONS := [
 	["MOVING", [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump or climb"], ["C  Ctrl", "Crouch or slide"], ["Z", "Lie down or dive"]]],
-	["FIGHTING", [["Left mouse", "Fire"], ["Right mouse", "Aim"], ["R", "Reload"], ["V  Wheel click", "Knife"], ["G", "Grenade: hold to cook"],
+	["FIGHTING", [["Left mouse", "Fire"], ["Right mouse", "Aim"], ["R", "Reload"], ["V  Wheel click", "Knife"], ["G", "Grenade: hold to cook"], ["4  5  6", "Call a killstreak"],
 		["1  2  3  Wheel", "Swap weapon"], ["E", "Under the barrel"], ["Shift", "Hold breath in a scope"]]],
 	["GAME", [["B", "Change kit"], ["F", "Hold to use things"], ["Tab", "Scoreboard"], ["T", "Reset the range"], ["Esc", "Pause"], ["F1", "Settings"], ["F3", "Frame rate"]]],
 ]

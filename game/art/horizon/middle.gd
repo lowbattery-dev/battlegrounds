@@ -3,21 +3,48 @@ extends Object
 ## The middle distance of Drydock, between the yard and the photograph of the far shore: the second
 ## yard over the basin (workshops with real windows and gutters, slender cranes, a ship on the slip),
 ## boats and buoys on the water, the strips of quay outside the fences, the fenders on our own quay
-## and the backs of the houses that look over the south wall. Nobody can walk there, so nothing here
+## and (houses.gd) the backs of the houses that look over the south wall. Nobody can walk there, so nothing here
 ## has a collider.
 
 const Props := preload("res://maps/common/map_props.gd")
+const FewKit := preload("res://art/horizon/few_kit.gd")
 const WHITE := Color("b9b6ac")
 const DARK := Color("2a2c2e")
 const RUBBER := Color("17181a")
 const RUSTY := Color("5a3a2a")
 const GLASS := Color("222c33")
 const SKY_GLASS := Color("6d8294")
+## Paint of the boxes behind the side fences: faded, and light enough to be read in shade.
+const CARGO: Array[Color] = [Color("96553a"), Color("4f7690"), Color("969887"), Color("6c7458"), Color("b0a488"), Color("587876"), Color("87524a")]
+
+
+## The yard's good container (drydock_kit.gd) for places nobody reaches: no walls, no lettering.
+class Cargo extends DrydockKit:
+	## Ribs further apart than on the yard's own boxes: half the triangles, and behind a fence nobody
+	## can count them.
+	func _corrugated_face(xf: Transform3D, wide: float, color: Color, seed: int) -> void:
+		super(Transform3D(xf.basis * Basis.from_scale(Vector3(1.6, 1.0, 1.0)), xf.origin), wide / 1.6, color, seed)
+
+	## One piece for each side of the yard.
+	func _batch(group: Group, at: Vector3) -> Batch:
+		chunk = 100000.0
+		return super(group, Vector3((0.0 if at.x < 0.0 else chunk) + 1.0, 0.0, CHUNK_SHIFT + 1.0))
+
+	func put(at: Vector3, yaw: float, color: Color) -> void:
+		_one_container(Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), at), color, 6.0)
+
+	func collide_box(_xf: Transform3D, _size: Vector3, _surface: StringName) -> void:
+		pass
+
+	func shadow_box(_xf: Transform3D, _size: Vector3) -> void:
+		pass
+
+	func text(_xf: Transform3D, _string: String, _height: float, _color: Color, _stroke: float = 0.0) -> void:
+		pass
 
 
 static func build(map: Node3D, water: float) -> void:
-	var kit := MapKit.new()
-	kit.chunk = 64.0
+	var kit := FewKit.new()
 	kit.casts_shadows = false
 	kit.variation = 0.08
 	kit.name = "Middle"
@@ -26,17 +53,33 @@ static func build(map: Node3D, water: float) -> void:
 	random.seed = 77
 	var links: Array[Transform3D] = []
 	_fenders(kit, links, random, water)
-	_side_quays(kit, random, water)
+	var cargo := Cargo.new()
+	cargo.casts_shadows = false
+	cargo.name = "Cargo"
+	map.add_child(cargo)
+	_side_quays(kit, cargo, random, water)
 	_second_quay(kit, random, water)
 	_second_yard(kit, random)
-	_cranes(kit)
+	var swing := FewKit.new()
+	swing.casts_shadows = false
+	swing.position = DrydockLife.CRANE_HEAD
+	swing.name = "Crane"
+	map.add_child(swing)
+	_cranes(kit, swing)
 	_ship(kit, random, Vector3(-30.0, water, -62.0), deg_to_rad(8.0))
-	_boats(kit, links, random, water)
-	_houses(kit, random)
+	_boats(kit, random, water)
+	DrydockHouses.build(kit, map, random)
 	kit.finish()
-	_hang_links(map, links)
-	for view: Node in kit.get_children():
+	cargo.finish()
+	swing.finish()
+	for view: Node in swing.get_children():
 		if view is VisualInstance3D:
+			(view as VisualInstance3D).layers |= DrydockHarbour.MIRRORED_LAYER
+	map.add_child(DrydockLife.new(water, swing))
+	_hang_links(map, links)
+	# Only what stands over the basin is ever seen in it.
+	for view: Node in kit.get_children():
+		if view is VisualInstance3D and (view as VisualInstance3D).get_aabb().end.z < -20.0:
 			(view as VisualInstance3D).layers |= DrydockHarbour.MIRRORED_LAYER
 
 
@@ -51,7 +94,7 @@ static func _fenders(kit: MapKit, links: Array[Transform3D], random: RandomNumbe
 	for i in 13:
 		var x := -30.0 + i * 5.0 + random.randf_range(-1.2, 1.2)
 		var at := Vector3(x, water + random.randf_range(-0.06, 0.14), -22.24)
-		_tyre(kit, at, random.randf_range(-0.08, 0.08), 0.0, 24)
+		_tyre(kit, at, random.randf_range(-0.08, 0.08), 0.0, 14)
 		for side: float in [-0.28, 0.28]:
 			_chain(kit, links, at + Vector3(side, 0.36, 0.0), Vector3(x + side * 1.6, -0.12, -22.03))
 	for x: float in [-17.0, 19.0]:
@@ -74,13 +117,13 @@ static func _tyre(kit: MapKit, at: Vector3, sway: float, yaw: float, parts: int)
 ## A chain of oval links, every other one turned: all of one chain's links are drawn at once.
 static func _chain(_kit: MapKit, links: Array[Transform3D], from: Vector3, to: Vector3) -> void:
 	var run := to - from
-	var count := int(run.length() / 0.085)
+	var count := int(run.length() / 0.11)
 	var along := run.normalized()
 	var side := along.cross(Vector3.FORWARD).normalized()
 	for i in count:
 		var face := side if i % 2 == 0 else along.cross(side).normalized()
 		# A ring lying in the plane of "along" and "face", drawn out along the chain.
-		var basis := Basis(face, face.cross(along).normalized(), along * 1.7)
+		var basis := Basis(face * 1.15, face.cross(along).normalized(), along * 2.2)
 		links.append(Transform3D(basis, from.lerp(to, (i + 0.5) / count)))
 
 
@@ -88,13 +131,24 @@ static func _hang_links(map: Node3D, links: Array[Transform3D]) -> void:
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.022
 	ring.outer_radius = 0.042
-	ring.rings = 6
+	ring.rings = 4
 	ring.ring_segments = 3
 	var iron := StandardMaterial3D.new()
 	iron.albedo_color = Color("4a3428")
 	iron.metallic = 0.6
 	iron.roughness = 0.45
 	ring.material = iron
+	# A west half and an east half, each with its own middle to be judged from.
+	for side: float in [-1.0, 1.0]:
+		var middle := Vector3(16.0 * side, -1.3, -22.0)
+		var mine: Array[Transform3D] = []
+		for link in links:
+			if (link.origin.x < 0.0) == (side < 0.0):
+				mine.append(Transform3D(link.basis, link.origin - middle))
+		_one_half(map, ring, middle, mine)
+
+
+static func _one_half(map: Node3D, ring: Mesh, middle: Vector3, links: Array[Transform3D]) -> void:
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.mesh = ring
@@ -103,9 +157,11 @@ static func _hang_links(map: Node3D, links: Array[Transform3D]) -> void:
 		many.set_instance_transform(i, links[i])
 	var view := MultiMeshInstance3D.new()
 	view.multimesh = many
+	view.position = middle
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Links a few centimetres long are nothing from far off.
-	view.visibility_range_end = 45.0
+	view.visibility_range_end = 24.0
+	view.name = "Chains"
 	map.add_child(view)
 
 
@@ -118,7 +174,7 @@ static func _ladder(kit: MapKit, top: Vector3, water: float) -> void:
 
 
 ## The strips of quay outside the west, east and south fences: worn concrete with things on it.
-static func _side_quays(kit: MapKit, random: RandomNumberGenerator, water: float) -> void:
+static func _side_quays(kit: MapKit, cargo: Cargo, random: RandomNumberGenerator, water: float) -> void:
 	var concrete := Color("77756e")
 	for side: float in [-1.0, 1.0]:
 		_box(kit, MapSurf.CONCRETE_CRACKED, Vector3(36.0 * side, -1.9, 4.0), Vector3(9.8, 3.6, 52.0), concrete)
@@ -131,14 +187,13 @@ static func _side_quays(kit: MapKit, random: RandomNumberGenerator, water: float
 			kit.surf = MapSurf.SMOOTH
 			if i % 2 == 0:
 				_tyre(kit, Vector3(41.2 * side, water + 0.3, z + 2.0), 0.0, PI * 0.5, 10)
-		# A row of stores and stacked containers, seen over the fence.
+		# A row of stacked containers seen over the fence, no two alike in colour, turn or end.
 		for i in 5:
 			var z := -16.0 + i * 9.5 + random.randf_range(-1.5, 1.5)
-			var tone: Color = [Color("6d3f30"), Color("3d5564"), Color("55604a"), Color("77726a")][random.randi() % 4]
-			var turn := random.randf_range(-5.0, 5.0)
-			var levels := 1 + int(random.randf() < 0.4)
-			for level in levels:
-				_container(kit, Vector3(37.0 * side, 1.25 + level * 2.6, z), tone.lightened(0.12 - level * 0.08), turn)
+			var yaw := (90.0 if random.randf() < 0.5 else -90.0) + random.randf_range(-5.0, 5.0)
+			for level in 1 + int(random.randf() < 0.4):
+				var tone: Color = CARGO[(i * 3 + level * 2 + (0 if side < 0.0 else 4)) % CARGO.size()]
+				cargo.put(Vector3(37.0 * side + level * 0.15, -0.1 + level * 2.6, z), yaw + level * 3.0, tone)
 		for i in 3:
 			_lamp(kit, Vector3(39.6 * side, -0.1, -12.0 + i * 16.0), -side)
 	_box(kit, MapSurf.CONCRETE_CRACKED, Vector3(0.0, -1.9, 27.0), Vector3(62.0, 3.6, 9.8), concrete)
@@ -177,7 +232,7 @@ static func _second_quay(kit: MapKit, random: RandomNumberGenerator, water: floa
 	kit.surf = MapSurf.SMOOTH
 	for i in 37:
 		var x := -64.0 + i * 4.0 + random.randf_range(-0.6, 0.6)
-		_tyre(kit, Vector3(x, water + random.randf_range(0.4, 1.0), -68.7), random.randf_range(-0.1, 0.1), 0.0, 9)
+		_tyre(kit, Vector3(x, water + random.randf_range(0.4, 1.0), -68.7), random.randf_range(-0.1, 0.1), 0.0, 6)
 	for x: float in [-41.0, -6.0, 23.0, 58.0]:
 		_ladder(kit, Vector3(x, -0.4, -68.75), water)
 	for i in 9:
@@ -216,17 +271,16 @@ static func _second_quay(kit: MapKit, random: RandomNumberGenerator, water: floa
 					_container(kit, Vector3(x, 0.8, z), [Color("7d4f3e"), Color("4d6574")][i % 2], 90.0 + random.randf_range(-6, 6))
 
 
-## A window on a wall face. xf stands in the wall's face with +z out of it.
+## A window on a wall face. xf stands in the wall's face with +z out of it. So far off, the frame is
+## one plate behind the glass that shows round its edge.
 static func _window(kit: MapKit, xf: Transform3D, wide: float, high: float, frame: Color, lively: float, bars: int = 2) -> void:
 	kit.surf = MapSurf.SMOOTH
 	var glass := GLASS.lerp(SKY_GLASS, lively)
-	kit.box_xf(xf.translated_local(Vector3(0, 0, -0.03)), Vector3(wide, high, 0.1), glass, &"", 0.0)
-	for side: float in [-1.0, 1.0]:
-		kit.box_xf(xf.translated_local(Vector3(side * wide * 0.5, 0, 0.04)), Vector3(0.09, high + 0.09, 0.14), frame, &"", 0.0)
-		kit.box_xf(xf.translated_local(Vector3(0, side * high * 0.5, 0.04)), Vector3(wide + 0.09, 0.09, 0.14), frame, &"", 0.0)
-	for i in range(1, bars):
-		kit.box_xf(xf.translated_local(Vector3(-wide * 0.5 + wide * i / bars, 0, 0.04)), Vector3(0.05, high, 0.06), frame, &"", 0.0)
-	kit.box_xf(xf.translated_local(Vector3(0, high * 0.18, 0.04)), Vector3(wide, 0.05, 0.06), frame, &"", 0.0)
+	kit.box_xf(xf.translated_local(Vector3(0, 0, -0.02)), Vector3(wide + 0.14, high + 0.14, 0.08), frame, &"", 0.0)
+	kit.box_xf(xf.translated_local(Vector3(0, 0, -0.01)), Vector3(wide, high, 0.12), glass, &"", 0.0)
+	if bars > 1:
+		kit.box_xf(xf.translated_local(Vector3(0, 0, 0.06)), Vector3(0.06, high, 0.04), frame, &"", 0.0)
+	kit.box_xf(xf.translated_local(Vector3(0, high * 0.18, 0.06)), Vector3(wide, 0.05, 0.04), frame, &"", 0.0)
 	kit.box_xf(xf.translated_local(Vector3(0, -high * 0.5 - 0.09, 0.09)), Vector3(wide + 0.3, 0.09, 0.22), Color("8a867c"), &"", 0.0)
 
 
@@ -329,14 +383,20 @@ static func _second_yard(kit: MapKit, random: RandomNumberGenerator) -> void:
 	kit.cylinder(Transform3D(Basis.IDENTITY, Vector3(-28.0, 22.3, -96.0)), 0.9, 0.5, Color("4a342c"), &"", 12)
 
 
-static func _cranes(kit: MapKit) -> void:
+static func _cranes(kit: MapKit, swing: MapKit) -> void:
 	_crane(kit, Vector3(-52.0, -0.5, -74.5), 21.0, 0.9, Color("9a7a34"))
-	_crane(kit, Vector3(15.0, -0.5, -75.0), 26.0, -0.7, Color("8c4434"))
+	_tower(kit, Vector3(15.0, -0.5, -75.0), 26.0, Color("8c4434"))
+	_jib(swing, Vector3.ZERO, 26.0, -0.7, Color("8c4434"))
 	_crane(kit, Vector3(68.0, -0.5, -94.0), 24.0, -1.0, Color("84795c"))
 
 
 ## A lattice jib crane: a braced four-legged tower, a cab with windows and a long trussed jib.
 static func _crane(kit: MapKit, foot: Vector3, tall: float, way: float, color: Color) -> void:
+	_tower(kit, foot, tall, color)
+	_jib(kit, foot + Vector3.UP * tall, tall, way, color)
+
+
+static func _tower(kit: MapKit, foot: Vector3, tall: float, color: Color) -> void:
 	kit.surf = MapSurf.PAINT_CHIPPED
 	var head := foot + Vector3.UP * tall
 	var bays := 8
@@ -356,6 +416,10 @@ static func _crane(kit: MapKit, foot: Vector3, tall: float, way: float, color: C
 			var a := (foot + Vector3(sx * 2.3, 0, -1.9 * flip)).lerp(head + Vector3(sx * 0.8, 0, -0.7 * flip), low)
 			var b := (foot + Vector3(sx * 2.3, 0, 1.9 * flip)).lerp(head + Vector3(sx * 0.8, 0, 0.7 * flip), high)
 			Props.tube(kit, a, b, 0.06, color, 3)
+
+
+## Cab, counterweight, jib, cables and hook: what turns on top of a tower.
+static func _jib(kit: MapKit, head: Vector3, tall: float, way: float, color: Color) -> void:
 	_box(kit, MapSurf.PAINT_CHIPPED, head + Vector3(-way * 0.6, 1.3, 0), Vector3(3.8, 2.3, 2.6), color.darkened(0.15))
 	_box(kit, MapSurf.STEEL, head + Vector3(-way * 0.6, 2.55, 0), Vector3(4.1, 0.2, 2.9), DARK)
 	for i in 3:
@@ -392,7 +456,7 @@ static func _hull_at(t: float, beam: float, free: float) -> Vector2:
 
 
 ## A smooth hull drawn section by section, red below the water line, a white stripe, dark above.
-static func _hull(kit: MapKit, xf: Transform3D, long: float, beam: float, free: float, under: Color, over: Color) -> void:
+static func hull(kit: MapKit, xf: Transform3D, long: float, beam: float, free: float, under: Color, over: Color) -> void:
 	kit.surf = MapSurf.PAINT
 	const STEPS := 26
 	var last: Array = []
@@ -430,7 +494,7 @@ static func _hull(kit: MapKit, xf: Transform3D, long: float, beam: float, free: 
 
 ## A rail: posts and two wires from one point to another.
 static func _rail(kit: MapKit, from: Vector3, to: Vector3) -> void:
-	var posts := maxi(int(from.distance_to(to) / 1.6), 1)
+	var posts := maxi(int(from.distance_to(to) / 2.4), 1)
 	for i in posts + 1:
 		var at := from.lerp(to, float(i) / posts)
 		Props.tube(kit, at, at + Vector3(0, 1.0, 0), 0.035, WHITE, 3)
@@ -438,10 +502,26 @@ static func _rail(kit: MapKit, from: Vector3, to: Vector3) -> void:
 		Props.tube(kit, from + Vector3(0, y, 0), to + Vector3(0, y, 0), 0.03, WHITE, 3)
 
 
+## A deck house with its roof, a row of windows on both sides and a rail on top. along: where on
+## the hull it stands; deck: how high its floor is.
+static func house(kit: MapKit, random: RandomNumberGenerator, xf: Transform3D, along: float, long: float, wide: float,
+		high: float, deck: float) -> void:
+	var mid := xf * Vector3(along, deck + high * 0.5, 0.0)
+	var yaw := rad_to_deg(xf.basis.get_euler().y)
+	_box(kit, MapSurf.PAINT_CHIPPED, mid, Vector3(long, high, wide), WHITE, yaw)
+	_box(kit, MapSurf.STEEL, mid + Vector3(0, high * 0.5 + 0.06, 0), Vector3(long + 0.4, 0.1, wide + 0.4), Color("5a5e62"), yaw)
+	for side: float in [-1.0, 1.0]:
+		for i in int(long / 1.1):
+			var face := Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(along - long * 0.5 + 0.8 + i * 1.1, deck + high * 0.6, side * (wide * 0.5 + 0.02)))
+			_window(kit, xf * face, 0.6, 0.55, DARK, random.randf() * 0.6, 1)
+		_rail(kit, xf * Vector3(along - long * 0.5 - 0.15, deck + high + 0.1, side * (wide * 0.5 + 0.15)),
+				xf * Vector3(along + long * 0.5 + 0.15, deck + high + 0.1, side * (wide * 0.5 + 0.15)))
+
+
 ## A coaster lying at the far quay: hull, deck house with windows, funnel, masts and derricks.
 static func _ship(kit: MapKit, random: RandomNumberGenerator, at: Vector3, yaw: float) -> void:
 	var xf := Transform3D(Basis(Vector3.UP, yaw), at)
-	_hull(kit, xf, 36.0, 7.6, 3.4, Color("7a2a1e"), Color("1e2226"))
+	hull(kit, xf, 36.0, 7.6, 3.4, Color("7a2a1e"), Color("1e2226"))
 	var deck := 3.5
 	for tier: Array in [[-11.5, 7.5, 5.6, 2.4, deck], [-12.0, 5.0, 4.8, 2.1, deck + 2.4]]:
 		var mid := xf * Vector3(tier[0], tier[4] + tier[3] * 0.5, 0.0)
@@ -470,12 +550,12 @@ static func _ship(kit: MapKit, random: RandomNumberGenerator, at: Vector3, yaw: 
 
 
 ## Work boats at their moorings and a red buoy.
-static func _boats(kit: MapKit, links: Array[Transform3D], random: RandomNumberGenerator, water: float) -> void:
+static func _boats(kit: MapKit, random: RandomNumberGenerator, water: float) -> void:
 	for one: Array in [[14.0, -52.0, 0.35, 8.5, Color("2e4a5e")], [27.0, -63.0, -0.1, 11.0, Color("394a38")],
-			[-55.0, -40.0, 1.2, 7.0, Color("b0aca0")], [48.0, -34.0, 2.0, 7.5, Color("73332a")], [55.0, 8.0, 1.65, 9.0, Color("31465c")]]:
+			[-55.0, -40.0, 1.2, 7.0, Color("b0aca0")], [46.0, -45.0, 2.0, 7.5, Color("73332a")], [55.0, 8.0, 1.65, 9.0, Color("31465c")]]:
 		var xf := Transform3D(Basis(Vector3.UP, one[2]), Vector3(one[0], water, one[1]))
 		var long: float = one[3]
-		_hull(kit, xf, long, long * 0.32, 0.85, Color("58231c"), one[4])
+		hull(kit, xf, long, long * 0.32, 0.85, Color("58231c"), one[4])
 		var house := xf * Vector3(-long * 0.12, 1.75, 0.0)
 		_box(kit, MapSurf.PAINT_CHIPPED, house, Vector3(long * 0.24, 1.6, long * 0.2), WHITE, rad_to_deg(one[2]))
 		_box(kit, MapSurf.STEEL, house + Vector3(0, 0.85, 0), Vector3(long * 0.28, 0.1, long * 0.24), Color("4a4e52"), rad_to_deg(one[2]))
@@ -486,71 +566,9 @@ static func _boats(kit: MapKit, links: Array[Transform3D], random: RandomNumberG
 		kit.surf = MapSurf.STEEL
 		Props.tube(kit, mast, mast + Vector3(0, long * 0.42, 0), 0.045, DARK, 4)
 		Props.cable(kit, mast + Vector3(0, long * 0.42, 0), xf * Vector3(long * 0.48, 1.1, 0.0), 0.05, 0.012)
-		_chain(kit, links, xf * Vector3(long * 0.5, 0.9, 0.0), xf * Vector3(long * 0.66, -0.2, 0.3))
+		Props.cable(kit, xf * Vector3(long * 0.5, 0.9, 0.0), xf * Vector3(long * 0.66, -0.2, 0.3), 0.1, 0.03)
 	for at: Vector3 in [Vector3(-4.0, water, -41.0), Vector3(36.0, water, -48.0)]:
 		kit.surf = MapSurf.PAINT_CHIPPED
 		kit.cylinder(Transform3D(Basis.IDENTITY, at + Vector3(0, 0.25, 0)), 0.75, 0.9, Color("8a2e20"), &"", 14, MapKit.Kind.METAL, 0.55)
 		kit.cylinder(Transform3D(Basis.IDENTITY, at + Vector3(0, 1.1, 0)), 0.42, 0.9, Color("8a2e20"), &"", 10, MapKit.Kind.METAL, 0.08)
 		Props.tube(kit, at + Vector3(0, 1.5, 0), at + Vector3(0, 2.3, 0), 0.04, DARK, 4)
-
-
-## The backs of a street of houses over the south wall: plaster, tin roofs, chimneys, windows,
-## washing and aerials.
-static func _houses(kit: MapKit, random: RandomNumberGenerator) -> void:
-	var walls: Array[Color] = [Color("b9ae9a"), Color("a78f74"), Color("9a9c94"), Color("b3a184"), Color("8f7466")]
-	var roofs: Array[Color] = [Color("6b3b30"), Color("4b5054"), Color("5d4a40"), Color("76453a")]
-	var x := -41.0
-	while x < 39.0:
-		var wide := random.randf_range(6.0, 10.0)
-		var tall := random.randf_range(4.6, 6.4)
-		var front := 36.5 + random.randf_range(-1.0, 2.5)
-		var tone: Color = walls[random.randi() % walls.size()]
-		var mid := Vector3(x + wide * 0.5, -0.1 + tall * 0.5, front + 3.5)
-		_box(kit, MapSurf.CONCRETE, mid, Vector3(wide, tall, 7.0), tone)
-		_box(kit, MapSurf.CONCRETE_DIRTY, Vector3(mid.x, 0.25, front - 0.03), Vector3(wide + 0.06, 0.7, 0.08), tone.darkened(0.4))
-		_roof(kit, Vector3(mid.x, -0.1 + tall, front + 3.5), wide, 7.0, random.randf_range(1.4, 2.4), MapSurf.CORRUGATED,
-				roofs[random.randi() % roofs.size()], MapSurf.CONCRETE, tone)
-		# Their windows look north, at the yard.
-		var across := int((wide - 0.8) / 2.0)
-		for floor_up in 2:
-			for i in across:
-				var at := Vector3(x + 1.3 + i * (wide - 2.4) / maxf(across - 1, 1.0), 1.35 + floor_up * 2.5, front - 0.02)
-				if floor_up == 1 and at.y + 0.8 > tall:
-					continue
-				var turned := Transform3D(Basis(Vector3.UP, PI), at)
-				if floor_up == 0 and i == 0:
-					_box(kit, MapSurf.PAINT_CHIPPED, at + Vector3(0, -0.35, 0), Vector3(0.95, 2.1, 0.08), Color("46403a"))
-					continue
-				_window(kit, turned, 0.95, 1.15, WHITE if random.randf() < 0.7 else Color("4a3a30"), random.randf() * random.randf())
-				if random.randf() < 0.2:
-					_box(kit, MapSurf.PAINT_CHIPPED, at + Vector3(0.72, 0, -0.03), Vector3(0.38, 1.2, 0.05), Color("4c5a4e"))
-		_pipe(kit, Vector3(x + 0.2, -0.1 + tall, front - 0.14), -0.1)
-		# Chimney with pots, and on some an aerial.
-		var chimney := Vector3(x + wide * random.randf_range(0.15, 0.85), tall + 1.4, front + 3.5 + random.randf_range(-1.0, 1.0))
-		_box(kit, MapSurf.CINDER, chimney, Vector3(0.7, 2.0, 0.55), Color("8a5a46"))
-		_box(kit, MapSurf.CONCRETE, chimney + Vector3(0, 1.06, 0), Vector3(0.85, 0.12, 0.7), Color("77726a"))
-		kit.surf = MapSurf.RUST
-		for off: float in [-0.18, 0.18]:
-			kit.cylinder(Transform3D(Basis.IDENTITY, chimney + Vector3(off, 1.3, 0)), 0.11, 0.36, Color("7a4430"), &"", 7)
-		if random.randf() < 0.6:
-			var foot := Vector3(x + wide * random.randf_range(0.2, 0.8), tall + 1.6, front + 3.0)
-			kit.surf = MapSurf.STEEL
-			Props.tube(kit, foot, foot + Vector3(0, 1.8, 0), 0.025, DARK, 3)
-			for k in 4:
-				var half := 0.45 - k * 0.07
-				Props.tube(kit, foot + Vector3(-half, 1.8 - k * 0.22, 0), foot + Vector3(half, 1.8 - k * 0.22, 0), 0.012, DARK, 3)
-		x += wide + random.randf_range(0.3, 1.6)
-	# Washing on a line between posts, and a timber fence along the lane.
-	for start: float in [-22.0, 9.0]:
-		kit.surf = MapSurf.WOOD
-		for end: float in [0.0, 6.0]:
-			Props.tube(kit, Vector3(start + end, -0.1, 34.4), Vector3(start + end, 2.5, 34.4), 0.06, Color("5a4634"), 5)
-		Props.cable(kit, Vector3(start, 2.45, 34.4), Vector3(start + 6.0, 2.45, 34.4), 0.18, 0.012)
-		var at := start + 0.4
-		while at < start + 5.4:
-			var wide := random.randf_range(0.45, 1.0)
-			var tall := random.randf_range(0.5, 1.1)
-			var sag := 0.18 * 4.0 * ((at - start) / 6.0) * (1.0 - (at - start) / 6.0)
-			_box(kit, MapSurf.SACK, Vector3(at + wide * 0.5, 2.44 - sag - tall * 0.5, 34.4), Vector3(wide, tall, 0.025),
-					[Color("c8c4ba"), Color("6a7684"), Color("8a5a4a"), Color("b8ae96")][random.randi() % 4])
-			at += wide + random.randf_range(0.1, 0.35)

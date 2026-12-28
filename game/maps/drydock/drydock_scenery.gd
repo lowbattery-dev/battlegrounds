@@ -4,6 +4,11 @@ extends Object
 ## the far shore (art/horizon), gulls, steam, sparks and dust in the light shafts.
 
 const WATER := -2.6
+## Where a gull can sit: bollards of the far quay, lamps over the side quays, a roof.
+const PERCHES: Array[Vector3] = [
+	Vector3(-23.0, 0.19, -69.6), Vector3(-7.0, 0.19, -69.6), Vector3(9.0, 0.19, -69.6), Vector3(25.0, 0.19, -69.6),
+	Vector3(38.45, 6.47, 4.0), Vector3(-38.45, 6.47, -12.0), Vector3(40.4, 0.4, -6.4), Vector3(-40.4, 0.4, 7.2),
+]
 
 
 static func build(map: Drydock) -> void:
@@ -23,23 +28,34 @@ static func _water(map: Drydock) -> void:
 	var bearing := deg_to_rad(DrydockLight.sun_bearing())
 	var up := deg_to_rad(DrydockLight.SUN_HEIGHT)
 	var to_sun := Vector3(sin(bearing) * cos(up), sin(up), -cos(bearing) * cos(up))
-	map.add_child(DrydockHarbour.new(Rect2(-40.9, -22.0, 81.8, 53.9), WATER, to_sun))
+	var sea := DrydockHarbour.new(Rect2(-40.9, -22.0, 81.8, 53.9), WATER, to_sun)
+	sea.name = "Water"
+	map.add_child(sea)
 
 
 
+## Gulls wheeling over the water and the roofs; some come down now and then to sit on a bollard or
+## a lamp.
 static func _gulls(map: Drydock) -> void:
 	var mesh := _gull_mesh()
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://art/world/gull.gdshader")
 	mesh.surface_set_material(0, material)
-	var many := _multi(mesh, 9, true)
+	var many := _multi(mesh, 9 + PERCHES.size(), true)
 	var random := RandomNumberGenerator.new()
 	random.seed = 6
-	for i in 9:
-		var flock: Vector3 = [Vector3(-20, 16, -40), Vector3(10, 22, -30), Vector3(50, 18, 10)][i % 3]
-		many.multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, flock + Vector3(random.randf_range(-6, 6), random.randf_range(-2, 4), random.randf_range(-6, 6))))
-		many.multimesh.set_instance_custom_data(i, Color(random.randf(), 0, 0, 0))
-	many.extra_cull_margin = 40.0
+	for i in many.multimesh.instance_count:
+		var at: Vector3 = [Vector3(-20, 16, -40), Vector3(10, 22, -30), Vector3(50, 18, 10)][i % 3]
+		at += Vector3(random.randf_range(-6, 6), random.randf_range(-2, 4), random.randf_range(-6, 6))
+		var data := Color(random.randf(), 0, 0, 0)
+		if i >= 9:
+			var perch: Vector3 = PERCHES[i - 9]
+			at = perch + Vector3(random.randf_range(-6, 6), random.randf_range(7, 12), random.randf_range(-6, 6))
+			data = Color(data.r, perch.x - at.x, perch.y - at.y, perch.z - at.z)
+		many.multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, at))
+		many.multimesh.set_instance_custom_data(i, data)
+	many.extra_cull_margin = 60.0
+	many.name = "Gulls"
 	map.add_child(many)
 
 

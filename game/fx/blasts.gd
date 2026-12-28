@@ -35,7 +35,7 @@ const OF_ID := {&"sticky": &"sharp", &"charge": &"sharp", &"tripwire": &"sharp",
 		&"rpg7": &"rocket", &"strela3": &"rocket", &"panzerschreck": &"rocket", &"m72law": &"rocket",
 		&"thumper": &"m40", &"chinalake": &"m40", &"bottle": &"bottle", &"drum": &"bottle", &"gas_bottle": &"sharp", &"napalm": &"bottle",
 		&"mortar": &"shell", &"shell": &"shell", &"crash": &"crash", &"bomb": &"strike", &"strike": &"strike",
-		&"flash": &"burst", &"stun": &"burst"}
+		&"flash": &"burst", &"stun": &"burst", &"scuttler": &"rocket"}
 
 var _fx: Node
 ## Sparks and embers that are really simulated (the "weather_detail" switch).

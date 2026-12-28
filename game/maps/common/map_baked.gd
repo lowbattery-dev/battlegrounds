@@ -10,7 +10,7 @@ static func stamp(folder: String) -> String:
 	for file in DirAccess.get_files_at(folder):
 		if file.ends_with(".gd"):
 			all += FileAccess.get_md5(folder + file)
-	for file: String in ["common/map_kit", "common/site_kit", "drydock/drydock_kit"]:
+	for file: String in ["common/map_kit", "common/site_kit", "common/surface_shade", "drydock/drydock_kit"]:
 		all += FileAccess.get_md5("res://maps/%s.gd" % file)
 	return all.md5_text()
 
@@ -34,6 +34,20 @@ static func load_kept(folder: String) -> Node3D:
 		elif view is MeshInstance3D:
 			(view as MeshInstance3D).mesh.surface_set_material(0, _material(view.get_meta(&"group")))
 	return kept
+
+
+## What the map told its walls' material about doors, ways and stains, as the shading of the
+## corners asks for them.
+static func setting(walls: ShaderMaterial) -> Dictionary:
+	var made := {}
+	for name: String in ["doors", "paths", "stains"]:
+		var list: Variant = walls.get_shader_parameter(name)
+		if list == null:
+			continue
+		var count: Variant = walls.get_shader_parameter(name.trim_suffix("s") + "_count")
+		var kept: Variant = list.slice(0, count if count != null else 0)
+		made[name] = PackedVector4Array(kept) if name == "paths" else PackedVector3Array(kept)
+	return made
 
 
 static func _material(group: int) -> Material:

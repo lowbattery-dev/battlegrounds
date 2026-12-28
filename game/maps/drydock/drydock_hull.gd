@@ -17,7 +17,7 @@ const BOW := 9.0
 const RED := Color("7c4a3e")
 const PLATE := Color("4a5258")
 const PRIMER := Color("77726a")
-const WHEELHOUSE := Color("9c4434")
+const WHEELHOUSE := Color("75483e")
 const LINING := Color("747a75")
 const RIB := Color("555c59")
 const RUSTY := Color("6e4c38")
@@ -29,8 +29,15 @@ static func build(map: Drydock, kit: DrydockKit) -> void:
 	# Doorways: [x, width, sill, head] in metres of height above the inner floor.
 	# Painted steel throughout: rust is put where water sits, not sprinkled by the photograph.
 	kit.surf = MapSurf.SMOOTH
-	_side(kit, NORTH, -1.0, [[-6.5, 1.8, 0.0, 2.3], [-1.6, 1.3, 1.1, 1.9], [3.5, 1.8, 0.0, 2.3], [7.2, 1.2, 1.1, 1.9]])
-	_side(kit, SOUTH, 1.0, [[-7.0, 1.2, 1.1, 1.9], [-3.5, 1.8, 0.0, 2.3], [2.0, 1.3, 1.1, 1.9], [6.2, 1.8, 0.0, 2.3]])
+	var north := [[-6.5, 1.8, 0.0, 2.3], [-1.6, 1.3, 1.1, 1.9], [3.5, 1.8, 0.0, 2.3], [7.2, 1.2, 1.1, 1.9]]
+	var south := [[-7.0, 1.2, 1.1, 1.9], [-3.5, 1.8, 0.0, 2.3], [2.0, 1.3, 1.1, 1.9], [6.2, 1.8, 0.0, 2.3]]
+	_side(kit, NORTH, -1.0, north)
+	_side(kit, SOUTH, 1.0, south)
+	DrydockShip.side(kit, NORTH, -1.0, north)
+	DrydockShip.side(kit, SOUTH, 1.0, south)
+	DrydockShip.scaffold(kit, 4.9, 6.9, NORTH, -1.0)
+	DrydockShip.scaffold(kit, -6.4, -4.8, SOUTH, 1.0)
+	DrydockShip.hung(kit)
 	_bow(kit)
 	_deck(kit)
 	kit.surf = -1
@@ -83,17 +90,19 @@ static func _plates(kit: DrydockKit, from: float, to: float, low: float, high: f
 		var wide := minf(2.0, to - x)
 		if to - x - wide < 0.4:
 			wide = to - x
-		for band: Array in [[FLOOR, -0.1, RED], [-0.1, 0.9, PRIMER], [0.9, DECK, PLATE]]:
+		for band: Array in DrydockShip.BANDS:
 			var a := maxf(low, band[0])
 			var b := minf(high, band[1])
 			if b - a < 0.02:
 				continue
 			var tone: Color = band[2]
+			# Here and there a whole plate is new: still in its primer.
 			if fposmod(x * 7.3 + a * 3.1, 5.0) < 1.0 and a > -0.2:
-				tone = Color("93968e")
+				tone = DrydockShip.PRIMER
 			kit.surf = MapSurf.SMOOTH
 			var seed := fposmod(x * 3.7 + a * 1.9, 1.0)
 			kit.box(Vector3(x + wide * 0.5, (a + b) * 0.5, z), Vector3(wide - 0.015, b - a - 0.012, 0.09), tone.darkened(seed * 0.1), &"metal", 0.0, 0.015, M)
+			DrydockShip.skin(kit, x + 0.008, x + wide - 0.008, a, b, z, tone.darkened(seed * 0.1))
 		x += wide
 	_lining(kit, from, to, low, high, z)
 
@@ -231,20 +240,37 @@ static func _in_door(x: float, z: float) -> bool:
 static func _top(kit: DrydockKit) -> void:
 	var top := DECK + 0.1
 	kit.keep = true
-	kit.box(Vector3(-8.2, top + 1.1, -1.0), Vector3(2.8, 2.2, 3.8), WHEELHOUSE, &"metal", 0.0, 0.08, M)
+	kit.surf = MapSurf.PAINT_CHIPPED
+	kit.box(Vector3(-8.2, top + 1.1, -1.0), Vector3(2.8, 2.2, 3.8), WHEELHOUSE, &"metal", 0.0, 0.08)
+	for face: Array in [[Vector3(-8.2, top + 1.1, -2.905), PI, 2.7], [Vector3(-8.2, top + 1.1, 0.905), 0.0, 2.7],
+			[Vector3(-6.795, top + 1.1, -1.0), PI * 0.5, 3.7]]:
+		DrydockShip.worn_face(kit, Transform3D(Basis(Vector3.UP, face[1]), face[0]), face[2], 2.15, WHEELHOUSE)
 	kit.box(Vector3(-8.2, top + 2.3, -1.0), Vector3(3.2, 0.14, 4.2), Color("d8d6cc"), &"", 0.0, 0.03, M)
 	for z: float in [-2.2, -1.0, 0.2]:
 		kit.box(Vector3(-6.78, top + 1.5, z), Vector3(0.05, 0.6, 0.85), Color("26333d"), &"", 0.0, 0.0, M)
 	for x: float in [-9.0, -7.6]:
 		for z: float in [-2.92, 0.92]:
 			kit.box(Vector3(x, top + 1.5, z), Vector3(0.9, 0.6, 0.05), Color("26333d"), &"", 0.0, 0.0, M)
-	kit.cylinder(Transform3D(Basis(Vector3.FORWARD, -0.12), Vector3(-5.2, top + 1.6, -1.0)), 0.75, 3.2, WHEELHOUSE, &"", 16, M, 0.62)
+	kit.cylinder(Transform3D(Basis(Vector3.FORWARD, -0.12), Vector3(-5.2, top + 1.6, -1.0)), 0.75, 3.2, WHEELHOUSE, &"", 16, MapMaterials.Kind.MATTE, 0.62)
+	# Riveted bands round the funnel, the soot it has laid on itself, and the runs from its cap.
+	var stack := Transform3D(Basis(Vector3.FORWARD, -0.12), Vector3(-5.2, top + 1.6, -1.0))
+	for y: float in [-0.7, 0.35]:
+		var r := lerpf(0.75, 0.62, (y + 1.6) / 3.2)
+		kit.cylinder(stack.translated_local(Vector3(0, y, 0)), r + 0.012, 0.05, WHEELHOUSE.darkened(0.2), &"", 16, M, r + 0.011)
+	for i in 22:
+		var turn := stack * Transform3D(Basis(Vector3.UP, TAU * i / 22.0 + 0.1), Vector3.ZERO)
+		var long := 0.25 + 0.9 * fposmod(sin(i * 12.9) * 437.5, 1.0)
+		var y := 1.42 - long * 0.5
+		var r := lerpf(0.75, 0.62, (y + 1.6) / 3.2)
+		var lean := Transform3D(Basis(Vector3.RIGHT, -0.04), Vector3(0, y, r + 0.004))
+		kit.box_xf(turn * lean, Vector3(0.025 + 0.05 * fposmod(i * 0.37, 1.0), long, 0.006), WHEELHOUSE.lerp(Color("1c1b1a"), 0.35 + 0.4 * fposmod(i * 0.61, 1.0)), &"", 0.0)
 	kit.cylinder(Transform3D(Basis(Vector3.FORWARD, -0.12), Vector3(-5.0, top + 3.0, -1.0)), 0.66, 0.4, Color("24282b"), &"", 16, M)
 	for mast: Array in [[7.0, 5.2], [-8.6, 6.0]]:
 		Props.tube(kit, Vector3(mast[0], DECK, -1.0), Vector3(mast[0], DECK + mast[1], -1.0), 0.08, Color("d8d6cc"), 8)
 		Props.tube(kit, Vector3(mast[0], DECK + mast[1] - 0.8, -2.0), Vector3(mast[0], DECK + mast[1] - 0.8, 0.0), 0.03, Color("d8d6cc"), 6)
 		Props.cable(kit, Vector3(mast[0], DECK + mast[1], -1.0), Vector3(mast[0] - 0.3, DECK + 0.6, -4.0), 0.0, 0.008)
 		Props.cable(kit, Vector3(mast[0], DECK + mast[1], -1.0), Vector3(mast[0] - 0.3, DECK + 0.6, 2.0), 0.0, 0.008)
+	kit.surf = -1
 	kit.keep = false
 
 
@@ -397,7 +423,7 @@ static func _stages(kit: DrydockKit) -> void:
 				Props.tube(kit, at + Vector3(-1.2, y, z), at + Vector3(1.2, y, z), 0.025, Color("93968e"), 6)
 		Props.tube(kit, at + Vector3(-1.2, PIT, 0.45 * stage[2]), at + Vector3(1.2, -0.35, 0.45 * stage[2]), 0.02, Color("93968e"), 6)
 		# Boards at head height and a tool chest under them: cover from the quay above.
-		kit.box(at + Vector3(0, 0.35, 0), Vector3(2.6, 0.07, 1.0), Color("6f573d"), &"wood", 0.0, 0.01)
+		kit.box(at + Vector3(0, 0.35, 0), Vector3(2.6, 0.07, 1.0), Color("575047"), &"wood", 0.0, 0.01)
 		kit.box(at + Vector3(0.6, PIT + 0.45, 0), Vector3(1.0, 0.9, 0.7), Color("3f6f8f"), &"metal", 0.0, 0.05, M)
 		kit.box(at + Vector3(-0.7, PIT + 0.3, 0), Vector3(0.45, 0.6, 0.4), Color("d9782d"), &"metal", 8.0, 0.08, M)
 		Props.cable(kit, at + Vector3(-0.7, PIT + 0.65, 0), at + Vector3(0.9, 0.4, -0.45 * stage[2]), 0.5, 0.012)

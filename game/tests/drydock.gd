@@ -1,6 +1,7 @@
 extends TestDriver
 ## Drydock's proof. Loads the yard in place of the range, then does what is asked after --do=:
-## shots (16 places at eye height and a top view), cost (triangles, draw calls and time from 12
+## shots (18 places at eye height and a top view), starts (every spawn), look (the places given
+## after --at=), cost (triangles, draw calls and time from 12
 ## places), ways (every spawn reaches every other, sight lines, route times) and roam (24 wild
 ## runs looking for ways out and traps). Run:
 ##   godot --fixed-fps 60 --position 4000,4000 --path game -- --test=drydock --do=shots --out=folder
@@ -32,6 +33,12 @@ func _run() -> void:
 	await _enter()
 	if _what.contains("shots"):
 		await _shots()
+	if _what.contains("tris"):
+		_weights()
+	if _what.contains("starts"):
+		await _starts()
+	if _what.contains("look"):
+		await _look()
 	if _what.contains("cost"):
 		await _cost()
 	if _what.contains("ways"):
@@ -77,6 +84,55 @@ func _shots() -> void:
 	await ticks(3)
 	await snap("20_overview")
 	above.queue_free()
+
+
+## What the yard is made of, heaviest first: triangles of every drawn thing, all copies counted.
+func _weights() -> void:
+	var rows: Array = []
+	var total := 0
+	for view: Node in yard.find_children("*", "GeometryInstance3D", true, false):
+		var mesh: Mesh = null
+		var copies := 1
+		if view is MeshInstance3D:
+			mesh = (view as MeshInstance3D).mesh
+		elif view is MultiMeshInstance3D and (view as MultiMeshInstance3D).multimesh:
+			var many := (view as MultiMeshInstance3D).multimesh
+			mesh = many.mesh
+			copies = many.instance_count if many.visible_instance_count < 0 else many.visible_instance_count
+		if mesh == null:
+			continue
+		var triangles := 0
+		for i in mesh.get_surface_count():
+			var arrays := mesh.surface_get_arrays(i)
+			var index: Variant = arrays[Mesh.ARRAY_INDEX]
+			triangles += ((index as PackedInt32Array).size() if index != null else (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+		total += triangles * copies
+		var geometry := view as GeometryInstance3D
+		rows.append([triangles * copies, "%s %s %d x %d, gone %.0f, shadow %d" % [view.get_parent().name, view.get_meta(&"model", view.get_class()), triangles, copies, geometry.visibility_range_end, geometry.cast_shadow]])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	print("weight total %d in %d things" % [total, rows.size()])
+	for i in mini(45, rows.size()):
+		print("weight %d: %s" % [rows[i][0], rows[i][1]])
+
+
+## The view from every place one can appear at, as it is when one appears.
+func _starts() -> void:
+	for i in yard.spawns.size():
+		var at := yard.spawns[i].at
+		await place_at(at.origin, rad_to_deg(at.basis.get_euler().y), 0.0)
+		await snap("start_%02d" % i)
+
+
+## Close looks at anything: --at=x,y,z,facing,pitch;x,y,z,facing,pitch...
+func _look() -> void:
+	for argument in OS.get_cmdline_user_args():
+		if not argument.begins_with("--at="):
+			continue
+		var views := argument.trim_prefix("--at=").split(";", false)
+		for i in views.size():
+			var v := views[i].split_floats(",")
+			await place_at(Vector3(v[0], v[1], v[2]), v[3], v[4])
+			await snap("look_%02d" % i)
 
 
 ## Clean pictures of the yard for menus and loading screens, saved beside the map.

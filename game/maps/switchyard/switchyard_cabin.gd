@@ -12,7 +12,7 @@ const TOP := 5.4
 
 
 static func build(_map: Switchyard, kit: SiteKit) -> void:
-	var brick := Color("8d7f76")
+	var brick := Color("8b5f4d")
 	var wood := Color("b0aa94")
 	var north := MIDDLE.y - HALF.y
 	var south := MIDDLE.y + HALF.y

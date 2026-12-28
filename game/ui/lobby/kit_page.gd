@@ -11,6 +11,7 @@ const Cards := preload("res://ui/lobby/kit_cards.gd")
 const KitTabs := preload("res://ui/lobby/kit_tabs.gd")
 const Picker := preload("res://ui/armoury.gd")
 const Workshop := preload("res://ui/lobby/workshop.gd")
+const StreakPage := preload("res://ui/lobby/streak_page.gd")
 const GunCard := preload("res://ui/gun_card.gd")
 const Thumbs := preload("res://ui/gun_thumbs.gd")
 const EDGE := 44.0
@@ -19,7 +20,7 @@ const RIGHT_WIDE := 336.0
 const TOP := 112.0
 ## Name of each place, in the order down the page, and how tall its card is.
 const PLACES := {&"primary": 64.0, &"primary_parts": 42.0, &"secondary": 58.0, &"secondary_parts": 42.0, &"knife": 42.0,
-	&"lethal": 45.0, &"tactical": 45.0, &"gadget": 45.0, &"perk0": 45.0, &"perk1": 45.0, &"perk2": 45.0}
+	&"lethal": 43.0, &"tactical": 43.0, &"gadget": 43.0, &"perk0": 43.0, &"perk1": 43.0, &"perk2": 43.0, &"streaks": 43.0}
 
 ## Set in a match or on the range: says when a change takes effect.
 var note := ""
@@ -35,6 +36,7 @@ var _tabs := KitTabs.new()
 var _thumbs := Thumbs.new()
 var _picker := Picker.new()
 var _workshop := Workshop.new()
+var _streaks := StreakPage.new()
 var _name := LineEdit.new()
 var _rename: Button
 var _back: Button
@@ -66,6 +68,9 @@ func _ready() -> void:
 	_workshop.visible = false
 	_workshop.closed.connect(_back_from.bind(_workshop))
 	add_child(_workshop)
+	_streaks.visible = false
+	_streaks.closed.connect(_back_from.bind(_streaks))
+	add_child(_streaks)
 	resized.connect(_layout)
 	visibility_changed.connect(_on_visibility)
 	_layout()
@@ -125,6 +130,7 @@ func _button(text: String, action: Callable) -> Button:
 func open(place: StringName = &"") -> void:
 	_picker.visible = false
 	_workshop.visible = false
+	_streaks.visible = false
 	_main.visible = true
 	_stage.visible = true
 	_name.visible = false
@@ -168,6 +174,10 @@ func _refresh() -> void:
 	Cards.thing(_cards[&"gadget"], "GADGET", kit.gadget, false)
 	for i in 3:
 		Cards.thing(_cards[StringName("perk%d" % i)], Cards.PERK_TAGS[i], kit.perks[i], false)
+	var rewards: Card = _cards[&"streaks"]
+	rewards.tag = ""
+	rewards.title_size = 16
+	rewards.say("KILLSTREAKS  \u203a   " + "  \u00b7  ".join(kit.streaks.map(StreakList.title)).to_upper())
 	for card: Card in _cards.values():
 		card.queue_redraw()
 	_main.queue_redraw()
@@ -263,6 +273,7 @@ func _press(place: StringName) -> void:
 			if not (_cards[place] as Card).fixed:
 				_enter(_workshop, 0 if place == &"primary_parts" else 1)
 		&"knife": pass
+		&"streaks": _enter(_streaks, 0)
 		_:
 			# Into the choices.
 			var next: NodePath = (_cards[place] as Card).focus_neighbor_right
@@ -332,6 +343,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_back_from(_picker)
 	elif _workshop.visible:
 		_workshop.back()
+	elif _streaks.visible:
+		_streaks.back()
 	elif _name.visible:
 		_name.visible = false
 		_rename.grab_focus()

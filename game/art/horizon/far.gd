@@ -25,6 +25,8 @@ static func build(map: Node3D, sun_bearing: float, water: float) -> void:
 		var material := ShaderMaterial.new()
 		material.shader = preload("res://art/horizon/far.gdshader")
 		material.set_shader_parameter(&"picture", load(PICTURES % quarter))
+		material.set_shader_parameter(&"quarter", float(quarter))
+		material.set_shader_parameter(&"clouds", MapAtmosphere.noise())
 		# Before the sea, which is drawn over whatever stands behind it.
 		material.render_priority = -2
 		var view := MeshInstance3D.new()
@@ -32,6 +34,7 @@ static func build(map: Node3D, sun_bearing: float, water: float) -> void:
 		view.mesh.surface_set_material(0, material)
 		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		view.layers |= DrydockHarbour.MIRRORED_LAYER
+		view.name = "FarRing%d" % quarter
 		map.add_child(view)
 
 

@@ -3,7 +3,7 @@ extends Object
 ## What breaks or blows up (fx/hazards.gd): fuel drums by the tank wagons and the sheds, gas bottles
 ## at the pump house, glass in the signal cabin's long windows.
 
-const DRUMS: Array[Vector3] = [Vector3(17.6, 0.0, -13.6), Vector3(22.9, 0.0, -10.2), Vector3(26.2, 0.0, -19.4),
+const DRUMS: Array[Vector3] = [Vector3(17.6, 0.0, -13.6), Vector3(26.8, 0.0, -12.2), Vector3(26.2, 0.0, -19.4),
 		Vector3(21.2, 0.0, 8.9), Vector3(-19.5, 0.0, 18.6)]
 
 

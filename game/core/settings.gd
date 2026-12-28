@@ -28,7 +28,9 @@ const SWITCHES := {
 	&"hold_to_crouch": true,
 	&"fullscreen": true,
 	&"shadows": true,
+	# Jagged edges blended over in the last pass (cheap), or drawn twice by the chip (dear).
 	&"smooth_edges": true,
+	&"fine_edges": false,
 	&"grade": true,
 	&"clouds": true,
 	&"sun_beams": true,
@@ -125,7 +127,7 @@ func _apply(key: StringName) -> void:
 		&"vsync":
 			var sync := DisplayServer.VSYNC_ENABLED if values[key] else DisplayServer.VSYNC_DISABLED
 			DisplayServer.window_set_vsync_mode(sync)
-		&"smooth_edges": root.msaa_3d = Viewport.MSAA_2X if values[key] else Viewport.MSAA_DISABLED
+		&"fine_edges": root.msaa_3d = Viewport.MSAA_2X if values[key] else Viewport.MSAA_DISABLED
 		&"fullscreen":
 			if not read_only:
 				var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if values[key] else DisplayServer.WINDOW_MODE_WINDOWED

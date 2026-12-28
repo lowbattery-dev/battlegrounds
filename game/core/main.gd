@@ -27,7 +27,7 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--test="):
 			_test = argument.trim_prefix("--test=")
-	if _test in ["match", "cost"]:
+	if _test in ["match", "cost", "streaks"]:
 		var setup := MatchSetup.new()
 		setup.team_size = 6
 		setup.length = 0

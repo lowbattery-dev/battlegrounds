@@ -70,7 +70,7 @@ void fragment() {
 	wild = max(wild, smoothstep(0.62, 0.76, broad.b + (fine.g - 0.5) * 0.3) * (1.0 - stone) * 0.7);
 	if (wild > 0.01) {
 		vec3 dead = texture(world_maps, vec3(spot.xz * 0.5, grass_layer)).rgb;
-		dead = dot(dead, vec3(0.3, 0.6, 0.1)) * vec3(0.4, 0.31, 0.19) * (0.4 + 1.2 * fine.a);
+		dead = dot(dead, vec3(0.3, 0.6, 0.1)) * vec3(0.28, 0.22, 0.14) * (0.4 + 1.2 * fine.a);
 		col = mix(col, mix(dead, vec3(0.09, 0.07, 0.048), smoothstep(0.55, 0.75, fine.r)), wild);
 		nor = mix(nor, vec3(0.5, 0.5, 1.0), wild * 0.5);
 	}

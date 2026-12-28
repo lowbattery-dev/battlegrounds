@@ -16,6 +16,8 @@ static func build(map: Drydock, kit: DrydockKit) -> void:
 	_gangways(kit)
 	_edges(kit)
 	_drains_and_marks(kit.fine)
+	_wear_and_repairs(kit.fine)
+	_site_letters(kit)
 
 
 static func _slab(kit: DrydockKit, x0: float, x1: float, z0: float, z1: float, top: float, bottom: float, color: Color) -> void:
@@ -124,3 +126,56 @@ static func _drains_and_marks(kit: DrydockKit) -> void:
 		var at := Vector3(lerpf(-29.0, -19.0, t), 0.005, -12.0 - sin(t * PI) * 5.0)
 		for off: float in [-0.7, 0.7]:
 			kit.paint(Transform3D(Basis(Vector3.UP, cos(t * PI) * 1.0), at + Vector3(0, 0, off)), Vector2(0.95, 0.2), Color("26282a"))
+
+
+## Iron covers over the drains, and the crane rails let into the concrete.
+static func _wear_and_repairs(kit: DrydockKit) -> void:
+	var was := kit.surf
+	kit.surf = MapSurf.STEEL
+	for cover: Array in [[-23.5, -13.4], [-10.8, -16.0], [3.4, -10.6], [17.6, -17.4], [-16.8, 7.6], [9.8, 7.3], [25.6, 3.4], [-24.6, -2.2], [-12.3, 9.35]]:
+		var at := Vector3(cover[0], 0.0, cover[1])
+		kit.cylinder(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.004), 0.37, 0.01, Color("35322e"), &"", 14, MapMaterials.Kind.METAL)
+		kit.cylinder(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.008), 0.31, 0.01, Color("4a423a"), &"", 14, MapMaterials.Kind.METAL)
+		for k in 5:
+			kit.box(at + Vector3(0, 0.016, -0.2 + k * 0.1), Vector3(0.46 - absf(k - 2) * 0.07, 0.006, 0.022), Color("2a2825"), &"", 0.0, 0.0)
+	# The crane rails: the foot of each rusty, in a strip of darker concrete poured round it.
+	kit.surf = MapSurf.SMOOTH
+	for z: float in [-19.6, -11.2]:
+		for off: float in [-0.215, 0.215]:
+			kit.paint(Transform3D(Basis.IDENTITY, Vector3(0, 0.0048, z + off)), Vector2(44.0, 0.11), Color("4a3a2e"))
+		kit.paint(Transform3D(Basis.IDENTITY, Vector3(0, 0.0042, z)), Vector2(44.0, 0.66), Color("66635c"))
+	kit.surf = was
+
+
+## The two bomb sites wear their letters, brushed on long ago: on the ground and on a wall by each.
+static func _site_letters(kit: DrydockKit) -> void:
+	var was := kit.surf
+	kit.surf = MapSurf.SMOOTH
+	var paint := Color("c2ab62")
+	var flat := Basis(Vector3.RIGHT, -PI * 0.5)
+	# Read by someone coming from the west.
+	_letter(kit, Transform3D(Basis(Vector3.UP, -PI * 0.5) * flat, Vector3(15.2, 0.009, -15.6)), "A", 2.0, paint)
+	_letter(kit, Transform3D(Basis(Vector3.UP, -PI * 0.5) * flat, Vector3(15.0, 0.009, 14.0)), "B", 2.0, paint)
+	# On the container that backs site A, and on the front of the tool store.
+	_letter(kit, Transform3D(Basis.IDENTITY, Vector3(16.0, 1.45, -18.755)), "A", 1.25, paint)
+	_letter(kit, Transform3D(Basis(Vector3.UP, PI), Vector3(16.6, 1.75, 9.79)), "B", 1.25, paint)
+	kit.surf = was
+
+
+## One letter in broad brush strokes, standing on the plane of xf and centred on it.
+static func _letter(kit: DrydockKit, xf: Transform3D, letter: String, high: float, color: Color) -> void:
+	var strokes: Array = [[0.0, 0.0, 0.36, 1.0], [0.72, 0.0, 0.36, 1.0], [0.14, 0.34, 0.58, 0.34]]
+	if letter == "B":
+		strokes = [[0.04, 0.0, 0.04, 1.0], [0.0, 1.0, 0.47, 1.0], [0.47, 1.0, 0.62, 0.86], [0.62, 0.86, 0.62, 0.66], [0.62, 0.66, 0.47, 0.53],
+				[0.0, 0.53, 0.5, 0.53], [0.47, 0.53, 0.68, 0.38], [0.68, 0.38, 0.68, 0.15], [0.68, 0.15, 0.5, 0.0], [0.0, 0.0, 0.5, 0.0]]
+	# paint() lays in its own x and z, so this tips it up into the plane of the letter.
+	var lay := Basis(Vector3.RIGHT, Vector3.BACK, Vector3.UP)
+	for i in strokes.size():
+		var s: Array = strokes[i]
+		var a := Vector3((float(s[0]) - 0.36) * high, (float(s[1]) - 0.5) * high, 0.0)
+		var b := Vector3((float(s[2]) - 0.36) * high, (float(s[3]) - 0.5) * high, 0.0)
+		var run := b - a
+		var turn := Basis(Vector3.BACK, atan2(run.y, run.x))
+		# A hair apart where strokes cross.
+		kit.paint(Transform3D(xf.basis * turn * lay, xf * ((a + b) * 0.5) + xf.basis.z * 0.0004 * (i % 3)),
+				Vector2(run.length() + high * 0.07, high * 0.13), color)

@@ -40,8 +40,8 @@ static func text(on: CanvasItem, at: Vector2, value: String, size: int, colour: 
 	var alpha := colour.a * colour.a
 	var spread := clampi(roundi(size * 0.14), 2, 7)
 	var under := from + Vector2(0.0, 1.0)
-	on.draw_string_outline(face, under, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, spread * 2 + 2, Color(INK, 0.07 * alpha))
-	on.draw_string_outline(face, under, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, spread, Color(INK, 0.17 * alpha))
+	# One soft halo, not two: each pass of lettering is another instruction to the graphics chip.
+	on.draw_string_outline(face, under, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, spread * 3 / 2 + 1, Color(INK, 0.2 * alpha))
 	on.draw_string(face, from + Vector2(0.7, 1.3), value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(INK, 0.5 * alpha))
 	on.draw_string(face, from, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)
 
