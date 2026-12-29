@@ -45,7 +45,7 @@ Why: the maps ask too much of the small graphics chip (Drydock about 290,000 tri
 5. A brand-new agent plays the game from A to Z and reports (`build/wip-27-dec/notes/playtest_BRIEF.md`), then fixes.
 6. Missions 4 and 5 (two new places), the remaining gun textures (`sh art/guns/bake_all.sh`, 24 guns), removal of what the old look needed (`mesh_kit.gd`, `stand_in.gd`, `build_props.gd`), the final .exe. Later the 32 further guns.
 
-**How long:** about 10 to 15 hours of work, roughly two nights like this one. The story and the speed are the least certain.
+**How long:** about 15 to 20 hours of work: speed and rough spots 2 to 3, playing everything by hand and repairing 3 to 4, sound, menu and ranks 2 to 3, missions 1 to 3 4 to 5, missions 4 and 5 3 to 4, last test and the final .exe 1 to 2. (The first estimate of 10 to 15 counted on working until 10:00 on 29 December; the pause came at 3:50.) The story and the speed are the least certain. This night used 9 % of the weekly limit in 3.5 hours.
 
 ## How to go on with the crews
 
