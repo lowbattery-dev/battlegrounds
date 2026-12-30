@@ -73,10 +73,10 @@ vec3 dancing(vec3 at, vec3 n) {
 		return vec3(0.0);
 	}
 	vec2 p = vec2(at.x + at.z, at.y * 1.6 + at.z * 0.23);
-	float a = texture(noise_map, p * 0.21 + vec2(TIME * 0.021, -TIME * 0.033)).r;
-	float b = texture(noise_map, p * 0.27 + vec2(-TIME * 0.026, -TIME * 0.019) + 0.43).r;
-	float web = pow(1.0 - abs(a - b), 14.0);
+	float a = texture(noise_map, p * 0.12 + vec2(TIME * 0.014, -TIME * 0.022)).r;
+	float b = texture(noise_map, p * 0.16 + vec2(-TIME * 0.017, -TIME * 0.013) + 0.43).r;
+	float web = pow(1.0 - abs(a - b), 5.0);
 	float near_wall = max(1.0 - smoothstep(0.0, 2.2, at.z - BACK), 1.0 - smoothstep(0.0, 2.4, at.x + 7.0));
 	float fade = exp(-high * 0.9) * max(near_wall, 0.35);
-	return vec3(0.34, 0.25, 0.14) * web * fade;
+	return vec3(0.1, 0.075, 0.042) * web * fade;
 }

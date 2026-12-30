@@ -118,7 +118,7 @@
    ],
    "rough": 1.0,
    "metal": 0.0,
-   "emit": 6.0
+   "emit": 2.6
   },
   "bulb_green": {
    "tile": 1.0,
