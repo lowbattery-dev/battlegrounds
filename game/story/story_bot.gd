@@ -22,6 +22,8 @@ var tight: bool = false
 var stays: bool = true
 var run: bool = false
 var kneeling: bool = false
+## Goes crouched, moving or not: under lids, past windows.
+var low: bool = false
 ## "" , point or hands_up. A stand-in: the arm bones are turned by hand until the body has real poses.
 var pose: StringName = &""
 var point_at := Vector3.ZERO
@@ -225,12 +227,12 @@ func carry_out(delta: float) -> void:
 	if wish.length() > 0.1:
 		var look_at := mover.ahead(4.0) + Vector3.UP * 1.45 if goal != Vector3.INF else eyes() + wish
 		_turn(look_at, delta)
-		hold_button(&"sprint", hurry and pace >= 1.0 and not mover.jump)
+		hold_button(&"sprint", hurry and pace >= 1.0 and not mover.jump and not low)
 		if mover.jump:
 			tap(&"jump")
 	elif face != Vector3.INF:
 		_turn(face, delta)
-	if kneeling and wish.length() < 0.1:
+	if low or kneeling and wish.length() < 0.1:
 		hold_button(&"crouch", true)
 
 
