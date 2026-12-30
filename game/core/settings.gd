@@ -31,6 +31,8 @@ const SWITCHES := {
 	# Jagged edges blended over in the last pass (cheap), or drawn twice by the chip (dear).
 	&"smooth_edges": true,
 	&"fine_edges": false,
+	# When the chip falls behind, the 3D picture is drawn a little smaller until it catches up.
+	&"steady_picture": true,
 	&"grade": true,
 	&"clouds": true,
 	&"sun_beams": true,
