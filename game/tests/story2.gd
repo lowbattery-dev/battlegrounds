@@ -1,13 +1,13 @@
 extends "res://tests/story.gd"
 ## Proof for mission 2: a robot plays it from the briefing to the end in fast time.
 ## godot --headless --fixed-fps 60 --path game -- --test=story2 --part=quiet
-## Parts: quiet, loud, die (dies at every checkpoint), late (misses the countdown and the grenade), and
+## Parts: quiet, door (from the chain on), loud, die (dies at every checkpoint), late (misses the countdown and the grenade), and
 ## views (needs a window, --out= and --views=name:x,y,z,yaw,pitch[,prone];... [--beat=n]).
 
 const Level := preload("res://story/levels/level2/level2.gd")
 const Yard := preload("res://story/levels/level2/yard.gd")
 const SAVE_2 := "user://story2_test.cfg"
-const QUIET_LINES: Array[StringName] = [&"l2_010", &"l2_050", &"l2_060", &"l2_080", &"l2_100", &"l2_110", &"l2_130",
+const LINES_2: Array[StringName] = [&"l2_010", &"l2_050", &"l2_060", &"l2_080", &"l2_100", &"l2_110", &"l2_130",
 		&"l2_140", &"l2_150", &"l2_180", &"l2_220", &"l2_230", &"l2_250", &"l2_260", &"l2_290", &"l2_300",
 		&"l2_320", &"l2_330", &"l2_350", &"l2_400"]
 
@@ -135,6 +135,13 @@ func play_door() -> void:
 	await ticks(150)
 	safe()
 	await walk(Vector3(-13.0, 1.2, 3.2))
+	var kc := KinematicCollision3D.new()
+	if player.test_move(player.global_transform, Vector3(0.0, 0.0, 0.5), kc):
+		var hit: Object = kc.get_collider()
+		var owner_of: int = hit.shape_find_owner(kc.get_collider_shape_index())
+		var shape: Object = hit.shape_owner_get_shape(owner_of, 0)
+		print("      DEBUG ", hit, " ", hit.get_parent(), " at ", kc.get_position(), " n ", kc.get_normal(), " shape ", hit.shape_owner_get_transform(owner_of).origin, " ", shape.get("size"))
+	check("in through the van's doors", player.global_position.z > 2.6 and player.global_position.y > 0.9, player.global_position)
 	await walk(Vector3(-12.8, 0.0, 6.6))
 	await walk(Vector3(-5.0, 0.0, 5.9))
 	await until(func() -> bool: return mission.yard.rolled, 60.0)
@@ -217,8 +224,16 @@ func _part_quiet() -> void:
 	await play_charges()
 	await play_run()
 	await play_embankment()
-	check("lines came in the script's order", in_order(QUIET_LINES) == "", in_order(QUIET_LINES))
+	check("lines came in the script's order", in_order(LINES_2) == "", in_order(LINES_2))
 	check("finishing opens level 3", campaign.unlocked == 3 and not campaign.checkpoints.has(2), campaign.unlocked)
+
+
+## From the chained door on, to try the lanes by themselves.
+func _part_door() -> void:
+	mission.checkpoint_state = {"beat": 1, "memory": {"unseen": true}, "at": Transform3D(Basis.IDENTITY, Vector3(-13.3, 0.05, -0.3))}
+	die()
+	await until(func() -> bool: return mission.restarts == 1 and not player.down, 8.0)
+	await play_door()
 
 
 func _part_loud() -> void:

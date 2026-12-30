@@ -24,7 +24,7 @@ var rolled := false
 var _leaves: Array[Node3D] = []
 var _chains: Array[Node3D] = []
 var _lock: Node3D
-var _door_body: StaticBody3D
+var _door_shape: CollisionShape3D
 var _wagon: AnimatableBody3D
 var _meshes := {}
 var _clock := -1.0
@@ -57,7 +57,7 @@ func reset(open: bool, moved: bool) -> void:
 		_chains[i].visible = not open
 		_chains[i].rotation = Vector3.ZERO
 	_lock.visible = not open
-	_door_body.process_mode = Node.PROCESS_MODE_DISABLED if open else Node.PROCESS_MODE_INHERIT
+	_door_shape.set_deferred(&"disabled", open)
 	_wagon.position = Vector3(ROLL_TO if moved else ROLL_FROM, 0.0, ROLL_Z)
 	_apply_walk()
 
@@ -120,7 +120,7 @@ func _fall_and_slide() -> void:
 	if _clock > 0.6 and _falls < 2.0:
 		_falls = 2.0
 		Sfx.play_at(&"handle_pull", LOCK, 6.0)
-		_door_body.process_mode = Node.PROCESS_MODE_DISABLED
+		_door_shape.set_deferred(&"disabled", true)
 	if _clock > 2.0:
 		_clock = -1.0
 		Sfx.play_at(&"impact_wood", LOCK, 4.0)
@@ -176,8 +176,11 @@ func _swap_the_van() -> void:
 	_chains.append(_model("chain_w", bar + Vector3(-0.6, 0.0, 0.0), iron))
 	_chains.append(_model("chain_e", bar + Vector3(0.6, 0.0, 0.0), iron))
 	_lock = _model("padlock", LOCK + Vector3.UP * 0.01, null)
-	_door_body = _solid(Vector3(2.4, 2.4, 0.12), &"wood")
-	_door_body.position = CAR + Vector3(0.0, 2.35, -1.38)
+	var body := StaticBody3D.new()
+	body.set_meta(&"surface", &"wood")
+	add_child(body)
+	_door_shape = _box(Vector3(2.4, 2.4, 0.12), CAR + Vector3(0.0, 2.35, -1.38))
+	body.add_child(_door_shape)
 
 
 func _model(part: String, at: Vector3, paint: Material) -> Node3D:
@@ -188,14 +191,6 @@ func _model(part: String, at: Vector3, paint: Material) -> Node3D:
 		for mesh: MeshInstance3D in made.find_children("*", "MeshInstance3D", true, false):
 			mesh.material_override = paint
 	return made
-
-
-func _solid(size: Vector3, surface: StringName) -> StaticBody3D:
-	var body := StaticBody3D.new()
-	body.set_meta(&"surface", surface)
-	body.add_child(_box(size, Vector3.ZERO))
-	add_child(body)
-	return body
 
 
 func _box(size: Vector3, at: Vector3) -> CollisionShape3D:

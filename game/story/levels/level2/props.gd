@@ -47,6 +47,18 @@ func model(part: String, at: Vector3, yaw: float = 0.0) -> Node3D:
 	return made
 
 
+# ---------------------------------------------------------------- the shotgun
+
+## The Stakeout on its two pegs.
+func shotgun(at: Vector3) -> Node3D:
+	var gun := SoldierGun.new()
+	_keep(gun)
+	gun.take(load("res://weapons/models/stakeout.res") as GunModel)
+	gun.position = at
+	gun.rotation.y = PI * 0.5
+	return gun
+
+
 # ---------------------------------------------------------------- the grenade
 
 ## A German-thrown frag: it comes in through "through", bounces once and rolls to rest at "rest".
@@ -97,6 +109,8 @@ func tear(halves: Array[Node3D]) -> void:
 ## Slapped onto the tank's side, its lamp blinking.
 func charge(at: Vector3) -> void:
 	var pack := model("charge", at + Vector3(0.0, 0.0, 0.05), 0.0)
+	# Flat against the underside of the barrel.
+	pack.rotation.x = 0.6
 	pack.create_tween().tween_property(pack, "position", at, 0.12).set_trans(Tween.TRANS_BACK)
 	Sfx.play_at(&"impact_metal", at, -2.0)
 	Sfx.play_at(&"beep", at, -4.0)

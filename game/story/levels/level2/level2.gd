@@ -30,11 +30,13 @@ const UPSTAIRS := {&"marrow": [Vector3(-1.3, 2.85, -1.1), 180.0], &"ruta": [Vect
 ## The lee of the cabin, out of sight of the north siding's near end.
 const LEE := {&"bas": [Vector3(0.6, 0.05, -5.7), 0.0], &"marrow": [Vector3(-1.1, 0.05, -5.9), -40.0],
 		&"ruta": [Vector3(2.4, 0.05, -5.9), 50.0], &"pell": [Vector3(-2.4, 0.05, -5.6), -60.0]}
-const CHARGE_6 := Vector3(4.15, 1.75, -15.42)
-const CHARGE_7 := Vector3(13.85, 1.75, -15.42)
+const CHARGE_6 := Vector3(4.15, 1.72, -15.43)
+const CHARGE_7 := Vector3(13.85, 1.72, -15.43)
 const ROLLS := Vector3(19.7, 0.0, -14.35)
 const SHEET := Vector3(19.35, 0.93, -13.83)
 const CRATE := Vector3(0.55, 0.0, -6.65)
+## The Stakeout on the cabin's north wall.
+const SHOTGUN := Vector3(-1.9, 3.5, -4.47)
 ## Out of the yard: the culvert under the south fence, and the boy beside it.
 const CULVERT := Vector3(-24.3, 0.05, 20.2)
 const BOY := Vector3(-22.9, 0.05, 20.35)
@@ -49,7 +51,6 @@ var props: Props
 
 var _horn: Node3D
 var _patrol: StoryGroup
-var _slowly_to := Vector3.INF
 
 
 func map_index() -> int:
@@ -62,6 +63,12 @@ func briefing() -> PackedStringArray:
 
 func beats() -> Array[Callable]:
 	return [_under_the_wagons, _the_wagon_door, _the_cabin, _the_charges, _forty_five_seconds, _the_embankment]
+
+
+## The mission's own guns: an MP5K and the silenced pistol.
+func _arm() -> void:
+	super()
+	player.give(0, Arsenal.data(&"mp5k"))
 
 
 func build() -> void:
@@ -78,12 +85,13 @@ func set_scene(index: int) -> void:
 	yard.reset(index >= 2, index >= 2)
 	props.reset()
 	_patrol = null
-	_slowly_to = Vector3.INF
 	if index >= 4:
 		props.charge(CHARGE_6)
 		props.charge(CHARGE_7)
 	props.rolls(ROLLS, 0.0)
 	props.crate(CRATE)
+	if memory.get("shotgun", false):
+		player.give(0, Arsenal.data(&"stakeout"))
 	if not memory.get("sheet", false):
 		props.sheet(SHEET, 0.0)
 	for who: StringName in START_WAIT:
@@ -252,7 +260,7 @@ func _the_wagon_door() -> void:
 		_send_away(_patrol)
 	# Two men wait inside the van; behind a shut door, so none of them appears from nothing.
 	var facing := 180.0 if unseen else 0.0
-	var inside := group("van", [{"at": Vector3(-15.4, 1.2, 3.5), "facing": facing}, {"at": Vector3(-10.4, 1.2, 3.3), "facing": facing + 30.0}], unseen and not alarmed)
+	var inside := group("van", [{"at": Vector3(-15.4, 1.2, 3.5), "facing": facing}, {"at": Vector3(-10.4, 1.2, 3.3), "facing": facing + 30.0}])
 	say(&"l2_080")
 	objective("Cut the chain", Yard.LOCK)
 	var lock := hold_point(Yard.LOCK + Vector3(0.0, 0.0, -0.25), "cut the chain", 1.6, 2.6)
@@ -263,6 +271,8 @@ func _the_wagon_door() -> void:
 		await seconds(0.2)
 	lock.queue_free()
 	yard.open_the_door()
+	if not unseen:
+		raise_alarm(Yard.LOCK)
 	_walk_with_me()
 	objective("Reach the signal cabin", CABIN_DOOR)
 	var under := group("under", [])
@@ -341,7 +351,21 @@ func _the_cabin() -> void:
 	await say(&"l2_220")
 
 
+## Optional: the shotgun that hangs in the cabin, instead of the MP5K. Nobody is told to take it.
+func _offer_the_shotgun() -> void:
+	if memory.get("shotgun", false):
+		return
+	var gun := props.shotgun(SHOTGUN)
+	var peg := hold_point(SHOTGUN + Vector3(0.0, 0.0, 0.2), "take the Stakeout", 0.6, 2.0)
+	peg.used.connect(func(_by: Fighter) -> void:
+		memory.shotgun = true
+		player.give(0, Arsenal.data(&"stakeout"))
+		gun.queue_free()
+		peg.queue_free(), CONNECT_ONE_SHOT)
+
+
 func _hold_the_cabin() -> void:
+	_offer_the_shotgun()
 	objective("Hold the cabin", Vector3(0.0, 3.4, -1.6))
 	say(&"l2_130")
 	for who: StringName in UPSTAIRS:
@@ -455,10 +479,12 @@ func _the_charges() -> void:
 	var seven := hold_point(CHARGE_7 + Vector3(0.0, -0.1, 0.25), "plant the charge", 1.4, 2.6)
 	var done_6 := when_used(six)
 	var done_7 := when_used(seven)
-	var sheet := hold_point(SHEET + Vector3(0.0, -0.15, 0.1), "take a sheet", 0.7, 2.2)
-	if memory.get("sheet", false):
-		sheet.queue_free()
-	var taken := when_used(sheet) if not memory.get("sheet", false) else func() -> bool: return false
+	# Optional, and unmarked: a sheet of the chart paper.
+	var sheet: Usable = null
+	var taken: Callable = func() -> bool: return false
+	if not memory.get("sheet", false):
+		sheet = hold_point(SHEET + Vector3(0.0, -0.15, 0.1), "take a sheet", 0.7, 2.2)
+		taken = when_used(sheet)
 	objective("Plant on tank car 6", CHARGE_6)
 	var first := group("siding", [{"at": Vector3(27.0, 0.05, -19.6), "facing": 90.0}, {"at": Vector3(24.0, 0.05, -12.4), "facing": 90.0},
 			{"at": Vector3(21.0, 0.05, -19.4), "facing": 90.0}, {"at": Vector3(26.5, 0.05, -8.6), "facing": 90.0}], false)
