@@ -57,13 +57,15 @@ func _start() -> void:
 	add_child(mission)
 	player = mission.player
 	player.scripted = true
+	# The robot need not hear each word out.
+	mission.voice.hurry = 0.3
 	await until(func() -> bool: return mission.checkpoint_state.has("beat") and not mission.screen.briefing_up(), 15.0)
 
 
 func check(label: String, ok: bool, seen: Variant = "") -> void:
 	_passed += int(ok)
 	_failed += int(not ok)
-	print("%s  %-52s %s" % ["ok  " if ok else "FAIL", label, seen])
+	print("%s  %-52s %s  (%.0f s of game, %.0f s real)" % ["ok  " if ok else "FAIL", label, seen, mission.clock, Time.get_ticks_msec() / 1000.0])
 
 
 func until(condition: Callable, most: float = 30.0) -> bool:
@@ -147,7 +149,6 @@ func play_slip() -> void:
 	await ticks(3)
 	hold([], Vector2.ZERO)
 	await ticks(60)
-	await walk(Vector3(-28.6, 0, -0.2))
 	hold([&"prone"])
 	await ticks(30)
 	await walk(Vector3(-28.6, 0, -1.4))
