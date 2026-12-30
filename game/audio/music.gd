@@ -32,6 +32,8 @@ var _front := 0
 var _playing: StringName = &""
 var _game: Match
 var _in_menu := false
+## Seconds a story moment has left; 0 means it stays.
+var _lasts := 0.0
 var _duck := 0.0
 
 
@@ -56,9 +58,12 @@ static func cue(sound: StringName) -> void:
 	_node()._to(sound, 0.05)
 
 
-## A story moment: &"dark" or &"tense" comes in slowly and stays until stop().
-static func story(mood: StringName) -> void:
-	_node()._to(StringName("story_" + mood), 4.0)
+## A story moment: &"dark" or &"tense" comes in slowly and stays until stop(), or for so many seconds.
+static func story(mood: StringName, seconds: float = 0.0) -> void:
+	var music := _node()
+	music._in_menu = false
+	music._to(StringName("story_" + mood), 4.0)
+	music._lasts = seconds
 
 
 ## Follow a match: its countdown, last minute and end.
@@ -116,6 +121,7 @@ func _to(sound: StringName, fade: float) -> void:
 	if sound == _playing:
 		return
 	_playing = sound
+	_lasts = 0.0
 	_aim[_front] = 0.0
 	_rate[_front] = 1.0 / maxf(fade, 0.01)
 	if sound == &"":
@@ -139,6 +145,10 @@ func _process(delta: float) -> void:
 	var real := delta / maxf(Engine.time_scale, 0.01)
 	if is_instance_valid(_game):
 		_watch_clock()
+	if _lasts > 0.0 and not get_tree().paused:
+		_lasts -= real
+		if _lasts <= 0.0:
+			_to(&"", 6.0)
 	_duck = move_toward(_duck, DUCK if _speaking() else 0.0, real * absf(DUCK) * DUCK_RATE)
 	for i in 2:
 		var player := _players[i]

@@ -1,20 +1,16 @@
 extends SceneTree
-## Turns the raw model written by art/soldier/build.py into the resource the game loads.
-## Run: godot --headless --path game --script res://characters/soldier/import_soldier.gd -- <work dir>
-
-const SIDES: Array[String] = ["lantern", "corvane"]
+## Turns the raw model written by art/soldier/people.py into the resource the game loads.
+## Run: godot --headless --path game --script res://characters/soldier/import_soldier.gd -- <work dir> <name>...
 
 
 func _init() -> void:
-	var work := OS.get_cmdline_user_args()[0]
-	for side in SIDES:
-		var folder := work.path_join(side)
-		if FileAccess.file_exists(folder.path_join("model.json")):
-			_import(folder, side)
+	var args := OS.get_cmdline_user_args()
+	for i in range(1, args.size()):
+		_import(args[0].path_join(args[i]), args[i])
 	quit()
 
 
-func _import(folder: String, side: String) -> void:
+func _import(folder: String, model_name: String) -> void:
 	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("model.json")))
 	var blob := FileAccess.get_file_as_bytes(folder.path_join("model.bin"))
 	var model := SoldierModel.new()
@@ -48,8 +44,8 @@ func _import(folder: String, side: String) -> void:
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		model.meshes["%s %d" % [entry.group, int(entry.level)]] = mesh
-	ResourceSaver.save(model, "res://characters/models/%s.res" % side, ResourceSaver.FLAG_COMPRESS)
-	print("imported ", side)
+	ResourceSaver.save(model, "res://characters/models/%s.res" % model_name, ResourceSaver.FLAG_COMPRESS)
+	print("imported ", model_name)
 
 
 func _vectors(values: PackedFloat32Array) -> PackedVector3Array:

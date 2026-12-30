@@ -45,6 +45,7 @@ const SECTIONS := [
 		[&"shadows", "Shadows", "Off is faster."],
 		[&"smooth_edges", "Smooth edges", "Softens jagged lines. Off is a little faster."],
 		[&"fine_edges", "Finest edges", "Draws every edge twice. Much slower."],
+		[&"steady_picture", "Steady speed", "Draws a little softer for a moment when the laptop falls behind."],
 		[&"grade", "Film look", "Contrast, tint, grain and blur when aiming. Off is faster."],
 		[&"aim_blur", "Soft gun when aiming", "The near parts of the gun go soft, as in a camera. Off is faster."],
 		[&"clouds", "Clouds", "Drifting clouds and their shadows. Off shows a still sky."],
