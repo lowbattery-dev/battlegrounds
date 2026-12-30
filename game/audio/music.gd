@@ -55,7 +55,11 @@ static func stop(fade: float = 1.0) -> void:
 
 ## A short piece, once, from its start.
 static func cue(sound: StringName) -> void:
-	_node()._to(sound, 0.05)
+	var music := _node()
+	# Again from the top, even if it is the piece that played last.
+	music._playing = &""
+	music._aim[music._front] = 0.0
+	music._to(sound, 0.05)
 
 
 ## A story moment: &"dark" or &"tense" comes in slowly and stays until stop(), or for so many seconds.
