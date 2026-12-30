@@ -21,8 +21,8 @@ const TAILGATE: Array[Vector3] = [Vector3(5.6, 0.05, -13.6), Vector3(5.8, 0.05, 
 const AT_DOOR: Array[Vector3] = [Vector3(22.8, 0.05, -16.9), Vector3(25.5, 0.05, -16.9)]
 ## Seconds at the hut before one of them lights a flare.
 const FLARE_AFTER := 90.0
-## Gade's way from her hut to the lamp.
-const TO_LAMP: Array[Vector3] = [Vector3(24.2, 0.05, -16.0), Vector3(26.8, 0.05, -13.0), Vector3(28.0, 0.05, -8.0),
+## Gade's way from her hut to the lamp; the first step is through her own door.
+const TO_LAMP: Array[Vector3] = [Vector3(24.1, 0.05, -16.6), Vector3(26.8, 0.05, -13.0), Vector3(28.0, 0.05, -8.0),
 		Vector3(28.6, 0.05, -3.6), Vector3(29.2, 0.05, 1.2)]
 
 var world_set: Set
@@ -430,7 +430,8 @@ func _drop_load(by_truck: StoryGroup) -> void:
 	var load_at := world_set.load_of_chain
 	var speed := 0.0
 	var floor_y := 2.7
-	while load_at.position.y > floor_y:
+	# A Vector3 stores 32-bit numbers: compared with exactly 2.7 it never gets there.
+	while load_at.position.y > floor_y + 0.001:
 		speed += Fighter.GRAVITY / Engine.physics_ticks_per_second
 		load_at.position.y = maxf(load_at.position.y - speed / Engine.physics_ticks_per_second, floor_y)
 		await _take.tick
@@ -539,7 +540,7 @@ func _lamp() -> void:
 	await say(&"l1_390")
 	await say(&"l1_400")
 	objective("Follow Gade", gade)
-	gade.lead(PackedVector3Array(TO_LAMP), player)
+	gade.lead(PackedVector3Array(TO_LAMP), player, 1)
 	say(&"l1_410")
 	say(&"l1_420")
 	say(&"l1_430")

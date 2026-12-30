@@ -11,8 +11,8 @@ const SETS := {
 			["north", Vector3(-3.0, 1.65, -9.0), Vector3(14.0, 1.5, -18.0), 68.0], ["dock", Vector3(2.0, 1.65, 9.5), Vector3(-2.0, 1.0, -10.0), 68.0]],
 	"office": [["sheds", Vector3(-22.0, 1.65, 3.0), Vector3(-12.0, 1.0, 10.0), 68.0], ["nets", Vector3(-20.5, 1.65, 6.0), Vector3(-13.0, 1.2, 9.5), 62.0],
 			["desk", Vector3(-4.6, 1.65, 14.0), Vector3(-2.6, 0.7, 12.0), 62.0], ["tracks", Vector3(-1.0, 1.65, 9.6), Vector3(12.0, 0.0, 8.0), 68.0]],
-	"end": [["hut", Vector3(22.0, 1.65, -13.0), Vector3(24.2, 1.1, -18.0), 62.0], ["crane", Vector3(-4.0, 1.65, -9.5), Vector3(1.0, 4.0, -15.4), 68.0],
-			["lamp", Vector3(21.0, 1.65, 6.0), Vector3(28.0, 2.6, -0.5), 62.0], ["horn", Vector3(2.0, 1.65, -9.6), Vector3(12.0, 2.8, -11.0), 62.0]],
+	"end": [["hut", Vector3(24.8, 1.65, -13.0), Vector3(23.6, 1.0, -18.0), 62.0], ["crane", Vector3(-4.0, 1.65, -9.5), Vector3(1.0, 4.0, -15.4), 68.0],
+			["lamp", Vector3(21.0, 1.65, 6.0), Vector3(28.0, 2.6, -0.5), 62.0], ["horn", Vector3(8.0, 1.65, -8.4), Vector3(12.0, 3.0, -11.6), 62.0], ["lock", Vector3(25.2, 1.55, -16.0), Vector3(24.3, 1.0, -18.0), 62.0]],
 	# With the lamp lit: the mission's card picture and the end of the mission as the player sees it.
 	"lit": [["card", Vector3(23.4, 1.5, 5.6), Vector3(29.5, 2.1, -3.0), 56.0], ["pump", Vector3(29.4, 1.65, 3.0), Vector3(27.6, 1.0, -1.0), 62.0],
 			["beam", Vector3(26.0, 2.2, 2.6), Vector3(44.0, 3.0, -10.0), 66.0], ["walk", Vector3(-6.0, 1.65, -4.0), Vector3(-10.0, 3.0, -11.6), 62.0]],

@@ -37,6 +37,8 @@ var surrendered: bool = false
 ## Recorded movements over the body: standing, talking, sitting (characters/moves).
 var moves: MovePlayer
 var _leg: int = 0
+## So many first legs of a lead are walked straight: indoors, where the paths do not go.
+var _straight := 0
 var _pause: float = 0.0
 ## Whom the script says to look at, and for how long somebody speaking is looked at anyway.
 var _watch: Node3D
@@ -105,9 +107,11 @@ func follow(who: Fighter, off: Vector3 = Vector3(1.6, 0.0, 1.6)) -> void:
 	slot_off = off
 
 
-## Walk these points, waiting and looking back whenever the one led falls behind.
-func lead(points: PackedVector3Array, who: Fighter) -> void:
+## Walk these points, waiting and looking back whenever the one led falls behind. The first "straight" of
+## them are walked in a straight line, out of a room the paths do not know.
+func lead(points: PackedVector3Array, who: Fighter, straight: int = 0) -> void:
 	order = &"lead"
+	_straight = straight
 	route = points
 	leader = who
 	_leg = 0
@@ -273,7 +277,10 @@ func carry_out(delta: float) -> void:
 	# Never in the player's way.
 	var player: Fighter = mission.player if mission else null
 	var crowding := player != null and team == player.team and not surrendered and Vector2(player.global_position.x - global_position.x, player.global_position.z - global_position.z).length() < 1.0
-	if goal != Vector3.INF:
+	if goal != Vector3.INF and order == &"lead" and _leg < _straight:
+		mover.stop()
+		wish = Vector3(goal.x - global_position.x, 0.0, goal.z - global_position.z).normalized() * pace
+	elif goal != Vector3.INF:
 		mover.go_to(goal)
 		wish = mover.direction(delta) * pace
 	else:
