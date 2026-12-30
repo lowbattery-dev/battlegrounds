@@ -272,10 +272,15 @@ func _rack_guns() -> void:
 		Studio.dress(model, Viewmodel.model_for(data))
 		hold.position = Vector3(4.82, row[1] + 0.05, -6.27)
 		hold.rotation.y = SIDE
-		for part in model.get_children():
-			var dim := (part as MeshInstance3D).material_override.duplicate() as ShaderMaterial
-			dim.set_shader_parameter(&"exposure", 0.7)
-			(part as MeshInstance3D).material_override = dim
+		_expose(model, 0.7)
+
+
+## Give a dressed gun its own strength of light.
+func _expose(model: Node3D, amount: float) -> void:
+	for part in model.get_children():
+		var own := (part as MeshInstance3D).material_override.duplicate() as ShaderMaterial
+		own.set_shader_parameter(&"exposure", amount)
+		(part as MeshInstance3D).material_override = own
 
 
 # ---------------------------------------------------------------- the views
@@ -356,6 +361,8 @@ func show_gun(gun: WeaponData) -> void:
 	_gun_mode = true
 	_spin.visible = true
 	_box = Studio.dress(_model, Viewmodel.model_for(gun))
+	# Against the lit bench the steel needs more of the soft box than it did against black.
+	_expose(_model, 2.1)
 	if fresh:
 		_by_hand = Vector2.ZERO
 
@@ -381,7 +388,7 @@ func _frame(point: Vector3, far: float, yaw: float, tilt: float, shift: Vector2,
 	var aside := Vector3(-shift.x * 2.0 * far * up * aspect, -shift.y * 2.0 * far * up, 0.0)
 	var at := GUN_AT + point + aside
 	_go({"from": at + Vector3(0.0, far * 0.16, far), "to": at, "fov": GUN_FOV, "yaw": yaw, "tilt": tilt, "focus_at": far,
-			"sharp": sharp, "falloff": falloff, "blur": 0.012 if soft else 0.005, "shade": Vector4(0.7, 0.55, 0.3, 0.45),
+			"sharp": sharp, "falloff": falloff, "blur": 0.012 if soft else 0.005, "shade": Vector4(0.7, 0.55, 0.3, 0.0),
 			"glass_a": Vector4.ZERO, "glass_b": Vector4.ZERO})
 
 

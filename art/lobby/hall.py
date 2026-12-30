@@ -80,7 +80,7 @@ def surfaces():
     material("paint_red", surface("rusty_painted_metal"), 1.0, (0.9, 0.14, 0.08), rough=0.45)
     material("pane", tint=(0.012, 0.018, 0.025), rough=0.08, metal=0.0)
     material("pane_lit", tint=(1.0, 0.62, 0.28), emit=0.9, rough=0.1)
-    material("bulb", tint=(1.0, 0.66, 0.32), emit=6.0)
+    material("bulb", tint=(1.0, 0.66, 0.32), emit=2.6)
     material("bulb_red", tint=(1.0, 0.05, 0.02), emit=4.5)
     material("bulb_green", tint=(0.08, 1.0, 0.4), emit=3.5)
     material("tube_light", tint=(0.7, 0.85, 1.0), emit=2.6)
