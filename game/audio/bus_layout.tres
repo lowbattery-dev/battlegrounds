@@ -1,4 +1,4 @@
-[gd_resource type="AudioBusLayout" load_steps=4 format=3]
+[gd_resource type="AudioBusLayout" load_steps=7 format=3]
 
 [sub_resource type="AudioEffectHardLimiter" id="limiter"]
 resource_name = "Limiter"
@@ -7,8 +7,8 @@ release = 0.08
 
 [sub_resource type="AudioEffectCompressor" id="glue"]
 resource_name = "Weapon glue"
-threshold = -9.0
-ratio = 2.5
+threshold = -6.0
+ratio = 2.0
 attack_us = 4000.0
 release_ms = 90.0
 gain = 0.0
@@ -21,6 +21,30 @@ attack_us = 1000.0
 release_ms = 180.0
 sidechain = &"PlayerGun"
 
+[sub_resource type="AudioEffectCompressor" id="blast_world"]
+resource_name = "Duck under a blast"
+threshold = -26.0
+ratio = 4.0
+attack_us = 1000.0
+release_ms = 450.0
+sidechain = &"Blast"
+
+[sub_resource type="AudioEffectCompressor" id="blast_guns"]
+resource_name = "Duck under a blast"
+threshold = -20.0
+ratio = 2.0
+attack_us = 1000.0
+release_ms = 320.0
+sidechain = &"Blast"
+
+[sub_resource type="AudioEffectCompressor" id="blast_music"]
+resource_name = "Duck under a blast"
+threshold = -26.0
+ratio = 3.0
+attack_us = 1000.0
+release_ms = 600.0
+sidechain = &"Blast"
+
 [resource]
 bus/0/name = &"Master"
 bus/0/effect/0/effect = SubResource("limiter")
@@ -29,13 +53,23 @@ bus/1/name = &"Weapons"
 bus/1/send = &"Master"
 bus/1/effect/0/effect = SubResource("glue")
 bus/1/effect/0/enabled = true
+bus/1/effect/1/effect = SubResource("blast_guns")
+bus/1/effect/1/enabled = true
 bus/2/name = &"World"
 bus/2/send = &"Master"
 bus/2/effect/0/effect = SubResource("duck")
 bus/2/effect/0/enabled = true
+bus/2/effect/1/effect = SubResource("blast_world")
+bus/2/effect/1/enabled = true
 bus/3/name = &"UI"
 bus/3/send = &"Master"
 bus/4/name = &"Voices"
 bus/4/send = &"Master"
 bus/5/name = &"PlayerGun"
 bus/5/send = &"Weapons"
+bus/6/name = &"Music"
+bus/6/send = &"Master"
+bus/6/effect/0/effect = SubResource("blast_music")
+bus/6/effect/0/enabled = true
+bus/7/name = &"Blast"
+bus/7/send = &"Master"

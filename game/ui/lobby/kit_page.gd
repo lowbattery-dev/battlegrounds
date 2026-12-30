@@ -180,6 +180,10 @@ func _refresh() -> void:
 	rewards.say("KILLSTREAKS  \u203a   " + "  \u00b7  ".join(kit.streaks.map(StreakList.title)).to_upper())
 	for card: Card in _cards.values():
 		card.queue_redraw()
+	# The big picture may have been asked for before it was made.
+	if _gun_side.visible:
+		var shown := kit.first() if String(_place).begins_with("primary") else kit.second()
+		_gun_picture.texture = Thumbs.picture(shown.key)
 	_main.queue_redraw()
 
 
@@ -283,7 +287,10 @@ func _press(place: StringName) -> void:
 
 func _enter(view: Control, slot: int) -> void:
 	_main.visible = false
-	_stage.visible = false
+	# The rewards lie over the boathouse; the picker and the workshop bring their own picture.
+	_stage.visible = view == _streaks
+	if view == _streaks:
+		_stage.show_place(&"rewards")
 	view.visible = true
 	view.call(&"open", slot)
 
@@ -310,8 +317,8 @@ func _end_rename(text: String) -> void:
 # ---------------------------------------------------------------- the screen
 
 func _show_soldier() -> void:
-	_stage.pool(Vector2(0.5, 0.4))
-	_stage.show_soldier(Loadout.primary(), 0.0)
+	_stage.show_place(&"kit")
+	_stage.show_soldier(Loadout.primary())
 
 
 ## Nothing behind shows, so the world need not be drawn while this is up.

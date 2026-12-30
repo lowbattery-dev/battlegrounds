@@ -48,6 +48,19 @@ var _shade: float = 0.0
 var _floor: float = 0.0
 ## Height of a roof over it, or INF under the open sky.
 var _roof: float = INF
+## When the last explosions went off, and how much of each large cloud the one going off now gets:
+## several at once lie over each other, so each is drawn with fewer, a little larger ones.
+var _recent: Array[float] = []
+var _share := 1.0
+## The large sheets still in the air that fill much of the view: [when each goes, how many views it
+## covers]. Past MOST_LAYERS of them a further explosion adds no more smoke (fire always is added):
+## see-through sheets over see-through sheets are what makes smoke slow, and by then one more cannot
+## be told apart. One explosion alone is always whole.
+var _layers: Array[Vector2] = []
+
+## How long an explosion counts as still burning.
+const AT_ONCE := 2.5
+const MOST_LAYERS := 10.0
 
 
 func _init(fx: Node) -> void:
@@ -81,6 +94,10 @@ func explosion(at: Vector3, radius: float, kind: StringName) -> void:
 		# On a map that lies under snow what is thrown up is white; the hole it leaves stays black.
 		what = what.duplicate()
 		what.tone = (what.tone as Color).lerp(Color(0.78, 0.8, 0.84), 0.82)
+	var now: float = _fx.now
+	_recent = _recent.filter(func(when: float) -> bool: return now - when < AT_ONCE)
+	_share = [1.0, 0.75, 0.5][mini(_recent.size(), 2)]
+	_recent.append(now)
 	var low := at.y - _floor < radius * 0.35
 	var centre := _clear_of_walls(at, radius * 0.3)
 	_flash(centre, radius * what.flash)
@@ -108,6 +125,8 @@ func explosion(at: Vector3, radius: float, kind: StringName) -> void:
 ## Take away what is still flying.
 func clear() -> void:
 	_bits.clear()
+	_recent.clear()
+	_layers.clear()
 
 
 ## The first picture: white, torn at the edges, black grit in front, and the glow the eye sees.
@@ -127,8 +146,8 @@ func _flash(at: Vector3, size: float) -> void:
 ## The burning gas: one ball in the middle, smaller ones thrown round it, each a little later, so
 ## that it has folds and lumps and no round edge. It stands on the floor, which takes its belly.
 func _fireballs(at: Vector3, radius: float, what: Dictionary) -> void:
-	for i in int(what.balls):
-		var size: float = radius * what.ball * (1.0 if i == 0 else _rng.randf_range(0.4, 0.8))
+	for i in _thinned(what.balls):
+		var size: float = radius * what.ball * (1.0 if i == 0 else _rng.randf_range(0.4, 0.8)) * _swell()
 		var out := Vector3.ZERO if i == 0 else _dome()
 		var at_ := at + out * size * 0.5 + Vector3.UP * size * 0.2
 		var burn: float = what.burn * _rng.randf_range(0.85, 1.15)
@@ -169,13 +188,13 @@ func _petrol(at: Vector3, radius: float, what: Dictionary) -> void:
 ## Dark smoke and dust that keeps the shape of the burst, rises and leans off with the wind.
 func _column(at: Vector3, radius: float, what: Dictionary) -> void:
 	var tone: Color = what.tone
-	var count: int = what.column
+	var count := _thinned(what.column)
 	var big := radius > 10.0
 	for i in count:
 		var high := float(i) / maxf(count - 1, 1)
 		var shade := _rng.randf_range(0.82, 1.2)
 		var colour := Color(tone.r * shade, tone.g * shade, tone.b * shade, 0.92 - high * 0.2)
-		var size := radius * _rng.randf_range(0.3, 0.46) * (1.0 if radius > 2.0 else 1.6)
+		var size := radius * _rng.randf_range(0.3, 0.46) * (1.0 if radius > 2.0 else 1.6) * _swell()
 		var rise := _rng.randf_range(0.3, 1.0) + high * (7.0 if big else 1.8)
 		var out := _dome()
 		var spread := 0.16
@@ -192,6 +211,7 @@ func _column(at: Vector3, radius: float, what: Dictionary) -> void:
 ## A low ring of dust racing out along the ground, stopped and turned by what stands in the way.
 func _dust_ring(at: Vector3, radius: float, count: int) -> void:
 	var world: World3D = _fx.get_viewport().find_world_3d()
+	count = _thinned(count)
 	for i in count:
 		var angle := TAU * (i + _rng.randf()) / count
 		var out := Vector3(cos(angle), 0.0, sin(angle))
@@ -202,7 +222,7 @@ func _dust_ring(at: Vector3, radius: float, count: int) -> void:
 			var wall := world.direct_space_state.intersect_ray(_ray)
 			if not wall.is_empty():
 				reach = maxf(_ray.from.distance_to(wall.position) - 0.4, 0.1)
-		var size := radius * _rng.randf_range(0.13, 0.24)
+		var size := radius * _rng.randf_range(0.13, 0.24) * _swell()
 		var shade := _rng.randf_range(0.8, 1.15)
 		# A burn below zero lays the picture low and wide.
 		_sim(T.SMOKEBURST, at + out * 0.15 + Vector3.UP * size * 0.1, out * reach * 3.6 + Vector3.UP * 0.15,
@@ -214,7 +234,7 @@ func _dust_ring(at: Vector3, radius: float, count: int) -> void:
 ## their tops and fall back. Nothing of it hangs in the air on its own.
 func _earth(at: Vector3, radius: float, count: int, tone: Color) -> void:
 	var ground := Vector3(at.x, maxf(_floor, at.y - 0.2), at.z)
-	for i in count:
+	for i in _thinned(count):
 		var way := (_dome() * 0.55 + Vector3.UP).normalized()
 		var top := radius * _rng.randf_range(0.28, 0.75)
 		var shade := _rng.randf_range(0.8, 1.15)
@@ -257,7 +277,7 @@ func _column_of_earth(at: Vector3, radius: float, tone: Color) -> void:
 ## A thin haze of dust that hangs in the light for a good while after, drifting.
 func _linger(at: Vector3, radius: float, tone: Color) -> void:
 	var dust := tone.lerp(Color(0.55, 0.5, 0.42), 0.6)
-	for i in 4:
+	for i in _thinned(4):
 		var spot := at + Vector3(_rng.randf_range(-0.45, 0.45), _rng.randf_range(0.05, 0.3), _rng.randf_range(-0.45, 0.45)) * radius
 		_sim(T.SMOKEBURST, spot, Vector3(_rng.randf_range(-0.2, 0.2), 0.06, _rng.randf_range(-0.2, 0.2)), _rng.randf_range(8.0, 12.0), 0.0, 0.3,
 				radius * 0.3, radius * _rng.randf_range(0.6, 0.85), Color(dust.r, dust.g, dust.b, 0.13), 0.0, 0.0, 0.5 + i * 0.15)
@@ -371,8 +391,41 @@ func _scorch(at: Vector3, size: float) -> void:
 ## One frame of a simulated sheet. burn is the life of its fire (0: smoke only); heat 0 to 3.9.
 func _sim(first: int, at: Vector3, velocity: Vector3, life: float, gravity: float, drag: float, size_from: float,
 		size_to: float, colour: Color, burn: float = 0.0, heat: float = 0.0, delay: float = 0.0) -> void:
+	if not _room_for(at, size_to, _fx.now + delay + life * 0.6, burn > 0.0):
+		return
 	_fx.puffs.emit(_fx.now + delay, at, velocity, life, gravity, drag, size_from, size_to, colour,
 			Color(-1.0 - first, burn, _floor, _level() * 4.0 + clampf(heat, 0.0, 3.9)))
+
+
+## Whether one more large sheet may be laid over the view (see MOST_LAYERS); fire always may.
+func _room_for(at: Vector3, size: float, until: float, fire: bool) -> bool:
+	var camera: Camera3D = _fx.get_viewport().get_camera_3d()
+	if camera == null:
+		return true
+	# The share of the view's height it takes, and so roughly the share of the view it covers.
+	var tall := size / maxf(camera.global_position.distance_to(at), 1.0)
+	var covers := minf(tall * tall, 1.0)
+	if covers < 0.04:
+		return true
+	var now: float = _fx.now
+	var total := 0.0
+	_layers = _layers.filter(func(one: Vector2) -> bool: return one.x > now)
+	for one in _layers:
+		total += one.y
+	if total > MOST_LAYERS and not fire and _recent.size() > 1:
+		return false
+	_layers.append(Vector2(until, covers))
+	return true
+
+
+## How many of a large cloud this explosion gets, never none where there were some.
+func _thinned(count: int) -> int:
+	return maxi(roundi(count * _share), mini(count, 1))
+
+
+## And how much larger each is, so that fewer still fill the same room.
+func _swell() -> float:
+	return 1.0 + (1.0 - _share) * 0.3
 
 
 ## One picture of the noise sheet. glow above 0 gives off light; flat is -2 to lie along the ground.

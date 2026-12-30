@@ -113,7 +113,9 @@ func stop() -> void:
 func _make_ghosts() -> void:
 	while _ghosts.size() < recorder.fighters.size():
 		var ghost := SoldierBody.new()
-		ghost.setup(recorder.fighters[_ghosts.size()].team)
+		var fighter := recorder.fighters[_ghosts.size()]
+		var worn := fighter.find_children("*", "SoldierBody", true, false) if is_instance_valid(fighter) else []
+		ghost.setup(fighter.team, null, (worn[0] as SoldierBody).look if worn else -1)
 		add_child(ghost)
 		_ghosts.append(ghost)
 		_seen.append(BodyState.new())

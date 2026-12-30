@@ -61,6 +61,10 @@ const SWAP := 0.5
 static var _icons := {}
 static var _data := {}
 static var _tuned := {}
+## Models and their parts merged, kept once loaded: read again from disk in the middle of a fight
+## each costs a hitch.
+static var _models := {}
+static var _wholes := {}
 
 
 ## Title, line and the rest of any thrown thing, gadget or perk. Empty for an unknown name.
@@ -76,16 +80,28 @@ static func icon(id: StringName) -> Texture2D:
 
 
 static func model(id: StringName) -> GunModel:
-	return load("res://weapons/models/m67.res" if id == &"frag" else MODELS % id) as GunModel
+	if not _models.has(id):
+		_models[id] = load("res://weapons/models/m67.res" if id == &"frag" else MODELS % id) as GunModel
+	return _models[id]
 
 
 ## Every part of a model as one mesh.
 static func whole(id: StringName) -> Mesh:
-	var from := model(id)
-	var tool := SurfaceTool.new()
-	for part: StringName in from.parts:
-		tool.append_from(from.parts[part], 0, Transform3D.IDENTITY)
-	return tool.commit()
+	if not _wholes.has(id):
+		var from := model(id)
+		var tool := SurfaceTool.new()
+		for part: StringName in from.parts:
+			tool.append_from(from.parts[part], 0, Transform3D.IDENTITY)
+		_wholes[id] = tool.commit()
+	return _wholes[id]
+
+
+## Read everything that can be thrown, set down or dropped, behind the loading cover.
+static func warm() -> void:
+	for id: StringName in THROWN.keys() + GADGETS.keys() + [&"pack"]:
+		if id == &"frag" or ResourceLoader.exists(MODELS % id):
+			whole(id)
+			model(id).world_skin()
 
 
 ## The numbers of something that does damage, in the form bullets and blasts use.

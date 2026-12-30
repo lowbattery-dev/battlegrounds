@@ -70,7 +70,7 @@ func _step(delta: float) -> void:
 		StreakSound.at(&"mortar_thump", far, 2.0, 60.0, randf_range(0.93, 1.07))
 		_thumps += 1
 	while _whistled < _lands.size() and _age >= _lands[_whistled] - WHISTLE:
-		StreakSound.at(&"whistle", _at[_whistled] + Vector3.UP * 3.0, -2.0, 16.0, randf_range(0.92, 1.1))
+		StreakSound.at(&"whistle", _at[_whistled] + Vector3.UP * 3.0, -5.0, 16.0, randf_range(0.92, 1.1))
 		_whistled += 1
 	while _landed < _lands.size() and _age >= _lands[_landed]:
 		_hit(_at[_landed])
