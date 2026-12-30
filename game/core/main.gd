@@ -70,6 +70,7 @@ func open_start_screen() -> void:
 	add_child(start_screen)
 	start_screen.range_wanted.connect(start_range, CONNECT_DEFERRED)
 	start_screen.play.connect(start_match, CONNECT_DEFERRED)
+	Music.menu()
 
 
 func start_range() -> void:
@@ -112,6 +113,7 @@ func start_match(setup: MatchSetup) -> void:
 	move_child(_hud, -1)
 	match_hud.again.connect(start_match.bind(setup), CONNECT_DEFERRED)
 	match_hud.leave.connect(open_start_screen, CONNECT_DEFERRED)
+	Music.watch(game)
 	await _show(cover)
 	_take_mouse()
 	game.begin()
@@ -128,6 +130,7 @@ func _mode(setup: MatchSetup) -> Match:
 
 ## Take down whatever is up.
 func leave() -> void:
+	Music.stop()
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	for node: Node in [start_screen, match_hud, _hud, game, player if game == null else null, map if game == null else null]:

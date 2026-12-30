@@ -257,7 +257,7 @@ func _fall(delta: float) -> void:
 func _crash(where: Vector3) -> void:
 	var up := where + Vector3.UP * 1.2
 	Fx.explosion(up, 8.0, &"crash")
-	Sfx.play_at(&"explosion", up)
+	Sfx.play_at(&"explosion", up, 6.0)
 	keeper.game.recorder.note_boom(up, 8.0)
 	if where.y > -0.3:
 		Flames.make(keeper, where, 2.6, 10.0)

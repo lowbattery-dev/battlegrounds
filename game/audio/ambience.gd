@@ -92,6 +92,8 @@ var hush: float = 0.0
 var rain := 0.0
 var snow := 0.0
 var sheltered := false
+## What boots sound like off the hard ground here.
+var loose_ground: StringName = &"step_dirt"
 ## How many single sounds there have been.
 var spoken := 0
 
@@ -115,10 +117,16 @@ static func for_map(map_name: StringName) -> Ambience:
 			Places.drydock(ambience)
 		&"relay":
 			Places.relay(ambience)
+			ambience.loose_ground = &"step_snow"
 		&"switchyard":
 			Places.switchyard(ambience)
+			ambience.loose_ground = &"step_gravel"
 		&"range":
 			Places.firing_range(ambience)
+		&"glasshouse":
+			Places.glasshouse(ambience)
+		&"breakwater":
+			Places.breakwater(ambience)
 		_:
 			push_warning("Ambience: nothing written for '%s'" % map_name)
 	return ambience
@@ -177,6 +185,7 @@ func follow(weather: Node) -> void:
 func _ready() -> void:
 	_random.randomize()
 	_users += 1
+	Sfx.loose_ground = loose_ground
 	_make_buses()
 	for entry: Array in RAIN:
 		_bed(entry[0], -40.0)
@@ -215,6 +224,7 @@ func _exit_tree() -> void:
 			if AudioServer.get_bus_effect(bus, k) == _echoes[i]:
 				AudioServer.remove_bus_effect(bus, k)
 	_echoes.clear()
+	Sfx.loose_ground = &"step_dirt"
 	_users -= 1
 	if _users == 0:
 		for name_: StringName in [WALLED, OUTSIDE, NEAR]:

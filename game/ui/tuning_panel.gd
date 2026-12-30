@@ -35,6 +35,8 @@ const SECTIONS := [
 		[&"volume_world", "World volume", "Footsteps, bullet impacts and surroundings."],
 		[&"volume_ui", "Hit and menu sounds", "The tick when you hit, and menu clicks."],
 		[&"volume_voices", "Voices", "Your team's radio, and everyone in the story."],
+		[&"volume_music", "Music volume", "The menu, the countdown, the last minute and the end."],
+		[&"menu_music", "Menu music", "Three to choose between by ear, or off."],
 	]],
 	["PICTURE AND SPEED", [
 		[&"render_scale", "Picture sharpness", "Lower is faster."],
@@ -66,6 +68,8 @@ const SLIDERS := {
 	&"volume_weapons": [0.05, "percent"],
 	&"volume_world": [0.05, "percent"],
 	&"volume_voices": [0.05, "percent"],
+	&"volume_music": [0.05, "percent"],
+	&"menu_music": [1.0, "tune"],
 	&"volume_ui": [0.05, "percent"],
 	&"render_scale": [0.01, "percent"],
 }
@@ -216,8 +220,18 @@ func _add_slider(key: StringName, box: VBoxContainer, top: HBoxContainer, reset:
 	_refresh[key] = func() -> void:
 		var amount := Settings.num(key)
 		slider.set_value_no_signal(amount)
-		value.text = "%d%%" % roundi(amount * 100.0) if style[1] == "percent" else String(style[1]) % amount
+		value.text = _reading(String(style[1]), amount)
 		reset.disabled = is_equal_approx(amount, _default(key))
+
+
+## A slider's number in words: a share as percent, a menu tune by its number or "Off".
+func _reading(style: String, amount: float) -> String:
+	match style:
+		"percent":
+			return "%d%%" % roundi(amount * 100.0)
+		"tune":
+			return "Off" if amount < 0.5 else "Tune %d" % roundi(amount)
+	return style % amount
 
 
 func _add_switch(key: StringName, box: VBoxContainer, top: HBoxContainer, reset: Button, explanation: String) -> void:

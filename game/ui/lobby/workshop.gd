@@ -247,7 +247,7 @@ func _keep(part: StringName) -> void:
 	else:
 		kit.primary_parts = parts
 	Loadout.save()
-	Sfx.play(&"armoury_take")
+	Sfx.fit(_place)
 	_gun = _fitted()
 	_try(_gun.fitted)
 	_stage.show_gun(_gun)
