@@ -5,7 +5,7 @@ extends Bot
 
 signal arrived_there
 
-## stand, go, follow, lead, patrol, hunt or give_up.
+## stand, go, follow, lead, patrol, crawl, hunt or give_up.
 var order: StringName = &"stand"
 var cast_name: StringName = &""
 var mission: Mission
@@ -22,6 +22,8 @@ var tight: bool = false
 var stays: bool = true
 var run: bool = false
 var kneeling: bool = false
+## Lie flat, and stay flat until false again.
+var lying: bool = false
 ## "" , point or hands_up. A stand-in: the arm bones are turned by hand until the body has real poses.
 var pose: StringName = &""
 var point_at := Vector3.ZERO
@@ -66,6 +68,7 @@ func _ready() -> void:
 # ---------------------------------------------------------------- orders
 
 func stand(where: Vector3 = Vector3.INF, look: Vector3 = Vector3.INF) -> void:
+	lying = false
 	order = &"stand" if where == Vector3.INF else &"go"
 	at = where
 	face = look
@@ -95,6 +98,14 @@ func lead(points: PackedVector3Array, who: Fighter) -> void:
 func patrol(points: PackedVector3Array) -> void:
 	order = &"patrol"
 	route = points
+	_leg = 0
+
+
+## Flat on the ground, straight from point to point: under wagons, where the walking mesh has no ground.
+func crawl(points: PackedVector3Array) -> void:
+	order = &"crawl"
+	route = points
+	lying = true
 	_leg = 0
 
 
@@ -161,6 +172,7 @@ func carry_out(delta: float) -> void:
 		_turn(mission.player.eyes() if mission and mission.player else at, delta)
 		return
 	var goal := Vector3.INF
+	var straight := Vector3.ZERO
 	var hurry := run
 	var pace := 1.0
 	match order:
@@ -194,6 +206,17 @@ func carry_out(delta: float) -> void:
 							at = end
 							order = &"stand"
 							arrived_there.emit()
+		&"crawl":
+			if _leg < route.size():
+				var to := route[_leg] - global_position
+				to.y = 0.0
+				if to.length() > 0.25:
+					straight = to.normalized()
+				else:
+					_leg += 1
+					if _leg >= route.size():
+						order = &"stand"
+						arrived_there.emit()
 		&"patrol":
 			pace = 0.42
 			if _pause > 0.0:
@@ -216,6 +239,7 @@ func carry_out(delta: float) -> void:
 		wish = mover.direction(delta) * pace
 	else:
 		mover.stop()
+		wish = straight
 	if crowding and wish.length() < 0.3:
 		var away := global_position - player.global_position
 		away.y = 0.0
@@ -232,6 +256,8 @@ func carry_out(delta: float) -> void:
 		_turn(face, delta)
 	if kneeling and wish.length() < 0.1:
 		hold_button(&"crouch", true)
+	if lying != _lie_down:
+		tap(&"prone")
 
 
 func _turn(point_to: Vector3, _delta: float) -> void:
