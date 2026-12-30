@@ -76,6 +76,7 @@ func _shell_lands() -> void:
 func get_out() -> void:
 	level.checkpoint()
 	level.weapons_free(true)
+	level.pell_works(false)
 	Sfx.play_at(&"explosion_far", Vector3(60.0, 0.0, -50.0))
 	await level.seconds(1.6)
 	level.say(&"l3_270")
@@ -89,6 +90,8 @@ func get_out() -> void:
 	var marrow: Companion = level.company[&"marrow"]
 	marrow.go(Vector3(2.9, 0.05, 3.9), false, Vector3(2.8, 1.5, 12.0))
 	marrow.kneeling = false
+	# Watching at the far window, her deaf side to the noise.
+	marrow.posture(&"look_out")
 	for row: Array in [[&"pell", Vector3(4.5, 0.05, -1.7)], [&"ruta", Vector3(5.0, 0.05, -4.3)], [&"bas", Vector3(3.6, 0.05, -2.4)]]:
 		level.company[row[0]].go(row[1], true, Vector3(12.0, 1.4, -3.2))
 		level.company[row[0]].kneeling = false
@@ -122,6 +125,8 @@ func get_out() -> void:
 	_down_bas()
 	wounded.lay(FELL_AT, Vector3(0.0, 0.0, -1.0))
 	marrow.kneeling = true
+	marrow.posture(&"")
+	marrow.look_at_person(wounded.who)
 	level.put(marrow, FELL_AT + Vector3(0.75, 0.0, 0.55), 60.0)
 	marrow.face = FELL_AT + Vector3(0.0, 0.2, 0.0)
 	await level.seconds(2.4)
@@ -272,6 +277,7 @@ func _hold_the_door(marrow: Companion) -> void:
 func ours() -> void:
 	level.checkpoint()
 	level.weapons_free(false)
+	level.pell_works(true)
 	level.night.set_stage(&"storm", 2.0)
 	var screen: Node3D = level.room.screen
 	screen.settle(1.0)

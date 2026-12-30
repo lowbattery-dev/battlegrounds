@@ -316,6 +316,8 @@ func waves() -> void:
 	level.night.set_stage(&"night", 14.0)
 	level.weapons_free(true)
 	_station_friends()
+	# Pell does not fight: he works.
+	level.pell_works(true)
 	level.objective("Protect Pell. Signal %d%%" % _room.screen.percent, Room.SET_AT)
 	_still_from = level.player.global_position
 	_still = 0.0
@@ -341,11 +343,11 @@ func waves() -> void:
 		await level.seconds(0.2)
 	level.say(&"l3_220")
 	var ruta: Companion = level.company[&"ruta"]
-	ruta.face = level.player.eyes()
+	ruta.look_at_person(level.player)
 	await _fight(50, 0.75)
 	level.say(&"l3_230")
 	await level.seconds(4.0)
-	ruta.face = Vector3.INF
+	ruta.look_at_person(null)
 	# The third: smoke at the west, climbers at the east, and one for the cable.
 	if not _ladder_up:
 		_raise_ladder()
@@ -389,6 +391,8 @@ func dark() -> void:
 	level.checkpoint()
 	level.weapons_free(true)
 	_station_friends()
+	# Pell does not fight: he works.
+	level.pell_works(true)
 	level.night.set_stage(&"dark", 0.12)
 	Sfx.play_at(&"explosion_far", Vector3(18.0, 2.0, -18.0))
 	level.say(&"l3_240", true)

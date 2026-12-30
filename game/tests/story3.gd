@@ -235,7 +235,10 @@ func play_waves() -> void:
 			room.screen.percent = mini(room.screen.percent + 5, 66)
 			var men := alive_here()
 			men.sort_custom(func(a: Sentry, b: Sentry) -> bool: return a.global_position.distance_to(player.global_position) < b.global_position.distance_to(player.global_position))
-			if not men.is_empty() and (mission.clock > 0.0):
+			# Leave the man for the cable to get there.
+			if not siege.get(&"_plug_out"):
+				men.erase(siege.get(&"_plug_man"))
+			if not men.is_empty():
 				for man in men:
 					if man.global_position.x > -10.0 and man.global_position.x < 6.0 and absf(man.global_position.z) < 5.4:
 						reached_in += 1
