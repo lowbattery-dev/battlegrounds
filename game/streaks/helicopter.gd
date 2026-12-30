@@ -55,7 +55,7 @@ func _build() -> void:
 	(_model.find_child("tail_rotor", true, false) as Node3D).visible = false
 	_disc = _make_disc(HUB, 7.05, Basis.IDENTITY)
 	_tail_disc = _make_disc(TAIL, 1.32, Basis(Vector3.FORWARD, PI * 0.5))
-	_rotor_voice = StreakSound.loop(&"rotor", body, 3.0, 28.0)
+	_rotor_voice = StreakSound.loop(&"rotor", body, -5.0, 28.0)
 	_turbine_voice = StreakSound.loop(&"turbine", body, -12.0, 12.0)
 	_start()
 	_build_body()
