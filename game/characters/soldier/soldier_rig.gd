@@ -11,6 +11,9 @@ const LEG_POLE := Vector3(0.0, 0.0, -1.0)
 ## The eyes, from the head joint.
 const EYE := Vector3(0.0, 0.072, -0.115)
 
+## The poses of movement are made for one build of body; this rig fits them to its own. Off for a pose
+## already made for this body.
+var as_standard := true
 var skeleton := Skeleton3D.new()
 ## Each bone's turn and place in the body's space, filled in by solve_trunk() and solve_limbs().
 var turns: Array[Basis] = []
@@ -21,6 +24,9 @@ var parents := PackedInt32Array()
 var hand_rest: Array[Basis] = [Basis.IDENTITY, Basis.IDENTITY]
 
 var _ids := {}
+## How much higher this body's hips and ankles stand than the standard build's.
+var _stature := 0.0
+var _ankle := 0.0
 var _written: Array[Quaternion] = []
 var _curled: Array[float] = [0.0, 0.0]
 var _root := 0
@@ -40,6 +46,8 @@ var _calf: Array[int] = []
 var _foot: Array[int] = []
 var _ball: Array[int] = []
 var _fingers: Array = [[], []]
+## Each finger bone's turn closed round what the hand holds, by bone number.
+var _closed: Array[Dictionary] = [{}, {}]
 ## The bones a pose moves. Fingers join them only while a hand opens.
 var _moved := PackedInt32Array()
 ## For each limb bone, its resting frame turned inside out.
@@ -62,6 +70,11 @@ func _init(model: SoldierModel) -> void:
 		turns.append(Basis.IDENTITY)
 		_written.append(Quaternion.IDENTITY)
 		places.append(rest[i])
+	var thigh := rest[id("thigh_r")]
+	var calf := rest[id("calf_r")]
+	var foot := rest[id("foot_r")]
+	_ankle = foot.y - 0.095
+	_stature = foot.y + thigh.distance_to(calf) + calf.distance_to(foot) + rest[id("pelvis")].y - thigh.y - 0.968
 	_root = id("root")
 	_pelvis = id("pelvis")
 	_spine = [id("spine_01"), id("spine_02"), id("spine_03")]
@@ -78,8 +91,9 @@ func _init(model: SoldierModel) -> void:
 		_foot.append(id("foot_" + side))
 		_ball.append(id("ball_" + side))
 	for s in 2:
-		for finger: String in ["thumb_01_", "index_01_", "middle_01_"]:
-			_fingers[s].append(id(finger + SIDES[s]))
+		for finger: String in ["thumb_01_", "index_01_", "middle_01_", "ring_01_", "pinky_01_"]:
+			if _ids.has(finger + SIDES[s]):
+				_fingers[s].append(id(finger + SIDES[s]))
 	_moved = PackedInt32Array([_pelvis, _spine[0], _spine[1], _spine[2], _neck, _head])
 	_unrest.resize(rest.size())
 	for s in 2:
@@ -120,6 +134,9 @@ func solve_trunk(pose: SoldierPose) -> void:
 	places[_root] = Vector3.ZERO
 	turns[_pelvis] = pose.hips
 	places[_pelvis] = pose.hips_at
+	if as_standard:
+		# Upright it counts in full, lying down not at all.
+		places[_pelvis].y += _stature * smoothstep(0.2, 0.6, pose.hips_at.y)
 	var from := pose.hips.get_rotation_quaternion()
 	var to := pose.chest.get_rotation_quaternion()
 	turns[_spine[0]] = Basis(from.slerp(to, 0.3))
@@ -187,18 +204,25 @@ func _solve_arm(s: int, pose: SoldierPose) -> void:
 	if mine.length_squared() > 0.0001 and theirs.length_squared() > 0.0001:
 		turns[lower] = Basis(axis, mine.signed_angle_to(theirs, axis) * 0.65) * turns[lower]
 	var curl := deg_to_rad(pose.open_hands[s])
-	# A closed hand is how the glove was made: the fingers just ride on it, with nothing to write.
-	var moving := curl != 0.0 or _curled[s] != 0.0
-	_curled[s] = curl
-	var across := (turns[hand] * hand_rest[s].x).normalized() if moving else Vector3.RIGHT
-	if not moving:
+	# A closed hand stays as it closed on the gun: the fingers just ride on it, with nothing to write.
+	if curl == _curled[s]:
 		return
-	var i := 0
-	for finger: int in _fingers[s]:
-		turns[finger] = Basis(across, curl * (0.6 if i == 0 else 1.0)) * turns[hand]
-		_place(finger)
-		_write(finger)
-		i += 1
+	_curled[s] = curl
+	var across := hand_rest[s].x.normalized()
+	for i in _fingers[s].size():
+		var finger: int = _fingers[s][i]
+		var closed: Quaternion = _closed[s].get(finger, Quaternion.IDENTITY)
+		skeleton.set_bone_pose_rotation(finger, Quaternion(across, curl * (0.6 if i == 0 else 1.0)) * closed)
+
+
+## Close one hand's fingers: bone names to their turns, as SoldierGrip works them out.
+func grip(side: int, turns_of: Dictionary) -> void:
+	_closed[side].clear()
+	_curled[side] = 0.0
+	for bone: String in turns_of:
+		var i := id(bone)
+		_closed[side][i] = turns_of[bone]
+		skeleton.set_bone_pose_rotation(i, turns_of[bone])
 
 
 ## Half way between an arm that only swung out from the chest and one that rolled as well.
@@ -213,7 +237,8 @@ func settle_shoulder(s: int) -> void:
 
 func _solve_leg(s: int, pose: SoldierPose) -> void:
 	_place(_thigh[s])
-	_two_bones(_thigh[s], _calf[s], _foot[s], pose.feet[s], pose.knees[s])
+	var ankle := pose.feet[s] + Vector3(0.0, _ankle if as_standard else 0.0, 0.0)
+	_two_bones(_thigh[s], _calf[s], _foot[s], ankle, pose.knees[s])
 	turns[_foot[s]] = pose.foot_turns[s]
 	_place(_ball[s])
 	turns[_ball[s]] = pose.foot_turns[s] * Basis(Vector3.RIGHT, deg_to_rad(pose.toes[s]))

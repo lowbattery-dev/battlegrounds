@@ -952,7 +952,7 @@ func _scratch() -> void:
 	var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye.origin, eye.origin - eye.basis.z * 1.3, 1))
 	if not wall.is_empty():
 		var surface := Surface.of(wall.collider)
-		Sfx.impact(surface, wall.position)
+		Sfx.play_at(&"knife_wall", wall.position)
 		Fx.impact(wall.position, wall.normal, surface, -eye.basis.z, wall.collider)
 
 

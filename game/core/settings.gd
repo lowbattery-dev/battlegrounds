@@ -20,6 +20,9 @@ const RANGES := {
 	&"volume_world": [1.0, 0.0, 1.0],
 	&"volume_ui": [1.0, 0.0, 1.0],
 	&"volume_voices": [1.0, 0.0, 1.0],
+	&"volume_music": [0.7, 0.0, 1.0],
+	# Which of the three menu tracks plays; 0 is none.
+	&"menu_music": [1.0, 0.0, 3.0],
 	&"render_scale": [0.67, 0.4, 1.0],
 }
 const SWITCHES := {
@@ -121,10 +124,13 @@ func _apply(key: StringName) -> void:
 	var root := get_tree().root
 	match key:
 		&"volume_master": _bus(&"Master", values[key])
-		&"volume_weapons": _bus(&"Weapons", values[key])
+		&"volume_weapons":
+			_bus(&"Weapons", values[key])
+			_bus(&"Blast", values[key])
 		&"volume_world": _bus(&"World", values[key])
 		&"volume_ui": _bus(&"UI", values[key])
 		&"volume_voices": _bus(&"Voices", values[key])
+		&"volume_music": _bus(&"Music", values[key])
 		&"render_scale": root.scaling_3d_scale = values[key]
 		&"vsync":
 			var sync := DisplayServer.VSYNC_ENABLED if values[key] else DisplayServer.VSYNC_DISABLED

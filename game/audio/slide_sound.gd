@@ -12,6 +12,9 @@ const GROUNDS := {
 	&"dirt": {"low": 0.2, "high": 0.02, "grain": 0.8, "ring": 0.0, "much": 0.0, "db": -11.0},
 	&"wood": {"low": 0.24, "high": 0.03, "grain": 0.45, "ring": 190.0, "much": 0.3, "db": -12.0},
 	&"metal": {"low": 0.5, "high": 0.08, "grain": 0.35, "ring": 830.0, "much": 0.28, "db": -15.0},
+	&"gravel": {"low": 0.42, "high": 0.05, "grain": 0.95, "ring": 0.0, "much": 0.0, "db": -10.0},
+	# Snow packs and hisses: more top, less weight.
+	&"snow": {"low": 0.6, "high": 0.14, "grain": 0.65, "ring": 0.0, "much": 0.0, "db": -14.0},
 }
 ## Seconds to come up and to die away.
 const COMING := 0.05
@@ -47,6 +50,8 @@ func _init(own: bool) -> void:
 
 ## Sounding, on this ground, at this share of the slide's full pace.
 func run(surface: StringName, pace: float) -> void:
+	if surface == &"dirt" and Sfx.loose_ground != &"step_dirt":
+		surface = &"snow" if Sfx.loose_ground == &"step_snow" else &"gravel"
 	if not GROUNDS.has(surface):
 		surface = &"concrete"
 	if surface != _surface:

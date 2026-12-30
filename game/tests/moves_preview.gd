@@ -28,16 +28,13 @@ class Doll extends Node3D:
 
 	func setup(who: String, what: String, armed: bool) -> void:
 		clip = what
-		var model := load("res://characters/models/%s.res" % who) as SoldierModel
+		if SoldierLook.TEAMS.has(who):
+			who = SoldierLook.TEAMS[who][0]
+		var model := PersonLook.model(who)
 		rig = SoldierRig.new(model)
 		add_child(rig.skeleton)
 		var body := MeshInstance3D.new()
-		var out := ArrayMesh.new()
-		var head := "head 0" if model.meshes.has("head 0") else "head_a 0"
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, SoldierLook._join(model.meshes, ["body 0", head] as Array[String]))
-		var person := who != "lantern" and who != "corvane"
-		out.surface_set_material(0, PersonLook.material(who) if person else SoldierLook.material(who))
-		body.mesh = out
+		body.mesh = PersonLook.mesh(who, 0)
 		body.custom_aabb = AABB(Vector3(-1.4, -0.4, -1.6), Vector3(2.8, 2.8, 3.2))
 		rig.skeleton.add_child(body)
 		body.skin = rig.skin()

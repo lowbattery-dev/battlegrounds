@@ -33,8 +33,6 @@ const smack = (f) => sat(mix(0.14,
 	[env(sweep(0.14, 230, 95, 0.012), 0.001, 0.028), -3],
 	[norm(env(hp(noise(0.05), 3800), 0.0002, 0.003)), -12]), 1.9);
 
-// Heard where the man is.
-[1, 2, 3, 4].forEach(v => { s(); n(`impact_flesh_${v}`, mix(0.2, [smack(1150 + v * 140), 0], [cloth(0.14, 1500 + v * 90, 0.004, 0.028), -13, 0.012]), -2); });
 
 // Heard in the shooter's own ears, with the marker: short, never loud.
 [1, 2, 3].forEach(v => { s(); n(`hit_${v}`, mix(0.11, [tick(2900 + v * 170, 0.004), -5], [clink(2250 + v * 110, 0.007), -12], [smack(900 + v * 90), -3, 0.002]), -5); });

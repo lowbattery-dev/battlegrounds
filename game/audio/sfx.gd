@@ -29,6 +29,14 @@ const SOUNDS := {
 	&"step_metal": [6, -13.0, &"World", 0.05],
 	&"step_wood": [6, -11.0, &"World", 0.06],
 	&"step_dirt": [6, -10.0, &"World", 0.07],
+	&"step_snow": [6, -10.0, &"World", 0.06],
+	&"step_gravel": [6, -9.0, &"World", 0.06],
+	# Kit rattling at a run, and the body of someone hurt or out of breath.
+	&"gear": [4, -13.0, &"World", 0.08],
+	&"heartbeat": [1, -7.0, &"UI", 0.0],
+	&"breath_hurt": [2, -12.0, &"UI", 0.04],
+	&"breath_run": [2, -13.0, &"UI", 0.04],
+	&"ricochet": [3, -4.0, &"World", 0.12],
 	&"crawl": [4, -9.0, &"World", 0.06],
 	&"land_concrete": [2, -6.0, &"World", 0.05],
 	&"land_metal": [2, -8.0, &"World", 0.05],
@@ -50,17 +58,25 @@ const SOUNDS := {
 	&"buzzer": [1, -8.0, &"World", 0],
 	&"mantle": [2, -8.0, &"World", 0.05],
 	&"casing": [4, -12.0, &"World", 0.08],
-	&"near_miss": [4, -4.0, &"World", 0.06],
+	&"near_miss": [4, 0.0, &"World", 0.1],
 	&"dive": [2, -5.0, &"World", 0.06],
 	&"breath_in": [1, -12.0, &"World", 0.03],
 	&"breath_out": [1, -11.0, &"World", 0.03],
 	&"knife_swing": [3, -7.0, &"World", 0.06],
 	&"knife_hit": [3, -4.0, &"World", 0.06],
+	&"knife_wall": [2, -9.0, &"World", 0.06],
 	&"grenade_pin": [1, -7.0, &"World", 0.02],
 	&"grenade_throw": [2, -8.0, &"World", 0.05],
 	&"grenade_bounce": [3, -5.0, &"World", 0.07],
-	&"explosion": [3, 0.0, &"Weapons", 0.05],
-	&"explosion_far": [3, -1.0, &"Weapons", 0.05],
+	# A blast, what rains down after it, its roll in the open, between walls and indoors, one far off,
+	# and the ring it leaves in the ears.
+	&"explosion": [3, 0.0, &"Blast", 0.05],
+	&"explosion_far": [3, -1.0, &"Blast", 0.05],
+	&"blast_debris": [3, -5.0, &"World", 0.06],
+	&"blast_tail_out": [2, -3.0, &"Blast", 0.04],
+	&"blast_tail_walls": [2, -2.0, &"Blast", 0.04],
+	&"blast_tail_in": [2, -2.0, &"Blast", 0.04],
+	&"ear_ring": [1, -18.0, &"UI", 0.0],
 	&"beep": [1, -9.0, &"World", 0],
 	&"rocket_fly": [1, -4.0, &"World", 0.03],
 	&"drone_fly": [1, -7.0, &"World", 0.02],
@@ -119,8 +135,8 @@ const SOUNDS := {
 	&"hit": [3, -2.0, &"UI", 0.04],
 	&"hit_head": [3, -3.0, &"UI", 0.03],
 	&"kill": [3, -2.5, &"UI", 0.02],
-	&"ui_move": [1, -12.0, &"UI", 0],
-	&"ui_select": [1, -8.0, &"UI", 0],
+	&"ui_move": [1, -5.0, &"UI", 0],
+	&"ui_select": [1, -2.0, &"UI", 0],
 	&"armoury_open": [1, -7.0, &"UI", 0],
 	&"armoury_pick": [1, -9.0, &"UI", 0],
 	&"armoury_take": [1, -7.0, &"UI", 0],
@@ -198,6 +214,16 @@ const LOOPS: Array[StringName] = [&"rocket_fly", &"drone_fly"]
 const VARIATIONS := 4
 const MORE_VARIATIONS := {&"m4a1": 6}
 ## Names of the per-surface sounds, built once so steps and hits make no new strings.
+## The sounds a part makes going on in the workshop, by where on the gun it goes: first the part,
+## then what holds it, so long after.
+const FITTING := {&"sight": [&"bolt_lay", &"catch_slap"], &"muzzle": [&"scope_in", &"cylinder_shut"], &"barrel": [&"break_open", &"break_shut"],
+	&"under": [&"handle_pull", &"handle_home"], &"side": [&"bolt_up", &"bolt_down"], &"magazine": [&"mag_out_light", &"mag_in_heavy"],
+	&"stock": [&"bolt_back", &"bolt_home"], &"trigger": [&"cylinder_open", &"dry_fire"], &"pair": [&"raise_light", &"slide_home"]}
+const FIT_AFTER := 0.22
+## How often a bullet on hard things sings off.
+const RICOCHETS := {&"metal": 0.35, &"concrete": 0.15}
+## How each ground takes a falling cartridge case: level in dB and pitch.
+const CASINGS := {&"concrete": [0.0, 1.0], &"metal": [2.0, 1.14], &"wood": [-2.0, 0.74], &"dirt": [-13.0, 0.62], &"flesh": [-13.0, 0.62]}
 const STEPS := {&"concrete": &"step_concrete", &"metal": &"step_metal", &"wood": &"step_wood", &"dirt": &"step_dirt", &"flesh": &"step_dirt"}
 const LANDS := {&"concrete": &"land_concrete", &"metal": &"land_metal", &"wood": &"land_wood", &"dirt": &"land_dirt", &"flesh": &"land_dirt"}
 const IMPACTS := {&"concrete": &"impact_concrete", &"metal": &"impact_metal", &"wood": &"impact_wood", &"dirt": &"impact_dirt", &"flesh": &"impact_flesh"}
@@ -209,13 +235,20 @@ const REACH := {
 	&"far_shotgun": [45.0, 600.0],
 	&"far_sniper": [60.0, 900.0],
 	&"explosion": [22.0, 400.0],
-	&"explosion_far": [70.0, 800.0],
+	&"explosion_far": [25.0, 800.0],
+	&"blast_debris": [6.0, 60.0],
+	&"blast_tail_out": [30.0, 500.0],
+	&"blast_tail_walls": [25.0, 300.0],
+	&"blast_tail_in": [20.0, 120.0],
 	&"rocket_fly": [12.0, 250.0],
 	&"drone_fly": [10.0, 200.0],
 	&"drone_down": [14.0, 250.0],
 	&"ping_steel": [14.0, 200.0],
 	&"buzzer": [10.0, 90.0],
 	&"impact_metal": [6.0, 110.0],
+	# Your own bullet meeting a man is heard from well off.
+	&"impact_flesh": [7.0, 90.0],
+	&"ricochet": [7.0, 110.0],
 	&"casing": [2.0, 20.0],
 	&"grunt": [5.0, 60.0],
 	&"death": [6.0, 70.0],
@@ -225,6 +258,8 @@ const DEFAULT_REACH := [4.0, 70.0]
 ## How far off another's gun is heard, up close.
 const GUN_REACH := [14.0, 350.0]
 const QUIET_REACH := [3.5, 34.0]
+## Another's gun against the same gun in the player's hands, in dB.
+const OTHERS_UNDER := 5.0
 
 const LOCAL_VOICES := 24
 const UI_VOICES := 4
@@ -238,6 +273,12 @@ const SHOT_3D_VOICES := 12
 const PENDING := 24
 
 const SOUND_SPEED := 343.0
+## A blast nearer than this dulls the ears, a metre further for every point of its size.
+const DEAFENS := 9.0
+## Seconds after the bang that the first stones land.
+const DEBRIS_AFTER := 0.3
+## Beyond this a blast throws no stones at the listener and has no roll of its own.
+const BLAST_NEAR := 45.0
 ## The action rings out over the last fifth of a magazine, within these limits.
 const LAST_SHARE := 0.2
 const LAST_FEWEST := 3
@@ -263,6 +304,8 @@ class Bank:
 
 ## 0 outdoors, 1 in a room. Picks between the two shot tails.
 var indoor: float = 0.0
+## What a map's loose ground is under a boot: earth, gravel or snow.
+var loose_ground: StringName = &"step_dirt"
 
 var _banks := {}
 ## A gun's shot as its holder hears it, and as others do.
@@ -295,10 +338,14 @@ var _next_tail: int = 0
 var _next_world: int = 0
 var _next_gunfire: int = 0
 
-## Shots and blasts that are still on their way to the listener.
+## Shots and blasts that are still on their way to the listener, and each blast's size.
 var _due := PackedFloat32Array()
 var _from := PackedVector3Array()
 var _what: Array[StringName] = []
+var _sizes := PackedFloat32Array()
+var _ears: BlastEars
+## Share of the directions round the listener that are closed by a wall.
+var _walled: float = 0.0
 
 var _probe_left: float = 0.0
 var _indoor_target: float = 0.0
@@ -332,6 +379,10 @@ func _ready() -> void:
 	_due.resize(PENDING)
 	_due.fill(-1.0)
 	_from.resize(PENDING)
+	_sizes.resize(PENDING)
+	_ears = BlastEars.new()
+	add_child(_ears)
+	add_child(preload("res://audio/body_sounds.gd").new())
 	_probe = PhysicsRayQueryParameters3D.new()
 	_probe.collision_mask = 1
 	Events.player_spawned.connect(func(p: Player) -> void: _player = p)
@@ -384,7 +435,8 @@ func prepare(weapon_id: StringName) -> void:
 	close.jitter = 0.022
 	var other := Bank.new()
 	other.streams = close.streams
-	other.gain = close.gain
+	# Always clearly under the player's own, even at arm's length.
+	other.gain = close.gain - OTHERS_UNDER
 	other.bus = &"Weapons"
 	other.jitter = 0.04
 	var heard: Array = QUIET_REACH if weapon_id.begins_with("quiet_") else GUN_REACH
@@ -429,18 +481,35 @@ func unfollow(node: Node3D) -> void:
 			_followed[i] = null
 
 
-## A named sound at a place in the world.
+## A named sound at a place in the world. For a blast, volume_db is its size: 0 a hand grenade,
+## more is bigger and deeper, less is smaller and sharper.
 func play_at(sound: StringName, at: Vector3, volume_db: float = 0.0) -> void:
 	# A blast is heard late and dull from far off, so it goes the same way as gunfire.
 	if sound == &"explosion":
-		_send(sound, at, 25.0)
+		_send(sound, at, 25.0, volume_db)
 		return
+	var pace := 1.0
+	# A case and a body sound of what they come down on.
+	if sound == &"casing":
+		var ground: Array = CASINGS.get(_surface_under(at), CASINGS[&"concrete"])
+		volume_db += float(ground[0])
+		pace = ground[1]
+	elif sound == &"body_fall":
+		play_at(LANDS.get(_surface_under(at), &"land_concrete"), at, -3.0)
 	var bank := _bank(sound)
 	if bank == null:
 		return
 	var voice := _free_3d(_world, _next_world)
 	_next_world = (_world.find(voice) + 1) % WORLD_3D_VOICES
 	_start_3d(voice, bank, at, volume_db)
+	voice.pitch_scale *= pace
+
+
+## A part put on a gun in the workshop.
+func fit(place: StringName) -> void:
+	var sounds: Array = FITTING.get(place, [&"armoury_pick", &"armoury_take"])
+	play(sounds[0], 6.0)
+	get_tree().create_timer(FIT_AFTER, true, false, true).timeout.connect(play.bind(sounds[1], 4.0))
 
 
 ## A named sound with no place: the player's own gun handling, hit ticks, menus.
@@ -460,6 +529,8 @@ func play(sound: StringName, volume_db: float = 0.0) -> void:
 
 func footstep(surface: StringName, at: Vector3, loudness: float, local: bool) -> void:
 	var sound: StringName = STEPS.get(surface, &"step_concrete")
+	if sound == &"step_dirt":
+		sound = loose_ground
 	# Flat on the ground there are no steps, only the drag of clothes and kit.
 	if local and is_instance_valid(_player) and _player.level > 1.5:
 		sound = &"crawl"
@@ -467,6 +538,8 @@ func footstep(surface: StringName, at: Vector3, loudness: float, local: bool) ->
 	var level := linear_to_db(clampf(loudness, 0.1, 1.0)) * 0.7 + 2.0
 	if local:
 		play(sound, level)
+		if is_instance_valid(_player) and _player.sprinting:
+			play(&"gear")
 	else:
 		play_at(sound, at, level + 6.0)
 
@@ -477,6 +550,8 @@ func land(surface: StringName, at: Vector3, strength: float) -> void:
 
 func impact(surface: StringName, at: Vector3) -> void:
 	play_at(IMPACTS.get(surface, &"impact_concrete"), at)
+	if _rng.randf() < float(RICOCHETS.get(surface, 0.0)):
+		play_at(&"ricochet", at)
 
 
 func _process(delta: float) -> void:
@@ -490,7 +565,7 @@ func _process(delta: float) -> void:
 		_due[i] -= delta
 		if _due[i] <= 0.0:
 			_due[i] = -1.0
-			_arrive(_what[i], _from[i], _from[i].distance_to(_listener()))
+			_arrive(_what[i], _from[i], _from[i].distance_to(_listener()), _sizes[i])
 	_move_followers()
 
 
@@ -511,10 +586,21 @@ func _physics_process(delta: float) -> void:
 		var angle := TAU * i / PROBE_SIDES
 		if _blocked(space, head, head + Vector3(cos(angle), 0.0, sin(angle)) * PROBE_AROUND):
 			walls += 1
+	_walled = float(walls) / PROBE_SIDES
 	if _blocked(space, head, head + Vector3.UP * PROBE_UP):
 		_indoor_target = clampf(0.4 + walls * 0.15, 0.0, 1.0)
 	else:
 		_indoor_target = 0.25 if walls >= PROBE_SIDES - 1 else 0.0
+
+
+## What lies just under a place in the world.
+func _surface_under(at: Vector3) -> StringName:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return &"concrete"
+	_probe.from = at + Vector3.UP * 0.2
+	_probe.to = at + Vector3.DOWN * 1.4
+	return Surface.of(camera.get_world_3d().direct_space_state.intersect_ray(_probe).get("collider"))
 
 
 func _blocked(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> bool:
@@ -574,25 +660,32 @@ func _fade_old_tail(voice: AudioStreamPlayer, delta: float) -> void:
 
 
 ## Another's shot or a blast: at once when near, otherwise after the time sound takes.
-func _send(what: StringName, at: Vector3, near: float) -> void:
+func _send(what: StringName, at: Vector3, near: float, size: float = 0.0) -> void:
 	var distance := at.distance_to(_listener())
 	if distance < near:
-		_arrive(what, at, distance)
+		_arrive(what, at, distance, size)
 		return
+	_later(what, at, distance / SOUND_SPEED, size)
+
+
+func _later(what: StringName, at: Vector3, seconds: float, size: float) -> void:
 	for i in PENDING:
 		if _due[i] < 0.0:
-			_due[i] = distance / SOUND_SPEED
+			_due[i] = seconds
 			_from[i] = at
 			_what[i] = what
+			_sizes[i] = size
 			return
 
 
 ## Close up it cracks, far away it thumps.
-func _arrive(what: StringName, at: Vector3, distance: float) -> void:
+func _arrive(what: StringName, at: Vector3, distance: float, size: float) -> void:
 	var far := smoothstep(30.0, 75.0, distance)
 	if what == &"explosion":
-		_arrive_layer(_world, _bank(what), at, 1.0 - far)
-		_arrive_layer(_gunfire, _bank(&"explosion_far"), at, far)
+		_blast(at, distance, far, size)
+		return
+	if what == &"blast_debris":
+		_arrive_layer(_world, _bank(what), at, 1.0)
 		return
 	if not GUNS.has(what):
 		return
@@ -606,7 +699,28 @@ func _arrive(what: StringName, at: Vector3, distance: float) -> void:
 	_arrive_layer(_gunfire, _others.get(what), at, 1.0 - far)
 
 
-func _arrive_layer(pool: Array[AudioStreamPlayer3D], bank: Bank, at: Vector3, share: float) -> void:
+## The bang, then what the place does with it: the roll that suits where the listener stands, stones
+## coming down, and ringing ears if it was at hand. A big one is deeper and longer.
+func _blast(at: Vector3, distance: float, far: float, size: float) -> void:
+	var pace := clampf(1.0 - size * 0.025, 0.8, 1.18)
+	var more := clampf(size * 0.4, -5.0, 4.0)
+	_arrive_layer(_world, _bank(&"explosion"), at, 1.0 - far, pace, more)
+	_arrive_layer(_gunfire, _bank(&"explosion_far"), at, far, pace, more)
+	var roll := &"blast_tail_out"
+	if indoor > 0.5:
+		roll = &"blast_tail_in"
+	elif _walled >= 0.5:
+		roll = &"blast_tail_walls"
+	_arrive_layer(_gunfire, _bank(roll), at, 1.0 - far, pace, more)
+	if distance < BLAST_NEAR and size > -3.0:
+		_later(&"blast_debris", at, DEBRIS_AFTER, size)
+	var deafens := DEAFENS + maxf(size, 0.0)
+	if distance < deafens:
+		_ears.hit(clampf(1.3 - distance / deafens, 0.3, 1.0))
+		play(&"ear_ring", linear_to_db(_ears.dullness()))
+
+
+func _arrive_layer(pool: Array[AudioStreamPlayer3D], bank: Bank, at: Vector3, share: float, pace: float = 1.0, more: float = 0.0) -> void:
 	if bank == null or bank.streams.is_empty() or share < 0.03:
 		return
 	var next := _next_world if is_same(pool, _world) else _next_gunfire
@@ -616,7 +730,8 @@ func _arrive_layer(pool: Array[AudioStreamPlayer3D], bank: Bank, at: Vector3, sh
 		_next_world = next
 	else:
 		_next_gunfire = next
-	_start_3d(voice, bank, at, linear_to_db(share))
+	_start_3d(voice, bank, at, linear_to_db(share) + more)
+	voice.pitch_scale *= pace
 
 
 func _move_followers() -> void:

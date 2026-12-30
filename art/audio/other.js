@@ -93,14 +93,6 @@ s();n("grenade_pin_1",mix(0.5,[click(3600,0.02),-2],[metal(0.3,[[4180,1,0.09],[6
 [1,2,3].forEach(v=>{s();const f=520+v*70;const knock=()=>mix(0.2,[tick(2200,0.002),-7],[thunk(150+v*15,0.02),-2],[metal(0.2,[[f,1,0.028],[f*2.13,0.7,0.02],[f*3.7,0.4,0.012]]),0]);
  n(`grenade_bounce_${v}`,mix(0.3,[knock(),0],[knock(),-13,0.075+v*0.008]),-3,0.06);});
 
-// ---------- explosions: crack, a pressure hit that falls away, then debris
-[1,2,3].forEach(v=>{s();const L_=2.3;const roll=norm(map(lp(noise(L_),420+v*60),(a,t)=>a*(1+0.5*Math.sin(t*2*Math.PI*(6+v))*Math.exp(-t))));
- const y=mix(L_,[norm(env(hp(noise(0.12),1500),0.0003,0.016,0.006)),-2],[norm(env(lp(hp(noise(0.9),100),5200-v*400),0.001,0.11,0.025)),0],[env(sweep(L_,110+v*9,30,0.11),0.002,0.33,0.03),1],
-  [norm(env(roll,0.012,0.5,0.05)),-3],[norm(env(lp(noise(L_),130),0.005,0.6)),-5],[norm(hp(grains(L_,240,0.09,1.5,0.006,0.42),900)),-13],[norm(bp(grains(L_,60,0.25,1.7,0.02,0.5),500,0.8)),-12]);
- n(`explosion_${v}`,hs(sat(y,3),5000,-2),-0.5,0.6);
- s();const far=mix(2.6,[norm(env(lp(lp(noise(0.8),500),700),0.012,0.16,0.04)),0],[env(sweep(2.6,75,32,0.2),0.015,0.45,0.05),-1],[norm(env(lp(noise(2.6),230),0.1,0.75,0.1)),-3],[norm(env(lp(noise(1.5),340),0.05,0.3)),-9,0.35+v*0.07],[norm(env(lp(noise(1.5),250),0.08,0.35)),-12,0.8+v*0.09]);
- n(`explosion_far_${v}`,sat(far,1.8),-2,0.8);});
-
 // ---------- loops: the end is faded into the start so they join without a click
 const seamless=(x,over)=>{const o=N(over),len=x.length-o,y=x.slice(0,len);for(let i=0;i<o;i++){const k=i/o;y[i]=x[i]*Math.sin(k*Math.PI/2)+x[len+i]*Math.cos(k*Math.PI/2);}return y;};
 const loop=(name,x,db)=>{const c=D.clean(x);const flat=D.hp(c,30);D.write(`${DIR}/${name}.wav`,[norm(seamless(flat,0.25),db)]);};

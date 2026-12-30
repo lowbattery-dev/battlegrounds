@@ -53,13 +53,14 @@ var _roof: float = INF
 var _recent: Array[float] = []
 var _share := 1.0
 ## The large sheets still in the air that fill much of the view: [when each goes, how many views it
-## covers]. Past MOST_LAYERS of them no more smoke is added (fire always is): see-through sheets over
-## see-through sheets are what makes smoke slow, and by then one more cannot be told apart.
+## covers]. Past MOST_LAYERS of them a further explosion adds no more smoke (fire always is added):
+## see-through sheets over see-through sheets are what makes smoke slow, and by then one more cannot
+## be told apart. One explosion alone is always whole.
 var _layers: Array[Vector2] = []
 
 ## How long an explosion counts as still burning.
 const AT_ONCE := 2.5
-const MOST_LAYERS := 7.0
+const MOST_LAYERS := 10.0
 
 
 func _init(fx: Node) -> void:
@@ -411,7 +412,7 @@ func _room_for(at: Vector3, size: float, until: float, fire: bool) -> bool:
 	_layers = _layers.filter(func(one: Vector2) -> bool: return one.x > now)
 	for one in _layers:
 		total += one.y
-	if total > MOST_LAYERS and not fire:
+	if total > MOST_LAYERS and not fire and _recent.size() > 1:
 		return false
 	_layers.append(Vector2(until, covers))
 	return true

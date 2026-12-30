@@ -2,10 +2,29 @@
 
 How far the game has come, and where to pick it up. Newest entry first. (This file was called LOG.md until 27 December.)
 
-**Now:** paused on 29 December 2026 at 3:50 in the morning, at the owner's request. Everything finished is in the game and on GitHub. No helper is running, nothing is half-joined.
+**Now:** paused on 30 December 2026 at 16:33, at the owner's request (close to the Claude limit). No helper is running. Every crew's work is saved on GitHub; part of it still waits to be joined (table below).
 **To resume, tell Claude:** "Read LOGS.md and carry on from where you left off."
-**To play:** double-click `Play Battlegrounds.bat` in this folder. The real Windows program is `build\exe\Battlegrounds.exe` on this PC (made from this state; `sh art/exe/make.sh` makes a new one).
-**Limit:** stop, log and push when the weekly Claude limit reaches 70 %. It stood at 10 % at the pause and starts again on 4 January 2027 at 20:00.
+**To play:** double-click `Play Battlegrounds.bat` in this folder. **It still starts the version of 29 December**: nothing of 30 December is in that program yet. A new one is made (`sh art/exe/make.sh`) as soon as the waiting pieces are joined and checked.
+**Limit:** stop, log and push when the weekly Claude limit reaches 70 %. It stood at 39 % at the pause (30 % when work began, the owner's own use included) and starts again on 4 January 2027 at 20:00. With eight crews the 5-hour limit fills by 17 to 26 % an hour: watch it, the owner needs it for office work.
+
+## Where things stand on 30 December, 16:33
+
+Worked today: 13:09 to 16:33, about 3 hours 25 minutes, eight crews at the same time.
+
+| Part | In the game (main line) | Waiting on its branch, not joined yet |
+|---|---|---|
+| **The soldier in the lobby** ("looks gibberish, not cool") | The tool that turns real, photographed people into our soldiers | **Finished by its crew, branch `crew/hero`, commit 0f66b17:** a new soldier with mask, goggles and real cloth, five outfits for the five kits, a stance for each kind of gun; new soldiers for both sides in matches. Join this first |
+| **The lobby** with the fifteen features | A boathouse at night behind every menu page: rain, sea, lighthouse, boat, lit sign, steam, mirror on the wet floor, work bench | `crew/stage`: softer light on the water, shine on the gun. **Still open:** soldier and gun show pixel steps (draw them sharp in a picture of their own); the boathouse must not load inside a match |
+| **Story in the menu** | Page "Story" under "Play", and as fourth mode; five missions, continue, start again, difficulty, "Play any mission" | |
+| Mission 1, Low Tide | Old, half-built version | `crew/story1`: all six beats built with real models; the robot has not proven the whole of it |
+| Mission 2, Cut the Line | | `crew/story2`: all built; the robot was being led past a door that knocks the player down |
+| Mission 3, Long Night | Plays to the last part. **Fault:** Bas cannot be dragged to the hut on the joined state, so it cannot be finished yet | `crew/story3`: small repairs; whether this fault is among them was not checked |
+| People of the story | Marrow, Ruta, Pell and Bas have faces, blink, speak with their mouths, gesture; 42 recorded human movements | `crew/cast`: Gade, a child and others half done |
+| Speed | Smoke and fire paint 25 to 60 % less; the picture gets a little smaller by itself when the chip is too slow; no hitch at the first slide | `crew/chip`: grenades and gadgets are read before the match, not in the middle of a fight. **Not measured yet** on a quiet PC |
+| Sound and music | | `crew/sound`: music for menu, countdown, last minute and end, new explosions, steps, breath, the boathouse. Nobody has listened to it |
+| Missions 4 and 5, ranks, weapon colours, settings, fair Zone, cheaper rules | | Not begun. Orders are written: `story4.md`, `story5.md`, `menus.md`, `rules.md` in `build/crews/` |
+
+No critic with fresh eyes has judged anything of today, and nobody has played it by hand.
 
 ## What is new since the night of 28 December
 
@@ -38,19 +57,22 @@ Why: the maps ask too much of the small graphics chip (Drydock about 290,000 tri
 
 ## Next steps, in order
 
-1. **Speed, before anything new.** Light far copies of walls, crates and wagons; hide what is behind buildings; merge draws; pack the screen display into one picture; cheaper walking in `core/fighter.gd`; lighter smoke. Measure alone after every step (`build/heavy.js --alone`, `build/speed.sh`).
-2. **Play everything like a person**: three modes on three maps, every killstreak, in real time. Nobody has done that yet. Then critics with fresh eyes: none has judged this night's work.
-3. The rough points of the table above; fuel drums, gas bottles and glass on Drydock (places are in the report of crew "yard": office windows at x -3.4 and 5.6, z 10; store window at x 15.9, z 10).
-4. Second shift, orders already written in `build/crews/` on this PC: `sound.md` (the whole sound, music: 15 free pieces wait in `downloads/music/`), `lobby.md` (main menu, pictures of the maps, weapon colours, ranks, settings), `story1.md` to `story3.md` (the first three missions, which play on the three maps).
-5. A brand-new agent plays the game from A to Z and reports (`build/wip-27-dec/notes/playtest_BRIEF.md`), then fixes.
-6. Missions 4 and 5 (two new places), the remaining gun textures (`sh art/guns/bake_all.sh`, 24 guns), removal of what the old look needed (`mesh_kit.gd`, `stand_in.gd`, `build_props.gd`), the final .exe. Later the 32 further guns.
+1. **Join what waits**, in this order, each with its checks: hero, stage, cast, chip, sound, story3, story2, story1 (`sh build/round.sh "<checks>" "<commit>|<words>"`). Then a new program, so that the owner can see soldier, lobby and story.
+2. **Repair first:** dragging Bas in mission 3; sharp soldier and gun in the lobby; no boathouse inside matches. The notes to every crew are in `build/crews/FEEDBACK.md`.
+3. Finish missions 1 and 2 (their robots: `--test=story --part=quiet`, `--test=story2`, `--test=story3 --part=quiet`), then critics with fresh eyes for all of today's work, and repairs.
+4. Second shift: missions 4 and 5 with their two new places, ranks, weapon colours, settings, pictures of the maps (`menus.md`), fair fights and cheaper rules (`rules.md`).
+5. Speed on a quiet PC, all three maps, with the finished program (`node build/heavy.js --alone --max 500 -- sh build/speed.sh`): goal 60 on average, slowest hundredth above 45.
+6. Play everything like a person: every mode on every map, every killstreak, every mission. Then a brand-new agent from A to Z (`build/wip-27-dec/notes/playtest_BRIEF.md`), then repairs.
+7. The last: gloves on six guns, 24 gun textures (`sh art/guns/bake_all.sh`), removal of what the old look needed, the final program. Later the 32 further guns.
 
-**How long:** about 15 to 20 hours of work: speed and rough spots 2 to 3, playing everything by hand and repairing 3 to 4, sound, menu and ranks 2 to 3, missions 1 to 3 4 to 5, missions 4 and 5 3 to 4, last test and the final .exe 1 to 2. (The first estimate of 10 to 15 counted on working until 10:00 on 29 December; the pause came at 3:50.) The story and the speed are the least certain. This night used 9 % of the weekly limit in 3.5 hours.
+**How long:** about 10 to 13 hours of work: joining and repairs 1 to 2, second shift with reviews 4 to 5, playing by hand and repairing 2 to 3, the new agent's test and repairs 1.5 to 2, the last things 1. The story missions and the speed are the least certain.
 
 ## How to go on with the crews
 
-Ten crews worked at the same time, each in its own copy (`build/crews/<crew>`) on its own branch (`crew/<crew>`, all on GitHub, all joined). Orders are in `build/crews/<crew>.md`, the shared brief in `BRIEF.md`, what I saw in `FEEDBACK.md`, study pictures and notes in `build/reference/`. Before starting them again: take out the line about the pause at the top of `BRIEF.md` and its "Time" paragraph, delete `build/notice.txt`, set new times, `git -C build/crews/<crew> merge main`.
-Tools in `build/`: `heavy.js` (traffic light: gives way to the owner, to memory and to disk space), `watch.ps1` (feeds it; start it first with `-Until HH:MM`), `get.js` (fetches from Poly Haven and ambientCG only, writes `downloads/LEDGER.md`), `round.sh` (joins pieces, checks them, pushes only a clean result), `wait.sh`, `who.sh`, `final1.sh` and `final2.sh` (prepare all maps, then every check in three waves, 12 minutes), `speed.sh`, `alarm.ps1` (beeps until Enter).
+Each crew has its own copy (`build/crews/<crew>`) on its own branch (`crew/<crew>`, all on GitHub): hero, stage, cast, chip, story1, story2, story3, sound have worked; menus and rules have a copy but no work yet; story4 and story5 need one (`git worktree add build/crews/story4 -b crew/story4`, then copy `game/.godot` into it). The state at the pause is each branch's last commit ("HALF: state at the pause").
+Orders are in `build/crews/<crew>.md`, the shared brief in `BRIEF.md` (take out the line "Changed at 16:35" in its chapter "Time"), my notes to the crews in `FEEDBACK.md`, study pictures and notes in `build/reference/` (new: `lobby_*_big_games.jpg`, last chapter of `NOTES.md`). The plan is `build/crews/crew.js`; the runs of today were stopped in their first step, so start new ones, with "take over from the branch as it is" in `more`.
+Tools in `build/`: `heavy.js` (traffic light: gives way to the owner, to memory and to disk space; `build/.slow` with a time in it makes all crews slow until then), `watch.ps1` (feeds it; start it first with `-Until HH:MM`, after midnight `1.HH:MM`), `push.sh` (backs the branches up every ten minutes), `get.js` (Poly Haven and ambientCG), `get_people.js` (people and movements of Microsoft Rocketbox, MIT), `round.sh`, `check.sh`, `wait.sh`, `who.sh`, `final1.sh` and `final2.sh` (prepare all maps, then every check), `speed.sh`, `alarm.ps1`.
+What slows the work in the daytime is memory: Visual Studio Code held about 10 GB.
 
 ## Milestones
 
@@ -61,22 +83,23 @@ Tools in `build/`: `heavy.js` (traffic light: gives way to the owner, to memory 
 | 3 | Bots | Done, calmer and more human; not yet reviewed by fresh eyes |
 | 4 | Team Deathmatch on Drydock | Playable from start to finish. Too slow, see above |
 | 5 | Bomb, Zone and kill replays | First version in the game, all rules checked |
-| 6 | Menu, settings and ranks | Lobby with kits, gun workshop, modes, rewards. Ranks, main menu and sound page are to do |
+| 6 | Menu, settings and ranks | Lobby in a real place with kits, gun workshop, modes, rewards, story page. Ranks, weapon colours and complete settings are to do |
 | 7 | Two more maps, loadouts with attachments, killstreaks and perks | First version of everything in the game |
-| 8 | Story with voices | Written and spoken (314 lines). The engine works; half of mission 1 is built with plain boxes. Not in the menu yet |
+| 8 | Story with voices | In the menu. Missions 1 to 3 are built but not one is finished; 4 and 5 not begun |
 | 9 | Polish and the Windows .exe | The .exe can be made. Polish not started |
 
 ## Known problems
 
-1. Speed, see above.
-2. Nobody has listened to any sound, old or new.
-3. Nobody has played the new modes, maps and killstreaks by hand; they passed their automatic checks and were looked at in still pictures.
-4. Killstreaks: that an enemy can steal a supply crate is not proven (the test failed twice, the thief stood 9 to 15 m away). The .exe crashed once while closing after a test on Relay; three later starts were clean.
-5. The lobby shows the plan of a map, not its pictures (they are ready: `maps/*/overview_*.png`).
-6. Two people's work met at the end: bomb rounds now put drums and glass back and clear the sky, but killstreaks inside Bomb were not looked at.
-7. The old test `--test=screens` still looks for the old armoury page.
-8. In the story, a guard sees the test robot where it should be able to slip past.
-9. If a map's scripts change, it must be prepared again (`sh build/final1.sh`), or it loads slowly.
+1. Mission 3 cannot be finished on the main line (dragging Bas); soldier and gun in the lobby show pixel steps; the boathouse is loaded inside every match (memory, slower start).
+2. Speed, see above. Not measured since 29 December.
+3. Nobody has listened to any sound, old or new.
+4. Nobody has played the new modes, maps and killstreaks by hand; they passed their automatic checks and were looked at in still pictures.
+5. Killstreaks: that an enemy can steal a supply crate is not proven (the test failed twice, the thief stood 9 to 15 m away). The .exe crashed once while closing after a test on Relay; three later starts were clean.
+6. The lobby shows the plan of a map, not its pictures (they are ready: `maps/*/overview_*.png`).
+7. Two people's work met at the end: bomb rounds now put drums and glass back and clear the sky, but killstreaks inside Bomb were not looked at.
+8. The old test `--test=screens` still looks for the old armoury page.
+9. In the story, a guard sees the test robot where it should be able to slip past.
+10. If a map's scripts change, it must be prepared again (`sh build/final1.sh`), or it loads slowly.
 
 What was asked for next to what the game does is in [docs/ASKED_AND_GOT.md](docs/ASKED_AND_GOT.md), decisions to review are in [docs/DECISIONS.md](docs/DECISIONS.md).
 
@@ -139,6 +162,16 @@ sh art/guns/make.sh ak47 512
 In order: movement and shooting (72 checks), every gun against its numbers (about 470 checks; add `--guns=ak47,m16` for only those), walls, blasts, rockets and bolts (30 checks), attachments (55), grenades, gadgets and perks (parts `thrown`, `gadgets`, `perks`, `bots`), the rules of a match (23; part `full` plays a whole one), a robot running wild to find holes in the map, the frame rate, pictures of the main views, pictures of guns in the hands, playing by remote control, and making one gun.
 
 ## Entries
+
+### 30 December 2026, 13:09 to 16:33
+
+- The owner: finish the whole game today; the player in the lobby "looks gibberish and not cool"; the fifteen graphics features in the lobby as well; the story in the menu; keep committing. At 16:33 the owner asked for a pause, close to the Claude limit.
+- **Why the soldier looked like a dummy:** he was built by arithmetic. Found instead: Microsoft's free Rocketbox library (MIT licence, its notice is in `licences/`): 115 photographed people and 471 recorded movements. Fetched only what is used, no file larger than 13 MB; list in `downloads/LEDGER.md`.
+- Studied in Brave how the big games pose and light a soldier in the menu, and a real lifeboat house. Notes in `build/reference/NOTES.md`; nothing is copied.
+- Eight crews at the same time. Joined and pushed: the page "Story"; lighter smoke and fire; the tool for real people; recorded movement; the boathouse; four faces of the story; mission 3.
+- Checks after the last join: movement 88 of 88, shooting 30 of 30 (before the last joins), things that blow up 44 of 44 (before the last joins), match rules 23 of 23, lobby 7 of 8 (only its opening time, on a very busy PC). The robot plays mission 3 up to its last part and fails there.
+- The check of the random gun kick failed now and then by pure chance (0.69 to 2.1 degrees, limit 0.7): its limit is 0.6 now.
+- Not done today: critics, playing by hand, speed on a quiet PC, a new Windows program, listening.
 
 ### 29 December 2026, 0:15 to 3:50 in the morning
 

@@ -232,7 +232,7 @@ func show_at(when: float, step: float) -> void:
 		_spurt(step)
 	if gone and when - step < blown_at:
 		Fx.explosion(path[0].origin, RADIUS, &"drum")
-		Sfx.play_at(&"explosion", path[0].origin)
+		Sfx.play_at(&"explosion", path[0].origin, 3.0)
 
 
 func show_live() -> void:
