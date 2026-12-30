@@ -507,6 +507,15 @@ func _part_pictures() -> void:
 		await shot("25_broken_room", Vector3(-4.6, UP + 0.05, 1.0), Vector3(1.2, UP + 1.2, 4.6), false, 30)
 
 
+func _part_jumps() -> void:
+	tough()
+	for row: Array in [[6, {"blocked": &"trench", "wave": 3}], [7, {"blocked": &"trench", "wave": 3, "in_hut": true, "bas_done": true}]]:
+		var began := Time.get_ticks_msec()
+		await jump(row[0], row[1])
+		check("set up beat %d" % (int(row[0]) + 1), mission.beat == row[0] and not player.down, "%d ms, beat %d, restarts %d" % [Time.get_ticks_msec() - began, mission.beat, mission.restarts])
+		await ticks(120)
+
+
 ## How long the shell takes to cut the building.
 func _part_ruin() -> void:
 	tough()

@@ -54,6 +54,18 @@ func _init(map: Node3D) -> void:
 				add_material(material)
 
 
+## A uniform's starting value, read from the shader's own text (a window-less run cannot be asked).
+static func _default(shader: Shader, name: String) -> Variant:
+	var found := RegEx.create_from_string("uniform\\s+\\w+\\s+" + name + "\\b[^=;]*=\\s*([^;]+);").search(shader.code)
+	if found == null:
+		return null
+	var words := found.get_string(1).strip_edges()
+	if not words.begins_with("vec3"):
+		return words.to_float()
+	var parts := words.get_slice("(", 1).trim_suffix(")").split_floats(",")
+	return Vector3(parts[0], parts[1], parts[2]) if parts.size() == 3 else Vector3.ONE * parts[0]
+
+
 ## A material made after the map (a level's own things) that should follow the night too.
 func add_material(material: Material) -> void:
 	var shaded := material as ShaderMaterial
@@ -61,15 +73,15 @@ func add_material(material: Material) -> void:
 		return
 	var open: Variant = shaded.get_shader_parameter(&"fill_open")
 	if open == null:
-		open = RenderingServer.shader_get_parameter_default(shaded.shader.get_rid(), &"fill_open")
+		open = _default(shaded.shader, "fill_open")
 	if open == null:
 		return
 	var inside: Variant = shaded.get_shader_parameter(&"fill_in")
 	if inside == null:
-		inside = RenderingServer.shader_get_parameter_default(shaded.shader.get_rid(), &"fill_in")
+		inside = _default(shaded.shader, "fill_in")
 	var power: Variant = shaded.get_shader_parameter(&"lamp_power")
 	if power == null:
-		power = RenderingServer.shader_get_parameter_default(shaded.shader.get_rid(), &"lamp_power")
+		power = _default(shaded.shader, "lamp_power")
 	_lit[shaded] = [open, inside, power]
 	if not _now.is_empty():
 		_fill(shaded, _now.fill, _now.lamps)
