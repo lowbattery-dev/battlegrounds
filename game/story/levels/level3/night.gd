@@ -140,7 +140,7 @@ func _fill(material: ShaderMaterial, fill: float, lamps: float) -> void:
 	material.set_shader_parameter(&"fill_open", (base[0] as Vector3) * fill)
 	if base[1] != null:
 		# Indoors keeps a little more: a room without lamps is still not black.
-		material.set_shader_parameter(&"fill_in", (base[1] as Vector3) * fill * (0.55 if lamps < 0.5 else 1.0))
+		material.set_shader_parameter(&"fill_in", (base[1] as Vector3) * (fill * 0.55 if lamps < 0.5 else lerpf(1.0, fill, 0.3)))
 	if base[2] != null:
 		material.set_shader_parameter(&"lamp_power", float(base[2]) * maxf(lamps, 0.04))
 

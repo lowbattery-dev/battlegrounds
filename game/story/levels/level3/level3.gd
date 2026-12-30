@@ -10,6 +10,7 @@ const Watcher := preload("res://story/levels/level3/watcher.gd")
 const Room := preload("res://story/levels/level3/room.gd")
 const Siege := preload("res://story/levels/level3/siege.gd")
 const Last := preload("res://story/levels/level3/last.gd")
+const Ruin := preload("res://story/levels/level3/ruin.gd")
 const Make := preload("res://story/levels/level3/make.gd")
 
 const UP := RelayStation.UP
@@ -31,6 +32,7 @@ var night: Night
 var room: Room
 var siege: Siege
 var last: Last
+var ruin: Ruin
 ## Things of one beat only, thrown away when a beat is set up again.
 var _temp: Array[Node] = []
 var _lids: Node3D
@@ -66,6 +68,10 @@ func build() -> void:
 	last.level = self
 	add_child(last)
 	player.set_collision_mask_value(Make.PLAYER_ONLY, true)
+	# The shell's damage is worked out now, behind the loading card.
+	ruin = Ruin.new()
+	add_child(ruin)
+	ruin.prepare(map)
 
 
 func set_scene(index: int) -> void:
@@ -83,6 +89,7 @@ func set_scene(index: int) -> void:
 	room.screen.settle(1.0)
 	for gun: Node3D in room.guns.values():
 		gun.visible = true
+	room.screen.rotation = Vector3.ZERO
 	siege.reset()
 	last.reset(index)
 	for who: StringName in [&"marrow", &"ruta", &"pell", &"bas"]:
@@ -301,7 +308,7 @@ func offer_guns() -> void:
 
 
 func _offer_gun(id: StringName, words: String, at: Vector3) -> void:
-	var thing := hold_point(at, words, 0.3, 2.1)
+	var thing := hold_point(at, words, 0.3, 1.8)
 	thing.used.connect(func(_by: Fighter) -> void:
 		player.give(0, Arsenal.data(id))
 		player.switch_to(0)
@@ -375,3 +382,17 @@ func _torches() -> void:
 		get_tree().create_timer(4.0, false).timeout.connect(func() -> void:
 			if is_instance_valid(screen):
 				screen.compass = false))
+
+
+## Through a floor of this building a silenced pistol or a blade is not heard.
+func _on_shot(shooter: Node, origin: Vector3, loudness: float) -> void:
+	if shooter != player:
+		return
+	var data := player.weapon.data
+	if not (data.shot == WeaponData.Shot.BLADE or Attachments.is_silenced(data)):
+		super(shooter, origin, loudness)
+		return
+	for each in groups:
+		for man in each.alive():
+			if man.global_position.distance_to(origin) < 5.0 and absf(man.global_position.y - player.global_position.y) < 2.2:
+				man.notice(0.55, origin)

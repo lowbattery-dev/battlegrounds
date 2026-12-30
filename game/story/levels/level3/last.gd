@@ -16,7 +16,6 @@ const HUT_DOOR := Vector3(10.3, 0.05, 2.4)
 const DRAG_PACE := 0.34
 
 var level: Mission
-var ruin: Ruin
 var wounded: Wounded
 var _pistol: WeaponData
 var _dragging: bool = false
@@ -29,12 +28,10 @@ func reset(index: int) -> void:
 		wounded.who.frozen = false
 		wounded.queue_free()
 		wounded = null
-	if ruin and index < 6:
-		ruin.restore()
-		ruin.queue_free()
-		ruin = null
+	if index < 6:
+		level.ruin.restore()
 	if index >= 6:
-		if ruin == null:
+		if level.ruin.standing:
 			_shell_lands()
 		_down_bas()
 		var marrow: Companion = level.company[&"marrow"]
@@ -69,9 +66,7 @@ func _down_bas() -> void:
 
 
 func _shell_lands() -> void:
-	ruin = Ruin.new()
-	add_child(ruin)
-	ruin.apply(level.map, level.night.walls())
+	level.ruin.apply(level.night.walls())
 	var screen: Node3D = level.room.screen
 	screen.rotation = Vector3(0.0, 0.09, 0.05)
 

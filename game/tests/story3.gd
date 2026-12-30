@@ -111,7 +111,10 @@ func use_at(spot: Vector3, stand: Vector3) -> bool:
 
 
 func use_dial() -> void:
-	await until(func() -> bool: return mission.radio_channel == 8 and player.usable != null, 90.0)
+	await until(func() -> bool: return mission.radio_channel == 8, 90.0)
+	# Look up, so that nothing on a table is taken for the dial.
+	player.pitch = 80.0
+	await until(func() -> bool: return player.usable != null, 10.0)
 	await hold_use()
 
 
@@ -145,12 +148,11 @@ func play_building_quiet() -> void:
 	for man: Sentry in mission.groups[0].alive():
 		await shoot(man)
 	check("the three at the stove are down", mission.groups[0].alive().is_empty(), mission.groups[0].alive().size())
-	await walk(Vector3(-8.8, 0.0, 2.0), [&"crouch"])
-	await walk(Vector3(-9.0, 0.0, -2.8), [&"crouch"])
+	await go(Vector3(-8.6, 0.0, -2.6), [&"crouch"])
 	for man: Sentry in mission.groups[1].alive():
 		await shoot(man)
 	check("the man on the stairs is down", mission.groups[1].alive().is_empty(), mission.groups[1].alive().size())
-	await walk(Vector3(-9.0, 0.0, -4.35), [&"crouch"])
+	await go(Vector3(-9.0, 0.0, -4.35), [&"crouch"])
 	await walk(Vector3(-3.4, UP, -4.35), [&"crouch"])
 	await walk(Vector3(-2.4, UP, -4.2), [&"crouch"])
 	for man: Sentry in mission.groups[2].alive():
@@ -178,7 +180,7 @@ func play_building_loud() -> void:
 	for man in alive_here():
 		kill(man)
 		await ticks(30)
-	await walk(Vector3(-9.0, 0.0, -4.35))
+	await go(Vector3(-9.0, 0.0, -4.35))
 	await walk(Vector3(-3.4, UP, -4.35))
 	await walk(Vector3(-2.4, UP, -4.2))
 	await walk(Vector3(-2.5, UP, -2.0))
@@ -284,7 +286,7 @@ func play_out() -> void:
 	await wait_line(&"l3_310")
 	player.teleport(Transform3D(Basis.IDENTITY, Vector3(4.4, 0.05, -2.8)))
 	await wait_line(&"l3_320")
-	check("the shell comes", await until(func() -> bool: return mission.get(&"last").get(&"ruin") != null, 15.0))
+	check("the shell comes", await until(func() -> bool: return not mission.get(&"ruin").get(&"standing"), 15.0))
 	check("beat 6 ends", await beat_over(5, 30.0), mission.beat)
 
 
@@ -358,6 +360,7 @@ func play_all(loud: bool) -> void:
 
 
 func _part_quiet() -> void:
+	tough()
 	await play_all(false)
 	if _from == 0 and _to >= 8:
 		check("lines came in the script's order", in_order(ORDER) == "", in_order(ORDER))
@@ -502,3 +505,49 @@ func _part_pictures() -> void:
 		await jump(7, {"blocked": &"trench", "wave": 3, "in_hut": true, "bas_done": true})
 		await shot("24_broken_screen", Vector3(-2.4, UP + 0.05, 2.7), Room.SET_AT + Vector3(0, 0.22, 0), false, 200)
 		await shot("25_broken_room", Vector3(-4.6, UP + 0.05, 1.0), Vector3(1.2, UP + 1.2, 4.6), false, 30)
+
+
+## How long the shell takes to cut the building.
+func _part_ruin() -> void:
+	tough()
+	await jump(5, {"blocked": &"west", "wave": 3})
+	var ruin: Node3D = load("res://story/levels/level3/ruin.gd").new()
+	mission.add_child(ruin)
+	var began := Time.get_ticks_msec()
+	ruin.call(&"prepare", mission.map)
+	ruin.call(&"apply", mission.get(&"night").call(&"walls"))
+	check("the shell cuts the building quickly", Time.get_ticks_msec() - began < 1500, "%d ms" % (Time.get_ticks_msec() - began))
+	ruin.call(&"restore")
+
+
+## The picture for the story page: the searchlight on the station, the windows lit, men coming in.
+func _part_card() -> void:
+	tough()
+	mission.screen.set(&"_card", PackedStringArray())
+	await jump(3, {"blocked": &"trench"})
+	var night: RefCounted = mission.get(&"night")
+	night.call(&"set_stage", &"night")
+	var siege: Node = mission.get(&"siege")
+	var truck: Node3D = load("res://story/levels/level3/truck.gd").new()
+	siege.add_child(truck)
+	var at := Vector3(-13.0, 0.0, -13.4)
+	truck.call(&"build", mission.map, night.call(&"walls"), at)
+	night.call(&"add_material", truck.get_meta(&"material"))
+	truck.position = at
+	truck.set(&"aim", Vector3(-2.0, UP + 1.4, -5.0))
+	truck.call(&"switch_on", true)
+	await ticks(60 * 3)
+	mission.screen.visible = false
+	for layer: Node in mission.get_children():
+		if layer is CanvasLayer:
+			(layer as CanvasLayer).visible = false
+	player.viewmodel.visible = false
+	for n in 3:
+		var spots := [Vector3(-23.0, 1.0, -6.5), Vector3(-21.0, 0.6, -18.5), Vector3(-9.0, 1.5, -21.5)]
+		var looks := [Vector3(-4.0, 3.4, -9.0), Vector3(-6.0, 2.6, -8.0), Vector3(-3.0, 2.6, -6.0)]
+		player.teleport(Transform3D(Basis.IDENTITY, spots[n]))
+		for i in 40:
+			face(looks[n])
+			await get_tree().physics_frame
+			player.viewmodel.visible = false
+		await snap("card_%d" % n)

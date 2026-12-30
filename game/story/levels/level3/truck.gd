@@ -18,6 +18,7 @@ var follows: Fighter
 var _light := SpotLight3D.new()
 var _beam := MeshInstance3D.new()
 var _glare: MeshInstance3D
+var _face: MeshInstance3D
 var _target: StaticBody3D
 var _path: PackedVector3Array
 var _leg: int = 0
@@ -55,6 +56,7 @@ func build(map: BattleMap, walls: ShaderMaterial, end: Vector3) -> void:
 	_light.shadow_enabled = Settings.on(&"shadows")
 	lamp.add_child(_light)
 	_make_beam()
+	_make_face()
 	_glare = Make.glint(lamp, Vector3(0, 0, -0.34), Color(0.85, 0.9, 1.0), 2.4)
 	_target = Glass.new()
 	(_target as Glass).truck = self
@@ -78,12 +80,29 @@ func _housing() -> void:
 	kit.cylinder(Transform3D(lie, Vector3(0, 0, 0.27)), 0.3, 0.13, paint.darkened(0.2), &"", 20, MapKit.Kind.METAL, 0.16)
 	kit.surf = MapSurf.STEEL
 	kit.cylinder(Transform3D(lie, Vector3(0, 0, -0.23)), 0.32, 0.05, Color(0.55, 0.57, 0.6), &"", 20, MapKit.Kind.METAL)
-	kit.cylinder(Transform3D(lie, Vector3(0, 0, -0.245)), 0.27, 0.03, Color(1.0, 0.98, 0.9), &"", 20, MapKit.Kind.GLOW)
 	for x: float in [-0.36, 0.36]:
 		kit.box(Vector3(x, -0.16, 0), Vector3(0.05, 0.36, 0.09), Color(0.13, 0.14, 0.12), &"", 0.0, 0.008, MapKit.Kind.METAL)
 	kit.box(Vector3(0, -0.34, 0), Vector3(0.78, 0.05, 0.12), Color(0.13, 0.14, 0.12), &"", 0.0, 0.008, MapKit.Kind.METAL)
 	kit.cylinder(Transform3D(Basis.IDENTITY, Vector3(0, -0.46, 0)), 0.07, 0.24, Color(0.13, 0.14, 0.12), &"", 12, MapKit.Kind.METAL)
 	Make.finish(kit, null)
+
+
+## The burning face of the lamp: gone once it is shot out.
+func _make_face() -> void:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(2.2, 2.3, 2.5)
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.27
+	disc.bottom_radius = 0.27
+	disc.height = 0.03
+	disc.radial_segments = 20
+	disc.material = material
+	_face = MeshInstance3D.new()
+	_face.mesh = disc
+	_face.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, -0.245))
+	_face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lamp.add_child(_face)
 
 
 ## The shaft of light in the falling snow: a soft cone, brighter down the middle, fading with distance.
@@ -138,13 +157,14 @@ func switch_on(on: bool) -> void:
 	_light.visible = on
 	_beam.visible = on
 	_glare.visible = on
+	_face.visible = on
 
 
 func smash() -> void:
 	if not lit:
 		return
 	switch_on(false)
-	Sfx.play_at(&"glass", lamp.global_position)
+	Sfx.play_at(&"ping_steel", lamp.global_position)
 	Fx.puff(lamp.global_position, Vector3.UP, 1.2, Color(0.5, 0.5, 0.55, 0.5))
 	for i in 7:
 		Fx.impact(lamp.global_position, Vector3.UP.rotated(Vector3.RIGHT, randf_range(-1.0, 1.0)).rotated(Vector3.UP, i), &"metal", Vector3.DOWN, _target)

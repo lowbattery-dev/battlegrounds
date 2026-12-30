@@ -7,16 +7,31 @@ const UP := RelayStation.UP
 const BLAST := Vector3(0.95, UP + 1.25, 5.0)
 const RADIUS := 1.55
 
+## Each cut mesh: the view, its own mesh and overrides, and the mesh with the hole.
 var _cut: Array = []
+var standing: bool = true
 var _noise := FastNoiseLite.new()
 
 
-func apply(map: BattleMap, walls: ShaderMaterial) -> void:
+## Work the hole out ahead, while the level loads: it takes a second or two.
+func prepare(map: BattleMap) -> void:
 	_noise.seed = 9
 	_noise.frequency = 1.7
 	for node in map.find_children("*", "MeshInstance3D", true, false):
 		_punch(node as MeshInstance3D)
-	Hazards.blasted(get_tree(), BLAST, 4.5, null)
+
+
+func apply(walls: ShaderMaterial) -> void:
+	if not standing:
+		return
+	standing = false
+	for entry: Array in _cut:
+		var view: MeshInstance3D = entry[0]
+		var same := (entry[3] as Mesh).get_surface_count() == (entry[1] as Mesh).get_surface_count()
+		view.mesh = entry[3]
+		# Keep what the night has put over a surface, unless the surfaces moved.
+		for i in (0 if same else entry[2].size()):
+			view.set_surface_override_material(i, null)
 	_debris(walls)
 	for spot: Array in [[Vector3(0.35, UP + 0.02, 4.0), 0.55], [Vector3(2.5, UP + 0.02, 4.6), 0.35]]:
 		var fire := Flames.make(self, spot[0])
@@ -27,15 +42,18 @@ func apply(map: BattleMap, walls: ShaderMaterial) -> void:
 	_scorch(Vector3(-0.8, UP + 2.2, 5.09), Basis(Vector3.RIGHT, -PI * 0.5), 1.6)
 
 
+## The building whole again, for a checkpoint before the shell.
 func restore() -> void:
+	if standing:
+		return
+	standing = true
 	for entry: Array in _cut:
 		var view: MeshInstance3D = entry[0]
-		if not is_instance_valid(view):
-			continue
 		view.mesh = entry[1]
 		for i in entry[2].size():
 			view.set_surface_override_material(i, entry[2][i])
-	_cut.clear()
+	for child in get_children():
+		child.queue_free()
 
 
 func _inside(point: Vector3) -> bool:
@@ -88,12 +106,9 @@ func _punch(view: MeshInstance3D) -> void:
 		materials.append(view.get_active_material(s))
 	if not changed:
 		return
-	_cut.append([view, mesh, overrides])
 	for i in materials.size():
 		made.surface_set_material(i, materials[i])
-	view.mesh = made
-	for i in materials.size():
-		view.set_surface_override_material(i, null)
+	_cut.append([view, mesh, overrides, made])
 
 
 ## corners: [place, weights of the first triangle's corners]. Keeps the pieces outside the ball.
@@ -130,43 +145,53 @@ func _split(corners: Array, tri: Array, extra: Array, depth: int) -> void:
 
 
 ## The kept whole triangles and the kept pieces, with every corner's values mixed for the new ones.
+## Each array is held by its own type: appending through a Variant would copy it every time.
 func _join(arrays: Array, whole: PackedInt32Array, pieces: Array) -> Array:
-	var out := arrays.duplicate()
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if arrays[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] if arrays[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+	var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT] if arrays[Mesh.ARRAY_TANGENT] != null else PackedFloat32Array()
+	var custom: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0] if arrays[Mesh.ARRAY_CUSTOM0] != null else PackedFloat32Array()
 	var index := whole.duplicate()
 	var new_points := points.duplicate()
-	var normals: Variant = arrays[Mesh.ARRAY_NORMAL]
-	var colors: Variant = arrays[Mesh.ARRAY_COLOR]
-	var uvs: Variant = arrays[Mesh.ARRAY_TEX_UV]
-	var tangents: Variant = arrays[Mesh.ARRAY_TANGENT]
-	var custom: Variant = arrays[Mesh.ARRAY_CUSTOM0]
+	var new_normals := normals.duplicate()
+	var new_colors := colors.duplicate()
+	var new_uvs := uvs.duplicate()
+	var new_tangents := tangents.duplicate()
+	var new_custom := custom.duplicate()
 	for piece: Array in pieces:
-		var tri: Array = piece[0]
+		var i0: int = piece[0][0]
+		var i1: int = piece[0][1]
+		var i2: int = piece[0][2]
 		for corner: Array in piece[1]:
 			var w: Array = corner[1]
-			var i0: int = tri[0]
-			var i1: int = tri[1]
-			var i2: int = tri[2]
 			index.append(new_points.size())
-			new_points.append(points[i0] * w[0] + points[i1] * w[1] + points[i2] * w[2])
-			if normals != null:
-				normals.append((normals[i0] * w[0] + normals[i1] * w[1] + normals[i2] * w[2]).normalized())
-			if colors != null:
-				colors.append(colors[i0] * w[0] + colors[i1] * w[1] + colors[i2] * w[2])
-			if uvs != null:
-				uvs.append(uvs[i0] * w[0] + uvs[i1] * w[1] + uvs[i2] * w[2])
-			if tangents != null:
+			new_points.append(points[i0] * float(w[0]) + points[i1] * float(w[1]) + points[i2] * float(w[2]))
+			if not normals.is_empty():
+				new_normals.append((normals[i0] * float(w[0]) + normals[i1] * float(w[1]) + normals[i2] * float(w[2])).normalized())
+			if not colors.is_empty():
+				new_colors.append(colors[i0] * float(w[0]) + colors[i1] * float(w[1]) + colors[i2] * float(w[2]))
+			if not uvs.is_empty():
+				new_uvs.append(uvs[i0] * float(w[0]) + uvs[i1] * float(w[1]) + uvs[i2] * float(w[2]))
+			if not tangents.is_empty():
 				for k in 4:
-					tangents.append(tangents[i0 * 4 + k])
-			if custom != null:
+					new_tangents.append(tangents[i0 * 4 + k])
+			if not custom.is_empty():
 				for k in 4:
-					custom.append(custom[i0 * 4 + k])
+					new_custom.append(custom[i0 * 4 + k])
+	var out := arrays.duplicate()
 	out[Mesh.ARRAY_VERTEX] = new_points
-	out[Mesh.ARRAY_NORMAL] = normals
-	out[Mesh.ARRAY_COLOR] = colors
-	out[Mesh.ARRAY_TEX_UV] = uvs
-	out[Mesh.ARRAY_TANGENT] = tangents
-	out[Mesh.ARRAY_CUSTOM0] = custom
+	if not normals.is_empty():
+		out[Mesh.ARRAY_NORMAL] = new_normals
+	if not colors.is_empty():
+		out[Mesh.ARRAY_COLOR] = new_colors
+	if not uvs.is_empty():
+		out[Mesh.ARRAY_TEX_UV] = new_uvs
+	if not tangents.is_empty():
+		out[Mesh.ARRAY_TANGENT] = new_tangents
+	if not custom.is_empty():
+		out[Mesh.ARRAY_CUSTOM0] = new_custom
 	out[Mesh.ARRAY_INDEX] = index
 	return out
 

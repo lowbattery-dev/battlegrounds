@@ -25,7 +25,8 @@ var guns := {}
 var _map: BattleMap
 var _walls: ShaderMaterial
 var _whole_mesh: NavigationMesh
-var _moves: Array[Callable] = []
+## One movement at a time for each thing: what to move it with, by name.
+var _moves := {}
 var _junction_lamp: MeshInstance3D
 
 
@@ -49,7 +50,9 @@ func build(map: BattleMap, walls: ShaderMaterial) -> void:
 		gun.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(row[2])) * Basis(Vector3.BACK, deg_to_rad(90.0 if row[0] == &"m14" else 0.0)), row[1])
 		guns[row[0]] = gun
 	var ammo := _prop("crate", AMMO_AT + Vector3(0.0, -0.004, 0.0), 14.0)
-	ammo.scale = Vector3.ONE * 0.62
+	ammo.scale = Vector3.ONE * 0.48
+	for spot: Vector3 in [Vector3(0.42, 0.0, -0.12), Vector3(0.45, 0.0, 0.1)]:
+		_prop("ammo", AMMO_AT + spot, 70.0 + spot.z * 90.0)
 	shutter = _shutter()
 	stack = _stack()
 	ladder = _ladder()
@@ -100,8 +103,8 @@ func _shutter() -> Node3D:
 	add_child(root)
 	root.position = Vector3(-2.0, 0.0, 5.02)
 	var kit := Make.kit(root)
-	kit.surf = MapSurf.CORRUGATED_RUST
-	var steel := Color(0.3, 0.34, 0.36)
+	kit.surf = MapSurf.PAINT_CHIPPED
+	var steel := Color(0.26, 0.31, 0.3)
 	for i in 17:
 		kit.box(Vector3(0, 0.07 + i * 0.14, 0), Vector3(1.62, 0.132, 0.045), steel, &"", 0.0, 0.016, MapKit.Kind.METAL)
 	kit.surf = MapSurf.STEEL
@@ -110,6 +113,7 @@ func _shutter() -> Node3D:
 	Make.finish(kit, _walls)
 	var body := Make.wall(root, Vector3(0, 1.2, 0), Vector3(1.62, 2.4, 0.08))
 	body.set_meta(&"surface", &"metal")
+	root.set_meta(&"body", body)
 	# The drum it rolls from, and its guides, stay put.
 	var fixed := Make.kit(self)
 	fixed.surf = MapSurf.PAINT_CHIPPED
@@ -176,11 +180,9 @@ func _ladder() -> Node3D:
 
 ## Put the doors as they should be: "" both open, &"west" or &"trench" blocked. With "over" they move.
 func block(which: StringName, over: float = 0.0) -> void:
-	var down := Vector3(-2.0, 0.0, 5.02)
-	var up := down + Vector3.UP * 2.32
+	_shut(which == &"trench", over if which == &"trench" else 0.0)
 	var across := Vector3(-9.3, 0.0, 1.5)
 	var aside := Vector3(-9.2, 0.0, 3.2)
-	_slide(shutter, down if which == &"trench" else up, over if which == &"trench" else 0.0)
 	_slide(stack, across if which == &"west" else aside, over if which == &"west" else 0.0)
 	var holes: Array[AABB] = []
 	if which == &"trench":
@@ -188,6 +190,28 @@ func block(which: StringName, over: float = 0.0) -> void:
 	elif which == &"west":
 		holes.append(AABB(Vector3(-10.4, -0.5, 0.6), Vector3(1.6, 1.5, 1.8)))
 	_cut_navigation(holes)
+
+
+## The shutter runs down out of its drum: rolled up it is not there at all.
+func _shut(down: bool, over: float) -> void:
+	_moves.erase(&"shutter")
+	if over <= 0.0:
+		_rolled(1.0 if down else 0.0)
+		return
+	_moves[&"shutter"] = _roll.bind([0.0], over)
+
+
+func _roll(delta: float, age: Array, over: float) -> bool:
+	age[0] += delta
+	_rolled(smoothstep(0.0, 1.0, age[0] / over))
+	return age[0] < over
+
+
+func _rolled(share: float) -> void:
+	shutter.visible = share > 0.02
+	shutter.scale.y = maxf(share, 0.02)
+	shutter.position.y = 2.38 * (1.0 - shutter.scale.y)
+	(shutter.get_meta(&"body") as StaticBody3D).collision_layer = 1 if share > 0.6 else 0
 
 
 ## Take the walkable ground out of the blocked doorways, so nobody tries to come through.
@@ -212,11 +236,11 @@ func _cut_navigation(holes: Array[AABB]) -> void:
 
 
 func _slide(thing: Node3D, to: Vector3, over: float) -> void:
-	_moves = _moves.filter(func(move: Callable) -> bool: return move.get_object() != self or move.get_bound_arguments()[0] != thing)
+	_moves.erase(thing)
 	if over <= 0.0:
 		thing.position = to
 		return
-	_moves.append(_move.bind(thing, thing.position, to, over, [0.0]))
+	_moves[thing] = _move.bind(thing, thing.position, to, over, [0.0])
 
 
 func _move(delta: float, thing: Node3D, from: Vector3, to: Vector3, over: float, age: Array) -> bool:
@@ -234,10 +258,11 @@ func push_ladder() -> void:
 		var t := clampf(age[0] / 1.3, 0.0, 1.0)
 		ladder.basis = Basis(Vector3.BACK, -ease(t, 2.4) * deg_to_rad(105.0)) * from
 		return t < 1.0
-	_moves.append(fall)
+	_moves[&"ladder"] = fall
 
 
 func stand_ladder(shown: bool) -> void:
+	_moves.erase(&"ladder")
 	var run := LADDER_TOP - LADDER_FOOT
 	ladder.basis = Basis(Vector3.BACK, atan2(-run.x, run.y))
 	ladder.visible = shown
@@ -249,6 +274,6 @@ func connected(yes: bool) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	for move in _moves.duplicate():
-		if not move.call(delta):
-			_moves.erase(move)
+	for key: Variant in _moves.keys():
+		if not (_moves[key] as Callable).call(delta):
+			_moves.erase(key)
