@@ -6,7 +6,7 @@ extends RefCounted
 const LIPS := "res://characters/moves/lips.json"
 const LIP_RATE := 20.0
 ## Radians the jaw drops at the loudest, and the lids travel to shut.
-const OPEN := 0.2
+const OPEN := 0.11
 const SHUT := 0.6
 const BLINK := 0.16
 

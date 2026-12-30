@@ -116,6 +116,7 @@ func rehearse(player: Player, hud: Node, game: Match = null) -> void:
 	# The scrape of a slide is made in code, 40 to 60 ms a ground: make it now, not at the first slide.
 	for ground: StringName in SlideSound.GROUNDS:
 		SlideSound.stream(ground)
+	Gear.warm()
 	for step in 4:
 		player.yaw = facing + 90.0 * step
 		await _frames()

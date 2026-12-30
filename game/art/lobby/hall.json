@@ -1,0 +1,1137 @@
+{
+ "materials": {
+  "Lantern_01_brass": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "lantern_01_brass_diff.jpg",
+   "normal": "lantern_01_brass_nor_gl.jpg",
+   "orm": "lantern_01_brass_arm.jpg"
+  },
+  "Lantern_01_glass": {
+   "tile": 1.0,
+   "tint": [
+    0.5,
+    0.55,
+    0.6
+   ],
+   "rough": 0.25,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "lantern_01_brass_diff.jpg",
+   "normal": "lantern_01_brass_nor_gl.jpg",
+   "orm": "lantern_01_brass_arm.jpg"
+  },
+  "ammo_box": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "ammo_box_diff.jpg",
+   "normal": "ammo_box_nor_gl.jpg",
+   "orm": "ammo_box_arm.jpg"
+  },
+  "barrel_03": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "barrel_03_diff.jpg",
+   "normal": "barrel_03_nor_gl.jpg",
+   "orm": "barrel_03_arm.jpg"
+  },
+  "barrel_stove": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "barrel_stove_diff.jpg",
+   "normal": "barrel_stove_nor_gl.jpg",
+   "orm": "barrel_stove_arm.jpg"
+  },
+  "bed": {
+   "tile": 1.8,
+   "tint": [
+    0.55,
+    0.62,
+    0.55
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "gravel_ground_01_diff.jpg",
+   "normal": "gravel_ground_01_nor.jpg",
+   "orm": "gravel_ground_01_arm.jpg"
+  },
+  "boot": {
+   "tile": 1.4,
+   "tint": [
+    0.55,
+    0.16,
+    0.1
+   ],
+   "rough": 0.5,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "rusty_painted_metal_diff.jpg",
+   "normal": "rusty_painted_metal_nor_gl.jpg",
+   "orm": "rusty_painted_metal_arm.jpg"
+  },
+  "brass": {
+   "tile": 1.0,
+   "tint": [
+    0.55,
+    0.36,
+    0.12
+   ],
+   "rough": 0.35,
+   "metal": 0.9,
+   "emit": 0.0
+  },
+  "bulb": {
+   "tile": 1.0,
+   "tint": [
+    1.0,
+    0.66,
+    0.32
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 2.6
+  },
+  "bulb_green": {
+   "tile": 1.0,
+   "tint": [
+    0.08,
+    1.0,
+    0.4
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 3.5
+  },
+  "bulb_red": {
+   "tile": 1.0,
+   "tint": [
+    1.0,
+    0.05,
+    0.02
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 4.5
+  },
+  "buoy": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "ocean_buoy_diff.jpg",
+   "normal": "ocean_buoy_nor_gl.jpg",
+   "orm": "ocean_buoy_arm.jpg"
+  },
+  "caged_hanging_light": {
+   "tile": 1.0,
+   "tint": [
+    1.0,
+    0.82,
+    0.55
+   ],
+   "rough": 0.25,
+   "metal": 0.0,
+   "emit": 2.2,
+   "albedo": "caged_hanging_light_diff.jpg",
+   "normal": "caged_hanging_light_nor_gl.jpg",
+   "orm": "caged_hanging_light_arm.jpg",
+   "glow": "caged_hanging_light_emissive.jpg"
+  },
+  "chain": {
+   "tile": 0.6,
+   "tint": [
+    0.5,
+    0.48,
+    0.45
+   ],
+   "rough": 0.7,
+   "metal": 0.7,
+   "emit": 0.0,
+   "albedo": "rusty_metal_02_diff.jpg",
+   "normal": "rusty_metal_02_nor.jpg",
+   "orm": "rusty_metal_02_arm.jpg"
+  },
+  "chalk": {
+   "tile": 1.0,
+   "tint": [
+    0.75,
+    0.75,
+    0.7
+   ],
+   "rough": 0.9,
+   "metal": 0.0,
+   "emit": 0.0
+  },
+  "chart": {
+   "tile": 1.0,
+   "tint": [
+    0.5,
+    0.48,
+    0.46
+   ],
+   "rough": 0.8,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "chart.jpg"
+  },
+  "coping": {
+   "tile": 1.6,
+   "tint": [
+    0.62,
+    0.62,
+    0.62
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "castle_wall_slates_diff.jpg",
+   "normal": "castle_wall_slates_nor_gl.jpg",
+   "orm": "castle_wall_slates_arm.jpg"
+  },
+  "deck": {
+   "tile": 1.0,
+   "tint": [
+    0.32,
+    0.36,
+    0.38
+   ],
+   "rough": 1.0,
+   "metal": 0.3,
+   "emit": 0.0,
+   "albedo": "metal_plate_02_diff.jpg",
+   "normal": "metal_plate_02_nor.jpg",
+   "orm": "metal_plate_02_arm.jpg"
+  },
+  "desk_lamp_arm_01": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "desk_lamp_arm_01_diff.jpg",
+   "normal": "desk_lamp_arm_01_nor_gl.jpg",
+   "orm": "desk_lamp_arm_01_arm.jpg"
+  },
+  "desk_lamp_arm_01_light": {
+   "tile": 1.0,
+   "tint": [
+    1.0,
+    0.82,
+    0.55
+   ],
+   "rough": 0.25,
+   "metal": 0.0,
+   "emit": 2.2,
+   "albedo": "desk_lamp_arm_01_diff.jpg",
+   "normal": "desk_lamp_arm_01_nor_gl.jpg",
+   "orm": "desk_lamp_arm_01_arm.jpg"
+  },
+  "door": {
+   "tile": 1.7,
+   "tint": [
+    0.3,
+    0.42,
+    0.4
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "weathered_planks_diff.jpg",
+   "normal": "weathered_planks_nor.jpg",
+   "orm": "weathered_planks_arm.jpg"
+  },
+  "floor": {
+   "tile": 3.2,
+   "tint": [
+    0.62,
+    0.64,
+    0.66
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "concrete_floor_worn_001_diff.jpg",
+   "normal": "concrete_floor_worn_001_nor.jpg",
+   "orm": "concrete_floor_worn_001_arm.jpg"
+  },
+  "hull": {
+   "tile": 3.0,
+   "tint": [
+    0.95,
+    1.05,
+    1.15
+   ],
+   "rough": 0.45,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "painted_metal_shutter_diff.jpg",
+   "normal": "painted_metal_shutter_nor.jpg",
+   "orm": "painted_metal_shutter_arm.jpg"
+  },
+  "hull_dark": {
+   "tile": 1.4,
+   "tint": [
+    0.2,
+    0.22,
+    0.24
+   ],
+   "rough": 0.5,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "rusty_painted_metal_diff.jpg",
+   "normal": "rusty_painted_metal_nor_gl.jpg",
+   "orm": "rusty_painted_metal_arm.jpg"
+  },
+  "life_jacket": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "life_jacket_diff.jpg",
+   "normal": "life_jacket_nor_gl.jpg",
+   "orm": "life_jacket_arm.jpg"
+  },
+  "lifebuoy": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "lifebuoy_diff.jpg",
+   "normal": "lifebuoy_nor_gl.jpg",
+   "orm": "lifebuoy_arm.jpg"
+  },
+  "metal_jerrycan_green": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "metal_jerrycan_green_diff.jpg",
+   "normal": "metal_jerrycan_green_nor_gl.jpg",
+   "orm": "metal_jerrycan_green_arm.jpg"
+  },
+  "metal_toolbox": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "metal_toolbox_diff.jpg",
+   "normal": "metal_toolbox_nor_gl.jpg",
+   "orm": "metal_toolbox_arm.jpg"
+  },
+  "oilskin": {
+   "tile": 0.45,
+   "tint": [
+    1.0,
+    0.62,
+    0.12
+   ],
+   "rough": 0.45,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "fabric061_color.jpg",
+   "normal": "fabric061_normaldx.jpg",
+   "rough_map": "fabric061_roughness.jpg"
+  },
+  "oilskin_dark": {
+   "tile": 0.45,
+   "tint": [
+    0.16,
+    0.24,
+    0.2
+   ],
+   "rough": 0.45,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "fabric061_color.jpg",
+   "normal": "fabric061_normaldx.jpg",
+   "rough_map": "fabric061_roughness.jpg"
+  },
+  "old_military_compressor": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "old_military_compressor_diff.jpg",
+   "normal": "old_military_compressor_nor_gl.jpg",
+   "orm": "old_military_compressor_arm.jpg"
+  },
+  "old_military_compressor_glass": {
+   "tile": 1.0,
+   "tint": [
+    0.5,
+    0.55,
+    0.6
+   ],
+   "rough": 0.25,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "old_military_compressor_diff.jpg",
+   "normal": "old_military_compressor_nor_gl.jpg",
+   "orm": "old_military_compressor_arm.jpg"
+  },
+  "old_tyre": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "old_tyre_diff.jpg",
+   "normal": "old_tyre_nor_gl.jpg",
+   "orm": "old_tyre_arm.jpg"
+  },
+  "paint_black": {
+   "tile": 1.0,
+   "tint": [
+    0.02,
+    0.022,
+    0.025
+   ],
+   "rough": 0.4,
+   "metal": 0.0,
+   "emit": 0.0
+  },
+  "paint_red": {
+   "tile": 1.0,
+   "tint": [
+    0.9,
+    0.14,
+    0.08
+   ],
+   "rough": 0.45,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "rusty_painted_metal_diff.jpg",
+   "normal": "rusty_painted_metal_nor_gl.jpg",
+   "orm": "rusty_painted_metal_arm.jpg"
+  },
+  "paint_white": {
+   "tile": 1.0,
+   "tint": [
+    1.5,
+    1.5,
+    1.45
+   ],
+   "rough": 0.5,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "rusty_painted_metal_diff.jpg",
+   "normal": "rusty_painted_metal_nor_gl.jpg",
+   "orm": "rusty_painted_metal_arm.jpg"
+  },
+  "pane": {
+   "tile": 1.0,
+   "tint": [
+    0.012,
+    0.018,
+    0.025
+   ],
+   "rough": 0.08,
+   "metal": 0.0,
+   "emit": 0.0
+  },
+  "pane_lit": {
+   "tile": 1.0,
+   "tint": [
+    1.0,
+    0.62,
+    0.28
+   ],
+   "rough": 0.1,
+   "metal": 0.0,
+   "emit": 0.9
+  },
+  "paper": {
+   "tile": 1.0,
+   "tint": [
+    0.58,
+    0.5,
+    0.34
+   ],
+   "rough": 0.9,
+   "metal": 0.0,
+   "emit": 0.0
+  },
+  "photos": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 0.45,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "photos.jpg"
+  },
+  "pipe": {
+   "tile": 0.9,
+   "tint": [
+    0.75,
+    0.62,
+    0.5
+   ],
+   "rough": 0.7,
+   "metal": 0.5,
+   "emit": 0.0,
+   "albedo": "rusty_painted_metal_diff.jpg",
+   "normal": "rusty_painted_metal_nor_gl.jpg",
+   "orm": "rusty_painted_metal_arm.jpg"
+  },
+  "plate": {
+   "tile": 1.2,
+   "tint": [
+    0.6,
+    0.62,
+    0.66
+   ],
+   "rough": 1.0,
+   "metal": 0.7,
+   "emit": 0.0,
+   "albedo": "metal_plate_02_diff.jpg",
+   "normal": "metal_plate_02_nor.jpg",
+   "orm": "metal_plate_02_arm.jpg"
+  },
+  "propane_tank": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "propane_tank_diff.jpg",
+   "normal": "propane_tank_nor_gl.jpg",
+   "orm": "propane_tank_arm.jpg"
+  },
+  "roof": {
+   "tile": 2.4,
+   "tint": [
+    0.3,
+    0.27,
+    0.25
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "weathered_planks_diff.jpg",
+   "normal": "weathered_planks_nor.jpg",
+   "orm": "weathered_planks_arm.jpg"
+  },
+  "rope": {
+   "tile": 0.18,
+   "tint": [
+    1.15,
+    0.92,
+    0.62
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "hessian_230_diff.jpg",
+   "normal": "hessian_230_nor.jpg",
+   "orm": "hessian_230_arm.jpg"
+  },
+  "rust": {
+   "tile": 1.1,
+   "tint": [
+    0.8,
+    0.76,
+    0.72
+   ],
+   "rough": 1.0,
+   "metal": 0.5,
+   "emit": 0.0,
+   "albedo": "rusty_metal_02_diff.jpg",
+   "normal": "rusty_metal_02_nor.jpg",
+   "orm": "rusty_metal_02_arm.jpg"
+  },
+  "sign": {
+   "tile": 1.0,
+   "tint": [
+    1.0,
+    0.55,
+    0.16
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 2.4
+  },
+  "sign_back": {
+   "tile": 1.2,
+   "tint": [
+    0.22,
+    0.2,
+    0.19
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "weathered_planks_diff.jpg",
+   "normal": "weathered_planks_nor.jpg",
+   "orm": "weathered_planks_arm.jpg"
+  },
+  "steel": {
+   "tile": 1.6,
+   "tint": [
+    0.36,
+    0.42,
+    0.44
+   ],
+   "rough": 0.8,
+   "metal": 0.4,
+   "emit": 0.0,
+   "albedo": "rusty_painted_metal_diff.jpg",
+   "normal": "rusty_painted_metal_nor_gl.jpg",
+   "orm": "rusty_painted_metal_arm.jpg"
+  },
+  "stone": {
+   "tile": 2.2,
+   "tint": [
+    0.62,
+    0.62,
+    0.64
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "byzantine_stone_wall_diff.jpg",
+   "normal": "byzantine_stone_wall_nor_gl.jpg",
+   "orm": "byzantine_stone_wall_arm.jpg"
+  },
+  "tideboard": {
+   "tile": 1.0,
+   "tint": [
+    0.03,
+    0.04,
+    0.035
+   ],
+   "rough": 0.35,
+   "metal": 0.0,
+   "emit": 0.0
+  },
+  "tube_light": {
+   "tile": 1.0,
+   "tint": [
+    0.7,
+    0.85,
+    1.0
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 2.6
+  },
+  "vintage_electric_kettle": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "vintage_electric_kettle_diff.jpg",
+   "normal": "vintage_electric_kettle_nor_gl.jpg",
+   "orm": "vintage_electric_kettle_arm.jpg"
+  },
+  "vintage_electric_kettle_glass": {
+   "tile": 1.0,
+   "tint": [
+    0.5,
+    0.55,
+    0.6
+   ],
+   "rough": 0.25,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "vintage_electric_kettle_diff.jpg",
+   "normal": "vintage_electric_kettle_nor_gl.jpg",
+   "orm": "vintage_electric_kettle_arm.jpg"
+  },
+  "vintage_radio_transceiver": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "vintage_radio_transceiver_diff.jpg",
+   "normal": "vintage_radio_transceiver_nor_gl.jpg",
+   "orm": "vintage_radio_transceiver_arm.jpg"
+  },
+  "vintage_radio_transceiver_accessories": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "vintage_radio_transceiver_accessories_diff.jpg",
+   "normal": "vintage_radio_transceiver_accessories_nor_gl.jpg",
+   "orm": "vintage_radio_transceiver_accessories_arm.jpg"
+  },
+  "wet_stone": {
+   "tile": 1.7,
+   "tint": [
+    0.5,
+    0.6,
+    0.5
+   ],
+   "rough": 0.4,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "byzantine_stone_wall_diff.jpg",
+   "normal": "byzantine_stone_wall_nor_gl.jpg",
+   "orm": "byzantine_stone_wall_arm.jpg"
+  },
+  "wood": {
+   "tile": 1.6,
+   "tint": [
+    0.72,
+    0.66,
+    0.6
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "weathered_planks_diff.jpg",
+   "normal": "weathered_planks_nor.jpg",
+   "orm": "weathered_planks_arm.jpg"
+  },
+  "wooden_crate_01": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "wooden_crate_01_diff.jpg",
+   "normal": "wooden_crate_01_nor_gl.jpg",
+   "orm": "wooden_crate_01_arm.jpg"
+  },
+  "wooden_military_crate": {
+   "tile": 1.0,
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "rough": 1.0,
+   "metal": 0.0,
+   "emit": 0.0,
+   "albedo": "wooden_military_crate_diff.jpg",
+   "normal": "wooden_military_crate_nor_gl.jpg",
+   "orm": "wooden_military_crate_arm.jpg"
+  }
+ },
+ "lamps": [
+  {
+   "at": [
+    -1.6328908205032349,
+    1.5123100280761719,
+    -7.6664042472839355
+   ],
+   "colour": [
+    1.0,
+    0.04,
+    0.02
+   ],
+   "watts": 6.0,
+   "radius": 0.05,
+   "glint": true
+  },
+  {
+   "at": [
+    -3.5455002784729004,
+    1.5123100280761719,
+    -7.081660747528076
+   ],
+   "colour": [
+    0.05,
+    1.0,
+    0.35
+   ],
+   "watts": 5.0,
+   "radius": 0.05,
+   "glint": true
+  },
+  {
+   "at": [
+    -3.013134479522705,
+    2.942309856414795,
+    -8.760674476623535
+   ],
+   "colour": [
+    1.0,
+    0.56,
+    0.24
+   ],
+   "watts": 24.0,
+   "radius": 0.05,
+   "glint": true
+  },
+  {
+   "at": [
+    -1.848210096359253,
+    1.3023099899291992,
+    -8.541696548461914
+   ],
+   "colour": [
+    1.0,
+    0.42,
+    0.12
+   ],
+   "watts": 9.0,
+   "radius": 0.05,
+   "glint": true
+  },
+  {
+   "at": [
+    -0.9062224626541138,
+    1.9023098945617676,
+    -6.999731063842773
+   ],
+   "colour": [
+    1.0,
+    0.56,
+    0.24
+   ],
+   "watts": 34.0,
+   "radius": 0.05,
+   "glint": true
+  },
+  {
+   "at": [
+    2.68,
+    1.34,
+    -1.61
+   ],
+   "colour": [
+    1.0,
+    0.56,
+    0.24
+   ],
+   "watts": 30.0,
+   "radius": 0.06,
+   "glint": true
+  },
+  {
+   "at": [
+    2.1999999999999997,
+    0.32,
+    -3.18
+   ],
+   "colour": [
+    1.0,
+    0.3,
+    0.05
+   ],
+   "watts": 14.0,
+   "radius": 0.08,
+   "glint": true
+  },
+  {
+   "at": [
+    3.549999952316284,
+    2.549999952316284,
+    -6.220000267028809
+   ],
+   "colour": [
+    1.0,
+    0.56,
+    0.24
+   ],
+   "watts": 55.0,
+   "radius": 0.04,
+   "glint": true
+  },
+  {
+   "at": [
+    5.849999904632568,
+    2.549999952316284,
+    -6.220000267028809
+   ],
+   "colour": [
+    1.0,
+    0.56,
+    0.24
+   ],
+   "watts": 30.0,
+   "radius": 0.04,
+   "glint": true
+  },
+  {
+   "at": [
+    2.9,
+    3.3,
+    -12.360000000000001
+   ],
+   "colour": [
+    1.0,
+    0.42,
+    0.12
+   ],
+   "watts": 55.0,
+   "radius": 0.4,
+   "glint": true
+  },
+  {
+   "at": [
+    -5.87,
+    1.22,
+    1.2
+   ],
+   "colour": [
+    1.0,
+    0.56,
+    0.24
+   ],
+   "watts": 16.0,
+   "radius": 0.05,
+   "glint": true
+  },
+  {
+   "at": [
+    -6.769999980926514,
+    2.200000047683716,
+    0.699999988079071
+   ],
+   "colour": [
+    1.0,
+    0.56,
+    0.24
+   ],
+   "watts": 40.0,
+   "radius": 0.04,
+   "glint": true
+  },
+  {
+   "at": [
+    2.0999999046325684,
+    2.4000000953674316,
+    -4.670000076293945
+   ],
+   "colour": [
+    1.0,
+    0.56,
+    0.24
+   ],
+   "watts": 65.0,
+   "radius": 0.04,
+   "glint": true
+  },
+  {
+   "at": [
+    -6.760000228881836,
+    2.5,
+    -4.599999904632568
+   ],
+   "colour": [
+    1.0,
+    0.56,
+    0.24
+   ],
+   "watts": 70.0,
+   "radius": 0.04,
+   "glint": true
+  },
+  {
+   "at": [
+    -6.760000228881836,
+    2.5,
+    -9.800000190734863
+   ],
+   "colour": [
+    1.0,
+    0.56,
+    0.24
+   ],
+   "watts": 70.0,
+   "radius": 0.04,
+   "glint": true
+  },
+  {
+   "at": [
+    6.260000228881836,
+    2.5,
+    -9.0
+   ],
+   "colour": [
+    1.0,
+    0.56,
+    0.24
+   ],
+   "watts": 40.0,
+   "radius": 0.04,
+   "glint": true
+  },
+  {
+   "at": [
+    1.2799999713897705,
+    2.549999952316284,
+    -12.579999923706055
+   ],
+   "colour": [
+    1.0,
+    0.04,
+    0.02
+   ],
+   "watts": 22.0,
+   "radius": 0.04,
+   "glint": true
+  },
+  {
+   "at": [
+    -6.199999809265137,
+    2.700000047683716,
+    -12.579999923706055
+   ],
+   "colour": [
+    1.0,
+    0.56,
+    0.24
+   ],
+   "watts": 35.0,
+   "radius": 0.04,
+   "glint": true
+  },
+  {
+   "at": [
+    5.1,
+    4.12,
+    -12.4
+   ],
+   "colour": [
+    0.62,
+    0.8,
+    1.0
+   ],
+   "watts": 60.0,
+   "radius": 0.5,
+   "glint": true
+  },
+  {
+   "at": [
+    2.45,
+    2.62,
+    -1.6
+   ],
+   "colour": [
+    1.0,
+    0.56,
+    0.24
+   ],
+   "watts": 45.0,
+   "radius": 0.25,
+   "glint": true
+  }
+ ],
+ "water": -0.22,
+ "slip": [
+  -5.6,
+  1.15,
+  -12.8,
+  -1.25
+ ],
+ "door": [
+  -5.2,
+  0.9,
+  4.4,
+  5.6
+ ],
+ "back": -12.8,
+ "bench": [
+  2.35,
+  0.92,
+  -1.55
+ ],
+ "chart": [
+  -6.25,
+  0.86,
+  1.3
+ ],
+ "lighthouse": [
+  -17.0,
+  13.0,
+  -205.0
+ ],
+ "range": 4.0
+}

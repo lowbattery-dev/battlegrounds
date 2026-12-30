@@ -23,6 +23,8 @@ var _point_side := 1
 var _point_left := 0.0
 var _point_on := 0.0
 var _saved: Array[Dictionary] = [{}, {}]
+## What each hand's fingers were last set from: they change far less often than the body is posed.
+var _shown: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _frames := {}
 var _bones := {}
 ## Each side's finger joints, thumb to little finger; empty on a glove that has none.
@@ -97,6 +99,7 @@ func _fit(rig: SoldierRig) -> void:
 		return
 	_rig = rig
 	_saved = [{}, {}]
+	_shown = [Vector3.ZERO, Vector3.ZERO]
 	for s in 2:
 		var side: String = SoldierRig.SIDES[s]
 		# Collar, upper arm, forearm, hand, and the sleeve's top.
@@ -178,6 +181,11 @@ func _listen_in(rig: SoldierRig, chest: Basis, w: float) -> void:
 func _hand_shape(rig: SoldierRig, s: int, from: MoveTrack, w: float, aim: float) -> void:
 	if _digits[s].is_empty():
 		return
+	var frame := from.clip.nearest(from.time)
+	var key := Vector3(frame, snappedf(w, 0.02), snappedf(aim + _up, 0.02))
+	if key == _shown[s]:
+		return
+	_shown[s] = key
 	var across := rig.hand_rest[s].x.normalized()
 	for d in DIGITS.size():
 		var before := Quaternion.IDENTITY
@@ -185,7 +193,7 @@ func _hand_shape(rig: SoldierRig, s: int, from: MoveTrack, w: float, aim: float)
 			var bone := _digits[s][d * 3 + j]
 			if not _saved[s].has(bone):
 				_saved[s][bone] = rig.skeleton.get_bone_pose_rotation(bone)
-			var turn := from.clip.finger(from.time, s, d * 3 + j)
+			var turn := from.clip.finger(frame, s, d * 3 + j)
 			var local := before.inverse() * turn
 			before = turn
 			if aim > 0.0:
@@ -203,3 +211,4 @@ func _release(rig: SoldierRig, s: int) -> void:
 	for bone: int in _saved[s]:
 		rig.skeleton.set_bone_pose_rotation(bone, _saved[s][bone])
 	_saved[s].clear()
+	_shown[s] = Vector3.ZERO

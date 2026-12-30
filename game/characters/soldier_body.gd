@@ -23,8 +23,12 @@ const MESH_RANGES: Array[float] = [0.0, 9.0, 26.0, 0.0]
 static var _made := [0, 0, 0]
 
 var team: int = 0
+## Which of the side's people this is.
+var look := 0
 ## Recorded movements laid over the pose, for those who have them (characters/moves).
 var moves: MovePlayer
+## One of the story's people instead of a side's soldier (characters/people). Set before setup().
+var person := ""
 
 var _health: Health
 var _rig: SoldierRig
@@ -47,9 +51,7 @@ var _knife: MeshInstance3D
 var _grenade: MeshInstance3D
 var _held: StringName = &"frag"
 var _dropped: RigidBody3D
-var _side := "lantern"
-var _head := 0
-var _pack := 0
+var _who := ""
 var _inside := false
 var _waited := 0.0
 var _skip := 0
@@ -78,21 +80,26 @@ var _hit_bone := ""
 var _lift := 0.0
 
 
-## Make the body for a team. Its hitboxes feed "health"; leave it null for a replay's ghost.
-func setup(for_team: int, health: Health = null) -> void:
+## Make the body for a team. Its hitboxes feed "health"; leave it null for a replay's ghost, and give
+## the ghost the look of the one it stands for.
+func setup(for_team: int, health: Health = null, as_look: int = -1) -> void:
 	team = for_team
 	_health = health
 	# The body goes where the state says, when it is posed, whatever it hangs under.
 	top_level = true
-	_side = "corvane" if team == Teams.CORVANE else "lantern"
+	var side := "corvane" if team == Teams.CORVANE else "lantern"
 	# Neighbours in a squad must not be twins.
-	var number: int = _made[team]
-	_made[team] += 1
-	_head = number % SoldierLook.HEADS.size()
-	_pack = (number / 2) % SoldierLook.PACKS.size()
+	look = as_look
+	if look < 0:
+		look = _made[team]
+		_made[team] += 1
+	var people: Array = SoldierLook.TEAMS[side]
+	_who = people[look % people.size()]
 
-	_rig = SoldierRig.new(SoldierLook.model(_side))
+	_rig = SoldierRig.new(PersonLook.model(person) if person != "" else SoldierLook.person(_who))
 	add_child(_rig.skeleton)
+	if person != "":
+		PersonLook.close_hands(_rig)
 	var skin := _rig.skin()
 	for level in 3:
 		var instance := _body_instance(level, skin)
@@ -108,7 +115,7 @@ func setup(for_team: int, health: Health = null) -> void:
 	add_child(_gun)
 	_knife = _prop("knife")
 	_grenade = _prop("m67")
-	_skip = number % 3
+	_skip = look % 3
 	if health:
 		_boxes = SoldierHitboxes.new(self, _rig, health)
 	_ragdoll = SoldierRagdoll.new(_rig)
@@ -116,7 +123,7 @@ func setup(for_team: int, health: Health = null) -> void:
 
 func _body_instance(level: int, skin: Skin) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
-	instance.mesh = SoldierLook.mesh(_side, _head, _pack, level)
+	instance.mesh = PersonLook.mesh(person, level) if person != "" else SoldierLook.mesh(_who, level)
 	instance.custom_aabb = AABB(Vector3(-1.4, -0.4, -1.6), Vector3(2.8, 2.8, 3.2))
 	_rig.skeleton.add_child(instance)
 	instance.skin = skin
@@ -304,6 +311,7 @@ func _take_gun(id: StringName) -> void:
 	_arms.take(id)
 	_quiet = _arms.hold.data != null and Attachments.is_silenced(_arms.hold.data)
 	_gun.take(_arms.hold.model)
+	SoldierGrip.close(_rig, PersonLook.model(person) if person != "" else SoldierLook.person(_who), _arms.hold)
 
 
 func _show_down(state: BodyState, delta: float) -> void:
@@ -453,7 +461,7 @@ func _stand_up() -> void:
 	_shots = -1
 	_rig.forget()
 	# Squad mates take turns, so they are not all worked out on the same frame.
-	_skip = _head
+	_skip = look % 3
 	if _boxes:
 		_boxes.set_live(true)
 
@@ -477,8 +485,8 @@ func show_from_inside(inside: bool) -> void:
 	if _inside == inside or _rig == null:
 		return
 	_inside = inside
-	for level in 3:
-		_meshes[level].mesh = SoldierLook.mesh(_side, _head, _pack, level, inside)
+	for level in (0 if person != "" else 3):
+		_meshes[level].mesh = SoldierLook.mesh(_who, level, inside)
 
 
 ## Where a dead body lies.

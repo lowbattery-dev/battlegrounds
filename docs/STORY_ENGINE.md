@@ -54,10 +54,21 @@ For an **optional** thing, make it early and ask later: `var seen := when_used(p
 | `.lead(points, player)` | Lead, wait and look back | `marrow.lead(path, player)` |
 | `.take_cover(danger)` | Nearest cover facing the danger | `ruta.take_cover(enemy_at)` |
 | `.hold_door(where, outward)` | Kneel there watching out | `marrow.hold_door(door, outside)` |
-| `.point(where)` / `.pose = &""` | Point (stand-in pose) | `ruta.point(tracks)` |
+| `.point(where, seconds)` | Point at a place (the nearer arm; a soldier keeps his rifle in the right) | `ruta.point(tracks)` |
+| `.gesture(name, seconds)` | `talk_calm`, `talk_urgent`, `talk_nervous`, `listen`, `nod`, `shake_head`, `shrug`, `think`, `wave_on`, `wave`, `knock`, `show_left`, `show_right`, `crouch_talk` | `bas.gesture(&"nod")` |
+| `.posture(name)` | Holds it until changed: `crouch`, `work_table`, `read`, `look_out`, `lean`, `hurt_walk`, `""` to stand | `gade.posture(&"work_table")` |
+| `.sit(where, facing)` / `.stand_up()` | Walks to a seat (the middle of its top), turns and sits; gets up | `nan.sit(CRATE, 90.0)` |
+| `.look_at_person(who)` | Head and eyes follow him; `null` to stop | `hale.look_at_person(player)` |
+| `.give_up()` | Hands up | `man.give_up()` |
 | `.kneeling = true` | Kneel | `bas.kneeling = true` |
 | `.mortal = true` | May now die (they cannot otherwise) | `bas.mortal = true` |
 | `weapons_free(true)` | Friends may shoot (the alarm does this) | `weapons_free(true)` |
+
+People do most of this by themselves: they breathe and shift their weight while they wait, look up when the player
+stands before them, turn their heads to whoever speaks, move their mouth with their own lines (with a hand gesture at
+the start of a long one, two fingers to the ear on the radio) and blink. Those the cast gives no gun have empty hands.
+The movements are recorded ones (`characters/moves`, made by `art/moves/moves.py`); after adding or changing voice
+lines run `node art/moves/lips.js`, or the new ones are said with a closed mouth.
 
 ## The other side
 
@@ -95,8 +106,8 @@ and by finding a fallen mate. They radio after 1.6 s, or run to `bell`; kill the
 | `ship(path, speed)` | `stage.ship(PackedVector3Array([far, near]))` |
 | `box(at, size, colour, solid)` | `stage.box(at, Vector3.ONE, Color.GRAY, true)` |
 
-**Stand-ins that still need real models:** everything made by `box`, the door, truck, crane load, helicopter, ship, flare; the pointing
-and hands-up poses (arm bones turned by hand); people without guns use the soldier body; level 1's slip, tower, beacon and nets.
+**Stand-ins that still need real models:** everything made by `box`, the door, truck, crane load, helicopter, ship, flare; level 1's
+slip, tower, beacon and nets.
 
 ## Lines, subtitles, saving
 
