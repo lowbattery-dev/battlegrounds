@@ -102,6 +102,8 @@ func set_scene(index: int) -> void:
 	for gun: Node3D in room.guns.values():
 		gun.visible = true
 	room.screen.rotation = Vector3.ZERO
+	# Glass and drums as they were.
+	Hazards.reset(map)
 	for who: StringName in [&"marrow", &"ruta", &"pell", &"bas"]:
 		if who == &"bas" and index >= 6:
 			continue

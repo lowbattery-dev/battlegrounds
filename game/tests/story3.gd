@@ -302,7 +302,8 @@ func play_bas() -> void:
 	var who: Companion = wounded.get(&"who")
 	player.teleport(Transform3D(Basis.IDENTITY, Vector3(3.2, 0.05, 1.8)))
 	# Backwards to the east door and across to the hut, holding F, looking at him.
-	var route := [Vector3(3.8, 0.05, -0.6), Vector3(4.6, 0.05, -3.2), Vector3(7.6, 0.05, -3.2), Vector3(9.2, 0.05, 2.4), Vector3(11.0, 0.05, 2.4), Vector3(13.4, 0.05, 2.5)]
+	# Round the crates that stand before the hut's door.
+	var route := [Vector3(3.8, 0.05, -0.6), Vector3(4.6, 0.05, -3.2), Vector3(7.6, 0.05, -3.2), Vector3(8.4, 0.05, 3.4), Vector3(10.1, 0.05, 2.85), Vector3(11.4, 0.05, 2.6), Vector3(13.4, 0.05, 2.5)]
 	var at := 0
 	for i in 60 * 40:
 		if mission.memory.get("in_hut", false) or at >= route.size():

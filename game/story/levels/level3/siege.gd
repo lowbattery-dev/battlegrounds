@@ -13,7 +13,8 @@ const DESK := Vector3(-1.75, UP, 3.7)
 const WAYS := {&"west": [Vector3(-11.8, 0.05, 1.5), Vector3(-8.2, 0.05, 1.6)],
 		&"trench": [Vector3(-2.0, 0.05, 7.4), Vector3(-2.0, 0.05, 3.9)]}
 const LADDER_BOTTOM := Vector3(7.25, 0.05, -3.1)
-const LADDER_IN := Vector3(4.9, UP + 0.05, -3.1)
+## Over the sill: up and inside, then the drop to the floor.
+const LADDER_IN := Vector3(4.9, UP + 1.1, -3.1)
 const PLUG_STAND := Vector3(-2.2, -1.62, 10.2)
 ## Far out of sight: where they come from.
 const WEST_SPOTS := [Vector3(-30.0, 0.05, -4.0), Vector3(-30.5, 0.05, 4.0), Vector3(-28.0, 0.05, 8.6), Vector3(-31.0, 0.05, -10.0),
@@ -166,7 +167,12 @@ func _climb() -> void:
 	if _climber:
 		if _climber.down:
 			_climber = null
-		elif not _climber.mantling:
+		elif _climber.mantling:
+			if _climber._mantle_time > 2.0 and not _said.has(&"glass"):
+				# Through the window, glass and all.
+				_said[&"glass"] = true
+				Hazards.blasted(get_tree(), Vector3(5.92, UP + 1.65, -3.1), 0.9, _climber)
+		else:
 			_climber.set_meta(&"leg", 1)
 			_climber.face = Vector3.INF
 			_climber.hunt(level.player)
