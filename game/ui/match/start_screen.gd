@@ -37,6 +37,8 @@ func _ready() -> void:
 	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_stage)
+	# The boathouse is heard as long as the menus are up.
+	add_child(LobbySound.new())
 	_words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_words.draw.connect(_draw_words)

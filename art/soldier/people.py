@@ -237,7 +237,11 @@ def gather():
     body.take(base, every - {"head", "helmet", "opacity"})
     for donor, materials in ((head_from, {"head"}), (hat_from, {"helmet", "opacity"} - DROP)):
         if donor is not None:
-            body.take(donor, materials, base.joints["Head"] - donor.joints["Head"])
+            shift = base.joints["Head"] - donor.joints["Head"]
+            body.take(donor, materials, shift)
+            # A see-through part that comes with a helmet is its visor; any other one is hair.
+            if "helmet" in materials and "helmet" in donor.material:
+                body.material = ["glass" if m == "opacity" and s == donor.name else m for m, s in zip(body.material, body.source)]
     body.freeze()
     return body, base, people
 
@@ -298,12 +302,14 @@ def read_png(path, size=None):
     return a.reshape(h, w, 4)
 
 
-def write_webp(path, a, quality=92):
+def write_webp(path, a, quality=92, solid=None):
     h, w = a.shape[:2]
-    img = bpy.data.images.new("out", w, h, alpha=False)
+    img = bpy.data.images.new("out", w, h, alpha=solid is not None)
     img.colorspace_settings.name = "Non-Color"
     out = np.ones((h, w, 4), np.float32)
     out[..., :3] = np.clip(a[..., :3], 0, 1)
+    if solid is not None:
+        out[..., 3] = solid
     img.pixels.foreach_set(out.ravel())
     img.file_format = "WEBP"
     img.filepath_raw = path
@@ -312,7 +318,7 @@ def write_webp(path, a, quality=92):
 
 
 # How much of its own sharpness each material keeps: the face and the clothes most.
-SHARPNESS = {"head": 1.0, "body": 1.0, "equipment": 0.72, "helmet": 0.6, "pistol": 0.3, "opacity": 0.15}
+SHARPNESS = {"head": 1.0, "body": 1.0, "equipment": 0.72, "helmet": 0.6, "pistol": 0.3, "glass": 0.15, "opacity": 0.6}
 
 
 class Piece:
@@ -344,7 +350,7 @@ def pack(body):
         pick = (body.source == person) & (body.material == material)
         uv = body.uv[pick].reshape(-1, 2)
         lo, hi = np.clip(uv.min(0) - 0.004, 0, 1), np.clip(uv.max(0) + 0.004, 0, 1)
-        colour = glob.glob("%s/%s/*_%s_color*.png" % (LIBRARY, person, material))[0]
+        colour = glob.glob("%s/%s/*_%s_color*.png" % (LIBRARY, person, "opacity" if material == "glass" else material))[0]
         img = bpy.data.images.load(colour)
         source = img.size[0]
         bpy.data.images.remove(img)
@@ -363,7 +369,8 @@ def pack(body):
     colour = np.zeros((SIZE, SIZE, 3), np.float32)
     normal = np.zeros((SIZE, SIZE, 3), np.float32) + np.array([0.5, 0.5, 1.0], np.float32)
     spec = np.zeros((SIZE, SIZE), np.float32)
-    owner = np.full((SIZE, SIZE), -1, np.int8)
+    # Solid everywhere but in the gaps between hairs.
+    solid = np.ones((SIZE, SIZE), np.float32)
     uv_new = body.uv.copy()
     scale = min(low, SIZE / 2048.0)
     for p, x, y in placed:
@@ -383,13 +390,14 @@ def pack(body):
             cut = np.pad(cut, ((0, h - cut.shape[0]), (0, w - cut.shape[1]), (0, 0)), "edge")
             cut = np.pad(cut, ((gap, gap), (gap, gap), (0, 0)), "edge")
             target[y - gap:y + h + gap, x - gap:x + w + gap] = cut[..., :3] if target.ndim == 3 else cut[..., 0]
+            if kind == "color" and material == "opacity":
+                solid[y - gap:y + h + gap, x - gap:x + w + gap] = cut[..., 3]
         pick = (body.source == person) & (body.material == material)
-        owner[y - gap:y + h + gap, x - gap:x + w + gap] = [p_.key for p_ in pieces].index(p.key)
         corner = np.array([int(lo[0] * full[0]) / full[0], int(lo[1] * full[1]) / full[1]])
         uv_new[pick] = ((body.uv[pick] - corner) * np.array(full) + np.array([x, y])) / SIZE
     body.uv = uv_new
     print("PACK scale %.2f" % scale, {("%s %s" % p.key): (int(p.wide * scale), int(p.high * scale)) for p in pieces})
-    return colour, normal, spec
+    return colour, normal, spec, solid
 
 
 # ------------------------------------------------------------------ what each point of the picture is
@@ -398,7 +406,7 @@ GROUPS = {"hand": ("hand", "thumb", "index", "middle", "ring", "pinky"), "foot":
           "leg": ("thigh", "calf", "pelvis"), "arm": ("clavicle", "upperarm", "lowerarm"),
           "trunk": ("spine",), "head": ("Head", "neck", "jaw", "eye", "lid"), "eye": ("eye",),
           "lower": ("lowerarm",), "calf": ("calf",)}
-MATERIALS = ["body", "head", "helmet", "equipment", "pistol", "opacity"]
+MATERIALS = ["body", "head", "helmet", "equipment", "pistol", "glass", "opacity"]
 
 
 def raster(body):
@@ -451,15 +459,15 @@ def rgb(r, g, b):
 
 
 PALETTES = {
-    "night": dict(cloth=rgb(31, 33, 38), trousers=rgb(29, 31, 35), vest=rgb(37, 40, 40), pouch=rgb(42, 44, 42),
-                  webbing=rgb(30, 31, 30), glove=rgb(32, 30, 28), boot=rgb(33, 30, 27), helmet=rgb(40, 43, 44),
-                  knit=rgb(24, 26, 31), sign=rgb(58, 104, 170), cream=rgb(150, 156, 156), patch=rgb(22, 30, 48)),
-    "lantern": dict(cloth=rgb(43, 46, 53), trousers=rgb(37, 39, 44), vest=rgb(58, 61, 50), pouch=rgb(70, 68, 52),
-                    webbing=rgb(44, 47, 42), glove=rgb(50, 43, 36), boot=rgb(48, 39, 31), helmet=rgb(70, 76, 72),
-                    knit=rgb(31, 33, 39), sign=rgb(74, 126, 196), cream=rgb(205, 207, 198), patch=rgb(27, 40, 66)),
-    "corvane": dict(cloth=rgb(38, 35, 34), trousers=rgb(44, 37, 33), vest=rgb(112, 66, 40), pouch=rgb(92, 57, 37),
-                    webbing=rgb(58, 42, 32), glove=rgb(38, 31, 27), boot=rgb(36, 29, 25), helmet=rgb(48, 42, 39),
-                    knit=rgb(31, 28, 27), sign=rgb(198, 66, 42), cream=rgb(214, 186, 150), patch=rgb(70, 24, 18)),
+    "lantern": dict(cloth=rgb(45, 46, 49), trousers=rgb(41, 41, 42), vest=rgb(57, 59, 47), pouch=rgb(71, 66, 49),
+                    webbing=rgb(40, 41, 35), glove=rgb(46, 40, 33), boot=rgb(48, 39, 31), helmet=rgb(47, 51, 44),
+                    knit=rgb(31, 32, 36), sign=rgb(104, 128, 160), cream=rgb(150, 152, 146), patch=rgb(33, 40, 53)),
+    "night": dict(cloth=rgb(32, 33, 36), trousers=rgb(30, 31, 33), vest=rgb(37, 39, 38), pouch=rgb(43, 44, 40),
+                  webbing=rgb(29, 30, 29), glove=rgb(31, 29, 27), boot=rgb(33, 30, 27), helmet=rgb(34, 36, 37),
+                  knit=rgb(25, 26, 29), sign=rgb(78, 100, 134), cream=rgb(112, 116, 116), patch=rgb(26, 31, 41)),
+    "corvane": dict(cloth=rgb(41, 37, 35), trousers=rgb(46, 39, 34), vest=rgb(104, 64, 41), pouch=rgb(88, 57, 38),
+                    webbing=rgb(58, 42, 32), glove=rgb(37, 31, 27), boot=rgb(36, 29, 25), helmet=rgb(46, 39, 35),
+                    knit=rgb(31, 28, 27), sign=rgb(158, 68, 48), cream=rgb(174, 156, 128), patch=rgb(58, 27, 21)),
 }
 
 
@@ -605,7 +613,7 @@ def paint(colour, normal, spec, maps, base):
     r, g, b = colour[..., 0], colour[..., 1], colour[..., 2]
     lum = colour @ np.array([0.3, 0.55, 0.15], np.float32)
     covered = mat >= 0
-    skin = covered & (r > 0.24) & (r > g * 1.08) & (g > b * 1.02) & (r - b > 0.07) & ((maps["head"] > 0.5) | (maps["hand"] > 0.5) | (maps["lower"] > 0.5))
+    skin = covered & (r > 0.24) & (r > g * 1.08) & (g > b * 1.02) & (r - b > 0.07) & ((maps["head"] > 0.5) | ((maps["lower"] > 0.5) & (maps["hand"] < 0.3)))
     skin_soft = blur(skin.astype(np.float32), 1)
     eyes = maps["eye"] > 0.5
     body = mat == 0
@@ -620,7 +628,8 @@ def paint(colour, normal, spec, maps, base):
     words = printed_words(colour, maps) if PAINT in PALETTES else []
     if PAINT in PALETTES and STYLE != "suit":
         look = PALETTES[PAINT]
-        hand = body & (maps["hand"] > 0.45)
+        # Full gloves: the library's bare finger ends are painted over.
+        hand = body & (maps["hand"] > 0.3)
         boot = body & (z < 0.255) & ((maps["foot"] > 0.35) | (maps["calf"] > 0.5))
         torso = body & (maps["trunk"] > 0.5) & (z > waist + 0.015) & (z < chest_top) & (np.abs(x) < 0.215) & (maps["arm"] < 0.5)
         if STYLE == "shirt":
@@ -630,7 +639,10 @@ def paint(colour, normal, spec, maps, base):
         jacket = body & ~(hand | boot | torso | belt | trousers)
         knit = head & ~skin & ~eyes & (z < base.joints["Head"][2] + 0.24)
         # The pattern of camouflage stays, but quiet; plain cloth keeps all of its folds.
-        keep = 0.5 if CAMO else 0.85
+        keep = 0.5 if CAMO else 1.15
+        # A very quiet pattern of darker and lighter shapes breaks up the cloth.
+        shapes = noise(pos, 13.0) * 0.65 + noise(pos, 34.0) * 0.35
+        camo = 1.0 + 0.2 * smooth(shapes, 0.56, 0.60) - 0.2 * smooth(shapes, 0.44, 0.40)
 
         def dye(mask, tint, roughness, amount=keep, weave=0.0, lift=1.0):
             if not mask.any():
@@ -651,7 +663,15 @@ def paint(colour, normal, spec, maps, base):
         dye(hand, look["glove"], 0.52, amount=0.8)
         dye(boot, look["boot"], 0.55, amount=0.8)
         dye(gear, look["pouch"], 0.76, amount=0.75, weave=0.75)
-        dye(helmet & ~lens, look["helmet"], 0.66, amount=0.7)
+        dye(helmet & ~lens, look["helmet"], 0.86, amount=0.7, weave=0.8)
+        if not CAMO:
+            colour[...] = colour * np.where((jacket | trousers) & ~skin, camo, 1.0)[..., None]
+        # The helmet's cloth cover: mottled, a strap of dark tape round it, rubbed at the rim.
+        shell = helmet & ~lens
+        mottle = 1.0 + (smooth(noise(pos, 24.0), 0.42, 0.58) - 0.5) * 0.36 + (noise(pos, 260.0) - 0.5) * 0.35
+        colour[...] = colour * np.where(shell, mottle, 1.0)[..., None]
+        round_it = shell & (np.abs(z - base.joints["Head"][2] - 0.15 - 0.012 * noise(pos, 30.0)) < 0.011)
+        colour[...] = colour * np.where(round_it, 0.55, 1.0)[..., None]
         dye(knit, look["knit"], 0.93, weave=0.5)
         # Edges and seams are rubbed pale.
         high = lum - blur(lum, 4)
@@ -668,12 +688,23 @@ def paint(colour, normal, spec, maps, base):
         # Cloth is never one flat colour: broad faded patches.
         fade = 1.0 + (noise(pos, 9.0) - 0.5) * 0.22 + (noise(pos, 31.0) - 0.5) * 0.12
         colour[...] = colour * np.where((body | gear | helmet) & ~skin, fade, 1.0)[..., None]
+        # Folds and seams bite a little deeper, and everything is a touch crisper.
+        fold = np.clip(lum / (blur(lum, 9) + 1e-3), 0.6, 1.4) ** 0.22
+        worn_on = (body | gear) & ~skin
+        colour[...] = colour * np.where(worn_on, fold, 1.0)[..., None]
+        colour[...] = colour + np.where(worn_on[..., None], (colour - blur(colour, 1)) * 0.45, 0.0)
 
     # Skin: a little warmth and life; eyes moist; glass and lenses smooth.
-    colour[...] = mix(colour, colour * np.array([1.07, 1.0, 0.95], np.float32), skin_soft)
+    grey = lum[..., None] * np.ones(3, np.float32)
+    colour[...] = mix(colour, mix(colour, grey, np.full_like(spec, 0.12)) * np.array([1.02, 1.0, 0.98], np.float32), skin_soft)
     rough[...] = np.where(skin, np.clip(0.56 - spec * 0.35, 0.34, 0.62), rough)
     rough[...] = np.where(eyes, 0.08, rough)
-    rough[...] = np.where(lens, 0.1, rough)
+    # The eyes are the first thing one looks for under a helmet.
+    colour[...] = np.where(eyes[..., None], colour * 1.5 + 0.02, colour)
+    colour[...] = np.where((skin & head)[..., None], colour * 1.1, colour)
+    # A smoked visor: dark, and smooth as glass.
+    colour[...] = np.where(lens[..., None], rgb(20, 24, 30) * (0.7 + lum)[..., None], colour)
+    rough[...] = np.where(lens, 0.06, rough)
     rough[...] = np.where(mat == 4, np.clip(0.55 - spec * 0.6, 0.28, 0.6), rough)
 
     if PAINT in PALETTES and STYLE != "suit":
@@ -683,7 +714,8 @@ def paint(colour, normal, spec, maps, base):
         for lo, hi, sign in words:
             middle = (lo + hi) * 0.5
             half = (max((hi[0] - lo[0]) * 0.5, 0.028) + 0.008, max((hi[2] - lo[2]) * 0.5, 0.018) + 0.008)
-            patches.append(Patch(middle, (0, sign, 0), (0, 0, 1), half[0], half[1], 0.035))
+            # Over printed words only a strap of webbing: the badges stay few and small.
+            patches.append(Patch(middle, (0, sign, 0), (0, 0, 1), half[0], half[1], 0.035, True))
         shoulder, elbow = base.joints["upperarm_l"], base.joints["lowerarm_l"]
         along = unit(elbow - shoulder)
         out = unit(np.array([-1.0, 0.1, 1.0]) - along * np.dot([-1.0, 0.1, 1.0], along))
@@ -693,9 +725,10 @@ def paint(colour, normal, spec, maps, base):
             if found:
                 middle, face, half = found
                 theirs.append(kind)
-                patches.append(Patch(middle, face, (0, 0, 1), max(half[0], 0.022) + 0.006, max(half[1], 0.012) + 0.006, 0.04, kind == "tape"))
+                wide, high = min(max(half[0], 0.018), 0.026), min(max(half[1], 0.01), 0.032)
+                patches.append(Patch(middle, face, (0, 0, 1), wide + 0.004, high + 0.004, 0.04, kind == "tape"))
         if "badge" not in theirs:
-            patches.append(Patch(shoulder + along * 0.125 + out * 0.055, out, -along, 0.037, 0.046, 0.045))
+            patches.append(Patch(shoulder + along * 0.125 + out * 0.055, out, -along, 0.025, 0.031, 0.045))
         for p in patches:
             where = (body | gear) if p.at[0] > -0.2 else body
             p.apply(maps, look, PAINT, colour, rough, normal, cloth, where)
@@ -705,12 +738,12 @@ def paint(colour, normal, spec, maps, base):
         d = pos - s
         down = d @ axis
         radial = np.linalg.norm(d - down[..., None] * axis, axis=-1)
-        band = body & (np.abs(down - 0.15) < 0.017) & (radial < 0.085) & (x > 0.17)
-        tape = look["sign"] * 0.62 * (0.8 + 0.4 * noise(pos, 700.0))[..., None] * np.clip(lum / (blur(lum, 12) + 1e-4), 0.75, 1.2)[..., None]
+        band = body & (np.abs(down - 0.15) < 0.011) & (radial < 0.085) & (x > 0.17)
+        tape = look["sign"] * 0.55 * (0.8 + 0.4 * noise(pos, 700.0))[..., None] * np.clip(lum / (blur(lum, 12) + 1e-4), 0.75, 1.2)[..., None]
         colour[...] = np.where(band[..., None], tape, colour)
         head_at = base.joints["Head"]
         tab = helmet & ~lens & (np.abs(z - head_at[2] - 0.175) < 0.016) & (np.abs(pos[..., 1] - head_at[1] + 0.035) < 0.024) & (np.abs(x) > 0.08)
-        colour[...] = np.where(tab[..., None], look["sign"] * 0.8 * (0.85 + 0.3 * noise(pos, 800.0))[..., None], colour)
+        colour[...] = np.where(tab[..., None], look["sign"] * 0.6 * (0.85 + 0.3 * noise(pos, 800.0))[..., None], colour)
 
     ao = np.ones_like(spec)
     return colour, normal, np.stack([ao, rough, cloth], -1)
@@ -941,7 +974,7 @@ def export(body, base):
             "hands": {s: hand_frame(joints, s) for s in ("r", "l")}, "meshes": []}
     bpy.ops.wm.read_factory_settings(use_empty=True)
     groups = {"body": np.isin(body.material, ["body", "equipment", "pistol"]),
-              "head": np.isin(body.material, ["head", "helmet", "opacity"])}
+              "head": np.isin(body.material, ["head", "helmet", "glass", "opacity"])}
     full = {g: make_object(body, pick, g) for g, pick in groups.items()}
     totals = sum(int(p.sum()) for p in groups.values())
     blob = bytearray()
@@ -975,7 +1008,7 @@ def export(body, base):
 def build():
     body, base, _ = gather()
     stamp("read")
-    colour, normal, spec = pack(body)
+    colour, normal, spec, solid = pack(body)
     stamp("packed")
     maps = raster(body)
     stamp("mapped")
@@ -988,7 +1021,7 @@ def build():
         stamp("occlusion")
     out = os.path.join(ROOT, "game", "characters", "models", NAME)
     os.makedirs(out, exist_ok=True)
-    write_webp(os.path.join(out, "colour.webp"), colour)
+    write_webp(os.path.join(out, "colour.webp"), colour, solid=solid if (solid < 0.5).any() else None)
     write_webp(os.path.join(out, "normal.webp"), halved(normal, SIZE // MAPS))
     write_webp(os.path.join(out, "orm.webp"), halved(orm, SIZE // MAPS), 85)
     for kind, normal_map in (("colour", 2), ("normal", 1), ("orm", 2)):

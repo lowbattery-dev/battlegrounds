@@ -108,3 +108,40 @@ Tried and not kept:
 - Lettering from distance fields (108 to 65 draw calls): it broke the shapes of some letters.
 - Switching off the sky's share in the haze: under 1 ms, not worth a change in the look.
 - The baked light per corner as well: it needed twice the triangles.
+
+## What the slow pictures are (crew chip, 30 December)
+
+`--test=human` now writes `slow.csv`: every picture later than 22 ms with the chip's time, the rules' time and steps,
+draw calls, effects in the air and what was made at that moment. Six runs with the program of 29 December (5 against 5,
+30 seconds each, 1920x1080, the owner working at the PC, so slower than the quiet night):
+
+| Map | Average | Slowest hundredth |
+|---|---|---|
+| Drydock | 41 and 38 | 14 and 14 |
+| Switchyard | 38 and 41 | 16 and 14 |
+| Relay | 39 and 48 | 15 and 18 |
+
+- The **slowest hundredth** (64 to 66 ms a picture) is the rules more than the chip: 22 to 28 ms of rules in 2.5 to 2.8
+  steps, on top of 20 to 23 ms of chip. Single steps of 22 to 60 ms come from making something in the middle of a fight:
+  the scrape of a first slide (made in code, 40 to 60 ms), a gadget, a thrown thing, the pack of the fallen, the dropped
+  gun of the first death.
+- The **usual picture** (22 ms) is the chip: 17 to 19 ms of it. Switched off one by one (`--test=cost`, 0.67): the yard
+  10 ms, the soldiers 3, fog 3, gun and hands 2, screen display 2; drawing the 3D picture at 0.5 instead saves only 3.
+- Smoke was in the air in four slow pictures of ten, but is not what makes the slowest ones.
+
+## What was done (crew chip, 30 December)
+
+| Step | What it does | Gain |
+|---|---|---|
+| Cards cut to their picture | Smoke, fire, steam and the grenade's cloud paint eight-cornered cards measured per cell (`art/fx/outline.js`, `fx/outline.gdshaderinc`) instead of squares | burst sheets 44 % of the square is painted, sprites 37 %, flames 75 %; the pictures are the same to the eye |
+| Several explosions at once | The second one within 2.5 s gets three quarters of the large clouds, the third half (a little larger); past ten views' worth of large sheets a further one adds no smoke | see below |
+| Steady speed | Chip over 16 ms for half a second: the 3D picture 5 % smaller, never below 0.55; back up after six seconds under 12.5 ms. A switch in the settings, on | it acted every 1.5 s before and went to 0.5 |
+| Warm-up behind the loading cover | Slide scrapes, thrown things, gadgets and the pack are made or read before play, and kept | takes away the 40 to 60 ms a first slide cost, and the reading from disk of the others |
+
+**Not measured: the speed after these steps.** Seven crews kept the PC busy all afternoon and a run that wants the PC to
+itself (`heavy.js --alone`) never got it. What is certain is counted, not timed: the painted share of each card above,
+and the pictures (films with whole and with cut cards differ by under 0.1 grey level in 255). Next quiet hour:
+`--test=blast_film --cost` and two `--test=human` runs a map, against the program of 29 December.
+
+Tried and not kept:
+- Coarser far meshes (`mesh_lod_threshold` 4 instead of 1): not one triangle fewer, these meshes carry no coarser copies.

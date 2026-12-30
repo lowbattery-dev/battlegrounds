@@ -489,7 +489,7 @@ func _deaths() -> void:
 ## How far the skin strays from the hitboxes, in several poses.
 func _fit() -> void:
 	var body := _soldier(Teams.LANTERN)
-	var model := SoldierLook.model("lantern")
+	var model := SoldierLook.person("lantern_1")
 	var arrays := (model.meshes["body 0"] as ArrayMesh).surface_get_arrays(0)
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
@@ -562,7 +562,7 @@ func _cost() -> void:
 	for turn in 3:
 		for way: String in ways:
 			for body in bodies:
-				body._shadow.mesh = SoldierLook.mesh(body._side, body._head, body._pack, ways[way][0])
+				body._shadow.mesh = SoldierLook.mesh(body._who, ways[way][0])
 				body._shadow.visible = ways[way][1]
 			var got := await _timed(bodies, states, viewport)
 			sums[way] = sums.get(way, 0.0) + got.gpu / 3.0

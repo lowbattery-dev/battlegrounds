@@ -61,10 +61,10 @@ void fragment() {
 		vec3 seen = textureLod(below_map, SCREEN_UV + bent, 0.6).rgb;
 		// Lamp light through the waves, moving over the steps, the rails and the bed.
 		vec2 on_bed = (world + down * deep).xz + vec2((world + down * deep).y * 0.6, 0.0);
-		float a = texture(noise_map, on_bed * 0.33 + vec2(TIME * 0.02, -TIME * 0.031)).r;
-		float b = texture(noise_map, on_bed * 0.41 + vec2(-TIME * 0.027, TIME * 0.016) + 0.57).r;
-		float web = pow(1.0 - abs(a - b), 11.0) * exp(-max(-world.z - 3.0, 0.0) * 0.3);
-		seen = seen * (3.2 + web * 7.0) + vec3(0.016, 0.03, 0.024) * web;
+		float a = texture(noise_map, on_bed * 0.19 + vec2(TIME * 0.013, -TIME * 0.02)).r;
+		float b = texture(noise_map, on_bed * 0.25 + vec2(-TIME * 0.017, TIME * 0.01) + 0.57).r;
+		float web = pow(1.0 - abs(a - b), 5.0) * exp(-max(-world.z - 3.0, 0.0) * 0.3);
+		seen = seen * (3.4 + web * 1.6) + vec3(0.004, 0.008, 0.007) * web;
 		under = mix(film(DEEP), seen * vec3(0.7, 0.96, 0.84), exp(-deep * 0.33));
 	}
 	vec3 colour = mix(under, above, clamp(fresnel * 0.95 + 0.012, 0.0, 1.0));

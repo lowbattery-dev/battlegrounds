@@ -5,6 +5,7 @@ extends Node
 
 const Studio := preload("res://ui/gun_studio.gd")
 const Framings := preload("res://ui/lobby/place/framings.gd")
+const Hero := preload("res://ui/lobby/hero.gd")
 const Hall := preload("res://ui/lobby/place/hall.gd")
 const Outside := preload("res://ui/lobby/place/outside.gd")
 const Scatter := preload("res://ui/lobby/place/scatter.gd")
@@ -52,9 +53,7 @@ var _key_lamps: Array[DirectionalLight3D] = []
 var _beam_lamp := DirectionalLight3D.new()
 var _spin := Node3D.new()
 var _model := Node3D.new()
-var _soldier: SoldierBody
-var _state := BodyState.new()
-var _dressed: Node3D
+var _soldier: Hero
 var _gun: WeaponData
 var _box := AABB()
 var _fore: Node3D
@@ -75,6 +74,8 @@ var _turn_of := false
 
 
 func _init() -> void:
+	# The pause menu's pages stand in a stopped game.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	viewport.own_world_3d = true
 	add_child(viewport)
 	camera.near = 0.05
@@ -272,10 +273,15 @@ func _rack_guns() -> void:
 		Studio.dress(model, Viewmodel.model_for(data))
 		hold.position = Vector3(4.82, row[1] + 0.05, -6.27)
 		hold.rotation.y = SIDE
-		for part in model.get_children():
-			var dim := (part as MeshInstance3D).material_override.duplicate() as ShaderMaterial
-			dim.set_shader_parameter(&"exposure", 0.7)
-			(part as MeshInstance3D).material_override = dim
+		_expose(model, 0.7)
+
+
+## Give a dressed gun its own strength of light.
+func _expose(model: Node3D, amount: float) -> void:
+	for part in model.get_children():
+		var own := (part as MeshInstance3D).material_override.duplicate() as ShaderMaterial
+		own.set_shader_parameter(&"exposure", amount)
+		(part as MeshInstance3D).material_override = own
 
 
 # ---------------------------------------------------------------- the views
@@ -318,35 +324,9 @@ func show_place(place: StringName) -> void:
 func show_soldier(gun: WeaponData) -> void:
 	_gun = gun
 	if _soldier == null:
-		_soldier = SoldierBody.new()
+		_soldier = Hero.new()
 		viewport.add_child(_soldier)
-		_soldier.setup(Teams.LANTERN)
-		_state.on_ground = true
-		# Turned a little from the camera, so that the gun is seen from its side.
-		_state.yaw = 138.0
-	_state.gun = gun.key
-	_soldier.show_state(_state, 0.016)
-	_hand_gun()
-
-
-## The body carries a plain gun cut down for the distance; here it is close, so it gets every part of
-## the real one and everything mounted on it.
-func _hand_gun() -> void:
-	for child in _soldier.get_children():
-		if not child is SoldierGun:
-			continue
-		var held := child as SoldierGun
-		if is_instance_valid(_dressed) and _dressed.get_meta(&"key") == _gun.key and _dressed.get_parent() == held:
-			return
-		if is_instance_valid(_dressed):
-			_dressed.queue_free()
-		for piece in held.get_children():
-			(piece as Node3D).visible = false
-		_dressed = Node3D.new()
-		_dressed.set_meta(&"key", _gun.key)
-		held.add_child(_dressed)
-		Studio.dress(_dressed, Viewmodel.model_for(_gun))
-		_dressed.position = Vector3.ZERO
+	_soldier.show_kit(Loadout.current())
 
 
 ## One gun on its own. Call look_at_part() or look_whole() to place the camera.
@@ -356,6 +336,8 @@ func show_gun(gun: WeaponData) -> void:
 	_gun_mode = true
 	_spin.visible = true
 	_box = Studio.dress(_model, Viewmodel.model_for(gun))
+	# Against the lit bench the steel needs more of the soft box than it did against black.
+	_expose(_model, 2.1)
 	if fresh:
 		_by_hand = Vector2.ZERO
 
@@ -381,7 +363,7 @@ func _frame(point: Vector3, far: float, yaw: float, tilt: float, shift: Vector2,
 	var aside := Vector3(-shift.x * 2.0 * far * up * aspect, -shift.y * 2.0 * far * up, 0.0)
 	var at := GUN_AT + point + aside
 	_go({"from": at + Vector3(0.0, far * 0.16, far), "to": at, "fov": GUN_FOV, "yaw": yaw, "tilt": tilt, "focus_at": far,
-			"sharp": sharp, "falloff": falloff, "blur": 0.012 if soft else 0.005, "shade": Vector4(0.7, 0.55, 0.3, 0.45),
+			"sharp": sharp, "falloff": falloff, "blur": 0.012 if soft else 0.005, "shade": Vector4(0.7, 0.55, 0.3, 0.0),
 			"glass_a": Vector4.ZERO, "glass_b": Vector4.ZERO})
 
 
@@ -435,6 +417,10 @@ func _step(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	var view := _seen_by()
+	# Closed over a running match (the pause menu): the hall goes, the fight needs the memory.
+	if view == null and get_tree().root.get_camera_3d() != null:
+		queue_free()
+		return
 	var mode := SubViewport.UPDATE_ALWAYS if view != null else SubViewport.UPDATE_DISABLED
 	viewport.render_target_update_mode = mode
 	if not _built:
@@ -450,15 +436,7 @@ func _process(delta: float) -> void:
 	_step(delta)
 	_size_to(view)
 	_beam()
-	# The mirror and the eye under water take turns: the camera moves too little for it to show.
-	_turn_of = not _turn_of
-	var other: Mirror = _mirror if _turn_of else _below
-	other.follow(camera, viewport.size * 2 / 5)
-	other.render_target_update_mode = SubViewport.UPDATE_ONCE
-	if not is_still():
-		var second: Mirror = _below if _turn_of else _mirror
-		second.follow(camera, viewport.size * 2 / 5)
-		second.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_second_eyes()
 	_floor()
 	if _fore:
 		_fore.visible = _place == &"main" and not _gun_mode
@@ -469,8 +447,7 @@ func _process(delta: float) -> void:
 		var sway := sin(_time * 0.4) * 0.045
 		_spin.basis = Basis(Vector3.RIGHT, _now.tilt + _by_hand.y) * Basis(Vector3.UP, _now.yaw + _by_hand.x + sway)
 	elif _soldier and _soldier.visible:
-		_soldier.show_state(_state, delta)
-		_hand_gun()
+		_soldier.look_at_eye(camera.position)
 
 
 func _size_to(view: Control) -> void:
@@ -497,6 +474,17 @@ func _beam() -> void:
 	_outside.turn(turned, pow(maxf(cos(turned), 0.0), 8.0))
 
 
+## The mirror and the eye under water take turns, for the camera moves too little for it to show;
+## while it glides both look every frame. A mirror switched off does not look at all.
+func _second_eyes() -> void:
+	_turn_of = not _turn_of
+	var eyes: Array[Mirror] = [_mirror, _below]
+	for i in eyes.size():
+		if (i == int(_turn_of) or not is_still()) and (eyes[i] != _mirror or Settings.on(&"reflections")):
+			eyes[i].follow(camera, viewport.size * 2 / 5)
+			eyes[i].render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
 ## The mirror and the steam go when reflections are switched off; the feet keep their shade on the floor.
 func _floor() -> void:
 	var mirrored := Settings.on(&"reflections")
@@ -506,5 +494,6 @@ func _floor() -> void:
 	_water.set_shader_parameter(&"mirrored", mirrored)
 	_hall.floor_material.set_shader_parameter(&"mirror_map", _mirror.get_texture())
 	var on := 1.0 if _soldier and _soldier.visible else 0.0
-	_hall.floor_material.set_shader_parameter(&"foot_a", Vector4(-0.15, 0.05, 0.6 * on, 0.17))
-	_hall.floor_material.set_shader_parameter(&"foot_b", Vector4(0.15, -0.07, 0.6 * on, 0.17))
+	for side in 2:
+		var foot := _soldier.foot(side) if _soldier else Vector3.ZERO
+		_hall.floor_material.set_shader_parameter(&"foot_a" if side == 0 else &"foot_b", Vector4(foot.x, foot.z, 0.6 * on, 0.17))

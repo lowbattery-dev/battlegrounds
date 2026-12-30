@@ -7,6 +7,8 @@ const StartScreen := preload("res://ui/match/start_screen.gd")
 const MatchHud := preload("res://ui/match/match_hud.gd")
 const PauseDress := preload("res://ui/match/pause_dress.gd")
 const EndCard := preload("res://ui/story/end_card.gd")
+## A story moment's music stays this many seconds.
+const MOMENT := 45.0
 ## On the range nobody stays dead for long.
 const BACK_AFTER := 2.2
 const FramePacer := preload("res://core/frame_pacer.gd")
@@ -75,6 +77,7 @@ func open_start_screen() -> void:
 	start_screen.range_wanted.connect(start_range, CONNECT_DEFERRED)
 	start_screen.play.connect(start_match, CONNECT_DEFERRED)
 	start_screen.story_wanted.connect(start_story, CONNECT_DEFERRED)
+	Music.menu()
 
 
 ## The main menu with the page "Story" already open.
@@ -91,6 +94,8 @@ func start_story(number: int, resume: bool) -> void:
 	mission = campaign.start(number, resume)
 	mission.curtain = _raise_curtain.bind(cover, number)
 	mission.finished.connect(_mission_won.bind(number), CONNECT_DEFERRED)
+	# A low bed as the mission opens, and a harder one when the alarm is raised.
+	mission.alarm.connect(func(_at: Vector3) -> void: Music.story(&"tense", MOMENT), CONNECT_ONE_SHOT)
 	add_child(mission)
 
 
@@ -110,6 +115,7 @@ func _raise_curtain(cover: LoadingCover, number: int) -> void:
 	if _seen():
 		await cover.rehearse(player, _hud, null)
 	cover.lift()
+	Music.story(&"dark", MOMENT)
 	_take_mouse()
 
 
@@ -120,6 +126,7 @@ func _mission_won(number: int) -> void:
 	if won != mission or not is_instance_valid(won):
 		return
 	won.stage.fade(1.0, 2.0)
+	Music.cue(&"won")
 	await get_tree().create_timer(2.4, false).timeout
 	if won != mission or not is_instance_valid(won):
 		return
@@ -173,6 +180,7 @@ func start_match(setup: MatchSetup) -> void:
 	move_child(_hud, -1)
 	match_hud.again.connect(start_match.bind(setup), CONNECT_DEFERRED)
 	match_hud.leave.connect(open_start_screen, CONNECT_DEFERRED)
+	Music.watch(game)
 	await _show(cover)
 	_take_mouse()
 	game.begin()
@@ -189,6 +197,7 @@ func _mode(setup: MatchSetup) -> Match:
 
 ## Take down whatever is up.
 func leave() -> void:
+	Music.stop()
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	# A mission owns its display, player and map.
