@@ -41,10 +41,10 @@ func _ready() -> void:
 
 
 ## Whether this one can still be looked into: not thrown away with the screen that built it.
-func _standing(theatre: Node) -> bool:
+func _standing(theatre: Variant) -> bool:
 	if not is_instance_valid(theatre) or not theatre.is_inside_tree():
 		return false
-	var node := theatre
+	var node: Node = theatre
 	while node:
 		if node.is_queued_for_deletion():
 			return false
