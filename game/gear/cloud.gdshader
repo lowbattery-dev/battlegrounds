@@ -14,6 +14,8 @@ uniform float thin;
 uniform vec3 sun_colour = vec3(1.2, 0.85, 0.55);
 uniform vec3 sky_colour = vec3(0.3, 0.36, 0.45);
 
+#include "res://fx/outline.gdshaderinc"
+
 varying float shade;
 varying float thick;
 varying float high;
@@ -28,17 +30,19 @@ void vertex() {
 	vec3 centre = (VIEW_MATRIX * vec4(home, 1.0)).xyz;
 	float depth = max(-centre.z, 0.05);
 	float turn = chance * 6.28 + age * (chance - 0.5) * 0.22;
-	vec2 offset = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * VERTEX.xy * size;
+	// The well-formed lumps of the smoky burst (cells 44 to 53 of fx/tex/blast.png); the card is cut to
+	// the lump's own shape, never wider than the round fade below.
+	int own = int(INSTANCE_CUSTOM.x) + 44;
+	vec2 spot = outline_corner(int(VERTEX.x), 128 + own, 128 + own, false, 0.5);
+	vec2 offset = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * vec2(spot.x, -spot.y) * size;
 	// Puffs against the eye thin away: the screen haze takes over inside the cloud.
 	thick = tint.a * smoothstep(0.3, 2.6, depth) * (1.0 - thin) * min(age * 3.0, 1.0);
 	high = clamp(MODEL_MATRIX[3].y - NODE_POSITION_WORLD.y, 0.0, 2.0) * 0.5;
 	shade = INSTANCE_CUSTOM.w;
 	float pull = min(size * 0.3, depth * 0.3);
 	VERTEX = (centre + vec3(offset, 0.0)) * (1.0 - pull / depth);
-	on_card = UV * 2.0 - 1.0;
-	// The well-formed lumps of the smoky burst (cells 44 to 53 of fx/tex/blast.png).
-	float cell = INSTANCE_CUSTOM.x + 44.0;
-	UV = (vec2(mod(cell, 8.0), floor(cell / 8.0)) + UV) / vec2(8.0, 8.0);
+	on_card = spot * 2.0;
+	UV = (vec2(mod(float(own), 8.0), floor(float(own) / 8.0)) + spot + 0.5) / vec2(8.0, 8.0);
 }
 
 void fragment() {

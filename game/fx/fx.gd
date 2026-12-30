@@ -8,6 +8,7 @@ const Casings := preload("res://fx/casings.gd")
 const Textures := preload("res://fx/textures.gd")
 const Impacts := preload("res://fx/impacts.gd")
 const Blasts := preload("res://fx/blasts.gd")
+const Outline := preload("res://fx/outline.gd")
 
 const PUFFS := 1536
 const CHIPS := 640
@@ -50,7 +51,8 @@ func _ready() -> void:
 	process_priority = 100
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
-	puffs = _pool(quad, preload("res://fx/puff.gdshader"), PUFFS)
+	puffs = _pool(Outline.card(), preload("res://fx/puff.gdshader"), PUFFS)
+	puffs.material.set_shader_parameter(&"outlines", Outline.texture())
 	puffs.material.set_shader_parameter(&"atlas", Textures.SPRITES)
 	puffs.material.set_shader_parameter(&"blast_atlas", Textures.BLAST)
 	puffs.material.set_shader_parameter(&"flow_atlas", Textures.BLAST_FLOW)

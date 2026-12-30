@@ -21,6 +21,7 @@ uniform vec3 wind = vec3(0.45, 0.0, 0.2);
 uniform vec3 to_sun = vec3(0.4, 0.55, 0.73);
 
 #include "res://fx/hot_gas.gdshaderinc"
+#include "res://fx/outline.gdshaderinc"
 
 varying vec4 tint;
 varying vec2 uv_a;
@@ -83,10 +84,10 @@ void vertex() {
 		float size = mix(MODEL_MATRIX[2].y, MODEL_MATRIX[2].z, 1.0 - (1.0 - age) * (1.0 - age));
 		vec3 centre = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
 		float depth = max(-centre.z, 0.05);
-		vec2 corner = VERTEX.xy;
+		int which = int(VERTEX.x);
+		vec2 spot;
+		vec2 corner;
 		vec2 offset;
-		vec2 uv = UV;
-		middle = UV - 0.5;
 		tint = COLOR;
 		height = 100.0;
 		soft = 1.0;
@@ -123,10 +124,11 @@ void vertex() {
 				heat_gain = 0.0;
 			}
 			// The sheets are lit from the left: turned about when the sun stands on the right.
-			vec3 sun_view = (VIEW_MATRIX * vec4(to_sun, 0.0)).xyz;
-			if (sun_view.x > 0.0) {
-				uv.x = 1.0 - uv.x;
-			}
+			bool mirrored = (VIEW_MATRIX * vec4(to_sun, 0.0)).x > 0.0;
+			int base = int(code) + (sheet < 1.5 ? 128 : 192);
+			// The round fade below takes what lies farther than half a cell from the middle.
+			spot = outline_corner(which, base + int(frame), base + int(next), mirrored, sheet < 1.5 ? 0.5 : 0.75);
+			corner = vec2(spot.x, -spot.y);
 			if (sheet < 1.5) {
 				// A burning ball has no up or down: turned any way, no two look alike.
 				float turn = (chance - 0.5) * (code < 32.0 && burn > 0.0 ? TAU : 0.7);
@@ -159,6 +161,8 @@ void vertex() {
 			frame = floor(run);
 			next = min(frame + 1.0, frames - 1.0);
 			blend = run - frame;
+			spot = outline_corner(which, int(code + frame), int(code + next), false, 0.75);
+			corner = vec2(spot.x, -spot.y);
 			if (mode > 0.0) {
 				vec2 flight = (VIEW_MATRIX * vec4(settle + extra * fade, 0.0)).xy;
 				float speed = length(flight);
@@ -185,6 +189,12 @@ void vertex() {
 		}
 		frame += code;
 		next += code;
+		// Where this corner lies on the cell; a turned-about sheet is read the other way round.
+		vec2 uv = spot + 0.5;
+		middle = spot;
+		if (simulated && (VIEW_MATRIX * vec4(to_sun, 0.0)).x > 0.0) {
+			uv.x = 1.0 - uv.x;
+		}
 		uv_a = cell(frame, uv, count);
 		uv_b = cell(next, uv, count);
 		if (simulated) {
@@ -200,6 +210,10 @@ void vertex() {
 		// Pull the sprite towards the eye without changing how it looks, so walls do not slice it.
 		float pull = min(min(size * 0.4, 0.9), depth * 0.4);
 		VERTEX = (centre + vec3(offset, 0.0)) * (1.0 - pull / depth);
+		// What could hardly be seen is not painted at all.
+		if (tint.a < 0.012) {
+			VERTEX = vec3(0.0);
+		}
 	}
 }
 

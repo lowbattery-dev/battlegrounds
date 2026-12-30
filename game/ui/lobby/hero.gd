@@ -81,12 +81,9 @@ func look_at_eye(point: Vector3) -> void:
 	_eye_at = point
 
 
-## Where his boots stand on the floor, for the shade under them: x, z, half length, strength.
-func contact(side: int) -> Vector4:
-	if _rig == null:
-		return Vector4.ZERO
-	var at := _turn.transform * _pose.feet[side]
-	return Vector4(at.x, at.z, 0.05, 0.75)
+## Where a boot stands on the floor, for the shade under it.
+func foot(side: int) -> Vector3:
+	return _turn.transform * _pose.feet[side]
 
 
 func _wear(outfit: String) -> void:

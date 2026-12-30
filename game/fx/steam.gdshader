@@ -19,6 +19,8 @@ uniform float fps = 14.0;
 uniform float jet = 0.0;
 uniform vec3 light = vec3(0.7);
 
+#include "res://fx/outline.gdshaderinc"
+
 varying float fade;
 varying vec2 uv_a;
 varying vec2 uv_b;
@@ -38,18 +40,19 @@ void vertex() {
 	vec3 at;
 	if (INSTANCE_CUSTOM.x < 0.5) {
 		card = 1.0;
-		float high = 1.0 - UV.y;
-		vec3 side = cross(way, eye - base);
-		side = dot(side, side) > 0.0001 ? normalize(side) : vec3(1.0, 0.0, 0.0);
-		at = base + way * high * reach * 1.15 + side * VERTEX.x * wide * (1.0 + high * 0.6) + wind * high * high * reach;
 		float run = TIME * fps + phase * 64.0;
 		float frame = mod(floor(run), 64.0);
 		blend = fract(run);
+		vec2 on = outline_corner(int(VERTEX.x), 256 + int(frame), 256 + int(mod(frame + 1.0, 64.0)), false, 0.75);
+		float high = 0.5 - on.y;
+		vec3 side = cross(way, eye - base);
+		side = dot(side, side) > 0.0001 ? normalize(side) : vec3(1.0, 0.0, 0.0);
+		at = base + way * high * reach * 1.15 + side * on.x * wide * (1.0 + high * 0.6) + wind * high * high * reach;
 		// Each card is gone at the moment its pictures start again, the other one covers for it.
 		float turn = sin(PI * fract(run / 64.0));
 		fade = turn * turn * (1.0 - jet * 0.6);
-		uv_a = cell(64.0 + frame, UV, vec2(16.0, 8.0));
-		uv_b = cell(64.0 + mod(frame + 1.0, 64.0), UV, vec2(16.0, 8.0));
+		uv_a = cell(64.0 + frame, on + 0.5, vec2(16.0, 8.0));
+		uv_b = cell(64.0 + mod(frame + 1.0, 64.0), on + 0.5, vec2(16.0, 8.0));
 		at = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
 	} else {
 		card = 0.0;
@@ -59,10 +62,12 @@ void vertex() {
 				+ vec3(sin(chance * 40.0 + p * 3.0), sin(chance * 23.0) * 0.4, cos(chance * 31.0 + p * 2.0)) * wide * 0.3 * p;
 		float size = mix(0.12, 1.3, p) * wide;
 		float turn = chance * TAU + p * (chance - 0.5) * 2.0;
+		int own = 46 + int(floor(chance * 8.0));
+		vec2 on = outline_corner(int(VERTEX.x), 128 + own, 128 + own, false, 0.75);
 		at = (VIEW_MATRIX * vec4(spot, 1.0)).xyz
-				+ vec3(mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * VERTEX.xy * size, 0.0);
+				+ vec3(mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * vec2(on.x, -on.y) * size, 0.0);
 		fade = smoothstep(0.0, 0.1, p) * pow(1.0 - p, 1.4) * (0.45 + jet * 0.55);
-		uv_a = cell(46.0 + floor(chance * 8.0), UV, vec2(8.0, 8.0));
+		uv_a = cell(float(own), on + 0.5, vec2(8.0, 8.0));
 		uv_b = uv_a;
 		blend = 0.0;
 	}
