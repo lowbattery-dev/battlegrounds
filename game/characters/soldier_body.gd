@@ -23,6 +23,10 @@ const MESH_RANGES: Array[float] = [0.0, 9.0, 26.0, 0.0]
 static var _made := [0, 0, 0]
 
 var team: int = 0
+## Recorded movements laid over the pose, for those who have them (characters/moves).
+var moves: MovePlayer
+## One of the story's people instead of a side's soldier (characters/people). Set before setup().
+var person := ""
 
 var _health: Health
 var _rig: SoldierRig
@@ -89,8 +93,10 @@ func setup(for_team: int, health: Health = null) -> void:
 	_head = number % SoldierLook.HEADS.size()
 	_pack = (number / 2) % SoldierLook.PACKS.size()
 
-	_rig = SoldierRig.new(SoldierLook.model(_side))
+	_rig = SoldierRig.new(PersonLook.model(person) if person != "" else SoldierLook.model(_side))
 	add_child(_rig.skeleton)
+	if person != "":
+		PersonLook.close_hands(_rig)
 	var skin := _rig.skin()
 	for level in 3:
 		var instance := _body_instance(level, skin)
@@ -114,7 +120,7 @@ func setup(for_team: int, health: Health = null) -> void:
 
 func _body_instance(level: int, skin: Skin) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
-	instance.mesh = SoldierLook.mesh(_side, _head, _pack, level)
+	instance.mesh = PersonLook.mesh(person, level) if person != "" else SoldierLook.mesh(_side, _head, _pack, level)
 	instance.custom_aabb = AABB(Vector3(-1.4, -0.4, -1.6), Vector3(2.8, 2.8, 3.2))
 	_rig.skeleton.add_child(instance)
 	instance.skin = skin
@@ -266,6 +272,9 @@ func _pose_body(state: BodyState, delta: float) -> void:
 	# What the arms asked of the head and chest goes on top of what the legs made of them.
 	_pose.head = _pose.head * _asked.head
 	_pose.chest = _pose.chest * _asked.chest
+	if moves:
+		moves.tick(delta, state.on_ground and state.level < 1.5 and state.velocity.length_squared() < 0.04)
+		moves.lay(_pose, _rig)
 	_posed = true
 	_flinch.tick(state, delta)
 	_flinch.bend(_pose)
@@ -273,8 +282,10 @@ func _pose_body(state: BodyState, delta: float) -> void:
 	_arms.after_trunk(state, delta, _pose, _rig, _motion)
 	_flinch.knock(_pose)
 	_rig.solve_limbs(_pose)
+	if moves:
+		moves.finish(_rig)
 
-	_gun.visible = _arms.gun_shown and _dropped == null
+	_gun.visible = _arms.gun_shown and _dropped == null and not (moves and moves.gun_away())
 	_gun.transform = _arms.gun
 	_gun.work(_arms.magazine_shift, _arms.magazine_shown, _arms.slide, _arms.bolt)
 	_knife.visible = _arms.knife_shown
@@ -470,7 +481,7 @@ func show_from_inside(inside: bool) -> void:
 	if _inside == inside or _rig == null:
 		return
 	_inside = inside
-	for level in 3:
+	for level in (0 if person != "" else 3):
 		_meshes[level].mesh = SoldierLook.mesh(_side, _head, _pack, level, inside)
 
 
