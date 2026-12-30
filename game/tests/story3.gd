@@ -231,6 +231,8 @@ func play_waves() -> void:
 			player.teleport(Transform3D(Basis.IDENTITY, Vector3(-2.0, UP + 0.05, 1.0)))
 		elif mission.clock > next:
 			next = mission.clock + 3.0
+			# The signal is hurried along, or this one beat takes three minutes of the owner's machine.
+			room.screen.percent = mini(room.screen.percent + 5, 66)
 			var men := alive_here()
 			men.sort_custom(func(a: Sentry, b: Sentry) -> bool: return a.global_position.distance_to(player.global_position) < b.global_position.distance_to(player.global_position))
 			if not men.is_empty() and (mission.clock > 0.0):

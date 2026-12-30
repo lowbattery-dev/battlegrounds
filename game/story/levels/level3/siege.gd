@@ -277,6 +277,8 @@ func _fight(goal: int, rate: float) -> void:
 		_watch_doors()
 		_watch_hiding(0.2)
 		_sweep_up()
+		# Never back: whatever has raised the figure meanwhile stands.
+		figure = maxf(figure, _room.screen.percent)
 		if not _plug_out:
 			figure = minf(figure + rate * 0.2 * (2.5 if _cleared() else 1.0), goal)
 			_room.screen.percent = int(figure)
