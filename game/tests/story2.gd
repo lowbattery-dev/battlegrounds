@@ -139,19 +139,13 @@ func play_crawl() -> void:
 
 func play_door() -> void:
 	await until(func() -> bool: return mission.beat == 1, 20.0)
+	safe()
 	await walk(Vector3(-13.2, 0.0, 1.2))
-	print("      at the ramp %d s" % (Time.get_ticks_msec() / 1000))
 	await use_at(Yard.LOCK)
 	check("the chain is cut", await until(func() -> bool: return mission.yard.door_open, 4.0))
 	await ticks(150)
-	print("      after the doors %d s, game %d" % [Time.get_ticks_msec() / 1000, mission.clock])
 	safe()
 	await walk(Vector3(-13.0, 1.2, 3.2))
-	var kc := KinematicCollision3D.new()
-	if player.test_move(player.global_transform, Vector3(0.0, 0.0, 0.5), kc):
-		var hit: Object = kc.get_collider()
-		var shape: Object = hit.shape_owner_get_shape(hit.shape_find_owner(kc.get_collider_shape_index()), 0)
-		print("      DEBUG ", kc.get_position(), " shape ", hit.shape_owner_get_transform(hit.shape_find_owner(kc.get_collider_shape_index())).origin, " ", shape.get("size"), " door off ", mission.yard.get(&"_door_shape").disabled, " clock ", mission.yard.get(&"_clock"), " restarts ", mission.restarts, " ", mission.yard.door_open)
 	check("in through the van's doors", player.global_position.z > 2.6 and player.global_position.y > 0.9, player.global_position)
 	await walk(Vector3(-12.8, 0.0, 6.6))
 	await walk(Vector3(-5.0, 0.0, 5.9))

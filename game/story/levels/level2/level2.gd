@@ -5,6 +5,7 @@ extends Mission
 
 const Yard := preload("res://story/levels/level2/yard.gd")
 const Holdfast := preload("res://story/levels/level2/holdfast.gd")
+const Patrolman := preload("res://story/levels/level2/patrolman.gd")
 const Props := preload("res://story/levels/level2/props.gd")
 
 const START := Vector3(-19.6, 0.05, -19.2)
@@ -119,7 +120,7 @@ func _walk_with_me() -> void:
 
 func _under_the_wagons() -> void:
 	checkpoint()
-	_patrol = group("patrol", _on_the_round(4))
+	_patrol = _the_patrol(4)
 	for id: StringName in [&"l2_010", &"l2_020", &"l2_030", &"l2_040", &"l2_050"]:
 		say(id)
 	objective("Crawl to the wagon door", Yard.LOCK)
@@ -214,46 +215,55 @@ func _caught() -> void:
 	await reached(RAMP_FOOT, false, 3.0)
 
 
-func _on_the_round(count: int) -> Array:
-	var men := []
+## Four on a round, a few paces apart.
+func _the_patrol(count: int) -> StoryGroup:
+	var made := group("patrol", [])
 	for i in count:
 		var from := Vector3(-1.0 + i * 2.1, 0.05, -13.9)
 		var route: Array[Vector3] = [from]
 		route.append_array(ROUND.slice(1))
 		route.append(ROUND[0])
-		men.append({"at": from, "facing": 90.0, "route": route})
-	return men
+		var man := _enemy(Patrolman, made, from, 90.0)
+		man.patrol(PackedVector3Array(route))
+	return made
 
 
 ## The patrol walks off east and is gone once nobody can see it go.
 func _send_away(who: StoryGroup) -> void:
 	for man in who.alive():
+		man.set(&"leaving", true)
 		man.go(Vector3(26.0, 0.05, -12.0))
 
 
 func _drop_unseen(who: StoryGroup) -> void:
 	for man in who.alive():
-		if man.global_position.distance_to(player.global_position) > 16.0 and not _in_view(man.global_position):
+		if man.global_position.distance_to(player.global_position) > 12.0 and not _in_view(man.global_position):
 			who.members.erase(man)
 			man.queue_free()
 
 
-## A man who keeps to his spot: under a wagon (lying) or up on a roof.
-func _holdfast(into: StoryGroup, at: Vector3, facing: float, lying: bool = false) -> void:
-	var man := StoryBot.make(Holdfast, Teams.CORVANE, "Guard", difficulty, [&"ak74u", &"makarov"]) as Sentry
+## An enemy of the level's own kind, added to a group by hand.
+func _enemy(kind: GDScript, into: StoryGroup, at: Vector3, facing: float) -> Sentry:
+	var man := StoryBot.make(kind, Teams.CORVANE, "Guard", difficulty, [&"ak74u", &"makarov"]) as Sentry
 	man.mission = self
 	add_child(man)
 	man.teleport(Transform3D(Basis(Vector3.UP, deg_to_rad(facing)), at))
+	into.members.append(man)
+	into.spawned += 1
+	if alarmed:
+		man.alert(player.global_position)
+	return man
+
+
+## A man who keeps to his spot: under a wagon (lying) or up on a roof.
+func _holdfast(into: StoryGroup, at: Vector3, facing: float, lying: bool = false) -> void:
+	var man := _enemy(Holdfast, into, at, facing)
 	man.lying = lying
 	if lying:
 		# Flat from the first instant: standing, he would not fit under the floor he is under.
 		man._lie_down = true
 		man.level = 2.0
 		man._fit_body()
-	into.members.append(man)
-	into.spawned += 1
-	if alarmed:
-		man.alert(player.global_position)
 
 
 # ---------------------------------------------------------------- beat 2: the wagon door
@@ -276,12 +286,14 @@ func _the_wagon_door() -> void:
 		await seconds(0.2)
 	lock.queue_free()
 	yard.open_the_door()
-	if not unseen:
-		raise_alarm(Yard.LOCK)
 	_walk_with_me()
 	objective("Reach the signal cabin", CABIN_DOOR)
 	var under := group("under", [])
 	_holdfast(under, Vector3(11.0, 0.08, 3.6), 90.0, true)
+	if not unseen:
+		# They heard the chain go: a breath while the doors run, then they shoot.
+		await seconds(1.7)
+		raise_alarm(Yard.LOCK)
 	await _until_the_lanes(inside)
 	var pairs := _lane_pairs(unseen)
 	await _until_the_shunt(pairs)
