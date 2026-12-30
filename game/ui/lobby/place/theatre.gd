@@ -5,6 +5,7 @@ extends Node
 
 const Studio := preload("res://ui/gun_studio.gd")
 const Framings := preload("res://ui/lobby/place/framings.gd")
+const Hero := preload("res://ui/lobby/hero.gd")
 const Hall := preload("res://ui/lobby/place/hall.gd")
 const Outside := preload("res://ui/lobby/place/outside.gd")
 const Scatter := preload("res://ui/lobby/place/scatter.gd")
@@ -52,9 +53,7 @@ var _key_lamps: Array[DirectionalLight3D] = []
 var _beam_lamp := DirectionalLight3D.new()
 var _spin := Node3D.new()
 var _model := Node3D.new()
-var _soldier: SoldierBody
-var _state := BodyState.new()
-var _dressed: Node3D
+var _soldier: Hero
 var _gun: WeaponData
 var _box := AABB()
 var _fore: Node3D
@@ -318,35 +317,9 @@ func show_place(place: StringName) -> void:
 func show_soldier(gun: WeaponData) -> void:
 	_gun = gun
 	if _soldier == null:
-		_soldier = SoldierBody.new()
+		_soldier = Hero.new()
 		viewport.add_child(_soldier)
-		_soldier.setup(Teams.LANTERN)
-		_state.on_ground = true
-		# Turned a little from the camera, so that the gun is seen from its side.
-		_state.yaw = 138.0
-	_state.gun = gun.key
-	_soldier.show_state(_state, 0.016)
-	_hand_gun()
-
-
-## The body carries a plain gun cut down for the distance; here it is close, so it gets every part of
-## the real one and everything mounted on it.
-func _hand_gun() -> void:
-	for child in _soldier.get_children():
-		if not child is SoldierGun:
-			continue
-		var held := child as SoldierGun
-		if is_instance_valid(_dressed) and _dressed.get_meta(&"key") == _gun.key and _dressed.get_parent() == held:
-			return
-		if is_instance_valid(_dressed):
-			_dressed.queue_free()
-		for piece in held.get_children():
-			(piece as Node3D).visible = false
-		_dressed = Node3D.new()
-		_dressed.set_meta(&"key", _gun.key)
-		held.add_child(_dressed)
-		Studio.dress(_dressed, Viewmodel.model_for(_gun))
-		_dressed.position = Vector3.ZERO
+	_soldier.show_kit(Loadout.current())
 
 
 ## One gun on its own. Call look_at_part() or look_whole() to place the camera.
@@ -469,8 +442,7 @@ func _process(delta: float) -> void:
 		var sway := sin(_time * 0.4) * 0.045
 		_spin.basis = Basis(Vector3.RIGHT, _now.tilt + _by_hand.y) * Basis(Vector3.UP, _now.yaw + _by_hand.x + sway)
 	elif _soldier and _soldier.visible:
-		_soldier.show_state(_state, delta)
-		_hand_gun()
+		_soldier.look_at_eye(camera.position)
 
 
 func _size_to(view: Control) -> void:
@@ -506,5 +478,6 @@ func _floor() -> void:
 	_water.set_shader_parameter(&"mirrored", mirrored)
 	_hall.floor_material.set_shader_parameter(&"mirror_map", _mirror.get_texture())
 	var on := 1.0 if _soldier and _soldier.visible else 0.0
-	_hall.floor_material.set_shader_parameter(&"foot_a", Vector4(-0.15, 0.05, 0.6 * on, 0.17))
-	_hall.floor_material.set_shader_parameter(&"foot_b", Vector4(0.15, -0.07, 0.6 * on, 0.17))
+	for side in 2:
+		var foot := _soldier.foot(side) if _soldier else Vector3.ZERO
+		_hall.floor_material.set_shader_parameter(&"foot_a" if side == 0 else &"foot_b", Vector4(foot.x, foot.z, 0.6 * on, 0.17))

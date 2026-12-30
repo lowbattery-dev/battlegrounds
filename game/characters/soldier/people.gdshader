@@ -19,7 +19,12 @@ void fragment() {
 		discard;
 	}
 	vec3 orm = texture(orm_map, UV).rgb;
-	vec3 base = texture(colour_map, UV).rgb;
+	vec4 painted = texture(colour_map, UV);
+	// The gaps between hairs.
+	if (painted.a < 0.4) {
+		discard;
+	}
+	vec3 base = painted.rgb;
 	vec3 flat_normal = texture(normal_map, UV).rgb;
 	if (weave > 0.0) {
 		vec3 fine = texture(weave_map, UV * weave_tiles).rgb;
