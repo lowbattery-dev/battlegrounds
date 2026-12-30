@@ -64,7 +64,7 @@ static func saved() -> MatchSetup:
 	var file := ConfigFile.new()
 	if not Settings.read_only and file.load(PATH) == OK:
 		var wanted: int = file.get_value("match", "map", setup.map)
-		setup.map = wanted if MatchMaps.is_there(wanted) else 0
+		setup.map = wanted if MatchMaps.for_matches(wanted) else 0
 		setup.mode = clampi(file.get_value("match", "mode", setup.mode), 0, MODES.size() - 1)
 		setup.difficulty = clampi(file.get_value("match", "difficulty", setup.difficulty), 0, DIFFICULTIES.size() - 1)
 		setup.team_size = clampi(file.get_value("match", "team_size", setup.team_size), 1, 6)
