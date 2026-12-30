@@ -22,6 +22,7 @@ var _glow: Array = []
 var _dim_glow: Material
 ## The chimney smoke takes its colour once, from the dusk it was made in.
 var _smoke: Array = []
+var _prop_shader: Shader
 var _now := {}
 var _from := {}
 var _to := {}
@@ -39,9 +40,18 @@ func _init(map: Node3D) -> void:
 		if node is Weather:
 			_weather = node
 	for node in map.find_children("*", "MultiMeshInstance3D", true, false):
+		var many := (node as MultiMeshInstance3D).multimesh
+		if many and many.mesh and not node is Steam:
+			for i in many.mesh.get_surface_count():
+				add_material(many.mesh.surface_get_material(i))
+			add_material((node as MultiMeshInstance3D).material_override)
 		if node is Steam:
 			_smoke.append(node)
 	var glow := MapMaterials.of(MapKit.Kind.GLOW)
+	# The scanned things take their light through a shader with its strength built in: each of them
+	# gets a copy of its material, this level's own, that can be turned down.
+	for node in map.find_children("*", "MultiMeshInstance3D", true, false):
+		_make_dimmable(node as MultiMeshInstance3D)
 	_dim_glow = glow.duplicate()
 	if _dim_glow is BaseMaterial3D:
 		(_dim_glow as BaseMaterial3D).albedo_color = Color(0.05, 0.05, 0.05)
@@ -57,6 +67,27 @@ func _init(map: Node3D) -> void:
 				_glow.append([view, i])
 			else:
 				add_material(material)
+
+
+## Give this thing a copy of its material whose light can be turned down.
+func _make_dimmable(view: MultiMeshInstance3D) -> void:
+	var many := view.multimesh
+	if many == null or many.mesh == null or many.mesh.get_surface_count() != 1:
+		return
+	var shared := many.mesh.surface_get_material(0) as ShaderMaterial
+	if shared == null or not shared.shader.resource_path.ends_with("drydock_prop.gdshader"):
+		return
+	if _prop_shader == null:
+		_prop_shader = Shader.new()
+		_prop_shader.code = shared.shader.code.replace("uniform vec3 light_span;",
+				"uniform vec3 light_span;\nuniform vec3 fill_open = vec3(1.0);\nuniform float lamp_power = 1.0;").replace(
+				"2.0 * 3.9 + fill * 0.75", "2.0 * 3.9 * lamp_power + fill * 0.75 * fill_open")
+	var own := shared.duplicate() as ShaderMaterial
+	own.shader = _prop_shader
+	for name: StringName in [&"albedo_tex", &"normal_tex", &"arm_tex", &"light_volume", &"light_from", &"light_span"]:
+		own.set_shader_parameter(name, shared.get_shader_parameter(name))
+	view.material_override = own
+	add_material(own)
 
 
 ## A uniform's starting value, read from the shader's own text (a window-less run cannot be asked).
@@ -164,7 +195,8 @@ func _apply(now: Dictionary) -> void:
 
 func _fill(material: ShaderMaterial, fill: float, lamps: float) -> void:
 	var base: Array = _lit[material]
-	material.set_shader_parameter(&"fill_open", (base[0] as Vector3) * fill)
+	# Things without an indoor light of their own lose less, as rooms do.
+	material.set_shader_parameter(&"fill_open", (base[0] as Vector3) * (fill if base[1] != null else lerpf(1.0, fill, 0.6)))
 	if base[1] != null:
 		# Indoors keeps a little more: a room without lamps is still not black.
 		material.set_shader_parameter(&"fill_in", (base[1] as Vector3) * (fill * 0.55 if lamps < 0.5 else lerpf(1.0, fill, 0.3)))

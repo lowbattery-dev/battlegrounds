@@ -575,3 +575,30 @@ func _part_card() -> void:
 		eye.look_at(views[n][1])
 		await ticks(30)
 		await snap("card_%d" % n)
+
+
+## A man up the ladder, seen from outside and from the room.
+func _part_climb() -> void:
+	tough()
+	mission.screen.set(&"_card", PackedStringArray())
+	await jump(3, {"blocked": &"west", "wave": 0})
+	var siege: Node = mission.get(&"siege")
+	siege.call(&"_raise_ladder")
+	siege.call(&"_wave", 0, 1)
+	await until(func() -> bool: return siege.get(&"_climber") != null, 30.0)
+	mission.screen.visible = false
+	for layer: Node in mission.get_children():
+		if layer is CanvasLayer:
+			(layer as CanvasLayer).visible = false
+	var eye := Camera3D.new()
+	eye.fov = 60.0
+	eye.far = 600.0
+	add_child(eye)
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(-6.0, UP + 0.05, -1.0)))
+	for n in 6:
+		var outside := n % 2 == 0
+		eye.current = true
+		eye.global_position = Vector3(10.5, 2.6, -5.6) if outside else Vector3(2.2, UP + 1.6, -1.8)
+		eye.look_at(Vector3(6.2, 3.2, -3.1) if outside else Vector3(5.8, UP + 1.0, -3.1))
+		await ticks(36)
+		await snap("climb_%d" % n)
