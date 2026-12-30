@@ -13,6 +13,7 @@ extends MultiMeshInstance3D
 ## soft light that flickers. Neither is drawn from far away.
 
 const Textures := preload("res://fx/textures.gd")
+const Outline := preload("res://fx/outline.gd")
 const TONGUES := 7
 const SMOKE := 2
 const BITS := 10
@@ -93,8 +94,6 @@ static func barrel(into: Node3D, at: Vector3) -> Node3D:
 
 
 func _ready() -> void:
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE
 	if _places.is_empty():
 		for i in SMOKE + TONGUES + BITS:
 			# The smoke first, so that the flames are drawn over it.
@@ -109,7 +108,7 @@ func _ready() -> void:
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_custom_data = true
-	multimesh.mesh = quad
+	multimesh.mesh = Outline.card()
 	multimesh.instance_count = _places.size()
 	var box := AABB()
 	for i in _places.size():
@@ -123,6 +122,7 @@ func _ready() -> void:
 	material.shader = preload("res://fx/flames.gdshader")
 	material.render_priority = 1
 	material.set_shader_parameter(&"loops", Textures.LOOPS)
+	material.set_shader_parameter(&"outlines", Outline.texture())
 	material.set_shader_parameter(&"size", size)
 	var sky: Variant = Fx.puffs.material.get_shader_parameter(&"sky_colour")
 	var sun: Variant = Fx.puffs.material.get_shader_parameter(&"sun_colour")
