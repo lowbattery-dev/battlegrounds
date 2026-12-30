@@ -23,6 +23,8 @@ const MESH_RANGES: Array[float] = [0.0, 9.0, 26.0, 0.0]
 static var _made := [0, 0, 0]
 
 var team: int = 0
+## Recorded movements laid over the pose, for those who have them (characters/moves).
+var moves: MovePlayer
 
 var _health: Health
 var _rig: SoldierRig
@@ -266,6 +268,9 @@ func _pose_body(state: BodyState, delta: float) -> void:
 	# What the arms asked of the head and chest goes on top of what the legs made of them.
 	_pose.head = _pose.head * _asked.head
 	_pose.chest = _pose.chest * _asked.chest
+	if moves:
+		moves.tick(delta, state.on_ground and state.level < 1.5 and state.velocity.length_squared() < 0.04)
+		moves.lay(_pose, _rig)
 	_posed = true
 	_flinch.tick(state, delta)
 	_flinch.bend(_pose)
@@ -273,8 +278,10 @@ func _pose_body(state: BodyState, delta: float) -> void:
 	_arms.after_trunk(state, delta, _pose, _rig, _motion)
 	_flinch.knock(_pose)
 	_rig.solve_limbs(_pose)
+	if moves:
+		moves.finish(_rig)
 
-	_gun.visible = _arms.gun_shown and _dropped == null
+	_gun.visible = _arms.gun_shown and _dropped == null and not (moves and moves.gun_away())
 	_gun.transform = _arms.gun
 	_gun.work(_arms.magazine_shift, _arms.magazine_shown, _arms.slide, _arms.bolt)
 	_knife.visible = _arms.knife_shown
