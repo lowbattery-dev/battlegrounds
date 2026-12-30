@@ -76,6 +76,6 @@ void fragment() {
 		glint += lamp_power[i] / d2 * ggx(n, v, to * inversesqrt(d2), 0.12);
 	}
 	vec3 flash = BEAM_COLOUR * beam_power * ggx(n, v, beam_from, 0.2) * (inside ? through_door(world) : 1.0);
-	colour += film((glint * 0.03 + flash * 0.05) * (0.3 + fresnel));
+	colour += film((glint * 0.03 + flash * 0.028) * (0.3 + fresnel));
 	ALBEDO = hazed(colour, world, eye);
 }

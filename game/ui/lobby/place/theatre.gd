@@ -485,7 +485,7 @@ func _size_to(view: Control) -> void:
 func _beam() -> void:
 	var round_of := fposmod(_time / BEAM_TURN, 1.0)
 	var pass_of := clampf(round_of / 0.45, 0.0, 1.0)
-	var power := 2.6 * pow(sin(pass_of * PI), 1.6)
+	var power := 2.0 * pow(sin(pass_of * PI), 1.6)
 	var azimuth := lerpf(-0.55, 0.55, pass_of)
 	var from := Vector3(sin(azimuth) * 0.97, 0.23, -cos(azimuth) * 0.97)
 	for material in _materials:
