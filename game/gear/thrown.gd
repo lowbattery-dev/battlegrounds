@@ -139,7 +139,7 @@ func _wait_to_be_taken() -> void:
 
 func _go_off() -> void:
 	var at := global_position
-	var by := shooter as Fighter
+	var by := shooter as Fighter if is_instance_valid(shooter) else null
 	match id:
 		&"frag", &"sticky":
 			_explode(at, null)
