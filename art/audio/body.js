@@ -111,4 +111,14 @@ for (let v = 1; v <= 2; v++) {
 	save(`knife_wall_${v}`, mix(0.4, [tick(3200, 0.003), 0], [norm(env(bp(noise(0.14), 4800 - v * 500, 1.6), 0.002, 0.035)), -6, 0.004],
 		[norm(modes(0.38, [[f, 1, 0.09], [f * 1.58, 0.6, 0.06], [f * 2.47, 0.3, 0.035]])), -9, 0.002], [thunk(180, 0.014), -8]), -5, 0.08);
 }
+// The menus: dry clicks of small metal parts and cloth. No tones, so nothing beeps.
+const catchClick = (len, pitch, weight) => mix(len,
+	[env(bp(noise(len), pitch, 1.4), 0.0002, 0.0032), 0],
+	[env(hp(noise(len), 5000), 0.0001, 0.001), -9],
+	[env(lp(noise(len), 700), 0.0008, 0.007), weight]);
+s();
+save("ui_move_1", mix(0.07, [catchClick(0.05, 2700, -10), 0], [cloth(0.06, 1500, 0.004, 0.012), -20]), -9, 0.015);
+s();
+save("ui_select_1", mix(0.2, [catchClick(0.06, 1900, -5), 0], [catchClick(0.06, 3100, -9), -2, 0.052],
+	[thunk(210, 0.014), -8, 0.052], [cloth(0.14, 1100, 0.01, 0.028), -17, 0.02]), -6, 0.04);
 console.log("body sounds written", (D.size() / 1024).toFixed(0), "KB");
