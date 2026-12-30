@@ -109,8 +109,8 @@ func show_page(to: Page) -> void:
 	page = to
 	_main.visible = page == Page.MAIN
 	_lobby.visible = page == Page.SETUP
-	_words.visible = page == Page.MAIN or page == Page.SETTINGS
-	# The story page brings its own picture, so the studio behind it rests.
+	_words.visible = page == Page.MAIN
+	# The story page brings its own picture, so the boathouse behind it rests.
 	_stage.visible = page != Page.KITS and page != Page.STORY
 	_tuning.visible = page == Page.SETTINGS
 	_kits.visible = page == Page.KITS
@@ -124,12 +124,10 @@ func show_page(to: Page) -> void:
 	_words.queue_redraw()
 
 
-## The soldier with the chosen gun, where each page has room for him.
+## The soldier with the chosen gun, seen from where this page looks.
 func _show_soldier() -> void:
-	# Off the middle on the pages with words down one side.
-	var shift := {Page.MAIN: 0.17, Page.SETUP: -0.015, Page.SETTINGS: 0.2}.get(page, 0.0) as float
-	_stage.pool(Vector2(0.5 + shift, 0.4))
-	_stage.show_soldier(Loadout.primary(), shift)
+	_stage.show_place({Page.MAIN: &"main", Page.SETUP: &"play", Page.SETTINGS: &"settings"}.get(page, &"main"))
+	_stage.show_soldier(Loadout.primary())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -147,8 +145,6 @@ func _layout() -> void:
 func _draw_words() -> void:
 	HudStyle.text(_words, Vector2(LEFT, 118.0), "BATTLEGROUNDS", 72, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_LEFT, Type.sign())
 	_words.draw_rect(Rect2(LEFT, 136.0, 420.0, 2.0), Color(HudStyle.AMBER, 0.8))
-	if page == Page.SETTINGS:
-		return
 	var right := size.x - LEFT
 	var kit := Loadout.current()
 	HudStyle.text(_words, Vector2(right, size.y - 110.0), "YOUR KIT:  %s" % kit.title.to_upper(), 13, HudStyle.AMBER, HORIZONTAL_ALIGNMENT_RIGHT, Type.caps())
