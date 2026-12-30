@@ -102,8 +102,6 @@ func set_scene(index: int) -> void:
 	for gun: Node3D in room.guns.values():
 		gun.visible = true
 	room.screen.rotation = Vector3.ZERO
-	siege.reset()
-	last.reset(index)
 	for who: StringName in [&"marrow", &"ruta", &"pell", &"bas"]:
 		if who == &"bas" and index >= 6:
 			continue
@@ -111,6 +109,9 @@ func set_scene(index: int) -> void:
 		mate.low = false
 		mate.face = Vector3.INF
 		mate.visible = true
+	# The friends are in the world by now, so the later beats can place them.
+	siege.reset()
+	last.reset(index)
 	match index:
 		0:
 			player.teleport(Transform3D(Basis(Vector3.UP, -PI * 0.5), START))
