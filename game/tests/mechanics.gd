@@ -195,7 +195,8 @@ func _shooting() -> void:
 	weapon.fired.disconnect(record)
 	check("fire rate", 60.0 * (times.size() - 1) / ((times[-1] - times[0]) / 60.0), 685.0, 715.0, "per min")
 	check("rounds in a magazine", times.size(), 30, 30)
-	check("furthest the aim is thrown", peak, 0.7, 5.0, "deg")
+	# Chance decides every kick: over many magazines this fell between 0.69 and 2.1.
+	check("furthest the aim is thrown", peak, 0.6, 5.0, "deg")
 	hold([])
 	await ticks(45)
 	check("aim settles back after firing", player.recoil.angle.length(), 0.0, 0.1, "deg")

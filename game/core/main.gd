@@ -6,6 +6,7 @@ const HUD := preload("res://ui/hud.tscn")
 const StartScreen := preload("res://ui/match/start_screen.gd")
 const MatchHud := preload("res://ui/match/match_hud.gd")
 const PauseDress := preload("res://ui/match/pause_dress.gd")
+const EndCard := preload("res://ui/story/end_card.gd")
 ## On the range nobody stays dead for long.
 const BACK_AFTER := 2.2
 const FramePacer := preload("res://core/frame_pacer.gd")
@@ -18,6 +19,9 @@ var player: Player
 var game: Match
 var start_screen: StartScreen
 var match_hud: MatchHud
+## The story mission being played, and the save it writes to.
+var mission: Mission
+var campaign: Campaign
 
 var _hud: CanvasLayer
 var _test := ""
@@ -70,6 +74,63 @@ func open_start_screen() -> void:
 	add_child(start_screen)
 	start_screen.range_wanted.connect(start_range, CONNECT_DEFERRED)
 	start_screen.play.connect(start_match, CONNECT_DEFERRED)
+	start_screen.story_wanted.connect(start_story, CONNECT_DEFERRED)
+
+
+## The main menu with the page "Story" already open.
+func open_story_page() -> void:
+	open_start_screen()
+	start_screen.open_story()
+
+
+## A story mission, behind the loading card until it is built.
+func start_story(number: int, resume: bool) -> void:
+	leave()
+	var cover := await _cover(str(Campaign.LEVELS[number - 1].title).to_upper())
+	campaign = Campaign.new("user://story_test.cfg" if Settings.read_only else "user://story.cfg")
+	mission = campaign.start(number, resume)
+	mission.curtain = _raise_curtain.bind(cover, number)
+	mission.finished.connect(_mission_won.bind(number), CONNECT_DEFERRED)
+	add_child(mission)
+
+
+func _raise_curtain(cover: LoadingCover, number: int) -> void:
+	player = mission.player
+	map = mission.map
+	map.add_child(Ambience.for_map(StringName(MatchMaps.LIST[mission.map_index()].title.to_lower())))
+	var menu: Node = mission.hud.menu
+	var heading := str(Campaign.LEVELS[number - 1].title).to_upper()
+	PauseDress.dress(menu, heading, ["CHANGE KIT", "RESTART RANGE"], "Restart from checkpoint", func() -> void:
+		menu.close()
+		mission.restart())
+	PauseDress.dress(menu, heading, [], "Leave mission", func() -> void:
+		menu.close()
+		open_story_page.call_deferred())
+	_hud = mission.hud
+	if _seen():
+		await cover.rehearse(player, _hud, null)
+	cover.lift()
+	_take_mouse()
+
+
+## The last words are heard, the picture goes dark, and the card says how it went.
+func _mission_won(number: int) -> void:
+	var won := mission
+	await get_tree().create_timer(2.5, false).timeout
+	if won != mission or not is_instance_valid(won):
+		return
+	won.stage.fade(1.0, 2.0)
+	await get_tree().create_timer(2.4, false).timeout
+	if won != mission or not is_instance_valid(won):
+		return
+	var card := EndCard.new()
+	card.number = number
+	card.result = won.result()
+	leave()
+	add_child(card)
+	card.closed.connect(func() -> void:
+		card.queue_free()
+		open_story_page(), CONNECT_DEFERRED)
 
 
 func start_range() -> void:
@@ -130,10 +191,13 @@ func _mode(setup: MatchSetup) -> Match:
 func leave() -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
-	for node: Node in [start_screen, match_hud, _hud, game, player if game == null else null, map if game == null else null]:
+	# A mission owns its display, player and map.
+	var own: Array = [mission] if mission else [_hud, player if game == null else null, map if game == null else null]
+	for node: Node in [start_screen, match_hud, game] + own:
 		if is_instance_valid(node):
 			remove_child(node)
 			node.queue_free()
+	mission = null
 	start_screen = null
 	match_hud = null
 	_hud = null
