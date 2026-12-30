@@ -9,6 +9,7 @@ extends MultiMeshInstance3D
 enum Kind { SLOW, HISS }
 
 const Textures := preload("res://fx/textures.gd")
+const Outline := preload("res://fx/outline.gd")
 const PUFFS := 7
 const SEEN_TO := 45.0
 
@@ -33,12 +34,10 @@ static func make(into: Node, at: Vector3, direction: Vector3 = Vector3.UP, reach
 
 
 func _ready() -> void:
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_custom_data = true
-	multimesh.mesh = quad
+	multimesh.mesh = Outline.card()
 	multimesh.instance_count = PUFFS + 2
 	for i in PUFFS + 2:
 		multimesh.set_instance_transform(i, Transform3D.IDENTITY)
@@ -53,6 +52,7 @@ func _ready() -> void:
 	material.shader = preload("res://fx/steam.gdshader")
 	material.render_priority = 1
 	material.set_shader_parameter(&"column", Textures.LOOPS)
+	material.set_shader_parameter(&"outlines", Outline.texture())
 	material.set_shader_parameter(&"puffs", Textures.BLAST)
 	material.set_shader_parameter(&"way", way.normalized())
 	material.set_shader_parameter(&"reach", length * thin)
