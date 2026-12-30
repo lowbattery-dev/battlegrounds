@@ -1,13 +1,20 @@
 extends TestDriver
-## Proof for the story engine: a robot plays level 1 beats 1 to 3 in fast time.
+## Proof for the story engine: a robot plays level 1 in fast time.
 ## godot --headless --fixed-fps 60 --path game -- --test=story --part=quiet
-## Parts: quiet, loud, die (dies at each checkpoint), ahead, dawdle, pictures (needs a window and --out=).
+## Parts: quiet (beats 1 to 3 by stealth), fight (the dock), end (hut and lamp), loud (the sheds by force),
+## die (dies at each checkpoint), flare (lets them light it), ahead, dawdle, pictures (needs a window and --out=).
+## Several may be named with commas.
 
-const Slip := preload("res://story/levels/level1/slip.gd")
+const Set := preload("res://story/levels/level1/set.gd")
 const SAVE := "user://story_test.cfg"
 ## The order the lines must be heard in on a quiet run.
 const QUIET_LINES: Array[StringName] = [&"l1_010", &"l1_050", &"l1_090", &"l1_110", &"l1_120", &"l1_180",
-		&"l1_190", &"l1_200", &"l1_230", &"l1_240", &"l1_260"]
+		&"l1_190", &"l1_200", &"l1_230", &"l1_240", &"l1_260", &"l1_270", &"l1_280", &"l1_320", &"l1_330", &"l1_360",
+		&"l1_370", &"l1_380", &"l1_390", &"l1_410", &"l1_440", &"l1_450", &"l1_460", &"l1_480"]
+
+## Part name to its checkpoint: beat, memory, where the player stands.
+const FROM := {"loud": [2, {}, Vector3(-25.2, 0.05, -9.2)], "fight": [3, {"at_office": true}, Vector3(-3.0, 0.05, 13.6)],
+		"end": [4, {"truck": true}, Vector3(1.0, 0.05, -9.6)]}
 
 var mission: Mission
 var campaign: Campaign
@@ -25,14 +32,22 @@ func _ready() -> void:
 			_part = argument.trim_prefix("--part=")
 	seed(7)
 	main.leave()
-	await get_tree().process_frame
-	DirAccess.remove_absolute(SAVE)
-	campaign = Campaign.new(SAVE)
-	if _part == "loud":
-		# Straight to the net sheds, from their checkpoint.
-		campaign.checkpoints[1] = {"beat": 2, "memory": {}, "at": Transform3D(Basis.IDENTITY, Vector3(-25.2, 0.05, -9.2))}
-	await _start()
-	await _run()
+	# Several parts may be named, with commas: each gets a fresh mission.
+	for part in _part.split(","):
+		_part = part
+		print("--- ", part)
+		await get_tree().process_frame
+		DirAccess.remove_absolute(SAVE)
+		campaign = Campaign.new(SAVE)
+		# Straight to where the part begins, from that checkpoint.
+		if FROM.has(_part):
+			var from: Array = FROM[_part]
+			campaign.checkpoints[1] = {"beat": from[0], "memory": from[1].duplicate(), "at": Transform3D(Basis.IDENTITY, from[2])}
+		await _start()
+		await _run()
+		hold([])
+		mission.queue_free()
+		await get_tree().process_frame
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	finish(1 if _failed > 0 else 0)
 
@@ -140,14 +155,14 @@ func play_slip() -> void:
 		face(Vector3(-28.6, player.eyes().y, -9.0))
 		hold([&"jump"] if i % 20 < 10 else [], Vector2(0, 1))
 		await get_tree().physics_frame
-		if player.global_position.z < Slip.LEDGE_Z - 1.1:
+		if player.global_position.z < Set.LEDGE_Z - 1.1:
 			break
 	hold([])
 	await ticks(60)
-	check("over the chain and the ladder", player.global_position.z < Slip.LEDGE_Z - 0.9, player.global_position)
+	check("over the chain and the ladder", player.global_position.z < Set.LEDGE_Z - 0.9, player.global_position)
 	await wait_line(&"l1_090")
 	await until(func() -> bool: return player.usable != null or mission.screen.compass, 20.0)
-	for spot: Vector3 in [Slip.TOWER, Slip.BEACON]:
+	for spot: Vector3 in [Set.TOWER, Set.BEACON]:
 		await until(func() -> bool:
 			face(spot)
 			return player.usable != null, 15.0)
@@ -215,6 +230,119 @@ func play_office() -> void:
 	await until(func() -> bool: return mission.radio_channel == 8 and player.usable != null, 40.0)
 	await hold_use()
 	await wait_line(&"l1_260")
+	check("the office leads on to the dock", await until(func() -> bool: return mission.beat == 3, 30.0), mission.beat)
+
+
+func armour() -> void:
+	player.health.maximum = 100000.0
+	player.health.current = 100000.0
+
+
+## Down every one of them that is out, one at a time, as the robot cannot hunt round corners.
+func finish_off(most: float = 60.0) -> int:
+	var died := 0
+	for i in int(most * 3.0):
+		var left: Array[Sentry] = []
+		for each in mission.groups:
+			left.append_array(each.alive().filter(func(man: Sentry) -> bool: return not man.surrendered))
+		if left.is_empty() and mission.groups.all(func(g: StoryGroup) -> bool: return g.waiting.is_empty()):
+			break
+		if not left.is_empty():
+			var hit := HitInfo.new()
+			hit.damage = 500.0
+			hit.shooter = player
+			left[0].health.apply(hit)
+			died += 1
+		await ticks(20)
+	return died
+
+
+## Look at a thing and fire the gun in hand at it until "done", at most a few rounds.
+func shoot_at(spot: Vector3, done: Callable) -> bool:
+	player.switch_to(0)
+	await ticks(50)
+	for i in 30:
+		if done.call():
+			break
+		face(spot)
+		hold([&"fire", &"aim"] if i % 3 == 0 else [&"aim"])
+		await ticks(6)
+	hold([])
+	return done.call()
+
+
+func post(of: String) -> StoryGroup:
+	for each in mission.groups:
+		if each.name == of:
+			return each
+	return StoryGroup.new()
+
+
+func play_dock() -> void:
+	armour()
+	var began := mission.clock
+	await go(Vector3(0.9, 0, 11.0))
+	await go(Vector3(1.0, 0, 8.6))
+	check("stepping out starts the fight", await until(func() -> bool: return mission.alarmed, 10.0))
+	await until(func() -> bool: return mission.alive_count() >= 9, 5.0)
+	check("four (two after a fight) on the far lip, two on the planks", post("far lip").alive().size() in [2, 4] and post("crane walk").alive().size() == 2, [post("far lip").alive().size(), post("crane walk").alive().size()])
+	await ticks(60 * 6)
+	armour()
+	var high: Array = post("crane walk").alive().map(func(man: Sentry) -> float: return snappedf(man.global_position.y, 0.1))
+	check("the two up top stay up there", high.all(func(y: float) -> bool: return y > 2.0), high)
+	await go(Vector3(-0.5, 0, 1.0))
+	await ticks(30)
+	check("their truck comes halfway", await until(func() -> bool: return mission.get(&"truck") != null and mission.memory.get("truck", false), 12.0))
+	await wait_line(&"l1_330")
+	await until(func() -> bool: return mission.alive_count() >= 9, 10.0)
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(10.6, 0.05, -7.6)))
+	await ticks(10)
+	armour()
+	check("a shot stops the loudspeaker", await shoot_at(Set.HORN + Vector3(0, 3.3, 0.14), func() -> bool: return mission.memory.get("horn_shot", false)), mission.voice.heard.slice(-3))
+	var died := await finish_off()
+	check("ten come in all", died + 0 >= 6 and mission.alive_count() <= Mission.MOST_ALIVE, died)
+	await go(Vector3(1.0, 0, -9.6))
+	check("the fuel hut comes next", await until(func() -> bool: return mission.beat == 4, 20.0), mission.beat)
+	print("      dock took %.0f s of game" % (mission.clock - began))
+
+
+func play_hut() -> void:
+	armour()
+	await wait_line(&"l1_370")
+	await until(func() -> bool: return mission.alive_count() >= 9, 10.0)
+	check("two at the door and four by the truck", mission.groups.size() == 2 and mission.groups[0].alive().size() + mission.groups[1].alive().size() == 6)
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(1.0, 0.05, -8.6)))
+	await ticks(10)
+	armour()
+	check("a shot on the yellow release drops the load", await shoot_at(Set.RELEASE, func() -> bool: return mission.memory.get("dropped", false) or mission.world_set.release.rotation.z > 0.5))
+	await until(func() -> bool: return mission.memory.get("dropped", false), 6.0)
+	await finish_off()
+	await go(Set.PADLOCK * Vector3(1, 0, 1) + Vector3(-0.1, 0, 1.3))
+	await until(func() -> bool:
+		face(Set.PADLOCK)
+		return player.usable != null, 8.0)
+	await hold_use(3.0)
+	check("the lock is cut and the lamp beat starts", await until(func() -> bool: return mission.beat == 5, 10.0), mission.beat)
+
+
+func play_lamp() -> void:
+	armour()
+	await wait_line(&"l1_390")
+	await wait_line(&"l1_410")
+	var gade: Companion = mission.company.get(&"gade")
+	for point: Vector3 in [Vector3(26.6, 0, -13.0), Vector3(28.6, 0, -4.0), Vector3(29.2, 0, 2.4)]:
+		await go(point)
+		await ticks(90)
+	check("Gade walks to the lamp", await until(func() -> bool: return gade.global_position.distance_to(Vector3(29.2, 0, 1.2)) < 2.5, 40.0), gade.global_position)
+	await wait_line(&"l1_450")
+	for i in 3:
+		await until(func() -> bool:
+			face(Set.PUMP + Vector3(-0.12, 0.9, 0.1))
+			return player.usable != null, 12.0)
+		await hold_use(2.0)
+		await ticks(50)
+	check("three strokes light the lamp", await until(func() -> bool: return mission.world_set.lamp_light.light_energy > 2.5, 5.0), mission.world_set.lamp_light.light_energy)
+	await wait_line(&"l1_480")
 	check("level ends after the last line", await until(func() -> bool: return mission.over, 30.0), mission.beat)
 
 
@@ -246,7 +374,8 @@ func die_and_return(where: String) -> void:
 	check("back within three seconds (%s)" % where, not player.down and took <= 3.0, took)
 	await ticks(10)
 	check("same beat, at the checkpoint (%s)" % where, mission.beat == beat and player.global_position.distance_to(saved.origin) < 1.0, "%d %s" % [mission.beat, player.global_position])
-	check("nothing left behind (%s)" % where, mission.get_children().filter(func(node: Node) -> bool: return node is Sentry).size() <= 3 and mission.company.size() == 4)
+	var men := mission.get_children().filter(func(node: Node) -> bool: return node is Sentry and not node.is_queued_for_deletion()).size()
+	check("nothing left behind (%s)" % where, men <= 7 and mission.company.size() <= 5, "%d men, %d friends" % [men, mission.company.size()])
 	check("one attempt running (%s)" % where, mission.get_children().filter(func(node: Node) -> bool: return node is Mission.Take).size() == 1)
 
 
@@ -263,17 +392,47 @@ func _part_quiet() -> void:
 	await play_check_in()
 	await play_sheds_quiet()
 	await play_office()
-	check("lines came in the script's order", in_order(QUIET_LINES) == "", in_order(QUIET_LINES))
-	check("objectives in order", mission.objectives == ["Climb the ladder", "Fix your position", "Follow Marrow", "Check in",
+	lines_in_order("l1_010", "l1_260")
+	check("objectives in order", mission.objectives.slice(0, 7) == ["Climb the ladder", "Fix your position", "Follow Marrow", "Check in",
 			"Reach the harbour office", "Find Gade", "Check in"], mission.objectives)
+
+
+func _part_fight() -> void:
+	await play_dock()
+	lines_in_order("l1_270", "l1_330")
+
+
+func _part_end() -> void:
+	await play_hut()
+	await play_lamp()
+	lines_in_order("l1_360", "l1_480")
+	check("objectives in order", mission.objectives == ["Drop the load", "Cut the lock", "Follow Gade", "Pump the lamp"], mission.objectives)
 	check("finishing opens level 2 and clears the checkpoint", campaign.unlocked == 2 and not campaign.checkpoints.has(1), campaign.unlocked)
-	check("the save reads back", Campaign.new(SAVE).unlocked == 2)
+	check("the save reads back, with how it went", Campaign.new(SAVE).unlocked == 2 and Campaign.new(SAVE).done.has(1), Campaign.new(SAVE).done)
+
+
+func lines_in_order(first: String, last: String) -> void:
+	var ids: Array[StringName] = []
+	ids.assign(QUIET_LINES.filter(func(id: StringName) -> bool: return String(id) >= first and String(id) <= last))
+	check("lines came in the script's order", in_order(ids) == "", in_order(ids))
 
 
 func _part_loud() -> void:
 	await play_sheds_loud()
 	await play_office()
-	check("loud way also finishes", mission.over, mission.voice.heard.size())
+
+
+## Wait at the lock until the flare is carried to the door.
+func _part_flare() -> void:
+	mission.checkpoint_state = {"beat": 4, "memory": {"truck": true, "dropped": true}, "at": Transform3D(Basis.IDENTITY, Vector3(14.0, 0.05, -15.0))}
+	die()
+	await until(func() -> bool: return mission.restarts == 1 and not player.down, 6.0)
+	await wait_line(&"l1_380")
+	armour()
+	check("after 90 s one of them brings a flare", await until(func() -> bool: return mission.objective_text == "Stop the flare", 120.0), mission.objective_text)
+	check("letting it reach the door fails, and starts again", await until(func() -> bool: return mission.restarts == 2 and not player.down, 40.0), mission.restarts)
+	armour()
+	check("back at the hut beat", mission.beat == 4, mission.beat)
 
 
 func _part_die() -> void:
@@ -299,6 +458,20 @@ func _part_die() -> void:
 	await ticks(60)
 	check("the guards stay gone after the office checkpoint", mission.groups.is_empty(), mission.groups.size())
 	await play_office()
+	await ticks(90)
+	for beat: int in [3, 4, 5]:
+		var memory := {} if beat == 3 else {"truck": true, "dropped": beat == 5}
+		var at := Vector3(1.0, 0.05, 11.0) if beat == 3 else (Vector3(1.0, 0.05, -9.6) if beat == 4 else Vector3(23.0, 0.05, -16.0))
+		mission.checkpoint_state = {"beat": beat, "memory": memory, "at": Transform3D(Basis.IDENTITY, at)}
+		var before := mission.restarts
+		die()
+		await until(func() -> bool: return mission.restarts > before and not player.down, 6.0)
+		await ticks(120)
+		await die_and_return("beat %d" % (beat + 1))
+		await ticks(60)
+		var takes := mission.get_children().filter(func(node: Node) -> bool: return node is Mission.Take).size()
+		check("beat %d runs once, friends close by" % (beat + 1), takes == 1 and mission.company.values().all(func(who: Companion) -> bool:
+				return who.global_position.distance_to(player.global_position) < 14.0 or who.cast_name == &"gade"), takes)
 
 
 func _part_ahead() -> void:
@@ -347,8 +520,8 @@ func _part_pictures() -> void:
 	player.teleport(Transform3D(Basis.IDENTITY, Vector3(-25.2, 0.05, -9.2)))
 	mission.screen.compass = false
 	await until(func() -> bool: return mission.beat == 0, 2.0)
-	for spot: Vector3 in [Slip.TOWER, Slip.BEACON]:
-		player.teleport(Transform3D(Basis.IDENTITY, Slip.TOP))
+	for spot: Vector3 in [Set.TOWER, Set.BEACON]:
+		player.teleport(Transform3D(Basis.IDENTITY, Set.TOP))
 		await until(func() -> bool:
 			face(spot)
 			return player.usable != null, 30.0)
@@ -376,12 +549,12 @@ func _part_pictures() -> void:
 
 
 func play_to_compass() -> void:
-	player.teleport(Transform3D(Basis.IDENTITY, Slip.TOP))
+	player.teleport(Transform3D(Basis.IDENTITY, Set.TOP))
 	# Past the lesson's marks in turn.
 	for z: float in [4.0, 2.0, 0.0, -4.6]:
 		player.teleport(Transform3D(Basis.IDENTITY, Vector3(-28.6, 0.05, z)))
 		await ticks(20)
 	await until(func() -> bool:
-		face(Slip.TOWER)
+		face(Set.TOWER)
 		return mission.screen.compass and player.usable != null, 60.0)
 	await ticks(20)

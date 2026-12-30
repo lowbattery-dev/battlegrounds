@@ -100,6 +100,8 @@ func _sees(foe: Fighter) -> float:
 	if not world.clear(eyes(), foe.eyes()) and not world.clear(eyes(), foe.global_position + Vector3.UP * 0.9 * (1.0 - foe.prone)):
 		return 0.0
 	var rate := (1.0 - far / SEE_FAR) * 2.2 + 0.15
+	if mission.screens.is_valid() and mission.screens.call(eyes(), foe.eyes()):
+		rate *= 0.12
 	rate *= lerpf(lerpf(1.0, 0.5, foe.crouch), 0.22, foe.prone)
 	return rate * (1.6 if Vector2(foe.velocity.x, foe.velocity.z).length() > 5.5 else 1.0)
 

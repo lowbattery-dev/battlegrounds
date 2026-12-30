@@ -83,6 +83,15 @@ func say(id: StringName, from: Node3D = null, urgent: bool = false) -> Line:
 	return line
 
 
+## A speaker is shot: what it was saying stops mid word, and what it had still to say is gone.
+func silence(through: StringName) -> void:
+	for line: Line in _queue.get(through, []):
+		line.done = true
+	if _queue.has(through):
+		_queue[through].clear()
+	_end(through)
+
+
 func busy() -> bool:
 	return not _now.is_empty() or _queue.values().any(func(list: Array) -> bool: return not list.is_empty())
 
