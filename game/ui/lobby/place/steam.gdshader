@@ -4,7 +4,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, fog_disabled;
 // camera, bright at its edges where the lamp behind shines through.
 
 uniform sampler2D film_of : source_color, filter_linear_mipmap, repeat_disable;
-uniform vec3 colour : source_color = vec3(0.8, 0.78, 0.76);
+uniform vec3 colour : source_color = vec3(0.72, 0.68, 0.64);
 uniform float strength = 0.6;
 uniform float lean = 0.0;
 uniform float phase = 0.0;

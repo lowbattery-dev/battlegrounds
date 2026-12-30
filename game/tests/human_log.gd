@@ -2,7 +2,9 @@ extends Node
 ## The stopwatch of the human test: every frame's time and what was going on in it, how long a key takes
 ## to show, and things that jump or stutter between frames. It only watches; tests/human.gd plays.
 
-## A frame longer than this is a hesitation a person feels; longer than the second, a freeze.
+## A frame later than this is written out on its own with what went on in it (slow.csv); later than the
+## second, a hesitation a person feels; later than the third, a freeze.
+const LATE := 22.0
 const HESITATION := 25.0
 const FREEZE := 80.0
 
@@ -42,6 +44,11 @@ var _cam_live := false
 var _bodies := {}
 var _gun := Vector3.INF
 var _end: Node
+## Every frame later than LATE: what it was made of.
+var _late: Array[PackedStringArray] = []
+## What was added to the tree this frame and the one before, by script or kind, and how many of each.
+var _made := {}
+var _made_before := {}
 
 
 ## Runs after everything else in a frame and in a tick, to see the finished picture.
@@ -72,6 +79,7 @@ func _ready() -> void:
 	Events.fighter_spawned.connect(func(who: Fighter) -> void:
 		_bodies.erase(who)
 		note("you came back" if who == main.player else "someone came back"))
+	get_tree().node_added.connect(_on_node)
 
 
 func start() -> void:
@@ -134,11 +142,55 @@ func _frame_done(delta: float) -> void:
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
 		(Bot.spent_usec - _bots_usec) / 1000.0, (Bot.pose_usec - _pose_usec) / 1000.0])
+	if ms > LATE:
+		_write_late(rows[-1])
+	_made_before = _made
+	_made = {}
 	_bots_usec = Bot.spent_usec
 	_pose_usec = Bot.pose_usec
 	_notes = []
 	_physics_ms = 0.0
 	_ticks = 0
+
+
+func _on_node(node: Node) -> void:
+	if not recording:
+		return
+	var script: Script = node.get_script()
+	var kind := script.resource_path.get_file() if script and script.resource_path else node.get_class()
+	_made[kind] = _made.get(kind, 0) + 1
+
+
+## The effects in the air right now: sprites alive, of them large ones, and crumbs and sparks alive.
+func _effects() -> Array[int]:
+	var found: Array[int] = [0, 0, 0]
+	if Fx.puffs == null:
+		return found
+	for pool: MultiMeshInstance3D in [Fx.puffs, Fx.chips]:
+		if not pool.visible:
+			continue
+		var held := pool.multimesh
+		for i in held.instance_count:
+			# The instance is plain storage: see fx/particles.gd.
+			var one := held.get_instance_transform(i)
+			if one.basis.y.y <= 0.0 or Fx.now >= one.basis.y.x + one.basis.y.y:
+				continue
+			if pool == Fx.chips:
+				found[2] += 1
+			else:
+				found[0] += 1
+				found[1] += int(maxf(one.basis.z.y, one.basis.z.z) > 1.0)
+	return found
+
+
+func _write_late(row: Array) -> void:
+	var effects := _effects()
+	var made: PackedStringArray = []
+	for bag: Dictionary in [_made_before, _made]:
+		for kind: String in bag:
+			made.append("%s x%d" % [kind, bag[kind]])
+	_late.append(PackedStringArray(["%.2f" % row[0], "%.0f" % row[1], "%.1f" % row[7], "%.1f" % row[6], "%.1f" % row[4], str(row[2]),
+		"%.1f" % row[3], str(row[9]), "%dk" % (int(row[10]) / 1000), str(effects[0]), str(effects[1]), str(effects[2]), " ".join(made), row[8]]))
 
 
 ## Anything read from disk or built while playing shows up as new resources or nodes.
@@ -285,6 +337,10 @@ func report(out: String, extra: PackedStringArray) -> void:
 	table.store_line("seconds,ms,ticks,script,rules,draw,render_cpu,render_gpu,notes,calls,triangles,bots,bodies")
 	for row: Array in rows:
 		table.store_csv_line(PackedStringArray(row.map(func(v: Variant) -> String: return "%.2f" % v if v is float else str(v))))
+	var late := FileAccess.open(out.path_join("slow.csv"), FileAccess.WRITE)
+	late.store_line("seconds,ms,chip,render_cpu,rules,steps,script,calls,triangles,sprites,large,crumbs,made,notes")
+	for row: PackedStringArray in _late:
+		late.store_csv_line(row)
 	print("\n".join(lines))
 
 

@@ -1,7 +1,8 @@
 # Credits
 
 Battlegrounds is made from its own code, models, animations, maps and synthesised sounds, plus the free assets below.
-Everything here is CC0 (public domain): no payment, permission or credit is required. They are listed out of thanks.
+Everything here is CC0 (public domain: no payment, permission or credit is required, they are listed out of thanks), except the people and their
+movements: those are under the MIT licence, which is as free but asks that its notice goes with the game (`licences/microsoft-rocketbox.txt`, also laid beside the finished program).
 
 ## Sounds
 
@@ -14,6 +15,12 @@ Everything here is CC0 (public domain): no payment, permission or credit is requ
 | Asset | Made by | Licence | Used for |
 |---|---|---|---|
 | [Human Base Meshes](https://www.blender.org/download/demo-files/) ("Hand - Realistic", "Body Male - Realistic") | Blender Studio | CC0 1.0 | The hand inside both gloves, and the body inside the soldiers' clothes |
+
+## People and recorded movements (30 December)
+
+| Asset | Made by | Licence | Used for |
+|---|---|---|---|
+| [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox): Police_Male_02 and others, and recorded movements | Microsoft | MIT, notice in `licences/microsoft-rocketbox.txt` | The soldier in the lobby, the soldiers of both sides and the people of the story. Badges, words and flags on them were removed and our own painted on |
 
 ## Photographed surfaces
 

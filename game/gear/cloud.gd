@@ -4,6 +4,7 @@ extends Node3D
 ## (GearCloud.blocks); gas chokes whoever stands in it.
 
 const SHADER := preload("res://gear/cloud.gdshader")
+const Outline := preload("res://fx/outline.gd")
 const PUFFS := 30
 const KINDS := {
 	&"smoke": {"seconds": 14.0, "radius": 4.6, "colour": Color(0.52, 0.53, 0.54, 1.0), "tall": 0.68, "sound": &"smoke_hiss"},
@@ -80,11 +81,10 @@ func _ready() -> void:
 	radius = about.radius
 	live.append(self)
 	GearSound.at(about.sound, global_position, 0.0, 9.0)
-	var quad := QuadMesh.new()
 	var puffs := MultiMesh.new()
 	puffs.transform_format = MultiMesh.TRANSFORM_3D
 	puffs.use_custom_data = true
-	puffs.mesh = quad
+	puffs.mesh = Outline.card()
 	puffs.instance_count = PUFFS
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(global_position)
@@ -111,6 +111,7 @@ func _ready() -> void:
 	view.custom_aabb = AABB(Vector3.ONE * -radius * 2.0, Vector3.ONE * radius * 4.0)
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_material.shader = SHADER
+	_material.set_shader_parameter(&"outlines", Outline.texture())
 	_material.set_shader_parameter(&"atlas", preload("res://fx/textures.gd").BLAST)
 	_material.set_shader_parameter(&"tint", about.colour)
 	for light: StringName in [&"sun_colour", &"sky_colour"]:

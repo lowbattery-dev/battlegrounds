@@ -1,9 +1,11 @@
 extends Control
 ## The lobby, where Play leads: the match on the left with a large start button, the soldier in the
 ## middle (drawn by the stage behind), the chosen kit on the right and the five kits along the bottom.
+## The fourth mode, "Story", puts the match and the kits away and leads to the page of the missions.
 
 signal start_wanted
 signal back_wanted
+signal story_wanted
 ## Open the kit page, at this place of it ("" for its start).
 signal kit_wanted(place: StringName)
 signal kit_changed
@@ -14,6 +16,7 @@ const KitTabs := preload("res://ui/lobby/kit_tabs.gd")
 const Thumbs := preload("res://ui/gun_thumbs.gd")
 const SetupRow := preload("res://ui/match/setup_row.gd")
 const MapPlan := preload("res://ui/match/map_plan.gd")
+const StoryPage := preload("res://ui/lobby/story_page.gd")
 const EDGE := 44.0
 const LEFT_WIDE := 292.0
 const RIGHT_WIDE := 336.0
@@ -24,8 +27,14 @@ const RULES: Array = [
 	["Carry the charge to A or B, or stop it. One life a round.", "Hold F to plant or defuse. Sides swap halfway."],
 	["Stand in the zone with no enemy there: a point a second.", "It moves every minute; the next shows 10 s early."],
 ]
+const STORY_RULES: Array = ["Dead Reckoning: five missions, told with voices.", "Your team and your guns come with each mission."]
 
 var setup: MatchSetup
+## The mode row stands on "Story".
+var story: bool = false
+## Where the player is in the story, shown on the right while "Story" is chosen.
+var _next := 1
+var _next_picture: Texture2D
 
 var _plan := MapPlan.new()
 var _rows: Array[SetupRow] = []
@@ -66,8 +75,7 @@ func _ready() -> void:
 func _build_match() -> void:
 	_left.add_theme_constant_override(&"separation", 6)
 	add_child(_left)
-	_row("Mode", func(by: int) -> void: setup.mode = posmod(setup.mode + by, MatchSetup.MODES.size()),
-			func() -> String: return MatchSetup.MODES[setup.mode])
+	_row("Mode", _turn_mode, func() -> String: return "Story" if story else MatchSetup.MODES[setup.mode])
 	_row("Map", func(by: int) -> void: setup.map = MatchMaps.step(setup.map, by),
 			func() -> String: return MatchMaps.LIST[setup.map].title)
 	_row("Difficulty", func(by: int) -> void: setup.difficulty = posmod(setup.difficulty + by, MatchSetup.DIFFICULTIES.size()),
@@ -79,9 +87,51 @@ func _build_match() -> void:
 	var space := Control.new()
 	space.custom_minimum_size.y = 8.0
 	_left.add_child(space)
-	_start = _button("START", &"Take", start_wanted.emit)
+	_start = _button("START", &"Take", func() -> void:
+		if story:
+			story_wanted.emit()
+		else:
+			start_wanted.emit())
 	_start.custom_minimum_size.y = 58.0
 	_button("BACK  (Esc)", &"Button", back_wanted.emit)
+
+
+## The three match modes and then the story, round and round.
+func _turn_mode(by: int) -> void:
+	var count := MatchSetup.MODES.size() + 1
+	var at := posmod((count - 1 if story else setup.mode) + by, count)
+	story = at == count - 1
+	if not story:
+		setup.mode = at
+	_show_story()
+
+
+## With the story chosen there is no map, side or kit to set: only the way in.
+func _show_story() -> void:
+	for row in _rows.slice(1):
+		row.visible = not story
+	for part: Control in [_right, _tabs, _plan]:
+		part.visible = not story
+	_start.text = "OPEN THE STORY" if story else "START"
+	if story:
+		_next = Campaign.new().unlocked
+		if not Campaign.new().built(_next):
+			_next = 1
+		_next_picture = StoryPage.picture_of(_next)
+	queue_redraw()
+
+
+## The mission the player would play next, as a picture with its name.
+func _draw_next() -> void:
+	var at := Vector2(size.x - EDGE - RIGHT_WIDE, 66.0)
+	var tall := RIGHT_WIDE * 9.0 / 16.0
+	draw_rect(Rect2(at - Vector2.ONE, Vector2(RIGHT_WIDE, tall) + Vector2.ONE * 2.0), Color(HudStyle.AMBER, 0.7))
+	if _next_picture:
+		draw_texture_rect(_next_picture, Rect2(at, Vector2(RIGHT_WIDE, tall)), false)
+	var y := at.y + tall + 22.0
+	HudStyle.text(self, Vector2(at.x, y), "NEXT: MISSION %d" % _next, 13, HudStyle.AMBER, HORIZONTAL_ALIGNMENT_LEFT, Type.caps())
+	HudStyle.text(self, Vector2(at.x, y + 36.0), str(Campaign.LEVELS[_next - 1].title).to_upper(), 34, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_LEFT, Type.sign())
+	HudStyle.text(self, Vector2(at.x, y + 58.0), StoryPage.ABOUT[_next - 1].place, 14, HudStyle.DIM)
 
 
 func _button(text: String, variation: StringName, action: Callable) -> Button:
@@ -183,9 +233,13 @@ func _layout() -> void:
 
 func _draw() -> void:
 	var mode := setup.mode if setup else 0
-	HudStyle.text(self, Vector2(EDGE, 66.0), MatchSetup.MODES[mode].to_upper(), 40, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_LEFT, Type.sign())
+	var heading: String = "STORY" if story else MatchSetup.MODES[mode].to_upper()
+	HudStyle.text(self, Vector2(EDGE, 66.0), heading, 40, HudStyle.WHITE, HORIZONTAL_ALIGNMENT_LEFT, Type.sign())
 	for i in 2:
-		HudStyle.text(self, Vector2(EDGE, 90.0 + i * 18.0), RULES[mode][i], 14, HudStyle.DIM)
+		HudStyle.text(self, Vector2(EDGE, 90.0 + i * 18.0), STORY_RULES[i] if story else RULES[mode][i], 14, HudStyle.DIM)
+	if story:
+		_draw_next()
+		return
 	HudStyle.text(self, Vector2(size.x - EDGE, 52.0), "YOUR KIT:  %s" % Loadout.current().title.to_upper(), 20, HudStyle.WHITE,
 			HORIZONTAL_ALIGNMENT_RIGHT, Type.sign())
 	if setup:

@@ -36,7 +36,7 @@ DOOR = (-5.2, 0.9, 4.4, 5.6)  # x from, x to, height of the doorway, height of t
 BACK = -12.8
 BENCH = (2.35, 0.92, -1.55)
 CHART = (-6.25, 0.86, 1.3)
-LIGHTHOUSE = (-10.0, 17.0, -130.0)
+LIGHTHOUSE = (-17.0, 13.0, -205.0)
 
 LAMPS = []  # name, place, colour, watts, radius, whether the game's shader glints with it
 

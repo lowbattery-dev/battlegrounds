@@ -13,12 +13,13 @@ uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
 const vec4 DOOR = vec4(-5.2, 0.9, 4.4, 5.6);
 const float BACK = -12.8;
 const float WATER = -0.22;
-const float GAIN = 1.45;
+const float GAIN = 1.25;
 const vec3 BEAM_COLOUR = vec3(0.75, 0.86, 1.0);
 
 vec3 film(vec3 x) {
 	x *= GAIN;
-	return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+	// Softer than a print: the shade stays readable and the lamps roll off instead of burning out.
+	return clamp(x * (1.0 + x * 0.06) / (x + 0.72) * 1.05, 0.0, 1.0);
 }
 
 vec3 hazed(vec3 colour, vec3 at, vec3 eye) {
@@ -43,7 +44,7 @@ float through_door(vec3 at) {
 vec3 evening(vec3 d) {
 	float up = d.y;
 	float round_it = atan(d.x, -d.z);
-	vec3 sky = mix(vec3(0.09, 0.15, 0.25), vec3(0.014, 0.028, 0.075), smoothstep(0.0, 0.28, up));
+	vec3 sky = mix(vec3(0.085, 0.125, 0.18), vec3(0.018, 0.028, 0.055), smoothstep(0.0, 0.28, up));
 	// The last of the day, low and a little to the right.
 	sky += vec3(0.17, 0.075, 0.035) * exp(-up * 28.0) * exp(-pow((round_it - 0.02) * 2.6, 2.0));
 	vec2 cloud_at = vec2(round_it * 1.3, up / (abs(up) + 0.18) * 2.2);

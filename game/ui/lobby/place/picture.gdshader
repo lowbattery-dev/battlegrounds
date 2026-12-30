@@ -66,15 +66,15 @@ void fragment() {
 	if (abs(mine) > 0.1 || abs(place.x) > 0.62 || abs(place.y) > 0.7) {
 		float widest = blur * VIEWPORT_SIZE.y;
 		float total = 1.0;
-		for (int i = 0; i < 8; i++) {
-			float far = sqrt((float(i) + 0.5) / 8.0);
+		for (int i = 0; i < 12; i++) {
+			float far = sqrt((float(i) + 0.5) / 12.0);
 			float angle = float(i) * 2.39996 + turn;
 			vec2 at = SCREEN_UV + vec2(cos(angle), sin(angle)) * far * widest * texel;
 			float other = softness(far_of(at, two));
 			// A soft thing in front spreads over a sharp one; a soft thing behind does not.
 			float spread = other < mine ? abs(other) : min(abs(other), abs(mine));
 			float weight = smoothstep(far - 0.25, far + 0.05, spread);
-			colour += textureLod(screen, at, spread * 2.0).rgb * weight;
+			colour += textureLod(screen, at, spread * 1.3).rgb * weight;
 			total += weight;
 		}
 		colour /= total;
@@ -146,12 +146,15 @@ void fragment() {
 	}
 	float edges = shade.x * smoothstep(0.46, 0.0, at.x) + shade.y * smoothstep(0.66, 1.0, at.x)
 			+ shade.z * smoothstep(0.24, 0.0, at.y) + shade.w * smoothstep(0.74, 1.0, at.y);
-	colour *= 1.0 - clamp(edges, 0.0, 0.9) * 0.82;
+	if (edges > 0.01) {
+		colour = mix(colour, textureLod(screen, SCREEN_UV, 4.0).rgb, clamp(edges * 0.8, 0.0, 0.7));
+	}
+	colour *= 1.0 - clamp(edges, 0.0, 0.9) * 0.68;
 
 	// Grade: blue in the shadows, amber in the light, a soft corner fall-off, never pure black.
 	float bright = dot(colour, vec3(0.2126, 0.7152, 0.0722));
-	colour *= mix(vec3(0.92, 0.99, 1.1), vec3(1.03, 1.0, 0.95), smoothstep(0.0, 0.35, bright));
-	colour = mix(vec3(bright), colour, 0.93);
+	colour *= mix(vec3(0.95, 1.0, 1.06), vec3(1.03, 1.0, 0.95), smoothstep(0.0, 0.35, bright));
+	colour = mix(vec3(bright), colour, 0.84);
 	colour += vec3(0.0034, 0.0048, 0.0084) * (1.0 - clamp(colour, 0.0, 1.0));
 	colour *= 1.0 - 0.28 * smoothstep(0.55, 1.45, length(place));
 	// A grain of noise, still, so the dark slopes do not band.
