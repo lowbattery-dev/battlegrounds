@@ -259,7 +259,7 @@ func _answer(delta: float) -> void:
 		var thrown := thing as Thrown
 		if thrown == null or thrown.id != &"flash" or thrown.fuse > 0.7 or _noticed.has(thrown.get_instance_id()):
 			continue
-		if thrown.shooter == bot or Teams.friends(bot, thrown.shooter as Fighter):
+		if thrown.shooter == bot or (is_instance_valid(thrown.shooter) and Teams.friends(bot, thrown.shooter as Fighter)):
 			continue
 		_noticed[thrown.get_instance_id()] = true
 		# The good ones see it coming and turn their faces away.
