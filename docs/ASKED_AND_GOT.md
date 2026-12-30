@@ -1,16 +1,16 @@
 # What you asked for, and what you get
 
 Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really does. Checked by looking at the running game, at every milestone.
-**Yes** means it is in and was looked at. **Partly** and **not yet** mean what they say. Last gone through: 30 December 2026, 16:33, at the pause (only your wishes of that day; the rest on 29 December).
+**Yes** means it is in and was looked at. **Partly** and **not yet** mean what they say. Last gone through: 30 December 2026, evening, after the pause (only your wishes of that day; the rest on 29 December).
 
 ## Your wishes of 30 December
 
 | You asked for | You get today | What is missing |
 |---|---|---|
-| The player in the lobby must look cool, not like gibberish | **Nearly.** A real, photographed soldier with mask, goggles and five outfits is finished by his crew | He is not joined into the game yet |
-| The fifteen graphics features in the lobby as well | **Mostly.** A boathouse at night behind every menu: waves, water one sees through, lamps, steam, mirror on the wet floor, light beam of a lighthouse, soft focus, glow, colour grade | Soldier and gun show pixel steps; some light on the water was too hard. A finger-by-finger check of all fifteen |
-| Story mode in the menu | **Yes.** Under "Play", and as fourth mode | Missions 1 to 3 are built but none can be finished yet, 4 and 5 are not begun |
-| Finish the whole game today | **No.** Paused at 16:33, close to the Claude limit | About 10 to 13 hours of work |
+| The player in the lobby must look cool, not like gibberish | **Yes.** A real, photographed soldier with mask, goggles and five outfits stands in the lobby and in matches, for both sides | Being judged by fresh eyes now |
+| The fifteen graphics features in the lobby as well | **Mostly.** A boathouse at night behind every menu: waves, water one sees through, lamps, steam, mirror on the wet floor, light beam of a lighthouse, soft focus, glow, colour grade | Being judged by fresh eyes now; the pixel steps on the soldier and gun are not fixed yet |
+| Story mode in the menu | **Yes.** Under "Play", and as fourth mode | Mission 3 can be finished now, start to end; missions 1 and 2 nearly are, being fixed right now; 4 and 5 not begun |
+| Finish the whole game today | **No.** Paused at 16:33, resumed in the evening | Being worked on now |
 | Commits on GitHub all the time | **Yes.** The crews' unfinished work is there too, on its own branches | |
 
 ## Your wishes of the night of 29 December
