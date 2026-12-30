@@ -111,6 +111,9 @@ func set_scene(index: int) -> void:
 		mate.low = false
 		mate.face = Vector3.INF
 		mate.visible = true
+		mate._has_gun = true
+		mate.look_at_person(null)
+		mate.posture(&"")
 	# The friends are in the world by now, so the later beats can place them.
 	siege.reset()
 	last.reset(index)
@@ -133,6 +136,7 @@ func set_scene(index: int) -> void:
 			put(company[&"pell"], PELL_AT, 180.0)
 			company[&"pell"].face = room.SET_AT
 			offer_guns()
+			pell_works(true)
 	if index >= 1:
 		player.switch_to(1 if index == 1 else 0)
 
@@ -348,6 +352,7 @@ func _making_ready() -> void:
 	room.screen.percent = 0
 	company[&"pell"].go(PELL_AT, false, room.SET_AT)
 	company[&"pell"].face = room.SET_AT
+	pell_works(true)
 	await say(&"l3_100")
 	say(&"l3_110")
 	objective("Block a way in")
@@ -378,9 +383,11 @@ func _making_ready() -> void:
 	await say(&"l3_150")
 	await say(&"l3_160")
 	objective("Check in")
-	company[&"ruta"].face = player.eyes()
+	# The dial turns to eight, and Ruta watches.
+	company[&"ruta"].look_at_person(player)
 	await check_in()
 	await say(&"l3_170")
+	company[&"ruta"].look_at_person(null)
 
 
 ## Torches far up the track: take a bearing if you like.
@@ -421,3 +428,11 @@ func _process(_delta: float) -> void:
 		var flame := _fires[i]
 		flame.visible = dark
 		flame.light_energy = float(flame.get_meta(&"strength")) * (1.0 + 0.09 * sin(clock * 13.0 + i * 2.0) + 0.06 * sin(clock * 31.0 + i))
+
+
+## Pell at the set: empty hands working it, and no shooting. Otherwise a soldier with his rifle again.
+func pell_works(on: bool) -> void:
+	var pell: Companion = company[&"pell"]
+	pell._has_gun = not on
+	pell.tight = on
+	pell.posture(&"work_table" if on else &"")

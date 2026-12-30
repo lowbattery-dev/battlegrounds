@@ -235,7 +235,10 @@ func play_waves() -> void:
 			room.screen.percent = mini(room.screen.percent + 5, 66)
 			var men := alive_here()
 			men.sort_custom(func(a: Sentry, b: Sentry) -> bool: return a.global_position.distance_to(player.global_position) < b.global_position.distance_to(player.global_position))
-			if not men.is_empty() and (mission.clock > 0.0):
+			# Leave the man for the cable to get there.
+			if not siege.get(&"_plug_out"):
+				men.erase(siege.get(&"_plug_man"))
+			if not men.is_empty():
 				for man in men:
 					if man.global_position.x > -10.0 and man.global_position.x < 6.0 and absf(man.global_position.z) < 5.4:
 						reached_in += 1
@@ -303,7 +306,7 @@ func play_bas() -> void:
 	player.teleport(Transform3D(Basis.IDENTITY, Vector3(3.2, 0.05, 1.8)))
 	# Backwards to the east door and across to the hut, holding F, looking at him.
 	# Round the crates that stand before the hut's door.
-	var route := [Vector3(3.8, 0.05, -0.6), Vector3(4.6, 0.05, -3.2), Vector3(7.6, 0.05, -3.2), Vector3(8.4, 0.05, 3.4), Vector3(10.1, 0.05, 2.85), Vector3(11.4, 0.05, 2.6), Vector3(13.4, 0.05, 2.5)]
+	var route := [Vector3(3.8, 0.05, -0.6), Vector3(4.6, 0.05, -3.2), Vector3(7.6, 0.05, -3.2), Vector3(8.8, 0.05, -2.4), Vector3(8.7, 0.05, 3.4), Vector3(10.1, 0.05, 2.85), Vector3(11.4, 0.05, 2.6), Vector3(13.4, 0.05, 2.5)]
 	var at := 0
 	for i in 60 * 40:
 		if mission.memory.get("in_hut", false) or at >= route.size():

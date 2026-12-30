@@ -29,6 +29,9 @@ func _process(delta: float) -> void:
 	rig.solve_limbs(_pose)
 	who.body._gun.visible = false
 	who.body._knife.visible = false
+	# His eyes close and stay closed.
+	if dead and who.body.moves:
+		who.body.moves.face._blink = MoveFace.BLINK * 0.5
 
 
 ## On his back, head towards +Z, one hand on the wound, one knee drawn up.
