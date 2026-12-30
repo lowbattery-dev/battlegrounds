@@ -245,6 +245,11 @@ func _holdfast(into: StoryGroup, at: Vector3, facing: float, lying: bool = false
 	add_child(man)
 	man.teleport(Transform3D(Basis(Vector3.UP, deg_to_rad(facing)), at))
 	man.lying = lying
+	if lying:
+		# Flat from the first instant: standing, he would not fit under the floor he is under.
+		man._lie_down = true
+		man.level = 2.0
+		man._fit_body()
 	into.members.append(man)
 	into.spawned += 1
 	if alarmed:
@@ -603,9 +608,16 @@ func _the_embankment() -> void:
 	checkpoint()
 	objective("")
 	weapons_free(false)
+	# The rest of them are running or burnt out of it: those out of sight go, any in view give up.
 	for each in groups:
+		each.waiting.clear()
 		for man in each.alive():
-			man.give_up()
+			if _in_view(man.global_position):
+				man.give_up()
+			else:
+				man.queue_free()
+		each.members.clear()
+	alarmed = false
 	var boy := group("boy", [{"at": BOY, "facing": 0.0, "guns": [&"makarov"]}], true).members[0]
 	boy.give_up()
 	boy.kneeling = true

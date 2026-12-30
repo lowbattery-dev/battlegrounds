@@ -29,7 +29,7 @@ var _wagon: AnimatableBody3D
 var _meshes := {}
 var _clock := -1.0
 var _rolling := -1.0
-var _falls := 0.0
+var _sounds := 0
 
 
 func _init(on: BattleMap) -> void:
@@ -40,6 +40,7 @@ func _ready() -> void:
 	_swap_the_van()
 	_wagon = _shunted()
 	_numbers()
+	_ramp_lips()
 	for state: Array in [[false, false], [true, false], [true, true]]:
 		_meshes[state] = _walk_mesh(state[0], state[1])
 	reset(false, false)
@@ -51,7 +52,7 @@ func reset(open: bool, moved: bool) -> void:
 	rolled = moved
 	_clock = -1.0
 	_rolling = -1.0
-	_falls = 0.0
+	_sounds = 0
 	for i in 2:
 		_leaves[i].position = CAR + Vector3((-1.14 if i == 0 else 1.14) if open else 0.0, 0.0, 0.0)
 		_chains[i].visible = not open
@@ -109,16 +110,16 @@ func _fall_and_slide() -> void:
 		_chains[i].rotation.z = (-1.35 if i == 0 else 1.35) * down * down
 	_lock.position.y = lerpf(LOCK.y, 0.06, down * down)
 	_lock.rotation.z = down * 1.2
-	if _clock > 0.45 and _falls < 1.0:
-		_falls = 1.0
+	if _clock > 0.45 and _sounds < 1:
+		_sounds = 1
 		Sfx.play_at(&"gun_drop", LOCK + Vector3.DOWN, -2.0)
 	# Then the doors grind along their runner.
 	var slide := smoothstep(0.55, 1.9, _clock)
 	for i in 2:
 		_leaves[i].position.x = CAR.x + (-1.14 if i == 0 else 1.14) * slide
 		_chains[i].visible = slide < 0.02
-	if _clock > 0.6 and _falls < 2.0:
-		_falls = 2.0
+	if _clock > 0.6 and _sounds < 2:
+		_sounds = 2
 		Sfx.play_at(&"handle_pull", LOCK, 6.0)
 		_door_shape.set_deferred(&"disabled", true)
 	if _clock > 2.0:
@@ -200,6 +201,25 @@ func _box(size: Vector3, at: Vector3) -> CollisionShape3D:
 	shape.shape = box
 	shape.position = at
 	return shape
+
+
+## The plank ramps end a finger's width under the wagon floor, which stops a walking player dead at the
+## doorway: a sliver of wedge over each lip takes him in.
+func _ramp_lips() -> void:
+	var body := StaticBody3D.new()
+	body.set_meta(&"surface", &"wood")
+	add_child(body)
+	for middle: float in [-13.0, 11.0]:
+		for side: float in [-1.0, 1.0]:
+			var points := PackedVector3Array()
+			for x: float in [middle + side * 0.3 - 0.75, middle + side * 0.3 + 0.75]:
+				for corner: Vector2 in [Vector2(1.72, 0.956), Vector2(1.72, 0.85), Vector2(1.34, 1.166), Vector2(1.34, 1.05)]:
+					points.append(Vector3(x, corner.y, CAR.z + side * corner.x))
+			var shape := CollisionShape3D.new()
+			var wedge := ConvexPolygonShape3D.new()
+			wedge.points = points
+			shape.shape = wedge
+			body.add_child(shape)
 
 
 # ---------------------------------------------------------------- the wagon that is shunted

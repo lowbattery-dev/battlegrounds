@@ -42,12 +42,22 @@ func _ready() -> void:
 
 
 func _start_2() -> void:
+	print("      start at %d s" % (Time.get_ticks_msec() / 1000))
 	mission = campaign.start(2, true)
 	mission.show_briefing = false
 	add_child(mission)
 	player = mission.player
 	player.scripted = true
-	await until(func() -> bool: return mission.checkpoint_state.has("beat"), 15.0)
+	player.fell.connect(func(hit: HitInfo) -> void:
+		print("      FELL at %s to %s, %s, beat %d" % [player.global_position, hit.shooter.name if hit.shooter else "nobody", hit.damage, mission.beat]))
+	await until(func() -> bool: return mission.checkpoint_state.has("beat") and mission.get(&"_take") != null, 15.0)
+	await ticks(5)
+
+
+## With the seconds of real time and of the game, to see where a run spends itself.
+func check(label: String, ok: bool, seen: Variant = "") -> void:
+	super(label, ok, seen)
+	print("      at %d s, game %d s" % [Time.get_ticks_msec() / 1000, mission.clock])
 
 
 func safe() -> void:
@@ -130,17 +140,18 @@ func play_crawl() -> void:
 func play_door() -> void:
 	await until(func() -> bool: return mission.beat == 1, 20.0)
 	await walk(Vector3(-13.2, 0.0, 1.2))
+	print("      at the ramp %d s" % (Time.get_ticks_msec() / 1000))
 	await use_at(Yard.LOCK)
 	check("the chain is cut", await until(func() -> bool: return mission.yard.door_open, 4.0))
 	await ticks(150)
+	print("      after the doors %d s, game %d" % [Time.get_ticks_msec() / 1000, mission.clock])
 	safe()
 	await walk(Vector3(-13.0, 1.2, 3.2))
 	var kc := KinematicCollision3D.new()
 	if player.test_move(player.global_transform, Vector3(0.0, 0.0, 0.5), kc):
 		var hit: Object = kc.get_collider()
-		var owner_of: int = hit.shape_find_owner(kc.get_collider_shape_index())
-		var shape: Object = hit.shape_owner_get_shape(owner_of, 0)
-		print("      DEBUG ", hit, " ", hit.get_parent(), " at ", kc.get_position(), " n ", kc.get_normal(), " shape ", hit.shape_owner_get_transform(owner_of).origin, " ", shape.get("size"))
+		var shape: Object = hit.shape_owner_get_shape(hit.shape_find_owner(kc.get_collider_shape_index()), 0)
+		print("      DEBUG ", kc.get_position(), " shape ", hit.shape_owner_get_transform(hit.shape_find_owner(kc.get_collider_shape_index())).origin, " ", shape.get("size"), " door off ", mission.yard.get(&"_door_shape").disabled, " clock ", mission.yard.get(&"_clock"), " restarts ", mission.restarts, " ", mission.yard.door_open)
 	check("in through the van's doors", player.global_position.z > 2.6 and player.global_position.y > 0.9, player.global_position)
 	await walk(Vector3(-12.8, 0.0, 6.6))
 	await walk(Vector3(-5.0, 0.0, 5.9))
@@ -236,6 +247,13 @@ func _part_door() -> void:
 	await play_door()
 
 
+func _part_fresh() -> void:
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(-13.3, 0.05, -0.3)))
+	mission.memory.unseen = true
+	await ticks(30)
+	await play_door()
+
+
 func _part_loud() -> void:
 	safe()
 	face(Vector3(-10.0, 1.0, -13.9))
@@ -294,6 +312,9 @@ func _part_views() -> void:
 		player.pitch = n[4]
 		if n.size() > 5 and n[5] > 0.0:
 			await stance(&"prone")
+		# A view whose name starts with "boom" sets the tank cars off first.
+		if parts[0].begins_with("boom"):
+			mission.props.tanks_go(Yard.TANK_6, Yard.TANK_7)
 		await ticks(int(n[6]) if n.size() > 6 else 40)
 		player.pitch = n[4]
 		player.yaw = n[3]
