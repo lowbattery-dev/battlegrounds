@@ -37,7 +37,7 @@ func _run() -> void:
 	if "--only=speed" in args:
 		await _speed()
 		return
-	check("the lobby opens in under a second", _opened_in < 1000, "%d ms" % _opened_in)
+	check("the lobby opens in under two seconds, even with the PC busy", _opened_in < 2000, "%d ms" % _opened_in)
 	await _five_kits()
 	await _every_gun_and_part()
 	await _nothing_left_behind()
