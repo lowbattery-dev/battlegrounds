@@ -316,6 +316,8 @@ func play_bas() -> void:
 		hold([&"interact"], Vector2(local.x, -local.z))
 		await get_tree().physics_frame
 	hold([])
+	if not mission.memory.get("in_hut", false):
+		print("      robot at %s going to %d %s, Bas at %s, near %s" % [player.global_position, at, route[mini(at, route.size() - 1)], who.global_position, player.global_position.distance_to(who.global_position)])
 	check("Bas is dragged to the hut", await until(func() -> bool: return mission.memory.get("in_hut", false), 3.0), who.global_position)
 	await wait_line(&"l3_350")
 	player.teleport(Transform3D(Basis.IDENTITY, who.global_position + Vector3(-0.9, 0.0, 0.7)))
