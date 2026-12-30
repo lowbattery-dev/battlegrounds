@@ -22,13 +22,27 @@ var tight: bool = false
 var stays: bool = true
 var run: bool = false
 var kneeling: bool = false
-## "" , point or hands_up. A stand-in: the arm bones are turned by hand until the body has real poses.
-var pose: StringName = &""
+## "", point or hands_up.
+var pose: StringName = &"":
+	set(value):
+		pose = value
+		if moves:
+			moves.arms.hands_up = value == &"hands_up"
+			if value != &"point":
+				moves.arms.stop_pointing()
 var point_at := Vector3.ZERO
 var surrendered: bool = false
+## Recorded movements over the body: standing, talking, sitting (characters/moves).
+var moves: MovePlayer
 var _leg: int = 0
 var _pause: float = 0.0
-var _posed: bool = false
+## Whom the script says to look at, and for how long somebody speaking is looked at anyway.
+var _watch: Node3D
+var _heed: Node3D
+var _heed_for := 0.0
+var _seat_yaw := NAN
+var _seat_at := Vector3.ZERO
+var _hearing := false
 
 
 ## A new story person. "guns" empty means bot's choice.
@@ -55,9 +69,14 @@ static func make(kind: GDScript, team_id: int, who: String, level: int, guns: Ar
 
 
 var _made_look: Array = [-1, 0]
+## False for those the story gives no gun: their arms are free.
+var _has_gun := true
 
 
 func _ready() -> void:
+	# Somebody the story names has a face of their own.
+	if cast_name != &"":
+		body.person = Cast.body(cast_name)
 	super()
 	if _made_look[0] >= 0:
 		SoldierBody._made[team] = _made_look[1] + 1
@@ -104,10 +123,49 @@ func hunt(who: Fighter) -> void:
 	stays = false
 
 
-func point(where: Vector3) -> void:
+## Point at a place, with the arm nearer to it; a soldier's right hand keeps his rifle.
+func point(where: Vector3, seconds: float = 2.6) -> void:
 	pose = &"point"
 	point_at = where
 	face = where
+	if moves:
+		var side := 1
+		if not moves.armed:
+			side = 0 if Basis(Vector3.UP, deg_to_rad(yaw)).x.dot(where - global_position) > 0.0 else 1
+		moves.arms.point(where, side, seconds)
+
+
+## A recorded movement on top of whatever he is doing: talk_calm, talk_urgent, nod, shake_head, shrug, wave_on,
+## think, listen, knock... "seconds" cuts a long one short (0 lets it run out).
+func gesture(name: StringName, seconds: float = 0.0) -> void:
+	if moves:
+		moves.gesture(name, seconds)
+
+
+## sit, sit_wait, crouch, work_table, read, lean, hurt_walk, look_out, or "" to stand again.
+func posture(name: StringName) -> void:
+	if moves:
+		moves.posture(name)
+
+
+## Sit on a chair or a crate whose seat is at "where", facing "facing" degrees: walk up, turn, sit.
+func sit(where: Vector3, facing: float) -> void:
+	var back := MovePlayer.seat_offset()
+	_seat_at = where + Basis(Vector3.UP, deg_to_rad(facing)) * Vector3(-back.x, 0.0, -back.z)
+	_seat_at.y = where.y - 0.5
+	go(_seat_at)
+	_seat_yaw = facing
+
+
+func stand_up() -> void:
+	_seat_yaw = NAN
+	posture(&"")
+	stand()
+
+
+## Look at somebody until told otherwise (null).
+func look_at_person(who: Node3D) -> void:
+	_watch = who
 
 
 func give_up() -> void:
@@ -122,6 +180,8 @@ func give_up() -> void:
 func teleport(to: Transform3D) -> void:
 	super(to)
 	face = Vector3.INF
+	_seat_yaw = NAN
+	posture(&"")
 
 
 # ---------------------------------------------------------------- every tick
@@ -241,32 +301,90 @@ func _turn(point_to: Vector3, _delta: float) -> void:
 
 
 func _show(delta: float) -> void:
+	_move(delta)
 	super(delta)
-	_show_pose()
 
 
-func _show_pose() -> void:
-	if body == null or body._rig == null:
+# ---------------------------------------------------------------- the body
+
+## What the recordings need to know before the body is posed.
+func _move(delta: float) -> void:
+	if moves == null:
+		if body == null or body._rig == null:
+			return
+		_start_moving()
+	_hear()
+	moves.calm = not down and (surrendered or brain.target == null)
+	moves.armed = _has_gun and not surrendered
+	moves.relaxed = moves.calm and not kneeling
+	moves.pace = Vector2(velocity.x, velocity.z).length()
+	_heed_for -= delta
+	var seen: Node3D = _watch
+	if seen == null and _heed_for > 0.0:
+		seen = _heed
+	if seen == null and mission and team == Teams.LANTERN and is_instance_valid(mission.player) and order != &"lead":
+		# Company looks up when he comes close and stands before them.
+		var off := mission.player.global_position - global_position
+		if off.length_squared() < 9.0:
+			seen = mission.player
+	moves.look = _eyes_of(seen) if moves.calm and is_instance_valid(seen) else Vector3.INF
+	if not is_nan(_seat_yaw) and order == &"stand":
+		face = eyes() + Basis(Vector3.UP, deg_to_rad(_seat_yaw)) * Vector3(0.0, 0.0, -4.0)
+		# The last few centimetres, so that he comes down on the seat and not beside it.
+		global_position.x = move_toward(global_position.x, _seat_at.x, delta * 0.7)
+		global_position.z = move_toward(global_position.z, _seat_at.z, delta * 0.7)
+		if absf(wrapf(yaw - _seat_yaw, -180.0, 180.0)) < 8.0:
+			posture(&"sit")
+
+
+func _start_moving() -> void:
+	moves = MovePlayer.new()
+	moves.space = body
+	_has_gun = cast_name == &"" or not Cast.of(cast_name).guns.is_empty()
+	moves.armed = _has_gun
+	moves.idle(MovePlayer.WAITING)
+	body.moves = moves
+	pose = pose
+
+
+static func _eyes_of(who: Node3D) -> Vector3:
+	if who is Fighter:
+		return (who as Fighter).eyes()
+	# Anything else (a camera, a marker) is looked at where it is.
+	return who.global_position
+
+
+## Every line that starts: the speaker's mouth and hands, and heads turning to him.
+func _hear() -> void:
+	if _hearing or mission == null or mission.voice == null:
 		return
-	if pose == &"" or down:
-		if _posed:
-			_posed = false
-			body._rig.forget()
-			body._gun.visible = true
+	_hearing = true
+	mission.voice.began.connect(_on_line)
+
+
+func _on_line(line: StoryVoice.Line) -> void:
+	if down or moves == null or line.through == &"loudspeaker":
 		return
-	_posed = true
-	var rig := body._rig
-	body._gun.visible = false
-	var way := (body.global_basis.inverse() * (point_at - eyes())).normalized()
-	for s in 2:
-		if pose == &"point" and s == 1:
-			continue
-		var upper: int = rig._upper[s]
-		var lower: int = rig._lower[s]
-		var side := signf(rig.rest[upper].x)
-		var first := Vector3(side * 0.8, 0.35, -0.1).normalized() if pose == &"hands_up" else way
-		var then := Vector3(side * 0.05, 1.0, -0.1).normalized() if pose == &"hands_up" else way
-		var turn_up := Basis(Quaternion((rig.rest[lower] - rig.rest[upper]).normalized(), first))
-		var turn_low := Basis(Quaternion((rig.rest[rig._hand[s]] - rig.rest[lower]).normalized(), then))
-		rig.skeleton.set_bone_pose_rotation(upper, (rig.turns[rig.parents[upper]].transposed() * turn_up).get_rotation_quaternion())
-		rig.skeleton.set_bone_pose_rotation(lower, (turn_up.transposed() * turn_low).get_rotation_quaternion())
+	var near := line.from if is_instance_valid(line.from) else null
+	if line.who == cast_name and cast_name != &"":
+		_speak(line)
+	elif near and near.global_position.distance_to(global_position) < 9.0:
+		_heed = near
+		_heed_for = line.seconds + 0.8
+
+
+func _speak(line: StoryVoice.Line) -> void:
+	moves.face.say(line.id)
+	if mission.player:
+		_heed = mission.player
+		_heed_for = line.seconds + 0.8
+	if not moves.calm:
+		return
+	if line.through == &"radio":
+		moves.arms.to_ear(line.seconds)
+	elif line.seconds > 2.2 and moves.posture_now() == &"crouch":
+		moves.gesture(&"crouch_talk", line.seconds)
+	elif line.seconds > 2.2:
+		var urgent := line.text.ends_with("!")
+		var choice := [&"talk_urgent", &"talk_keen"] if urgent else [&"talk_calm", &"talk_calm_2", &"talk_easy", &"talk_sure"]
+		moves.gesture(choice[rng.randi() % choice.size()], line.seconds)

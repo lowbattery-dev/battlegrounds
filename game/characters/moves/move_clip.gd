@@ -20,14 +20,11 @@ const MEAN := 21
 @export var speed := 0.0
 ## Both feet stay where they are all the way through.
 @export var planted := true
-@export var words: PackedByteArray
+## Every frame after the other, WIDE numbers each.
+@export var values: PackedFloat32Array
 @export var fingers: PackedByteArray
 ## Worked out when packed.
 @export var middle: PackedFloat32Array
-
-## What each stored 16 bit number is worth: places in tenth millimetres, the toe in hundredths of a degree.
-static var _worth := _worths()
-
 
 func seconds() -> float:
 	return (frames - 1) / rate
@@ -40,27 +37,29 @@ func sample(time: float, out: PackedFloat32Array) -> PackedFloat32Array:
 	var a := int(place)
 	var b := (a + 1) % frames if loops else mini(a + 1, frames - 1)
 	var t := place - a
-	a *= WIDE * 2
-	b *= WIDE * 2
+	var seam := loops and b < a
+	a *= WIDE
+	b *= WIDE
 	for i in WIDE:
-		out[i] = lerpf(words.decode_s16(a + i * 2), words.decode_s16(b + i * 2), t) * _worth[i]
+		out[i] = lerpf(values[a + i], values[b + i], t)
 	# Neighbouring frames were stored on the same side of the sphere, except across a loop's seam.
-	if loops and b < a:
+	if seam:
 		for at in TURNS:
-			var dot := 0
-			for i in range(at, at + 4):
-				dot += words.decode_s16(a + i * 2) * words.decode_s16(b + i * 2)
-			if dot < 0:
+			if values[a + at] * values[b + at] + values[a + at + 1] * values[b + at + 1] + values[a + at + 2] * values[b + at + 2] + values[a + at + 3] * values[b + at + 3] < 0.0:
 				for i in range(at, at + 4):
-					out[i] = lerpf(words.decode_s16(a + i * 2), -words.decode_s16(b + i * 2), t) * _worth[i]
+					out[i] = lerpf(values[a + i], -values[b + i], t)
 	return out
 
 
-## The turn of one finger bone (0 to 14, right then left) in the frame nearest to "time".
-func finger(time: float, side: int, bone: int) -> Quaternion:
+## The frame nearest to "time": fingers are read from it as it is.
+func nearest(time: float) -> int:
 	var place := roundi(time * rate)
-	place = posmod(place, frames) if loops else clampi(place, 0, frames - 1)
-	var at := place * FINGERS + side * 60 + bone * 4
+	return posmod(place, frames) if loops else clampi(place, 0, frames - 1)
+
+
+## The turn of one finger bone (0 to 14) of one side in a frame.
+func finger(frame: int, side: int, bone: int) -> Quaternion:
+	var at := frame * FINGERS + side * 60 + bone * 4
 	return Quaternion(fingers.decode_s8(at), fingers.decode_s8(at + 1), fingers.decode_s8(at + 2), fingers.decode_s8(at + 3)).normalized()
 
 
@@ -84,13 +83,3 @@ func work_out_middle() -> void:
 		middle[at + 2] = q.z
 		middle[at + 3] = q.w
 
-
-static func _worths() -> PackedFloat32Array:
-	var out := PackedFloat32Array()
-	out.resize(WIDE)
-	out.fill(1.0 / 32767.0)
-	for i: int in [0, 1, 2, 15, 16, 17, 42, 43, 44]:
-		out[i] = 0.0001
-	for i: int in [25, 52]:
-		out[i] = 0.01
-	return out

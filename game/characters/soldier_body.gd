@@ -25,6 +25,8 @@ static var _made := [0, 0, 0]
 var team: int = 0
 ## Recorded movements laid over the pose, for those who have them (characters/moves).
 var moves: MovePlayer
+## One of the story's people instead of a side's soldier (characters/people). Set before setup().
+var person := ""
 
 var _health: Health
 var _rig: SoldierRig
@@ -91,8 +93,10 @@ func setup(for_team: int, health: Health = null) -> void:
 	_head = number % SoldierLook.HEADS.size()
 	_pack = (number / 2) % SoldierLook.PACKS.size()
 
-	_rig = SoldierRig.new(SoldierLook.model(_side))
+	_rig = SoldierRig.new(PersonLook.model(person) if person != "" else SoldierLook.model(_side))
 	add_child(_rig.skeleton)
+	if person != "":
+		PersonLook.close_hands(_rig)
 	var skin := _rig.skin()
 	for level in 3:
 		var instance := _body_instance(level, skin)
@@ -116,7 +120,7 @@ func setup(for_team: int, health: Health = null) -> void:
 
 func _body_instance(level: int, skin: Skin) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
-	instance.mesh = SoldierLook.mesh(_side, _head, _pack, level)
+	instance.mesh = PersonLook.mesh(person, level) if person != "" else SoldierLook.mesh(_side, _head, _pack, level)
 	instance.custom_aabb = AABB(Vector3(-1.4, -0.4, -1.6), Vector3(2.8, 2.8, 3.2))
 	_rig.skeleton.add_child(instance)
 	instance.skin = skin
@@ -477,7 +481,7 @@ func show_from_inside(inside: bool) -> void:
 	if _inside == inside or _rig == null:
 		return
 	_inside = inside
-	for level in 3:
+	for level in (0 if person != "" else 3):
 		_meshes[level].mesh = SoldierLook.mesh(_side, _head, _pack, level, inside)
 
 
