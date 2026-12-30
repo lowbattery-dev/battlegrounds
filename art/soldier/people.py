@@ -105,7 +105,7 @@ LIMB_NAMES = {"Clavicle": "clavicle", "UpperArm": "upperarm", "Forearm": "lowera
 
 def our_name(biped):
     """The library's bone name in our skeleton's words, or None for one that is folded into its parent."""
-    name = biped.replace("Bip01 ", "")
+    name = biped.replace("Bip01 ", "").replace("Bip02 ", "")  # the children are Bip02
     if name in TRUNK_NAMES:
         return TRUNK_NAMES[name]
     side = ""
