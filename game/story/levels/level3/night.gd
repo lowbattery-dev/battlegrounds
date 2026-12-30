@@ -20,6 +20,8 @@ var _weather: Weather
 var _lit := {}
 var _glow: Array = []
 var _dim_glow: Material
+## The chimney smoke takes its colour once, from the dusk it was made in.
+var _smoke: Array = []
 var _now := {}
 var _from := {}
 var _to := {}
@@ -36,6 +38,9 @@ func _init(map: Node3D) -> void:
 	for node in map.find_children("*", "Node3D", true, false):
 		if node is Weather:
 			_weather = node
+	for node in map.find_children("*", "MultiMeshInstance3D", true, false):
+		if node is Steam:
+			_smoke.append(node)
 	var glow := MapMaterials.of(MapKit.Kind.GLOW)
 	_dim_glow = glow.duplicate()
 	if _dim_glow is BaseMaterial3D:
@@ -147,6 +152,11 @@ func _apply(now: Dictionary) -> void:
 		if sky:
 			sky.set_shader_parameter(&"energy", now.sky)
 	RenderingServer.global_shader_parameter_set(&"surroundings_strength", now.around)
+	if now.sun < 1.0:
+		for smoke: Steam in _smoke:
+			var paint := smoke.material_override as ShaderMaterial
+			if paint:
+				paint.set_shader_parameter(&"light", Vector3(0.09, 0.11, 0.17) * float(now.ambient))
 	for material: ShaderMaterial in _lit:
 		_fill(material, now.fill, now.lamps)
 	cut_lamps(now.lamps < 0.5)

@@ -214,7 +214,8 @@ func play_waves() -> void:
 	var reseated := false
 	var next := 0.0
 	var reached_in := 0
-	while mission.beat == 3:
+	var give_up := mission.clock + 420.0
+	while mission.beat == 3 and mission.clock < give_up:
 		most = maxi(most, alive_here().size())
 		var siege: Node = mission.get(&"siege")
 		if siege.get(&"_plug_out"):
@@ -545,18 +546,29 @@ func _part_card() -> void:
 	truck.position = at
 	truck.set(&"aim", Vector3(-2.0, UP + 1.4, -5.0))
 	truck.call(&"switch_on", true)
-	await ticks(60 * 3)
+	# Men coming in under the beam, torches lit.
+	var entries: Array = []
+	for spot: Vector3 in [Vector3(-7.5, 0.05, -10.5), Vector3(-4.5, 0.05, -11.5), Vector3(-10.5, 0.05, -8.0), Vector3(-1.5, 0.05, -9.0)]:
+		entries.append({"at": spot, "facing": 180.0})
+	var men: StoryGroup = mission.group("card", entries, false)
+	for man in men.alive():
+		siege.call(&"_give_torch", man)
+	await ticks(40)
 	mission.screen.visible = false
 	for layer: Node in mission.get_children():
 		if layer is CanvasLayer:
 			(layer as CanvasLayer).visible = false
-	player.viewmodel.visible = false
-	for n in 3:
-		var spots := [Vector3(-23.0, 1.0, -6.5), Vector3(-21.0, 0.6, -18.5), Vector3(-9.0, 1.5, -21.5)]
-		var looks := [Vector3(-4.0, 3.4, -9.0), Vector3(-6.0, 2.6, -8.0), Vector3(-3.0, 2.6, -6.0)]
-		player.teleport(Transform3D(Basis.IDENTITY, spots[n]))
-		for i in 40:
-			face(looks[n])
-			await get_tree().physics_frame
-			player.viewmodel.visible = false
+	# A camera of its own: no hands or gun in the picture.
+	var eye := Camera3D.new()
+	eye.fov = 50.0
+	eye.far = 600.0
+	add_child(eye)
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(24.0, 0.05, 16.0)))
+	var views := [[Vector3(-20.0, 1.9, -7.0), Vector3(-6.0, 2.8, -10.0)], [Vector3(-10.5, 1.3, -18.5), Vector3(-6.0, 3.2, -6.0)],
+			[Vector3(-17.0, 3.2, -18.0), Vector3(-4.0, 2.6, -6.0)], [Vector3(-21.0, 4.8, -20.0), Vector3(-5.0, 2.6, -5.0)]]
+	for n in views.size():
+		eye.current = true
+		eye.global_position = views[n][0]
+		eye.look_at(views[n][1])
+		await ticks(30)
 		await snap("card_%d" % n)
