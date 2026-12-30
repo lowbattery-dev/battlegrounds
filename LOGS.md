@@ -2,12 +2,24 @@
 
 How far the game has come, and where to pick it up. Newest entry first. (This file was called LOG.md until 27 December.)
 
-**Now:** paused on 30 December 2026 at 16:33, at the owner's request (close to the Claude limit). No helper is running. Every crew's work is saved on GitHub; part of it still waits to be joined (table below).
+**Now:** at work again since 30 December 2026, 18:47. Joined since then: soldier, lobby, speed work, sound, faces, repairs of mission 3 (table below). Running: crews for missions 1 and 2, and two critics with fresh eyes.
 **To resume, tell Claude:** "Read LOGS.md and carry on from where you left off."
-**To play:** double-click `Play Battlegrounds.bat` in this folder. **It still starts the version of 29 December**: nothing of 30 December is in that program yet. A new one is made (`sh art/exe/make.sh`) as soon as the waiting pieces are joined and checked.
+**To play:** double-click `Play Battlegrounds.bat` in this folder. It starts the program made on 30 December at 19:43, with the new soldier, the lobby in the boathouse, the sound and mission 3 in it.
 **Limit:** stop, log and push when the weekly Claude limit reaches 70 %. It stood at 39 % at the pause (30 % when work began, the owner's own use included) and starts again on 4 January 2027 at 20:00. With eight crews the 5-hour limit fills by 17 to 26 % an hour: watch it, the owner needs it for office work.
 
-## Where things stand on 30 December, 16:33
+## Joined in the evening of 30 December
+
+| Part | Checks after joining | Still wrong |
+|---|---|---|
+| New soldiers and the boathouse lobby (hero, stage) | movement 88 of 88, shooting 30 of 30, lobby 7 of 7. No boathouse is loaded in a match any more (checked) | Stair-steps on soldier and gun, black strip in the workshop, menu not smooth |
+| Speed work (chip) | movement 88, things that blow up 44 of 44 | Not measured on a quiet PC |
+| Sound and music (sound) | movement 88, announcer 30 of 30 | Nobody has listened to it |
+| Five more people of the story (cast) | movement 88, lobby 7 of 7 | Gade (67) and Nan (58) look like women in their twenties and thirties |
+| Repairs of mission 3 (story3) | 27 and 28 of 30; it plays to its end, Bas is dragged to the hut | "quietly all the way" and "the ladder was pushed off" fail in both runs; both passed at 14:48, so something broke them since |
+
+Repaired on the way: the finished program crashed every time it was closed after the lobby (a lamp made twice; now three clean closings of three); an error in every picture when the thrower of a grenade had left the game; the announcer's check, whose clock did not keep time with the speech. The lobby's opening time is judged only by `--test=lobby --only=speed`, on a quiet PC.
+
+## Where things stood on 30 December, 16:33
 
 Worked today: 13:09 to 16:33, about 3 hours 25 minutes, eight crews at the same time.
 
