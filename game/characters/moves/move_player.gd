@@ -15,10 +15,14 @@ const HANDY: Array[StringName] = [&"talk_calm", &"talk_calm_2", &"talk_easy", &"
 ## How far a head turns to look, and tips.
 const MOST_TURN := 1.15
 const MOST_TIP := 0.45
+## Metres below the shoulder: a recorded hand lower than this is only hanging there.
+const RAISED := -0.4
 
 var armed := true
 ## An armed one at ease stands straighter than one ready to move.
 var relaxed := false
+## Metres a second over the ground, for a recorded walk.
+var pace := 0.0
 ## The node in whose space the pose is (the body), for looking and pointing at places in the world.
 var space: Node3D
 ## A place in the world to look at, or INF.
@@ -62,7 +66,7 @@ func idle(names: Array[StringName] = WAITING) -> void:
 		_next_idle(0.0 if _base.clip == null else IDLE_FADE)
 
 
-## sit, sit_wait, crouch, work_table, read, hurt_walk, look_out, or "" to stand again.
+## sit, sit_wait, crouch, work_table, read, lean, hurt_walk, look_out, or "" to stand again.
 func posture(name: StringName) -> void:
 	if name == _posture:
 		return
@@ -82,6 +86,9 @@ func posture(name: StringName) -> void:
 			_base.play(&"stand_up", FADE)
 		else:
 			_next_idle(0.5)
+	elif name == &"lean":
+		# Nobody recorded leaning: a waiting man, tipped back against what is behind him.
+		_base.play(&"wait", 0.6)
 	else:
 		_base.play(name, 0.5)
 
@@ -129,6 +136,9 @@ func tick(delta: float, still: bool = true) -> void:
 	_weight = want if _snap else move_toward(_weight, want, delta / FADE)
 	_snap = false
 	if _base.clip:
+		if _posture == &"hurt_walk" and _base.clip.speed > 0.0:
+			# The feet keep up with the ground.
+			_base.speed = clampf(pace / _base.clip.speed, 0.0, 1.8)
 		_base.tick(delta)
 		_follow_on()
 	if _top.clip:
@@ -159,6 +169,8 @@ func lay(pose: SoldierPose, rig: SoldierRig) -> void:
 			_sway(pose, f, m, k, w)
 		else:
 			_whole(pose, f, m, k, w)
+			if _posture == &"lean":
+				_lean(pose, w)
 	_look(pose)
 
 
@@ -271,6 +283,13 @@ func _whole(pose: SoldierPose, f: PackedFloat32Array, m: PackedFloat32Array, k: 
 		pose.toes[s] = lerpf(pose.toes[s], f[row + 10], w)
 
 
+## Seat against the wall, shoulders back, chin level.
+func _lean(pose: SoldierPose, w: float) -> void:
+	pose.hips_at += Vector3(0.0, -0.035, 0.15) * w
+	pose.chest = Basis(Vector3.RIGHT, 0.14 * w) * pose.chest
+	pose.head = Basis(Vector3.RIGHT, 0.02 * w) * pose.head
+
+
 ## The recorded hips' height, on this body's legs.
 func _hips_height(f: PackedFloat32Array, k: float) -> float:
 	return _bone.foot_r.y + (f[1] - MoveLibrary.shared().ankle) * k + _bone.pelvis.y - _bone.thigh_r.y
@@ -300,9 +319,15 @@ func _look(pose: SoldierPose) -> void:
 	pose.head = Basis(Vector3.UP, turn.x * 0.9) * pose.head * Basis(Vector3.RIGHT, turn.y)
 
 
-## Which arms the recording has this moment.
+## Which arms the recording has this moment. Somebody with a gun lets go of it with the left hand only
+## while the recorded hand is doing something: a hand hanging at the side would look lost.
 func _arm_wishes(still: bool) -> void:
 	var free := 0.0 if armed else (1.0 if still else 0.0)
-	var talking := _top_wanted and still and HANDY.has(_top.name)
+	var talking := _top_wanted and still and HANDY.has(_top.name) and _hand_height(_top.frame) > RAISED
 	arms.want[0] = free
 	arms.want[1] = maxf(free, 1.0 if talking else 0.0)
+
+
+## How high the recorded left hand is, in metres above (or below) its shoulder.
+static func _hand_height(f: PackedFloat32Array) -> float:
+	return MoveTrack.turn(f, 57).x.y * 0.28 + MoveTrack.turn(f, 61).x.y * 0.26
