@@ -1,7 +1,9 @@
 extends "res://tests/story.gd"
 ## Proof for mission 2: a robot plays it from the briefing to the end in fast time.
 ## godot --headless --fixed-fps 60 --path game -- --test=story2 --part=quiet
-## Parts: quiet, door (from the chain on), loud, die (dies at every checkpoint), late (misses the countdown and the grenade), and
+## Parts: quiet (the whole mission, about three minutes), door, cabin and end (the same from the chain, the cabin
+## and the charges on, each under a minute or so), loud, die (dies at every checkpoint), late (misses the countdown
+## and the grenade), and
 ## views (needs a window, --out= and --views=name:x,y,z,yaw,pitch[,prone];... [--beat=n]).
 
 const Level := preload("res://story/levels/level2/level2.gd")
@@ -205,9 +207,18 @@ func play_run() -> void:
 	await until(func() -> bool: return mission.beat == 4, 20.0)
 	safe()
 	var began := mission.clock
+	# Back through the cabin, and through the van that was chained.
 	await go(Vector3(-2.7, 0.0, -5.4))
 	await go(Vector3(1.4, 0.0, 0.9))
-	await go(Vector3(-13.0, 0.0, 6.2))
+	await go(Vector3(-13.0, 0.0, -0.3))
+	await walk(Vector3(-13.0, 1.2, 3.2))
+	await walk(Vector3(-13.0, 0.0, 6.6))
+	check("through the van to the south side", player.global_position.z > 6.0, player.global_position)
+	await go(Vector3(Yard.PARKED.x, 0.0, 5.4))
+	await stance(&"prone")
+	await walk(Vector3(Yard.PARKED.x, 0.0, 9.9))
+	check("under the standing wagon", player.global_position.z > 9.4, player.global_position)
+	await stance(&"prone")
 	await go(Level.CULVERT)
 	await until(func() -> bool: return mission.beat == 5, 20.0)
 	check("out inside forty-five seconds", mission.beat == 5 and mission.clock - began < 45.0, snappedf(mission.clock - began, 0.1))
@@ -233,12 +244,32 @@ func _part_quiet() -> void:
 	check("finishing opens level 3", campaign.unlocked == 3 and not campaign.checkpoints.has(2), campaign.unlocked)
 
 
+## Start again from the checkpoint of a beat, standing at "at".
+func from_beat(beat: int, at: Vector3, memory: Dictionary = {}) -> void:
+	var before := mission.restarts
+	mission.checkpoint_state = {"beat": beat, "memory": memory, "at": Transform3D(Basis.IDENTITY, at)}
+	die()
+	await until(func() -> bool: return mission.restarts > before and not player.down, 8.0)
+
+
 ## From the chained door on, to try the lanes by themselves.
 func _part_door() -> void:
-	mission.checkpoint_state = {"beat": 1, "memory": {"unseen": true}, "at": Transform3D(Basis.IDENTITY, Vector3(-13.3, 0.05, -0.3))}
-	die()
-	await until(func() -> bool: return mission.restarts == 1 and not player.down, 8.0)
+	await from_beat(1, Vector3(-13.3, 0.05, -0.3), {"unseen": true})
 	await play_door()
+
+
+func _part_cabin() -> void:
+	await from_beat(2, Vector3(1.4, 0.05, 0.9))
+	await play_cabin()
+	check("and on to the charges", await until(func() -> bool: return mission.beat == 3, 20.0), mission.beat)
+
+
+func _part_end() -> void:
+	await from_beat(3, Vector3(1.4, 2.85, -1.9))
+	await play_charges()
+	await play_run()
+	await play_embankment()
+	check("finishing opens level 3", campaign.unlocked == 3 and not campaign.checkpoints.has(2), campaign.unlocked)
 
 
 func _part_fresh() -> void:

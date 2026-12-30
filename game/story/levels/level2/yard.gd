@@ -16,6 +16,16 @@ const ROLL_Z := 3.2
 const ROLL_HALF := 3.5
 const TANK_6 := Vector3(3.25, 0.0, -16.5)
 const TANK_7 := Vector3(14.75, 0.0, -16.5)
+## A closed goods van left standing on the platform track, between the yard and the fence.
+const PARKED := Vector3(-23.5, 0.0, 7.7)
+## The signal cabin's operating floor, and the stair at its east end.
+const UP := 2.8
+const STAIR_FOOT := Vector3(10.1, 0.05, -2.9)
+const STAIR_TOP := Vector3(4.6, 2.85, -2.6)
+## The map's handrail across the east landing, between the stair and the end door.
+const OLD_RAIL := AABB(Vector3(3.94, 3.7, -2.23), Vector3(1.32, 0.22, 0.1))
+## The map's unseen wall beside that stair, which reaches too near the landing for anybody to turn there.
+const OLD_WALL := Vector3(7.4, 3.3, -2.1)
 
 var map: BattleMap
 var door_open := false
@@ -39,8 +49,10 @@ func _init(on: BattleMap) -> void:
 func _ready() -> void:
 	_swap_the_van()
 	_wagon = _shunted()
+	_standing_wagon()
 	_numbers()
 	_ramp_lips()
+	_gallery()
 	for state: Array in [[false, false], [true, false], [true, true]]:
 		_meshes[state] = _walk_mesh(state[0], state[1])
 	reset(false, false)
@@ -222,6 +234,101 @@ func _ramp_lips() -> void:
 			body.add_child(shape)
 
 
+# ---------------------------------------------------------------- the way up into the cabin
+
+## The map's end stairs stop at a landing beside the end door, not before it: nobody could get upstairs.
+## The level widens the east landing into a little gallery that reaches the door, with its own rails, and
+## takes out the one handrail that would now stand across the way. It belongs to the map's node, so that
+## the walking mesh made below finds it.
+func _gallery() -> void:
+	_cut_out(OLD_RAIL)
+	_shorten(OLD_WALL, 0.65)
+	var body := StaticBody3D.new()
+	body.name = "CabinGallery"
+	body.set_meta(&"surface", &"wood")
+	map.add_child(body)
+	var wood: Texture2D = load("res://art/switchyard/wood.jpg")
+	var boards := _plain(Color("8f8771"), wood, 0.8)
+	var posts := _plain(Color("665849"), wood, 0.75)
+	var iron := _plain(Color("4a5258"), load("res://art/switchyard/rust.jpg"), 0.55)
+	for i in 6:
+		_slab(body, Vector3(1.8, 0.14, 0.244), Vector3(4.9, UP - 0.07, -2.025 + i * 0.25), boards)
+	body.add_child(_box(Vector3(1.8, 0.14, 1.5), Vector3(4.9, UP - 0.07, -1.4)))
+	# The beam under its outer edge and the two posts that carry it.
+	_slab(body, Vector3(0.1, 0.16, 1.5), Vector3(5.73, UP - 0.22, -1.4), posts)
+	for z: float in [-0.72, -2.08]:
+		_slab(body, Vector3(0.1, UP - 0.14, 0.1), Vector3(5.73, (UP - 0.14) * 0.5, z), posts)
+	for at: Vector3 in [Vector3(4.12, 0.0, -0.68), Vector3(4.95, 0.0, -0.68), Vector3(5.77, 0.0, -0.68),
+			Vector3(5.77, 0.0, -1.43), Vector3(5.77, 0.0, -2.18), Vector3(5.22, 0.0, -2.18)]:
+		_slab(body, Vector3(0.06, 1.0, 0.06), at + Vector3.UP * (UP + 0.5), iron)
+	for high: float in [UP + 1.0, UP + 0.55]:
+		_slab(body, Vector3(1.72, 0.05, 0.05), Vector3(4.92, high, -0.68), iron)
+		_slab(body, Vector3(0.05, 0.05, 1.5), Vector3(5.77, high, -1.4), iron)
+		_slab(body, Vector3(0.55, 0.05, 0.05), Vector3(5.49, high, -2.18), iron)
+	body.add_child(_box(Vector3(1.8, 1.1, 0.06), Vector3(4.9, UP + 0.55, -0.66)))
+	body.add_child(_box(Vector3(0.06, 1.1, 1.5), Vector3(5.79, UP + 0.55, -1.4)))
+
+
+func _plain(color: Color, picture: Texture2D, rough: float) -> StandardMaterial3D:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = color.lightened(0.25)
+	paint.albedo_texture = picture
+	paint.uv1_triplanar = true
+	paint.uv1_scale = Vector3.ONE * 0.9
+	paint.roughness = rough
+	return paint
+
+
+func _slab(under: Node3D, size: Vector3, at: Vector3, paint: Material) -> void:
+	var view := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	view.mesh = box
+	view.material_override = paint
+	view.position = at
+	under.add_child(view)
+
+
+## Cut "off" metres from the near (western) end of the map's box shape that sits at "where". The shape is
+## copied first: the map's own is shared with the next match.
+func _shorten(where: Vector3, off: float) -> void:
+	for node: CollisionShape3D in map.find_children("*", "CollisionShape3D", true, false):
+		if node.shape is BoxShape3D and node.global_position.distance_to(where) < 0.05:
+			var shape := node.shape.duplicate() as BoxShape3D
+			shape.size.x -= off
+			node.shape = shape
+			node.position.x += off * 0.5
+
+
+## Take the triangles that lie wholly inside "where" out of the map's meshes (on copies: the map's own
+## stay as they are for the next match).
+func _cut_out(where: AABB) -> void:
+	for view: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
+		var mesh := view.mesh as ArrayMesh
+		if mesh == null or not (view.global_transform * mesh.get_aabb()).intersects(where):
+			continue
+		var made := ArrayMesh.new()
+		var cut := 0
+		for surface in mesh.get_surface_count():
+			var arrays := mesh.surface_get_arrays(surface)
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(points.size()))
+			var kept := PackedInt32Array()
+			for i in range(0, order.size(), 3):
+				var within := true
+				for k in 3:
+					within = within and where.has_point(view.global_transform * points[order[i + k]])
+				if within:
+					cut += 1
+				else:
+					kept.append_array(order.slice(i, i + 3))
+			arrays[Mesh.ARRAY_INDEX] = kept
+			made.add_surface_from_arrays(mesh.surface_get_primitive_type(surface), arrays, [], {}, mesh.surface_get_format(surface))
+			made.surface_set_material(surface, mesh.surface_get_material(surface))
+		if cut > 0:
+			view.mesh = made
+
+
 # ---------------------------------------------------------------- the wagon that is shunted
 
 ## The brake van of the map's own rolling stock, on wheels of its own.
@@ -238,6 +345,22 @@ func _shunted() -> AnimatableBody3D:
 		body.add_child(_box(Vector3(1.05, 0.41, 2.7), Vector3(end * 2.97, 0.95, 0.0)))
 		body.add_child(_box(Vector3(1.24, 0.84, 2.1), Vector3(end * (ROLL_HALF - 1.45), 0.42, 0.0)))
 	return body
+
+
+## The wagon the way out goes under: solid above the height of a man lying flat, open between its wheels.
+func _standing_wagon() -> void:
+	var yard_map := map as Switchyard
+	var paint: ShaderMaterial = SwitchyardWagons._paint(yard_map, "boxcar", Color("6e4434"))
+	var view: MeshInstance3D = SwitchyardWagons._view(yard_map, "boxcar", Transform3D(Basis.IDENTITY, PARKED), paint)
+	view.reparent(self)
+	var body := StaticBody3D.new()
+	body.set_meta(&"surface", &"metal")
+	add_child(body)
+	var clear := SwitchyardWagons.CLEAR
+	var half := SwitchyardWagons.half_of("boxcar")
+	body.add_child(_box(Vector3(half * 2.0, 3.95 - clear, 2.8), PARKED + Vector3(0.0, (3.95 + clear) * 0.5, 0.0)))
+	for end: float in [-1.0, 1.0]:
+		body.add_child(_box(Vector3(1.24, clear + 0.1, 2.1), PARKED + Vector3(end * (half - 1.45), (clear + 0.1) * 0.5, 0.0)))
 
 
 # ---------------------------------------------------------------- the numbers on the tank cars
@@ -325,6 +448,8 @@ func _walk_mesh(open: bool, moved: bool) -> NavigationMesh:
 	NavigationServer3D.parse_source_geometry_data(mesh, source, map)
 	var at := ROLL_TO if moved else ROLL_FROM
 	_block(source, Rect2(at - ROLL_HALF - 1.0, ROLL_Z - 1.8, ROLL_HALF * 2.0 + 2.0, 3.6))
+	# The standing wagon: people go round it, only the player and those told to crawl go under.
+	_block(source, Rect2(PARKED.x - 5.2, PARKED.z - 1.8, 10.4, 3.6))
 	if not open:
 		_block(source, Rect2(CAR.x - 1.5, CAR.z - 1.9, 3.0, 0.9))
 	NavigationServer3D.bake_from_source_geometry_data(mesh, source)

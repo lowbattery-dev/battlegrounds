@@ -41,8 +41,6 @@ const SHOTGUN := Vector3(-1.9, 3.5, -4.47)
 ## Out of the yard: the culvert under the south fence, and the boy beside it.
 const CULVERT := Vector3(-24.3, 0.05, 20.2)
 const BOY := Vector3(-22.9, 0.05, 20.35)
-## A wagon of the level's own stands on the platform track; the quick way out is under it.
-const PARKED := Vector3(-20.5, 0.0, 7.7)
 ## The patrol's round: west along the north lane, down past the water tower, back along the middle one.
 const ROUND: Array[Vector3] = [Vector3(-2.0, 0.05, -13.9), Vector3(-14.0, 0.05, -13.9), Vector3(-26.3, 0.05, -12.0),
 		Vector3(-23.0, 0.05, -4.4), Vector3(-14.0, 0.05, -4.3), Vector3(-6.0, 0.05, -4.6), Vector3(-3.0, 0.05, -11.0)]
@@ -52,6 +50,7 @@ var props: Props
 
 var _horn: Node3D
 var _patrol: StoryGroup
+var _sheet_hold: Usable
 
 
 func map_index() -> int:
@@ -383,7 +382,7 @@ func _offer_the_shotgun() -> void:
 
 func _hold_the_cabin() -> void:
 	_offer_the_shotgun()
-	objective("Hold the cabin", Vector3(0.0, 3.4, -1.6))
+	objective("Hold the cabin", Yard.STAIR_FOOT + Vector3.UP * 1.2)
 	say(&"l2_130")
 	for who: StringName in UPSTAIRS:
 		company[who].lying = false
@@ -391,6 +390,7 @@ func _hold_the_cabin() -> void:
 	weapons_free(true)
 	alarmed = true
 	idle_line(&"l2_420", 20.0, 40.0)
+	_lead_upstairs()
 	await any_of([func() -> bool: return player.global_position.y > 2.3, when_after(14.0)])
 	var north := group("north", [{"at": Vector3(-9.0, 0.05, -12.0)}, {"at": Vector3(9.0, 0.05, -12.8), "facing": 90.0},
 			{"at": Vector3(-24.0, 0.05, -12.5)}, {"at": Vector3(21.0, 0.05, -12.0), "facing": 90.0}], false)
@@ -408,6 +408,19 @@ func _hold_the_cabin() -> void:
 	await _the_grenade()
 	await until(func() -> bool: return north.cleared() and south.cleared())
 	weapons_free(false)
+
+
+## The marker shows the way up: the stair at the east end, its landing, then the windows.
+func _lead_upstairs() -> void:
+	var next := 0
+	while next < 2:
+		var at := player.global_position
+		if at.y > 2.3 and at.x < 3.9:
+			next = 2
+		elif at.y > 1.6 or _at(player, Yard.STAIR_FOOT, 1.6):
+			next = 1
+		objective_at = [Yard.STAIR_FOOT + Vector3.UP * 1.2, Yard.STAIR_TOP + Vector3.UP * 1.2, Vector3(0.0, 3.4, -1.6)][next]
+		await _take.tick
 
 
 ## Fire from the south lane shatters the long windows.
@@ -496,12 +509,8 @@ func _the_charges() -> void:
 	var seven := hold_point(CHARGE_7 + Vector3(0.0, -0.1, 0.25), "plant the charge", 1.4, 2.6)
 	var done_6 := when_used(six)
 	var done_7 := when_used(seven)
-	# Optional, and unmarked: a sheet of the chart paper.
-	var sheet: Usable = null
-	var taken: Callable = func() -> bool: return false
-	if not memory.get("sheet", false):
-		sheet = hold_point(SHEET + Vector3(0.0, -0.15, 0.1), "take a sheet", 0.7, 2.2)
-		taken = when_used(sheet)
+	_offer_the_sheet()
+	_notice_the_van()
 	objective("Plant on tank car 6", CHARGE_6)
 	var first := group("siding", [{"at": Vector3(27.0, 0.05, -19.6), "facing": 90.0}, {"at": Vector3(24.0, 0.05, -12.4), "facing": 90.0},
 			{"at": Vector3(21.0, 0.05, -19.4), "facing": 90.0}, {"at": Vector3(26.5, 0.05, -8.6), "facing": 90.0}], false)
@@ -510,17 +519,7 @@ func _the_charges() -> void:
 	say_when_free(&"l2_280")
 	idle_line(&"l2_430", 25.0, 40.0)
 	var second: StoryGroup
-	var seen_van := false
 	while not (charged.six and charged.seven):
-		if not seen_van and player.global_position.distance_to(ROLLS) < 4.5:
-			seen_van = true
-			say(&"l2_260")
-			say(&"l2_270")
-		if not memory.get("sheet", false) and taken.call():
-			memory.sheet = true
-			sheet.queue_free()
-			props.take_sheet()
-			say(&"l2_440")
 		for pair: Array in [["six", done_6, CHARGE_6, six], ["seven", done_7, CHARGE_7, seven]]:
 			if charged[pair[0]] or not pair[1].call():
 				continue
@@ -532,6 +531,27 @@ func _the_charges() -> void:
 				objective("Plant on tank car 7" if pair[0] == "six" else "Plant on tank car 6", CHARGE_7 if pair[0] == "six" else CHARGE_6)
 		await _take.tick
 	stage.fade(0.0, 0.1)
+
+
+## Optional, and unmarked: a sheet of the chart paper. It stays on offer through the run for the fence,
+## for whoever plants the last charge first and looks at the van after.
+func _offer_the_sheet() -> void:
+	if memory.get("sheet", false) or (is_instance_valid(_sheet_hold) and not _sheet_hold.is_queued_for_deletion()):
+		return
+	_sheet_hold = hold_point(SHEET + Vector3(0.0, -0.15, 0.1), "take a sheet", 0.7, 2.2)
+	_sheet_hold.used.connect(func(_by: Fighter) -> void:
+		memory.sheet = true
+		_sheet_hold.queue_free()
+		props.take_sheet()
+		say(&"l2_440"), CONNECT_ONE_SHOT)
+
+
+## Pell sees the van of rolls while there is still time to talk about it.
+func _notice_the_van() -> void:
+	while player.global_position.distance_to(ROLLS) > 8.5:
+		await _take.tick
+	say(&"l2_260")
+	say(&"l2_270")
 
 
 ## Ten quiet seconds: Bas breaks the loaf over an ammunition crate.
@@ -573,6 +593,7 @@ func _forty_five_seconds() -> void:
 	say(&"l2_290", true)
 	say(&"l2_300")
 	say(&"l2_310", false, _horn)
+	_offer_the_sheet()
 	_walk_with_me()
 	weapons_free(true)
 	alarmed = true
@@ -587,7 +608,7 @@ func _forty_five_seconds() -> void:
 		man.at = Vector3(27.0, 0.05, man.global_position.z)
 		man.run = true
 	idle_line(&"l2_460", 8.0)
-	var waypoints: Array = [Vector3(1.4, 1.2, 0.9), Vector3(-13.0, 1.6, 4.6), PARKED + Vector3(0.0, 0.8, 1.6), CULVERT + Vector3.UP]
+	var waypoints: Array = [Vector3(1.4, 1.2, 0.9), Vector3(-13.0, 1.6, 4.6), Yard.PARKED + Vector3(0.0, 0.8, 1.7), CULVERT + Vector3.UP]
 	var warned := false
 	while not _at(player, CULVERT, 3.2):
 		var at := player.global_position
@@ -600,6 +621,9 @@ func _forty_five_seconds() -> void:
 		elif at.z < 7.6:
 			next = 2
 		objective_at = waypoints[next]
+		var under := next == 2 and at.z > 4.4 and at.x < Yard.PARKED.x + 4.0
+		if under != (key_prompt != ""):
+			prompt("%s  Lie flat and crawl under" % InputSetup.key_name(&"prone") if under and player.prone < 0.5 else "")
 		if not warned and stage.time_left() < 16.0:
 			warned = true
 			say(&"l2_460", true)
