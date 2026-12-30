@@ -209,7 +209,6 @@ func _halos() -> void:
 		[Vector3(3.55, 2.55, -6.2), Vector3(1.0, 0.55, 0.22), 0.003],
 		[Vector3(1.28, 2.55, -12.55), Vector3(1.0, 0.05, 0.02), 0.009],
 		[Vector3(2.9, 3.3, -12.4), Vector3(1.0, 0.45, 0.14), 0.006],
-		[Vector3(-6.75, 2.5, -4.6), Vector3(1.0, 0.55, 0.22), 0.004],
 	]:
 		at.append(row[0])
 		colour.append((row[1] as Vector3) * (row[2] as float))
