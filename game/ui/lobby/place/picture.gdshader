@@ -60,7 +60,6 @@ void fragment() {
 	float dist = far_of(SCREEN_UV, two);
 	float mine = softness(dist);
 	vec2 texel = 1.0 / VIEWPORT_SIZE;
-	float turn = fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(0.0671, 0.00584)))) * 6.2832;
 	vec3 colour = textureLod(screen, SCREEN_UV, 0.0).rgb;
 	// Sharp things in the middle of the picture need no gathering, only their edges smoothed.
 	if (abs(mine) > 0.1 || abs(place.x) > 0.62 || abs(place.y) > 0.7) {
@@ -68,13 +67,13 @@ void fragment() {
 		float total = 1.0;
 		for (int i = 0; i < 12; i++) {
 			float far = sqrt((float(i) + 0.5) / 12.0);
-			float angle = float(i) * 2.39996 + turn;
+			float angle = float(i) * 2.39996;
 			vec2 at = SCREEN_UV + vec2(cos(angle), sin(angle)) * far * widest * texel;
 			float other = softness(far_of(at, two));
 			// A soft thing in front spreads over a sharp one; a soft thing behind does not.
 			float spread = other < mine ? abs(other) : min(abs(other), abs(mine));
 			float weight = smoothstep(far - 0.25, far + 0.05, spread);
-			colour += textureLod(screen, at, spread * 1.3).rgb * weight;
+			colour += textureLod(screen, at, spread * 1.7).rgb * weight;
 			total += weight;
 		}
 		colour /= total;
@@ -111,13 +110,12 @@ void fragment() {
 	float swirl = 0.45 + texture(noise_map, middle.xz * 0.11 + middle.y * 0.07 + vec2(TIME * 0.012, -TIME * 0.008)).r * 1.1;
 	float sky_in = 0.0;
 	float beam_in = 0.0;
-	start += fract(turn) * step_long;
 	for (int i = 0; i < 6; i++) {
-		vec3 p = eye + ray * (start + step_long * float(i));
+		vec3 p = eye + ray * (start + step_long * (float(i) + 0.5));
 		float under = step(0.0, p.y) * step(p.y, 6.3);
 		vec3 hit = p + sky_from * ((BACK - p.z) / sky_from.z);
 		sky_in += under * smoothstep(DOOR.x - 0.3, DOOR.x + 0.3, hit.x) * smoothstep(DOOR.y + 0.3, DOOR.y - 0.3, hit.x)
-				* step(hit.y, DOOR.z) * step(0.0, hit.y);
+				* smoothstep(DOOR.z + 0.5, DOOR.z - 0.5, hit.y) * smoothstep(-0.5, 0.5, hit.y);
 		if (beam_power > 0.001) {
 			beam_in += under * through_door(p);
 		}
@@ -126,13 +124,13 @@ void fragment() {
 	colour += air * 0.65;
 
 	// Bloom: what is brighter than paper spills over, near and wide.
-	vec2 px = 6.0 * texel;
+	vec2 px = 3.5 * texel;
 	vec3 near = textureLod(screen, SCREEN_UV + px, 3.0).rgb + textureLod(screen, SCREEN_UV - px, 3.0).rgb
 			+ textureLod(screen, SCREEN_UV + vec2(px.x, -px.y), 3.0).rgb + textureLod(screen, SCREEN_UV + vec2(-px.x, px.y), 3.0).rgb;
-	px *= 4.0;
+	px = 13.0 * texel;
 	vec3 wide = textureLod(screen, SCREEN_UV + px, 5.0).rgb + textureLod(screen, SCREEN_UV - px, 5.0).rgb
 			+ textureLod(screen, SCREEN_UV + vec2(px.x, -px.y), 5.0).rgb + textureLod(screen, SCREEN_UV + vec2(-px.x, px.y), 5.0).rgb;
-	colour += max(near * 0.25 - 0.4, 0.0) * 0.4 + max(wide * 0.25 - 0.3, 0.0) * 0.45;
+	colour += max(near * 0.25 - 0.4, 0.0) * 0.4 + max(wide * 0.25 - 0.3, 0.0) * 0.3;
 
 	// Dark glass behind the words, soft at the back.
 	vec2 at = vec2(place.x * 0.5 + 0.5, 0.5 - place.y * 0.5);
@@ -158,6 +156,6 @@ void fragment() {
 	colour += vec3(0.0034, 0.0048, 0.0084) * (1.0 - clamp(colour, 0.0, 1.0));
 	colour *= 1.0 - 0.28 * smoothstep(0.55, 1.45, length(place));
 	// A grain of noise, still, so the dark slopes do not band.
-	colour += (fract(turn * 7.31) - 0.5) * 0.0012;
+	colour += (fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(0.0671, 0.00584)))) - 0.5) * 0.0012;
 	ALBEDO = colour;
 }

@@ -13,7 +13,7 @@ uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
 const vec4 DOOR = vec4(-5.2, 0.9, 4.4, 5.6);
 const float BACK = -12.8;
 const float WATER = -0.22;
-const float GAIN = 1.25;
+const float GAIN = 1.45;
 const vec3 BEAM_COLOUR = vec3(0.75, 0.86, 1.0);
 
 vec3 film(vec3 x) {
