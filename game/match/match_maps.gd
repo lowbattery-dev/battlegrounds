@@ -10,6 +10,11 @@ const LIST: Array[Dictionary] = [
 		"paths": ["res://maps/switchyard/switchyard.tscn"]},
 	{"title": "Relay", "about": "A radio station on a snowy ridge at dusk",
 		"paths": ["res://maps/relay/relay.tscn"]},
+	# Places of the story only: never offered for a match.
+	{"title": "Glasshouse", "about": "Research gardens in thick fog", "story": true,
+		"paths": ["res://maps/glasshouse/glasshouse.tscn"]},
+	{"title": "Breakwater", "about": "A long sea wall in a night storm", "story": true,
+		"paths": ["res://maps/breakwater/breakwater.tscn"]},
 ]
 
 
@@ -17,11 +22,16 @@ static func is_there(index: int) -> bool:
 	return index >= 0 and index < LIST.size() and LIST[index].paths.any(func(path: String) -> bool: return ResourceLoader.exists(path))
 
 
+## Can it be chosen for a match? The places of the story cannot.
+static func for_matches(index: int) -> bool:
+	return is_there(index) and not LIST[index].get("story", false)
+
+
 ## The next map that can be played, forwards or backwards.
 static func step(from: int, by: int) -> int:
 	for i in range(1, LIST.size() + 1):
 		var index := posmod(from + i * signi(by), LIST.size())
-		if is_there(index):
+		if for_matches(index):
 			return index
 	return from
 
