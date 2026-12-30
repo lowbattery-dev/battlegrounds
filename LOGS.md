@@ -5,7 +5,7 @@ How far the game has come, and where to pick it up. Newest entry first. (This fi
 **Now:** paused on 30 December 2026 at 19:52, at the owner's request. No helper and no program is running. Everything is saved on GitHub.
 **To resume, tell Claude:** "Read LOGS.md and carry on from where you left off."
 **To play:** double-click `Play Battlegrounds.bat` in this folder. It starts the program made on 30 December at 19:43. Everything joined so far is in it: the new soldiers, the lobby in the boathouse, sound and music, the page "Story", mission 3.
-**How far:** about 70 % is done, about 30 % is left: 10 to 13 hours of work (see "How long").
+**How far:** about 70 % is done, about 30 % is left: 11 to 13 hours of work (see "How long").
 **Limit:** stop, log and push when the weekly Claude limit reaches 70 %. It stood at 43 % at the pause (the owner's own use included) and starts again on 4 January 2027 at 20:00. Four helpers use about 2 % of the week in an hour. By day at most three or four helpers: the owner needs the 5-hour limit for office work.
 
 ## Where things stand on 30 December, 19:52
@@ -63,7 +63,7 @@ Why: the maps ask too much of the small graphics chip (Drydock about 290,000 tri
 5. Play everything like a person: every mode on every map, every killstreak, every mission. Then a brand-new agent from A to Z (`build/wip-27-dec/notes/playtest_BRIEF.md`), then repairs.
 6. The last: gloves (the strict hand check fails on all nine guns the reviewer tried), 24 gun textures (`sh art/guns/bake_all.sh`), removal of what the old look needed, the final program. Later the 32 further guns.
 
-**How long:** about 10 to 13 hours of work: missions 1 and 2 about 1, the reviewer's list 1.5 to 2, second shift with reviews 3 to 4, speed 1, playing by hand and repairing 2, the new agent's test and repairs 1.5 to 2, the last things 1. The evening's hour did not make this shorter, because the first review found more to repair. At about 2 % of the weekly limit an hour this just fits before 4 January.
+**How long:** about 11 to 13 hours of work: missions 1 and 2 about 1, the reviewer's list 1.5 to 2, second shift with reviews 3 to 4, speed 1, playing by hand and repairing 2, the new agent's test and repairs 1.5 to 2, the last things 1. The evening's hour did not make this shorter, because the first review found more to repair. At about 2 % of the weekly limit an hour this just fits before 4 January.
 
 ## How to go on with the crews
 
