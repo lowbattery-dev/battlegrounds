@@ -118,12 +118,18 @@ func _herd() -> void:
 				man.go(spot, true)
 
 
-## A torch under the barrel: a small glare and a faint shaft, so they are seen coming.
+## A torch under the barrel: a small glare, and in the dark a shaft through the snow.
 func _give_torch(man: Sentry) -> void:
-	if man.body == null:
+	if man.body == null or man.has_meta(&"torch"):
 		return
-	var glint := Make.glint(man.body, Vector3(0.1, 1.28, -0.6), Color(1.0, 0.9, 0.7, 0.85), 0.3)
-	man.fell.connect(func(_hit: HitInfo) -> void: glint.queue_free(), CONNECT_ONE_SHOT)
+	var torch := Node3D.new()
+	man.body.add_child(torch)
+	torch.position = Vector3(0.1, 1.28, -0.6)
+	Make.glint(torch, Vector3.ZERO, Color(1.0, 0.9, 0.7, 0.85), 0.3)
+	if level.night.dim():
+		Make.beam(torch, 7.0, 0.9, 0.55)
+	man.set_meta(&"torch", torch)
+	man.fell.connect(func(_hit: HitInfo) -> void: torch.queue_free(), CONNECT_ONE_SHOT)
 
 
 # ---------------------------------------------------------------- the ladder and the cable

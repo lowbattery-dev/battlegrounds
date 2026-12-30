@@ -121,6 +121,11 @@ func tick(delta: float) -> void:
 	_apply(mixed)
 
 
+## Dark enough for a torch to show its beam.
+func dim() -> bool:
+	return not _to.is_empty() and float(_to.lamps) < 0.5
+
+
 ## Lamps off at a stroke: the lights are cut.
 func cut_lamps(off: bool) -> void:
 	for entry: Array in _glow:

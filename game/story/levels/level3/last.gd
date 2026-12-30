@@ -168,7 +168,8 @@ func _drag(marrow: Companion) -> void:
 		if marrow.global_position.distance_to(wounded.who.global_position) > 2.4:
 			marrow.kneeling = false
 			marrow.go(player.global_position + away.normalized() * -0.2 + Vector3(0.0, 0.0, -1.5), false, Vector3(30.0, 1.4, -6.0))
-		await level.seconds(0.0)
+		# One tick: a wait of nothing would never let the frame end.
+		await level.seconds(0.01)
 	_dragging = false
 	wounded.dragged = false
 	_slow_player(false)
@@ -203,6 +204,9 @@ func _floor_under(at: Vector3) -> float:
 
 ## He talks you through the dressing. Then he cannot.
 func _wound(marrow: Companion) -> void:
+	# The others come into the hut: Pell to his side, Ruta to the door.
+	level.company[&"pell"].go(IN_HUT + Vector3(-0.2, 0.0, 1.3), true, IN_HUT)
+	level.company[&"ruta"].go(Vector3(11.0, 0.05, 1.3), true, Vector3(2.0, 1.4, 0.0))
 	var lines := [&"l3_340", &"l3_350", &"l3_360", &"l3_370", &"l3_380", &"l3_390"]
 	level.objective("Press on the wound", wounded.who.global_position + Vector3.UP * 0.5)
 	level.say(lines[0])

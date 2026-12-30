@@ -16,7 +16,7 @@ var aim := Vector3(-2.0, 4.8, -5.0)
 var follows: Fighter
 
 var _light := SpotLight3D.new()
-var _beam := MeshInstance3D.new()
+var _beam: MeshInstance3D
 var _glare: MeshInstance3D
 var _face: MeshInstance3D
 var _target: StaticBody3D
@@ -24,7 +24,6 @@ var _path: PackedVector3Array
 var _leg: int = 0
 var _speed: float = 0.0
 var _age: float = 0.0
-var _beam_material := ShaderMaterial.new()
 
 
 class Glass extends StaticBody3D:
@@ -55,7 +54,8 @@ func build(map: BattleMap, walls: ShaderMaterial, end: Vector3) -> void:
 	_light.position = Vector3(0, 0, -0.34)
 	_light.shadow_enabled = Settings.on(&"shadows")
 	lamp.add_child(_light)
-	_make_beam()
+	_beam = Make.beam(lamp, 30.0, 4.0, 1.0)
+	_beam.position.z -= 0.3
 	_make_face()
 	_glare = Make.glint(lamp, Vector3(0, 0, -0.34), Color(0.85, 0.9, 1.0), 2.4)
 	_target = Glass.new()
@@ -103,42 +103,6 @@ func _make_face() -> void:
 	_face.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, -0.245))
 	_face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lamp.add_child(_face)
-
-
-## The shaft of light in the falling snow: a soft cone, brighter down the middle, fading with distance.
-func _make_beam() -> void:
-	var shader := Shader.new()
-	shader.code = """shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled;
-uniform float power = 1.0;
-varying float along;
-varying vec3 spot;
-void vertex() {
-	along = clamp(0.5 - VERTEX.y / 30.0, 0.0, 1.0);
-	spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-}
-void fragment() {
-	// Seen edge on it fades to nothing, so the cone has no rim.
-	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
-	float flakes = fract(sin(dot(floor(spot * 9.0 + vec3(TIME * 14.0, TIME * 7.0, TIME * 9.0)), vec3(12.9, 78.2, 37.7))) * 43758.5);
-	float drift = 0.82 + 0.18 * sin(spot.x * 1.7 + TIME * 2.3) * sin(spot.y * 2.1 - TIME * 1.4);
-	ALBEDO = vec3(0.62, 0.7, 0.88) * power * (pow(facing, 2.2) * drift * 0.2 + step(0.992, flakes) * 0.5 * facing) * pow(1.0 - along, 1.3);
-}"""
-	_beam_material.shader = shader
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.28
-	cone.bottom_radius = 4.0
-	cone.height = 30.0
-	cone.radial_segments = 24
-	cone.rings = 6
-	cone.cap_top = false
-	cone.cap_bottom = false
-	cone.material = _beam_material
-	_beam.mesh = cone
-	# The narrow end at the lamp, pointing along -z.
-	_beam.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, -15.3))
-	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	lamp.add_child(_beam)
 
 
 func drive(path: PackedVector3Array, speed: float) -> void:

@@ -79,3 +79,51 @@ static func _spot() -> ImageTexture:
 	image.generate_mipmaps()
 	_spot_picture = ImageTexture.create_from_image(image)
 	return _spot_picture
+
+
+static var _shaft: Shader
+
+
+## A shaft of light in falling snow, from "into" along -z: brighter down the middle, fading away.
+static func beam(into: Node3D, long: float, wide: float, power: float) -> MeshInstance3D:
+	if _shaft == null:
+		_shaft = Shader.new()
+		_shaft.code = """shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled;
+uniform float power = 1.0;
+uniform float long = 30.0;
+varying float along;
+varying vec3 spot;
+void vertex() {
+	along = clamp(0.5 - VERTEX.y / long, 0.0, 1.0);
+	spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	// Seen edge on it fades to nothing, so the cone has no rim.
+	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
+	float flakes = fract(sin(dot(floor(spot * 9.0 + vec3(TIME * 14.0, TIME * 7.0, TIME * 9.0)), vec3(12.9, 78.2, 37.7))) * 43758.5);
+	float drift = 0.82 + 0.18 * sin(spot.x * 1.7 + TIME * 2.3) * sin(spot.y * 2.1 - TIME * 1.4);
+	// Nothing right in front of the eye, or it would veil the whole picture.
+	float near = smoothstep(0.4, 2.5, -VERTEX.z);
+	ALBEDO = vec3(0.62, 0.7, 0.88) * power * near * (pow(facing, 2.2) * drift * 0.2 + step(0.992, flakes) * 0.5 * facing) * pow(1.0 - along, 1.3);
+}"""
+	var paint := ShaderMaterial.new()
+	paint.shader = _shaft
+	paint.set_shader_parameter(&"power", power)
+	paint.set_shader_parameter(&"long", long)
+	var cone := CylinderMesh.new()
+	cone.top_radius = wide * 0.07
+	cone.bottom_radius = wide
+	cone.height = long
+	cone.radial_segments = 24
+	cone.rings = 6
+	cone.cap_top = false
+	cone.cap_bottom = false
+	cone.material = paint
+	var view := MeshInstance3D.new()
+	view.mesh = cone
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	into.add_child(view)
+	# The narrow end at the lamp.
+	view.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, -long * 0.5))
+	return view

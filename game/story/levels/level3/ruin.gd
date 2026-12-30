@@ -32,6 +32,8 @@ func apply(walls: ShaderMaterial) -> void:
 		# Keep what the night has put over a surface, unless the surfaces moved.
 		for i in (0 if same else entry[2].size()):
 			view.set_surface_override_material(i, null)
+	# The glass near it goes too.
+	Hazards.blasted(get_tree(), BLAST, 4.5, null)
 	_debris(walls)
 	for spot: Array in [[Vector3(0.35, UP + 0.02, 4.0), 0.55], [Vector3(2.5, UP + 0.02, 4.6), 0.35]]:
 		var fire := Flames.make(self, spot[0])
