@@ -75,6 +75,8 @@ var _turn_of := false
 
 
 func _init() -> void:
+	# The pause menu's pages stand in a stopped game.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	viewport.own_world_3d = true
 	add_child(viewport)
 	camera.near = 0.05
@@ -442,6 +444,10 @@ func _step(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	var view := _seen_by()
+	# Closed over a running match (the pause menu): the hall goes, the fight needs the memory.
+	if view == null and get_tree().root.get_camera_3d() != null:
+		queue_free()
+		return
 	var mode := SubViewport.UPDATE_ALWAYS if view != null else SubViewport.UPDATE_DISABLED
 	viewport.render_target_update_mode = mode
 	if not _built:
