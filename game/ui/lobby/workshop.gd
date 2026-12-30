@@ -98,19 +98,16 @@ func open(for_slot: int) -> void:
 	_place = &""
 	_gun = _fitted()
 	_trying = _gun.fitted.duplicate()
-	_stage.pool(Vector2(0.48, 0.46), 1.15)
 	_stage.show_gun(_gun)
 	_build_places()
 	_fill_parts()
 	_layout()
 	_view_place()
-	_stage.arrive()
 	_refresh()
 	# The keys start at the first place; the camera stays on the whole gun until a place is chosen.
 	if not _place_cards.is_empty():
 		(_place_cards.values()[0] as Card).grab_focus()
 		_pick_place(&"")
-		_stage.arrive()
 
 
 ## One step back: out of the sight, out of the parts, out of the workshop.
