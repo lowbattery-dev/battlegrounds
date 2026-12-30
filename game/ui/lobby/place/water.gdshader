@@ -59,9 +59,15 @@ void fragment() {
 		float deep = min(min(to_bed, to_side), to_end);
 		vec2 bent = slope * 0.09 / (1.0 + distance(eye, world) * 0.09);
 		vec3 seen = textureLod(below_map, SCREEN_UV + bent, 0.6).rgb;
-		under = mix(film(DEEP), seen * vec3(0.72, 0.95, 0.86), exp(-deep * 0.42));
+		// Lamp light through the waves, moving over the steps, the rails and the bed.
+		vec2 on_bed = (world + down * deep).xz + vec2((world + down * deep).y * 0.6, 0.0);
+		float a = texture(noise_map, on_bed * 0.33 + vec2(TIME * 0.02, -TIME * 0.031)).r;
+		float b = texture(noise_map, on_bed * 0.41 + vec2(-TIME * 0.027, TIME * 0.016) + 0.57).r;
+		float web = pow(1.0 - abs(a - b), 11.0) * exp(-max(-world.z - 3.0, 0.0) * 0.3);
+		seen = seen * (3.2 + web * 7.0) + vec3(0.016, 0.03, 0.024) * web;
+		under = mix(film(DEEP), seen * vec3(0.7, 0.96, 0.84), exp(-deep * 0.33));
 	}
-	vec3 colour = mix(under, above, clamp(fresnel * 1.25 + 0.015, 0.0, 1.0));
+	vec3 colour = mix(under, above, clamp(fresnel * 0.95 + 0.012, 0.0, 1.0));
 	// The lamps break into bright splinters on the waves.
 	vec3 glint = vec3(0.0);
 	for (int i = 0; i < LAMPS; i++) {
@@ -70,6 +76,6 @@ void fragment() {
 		glint += lamp_power[i] / d2 * ggx(n, v, to * inversesqrt(d2), 0.12);
 	}
 	vec3 flash = BEAM_COLOUR * beam_power * ggx(n, v, beam_from, 0.2) * (inside ? through_door(world) : 1.0);
-	colour += film((glint * 0.03 + flash * 0.25) * (0.3 + fresnel));
+	colour += film((glint * 0.03 + flash * 0.05) * (0.3 + fresnel));
 	ALBEDO = hazed(colour, world, eye);
 }

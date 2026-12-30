@@ -22,8 +22,8 @@ const GUN_FOV := 26.0
 const SIDE := -PI * 0.5
 const GLIDE := 0.6
 ## The picture is drawn no wider than this and this share as sharp as the screen.
-const WIDEST := 1920.0
-const SHARPNESS := 0.8
+const WIDEST := 1280.0
+const SHARPNESS := 0.76
 const BEAM_TURN := 9.0
 ## The soldier's lamps: toward them, colour, strength. The first is the soft box from the front left
 ## and casts his shadow; the others are its wider side, the blue of the sea behind and the warm lamp.
@@ -71,11 +71,11 @@ var _glide := 1.0
 var _by_hand := Vector2.ZERO
 var _time := 0.0
 var _lean := Vector2.ZERO
+var _turn_of := false
 
 
 func _init() -> void:
 	viewport.own_world_3d = true
-	viewport.msaa_3d = Viewport.MSAA_2X
 	add_child(viewport)
 	camera.near = 0.05
 	camera.far = 400.0
@@ -186,7 +186,7 @@ func _finish_building() -> void:
 	_build_steam(Vector3(1.56, 1.0, -4.38), Vector2(0.4, 0.75), 0.4, -0.6, 0.7)
 	_rack_guns()
 	_fore = _hall.find_child("Fore", true, false)
-	var lamps := _hall.lamps(12)
+	var lamps := _hall.lamps(8)
 	_materials.append(_picture)
 	for material in _materials:
 		material.set_shader_parameter(&"lamp_at", lamps[0])
@@ -209,9 +209,7 @@ func _halos() -> void:
 		[Vector3(3.55, 2.55, -6.2), Vector3(1.0, 0.55, 0.22), 0.003],
 		[Vector3(1.28, 2.55, -12.55), Vector3(1.0, 0.05, 0.02), 0.009],
 		[Vector3(2.9, 3.3, -12.4), Vector3(1.0, 0.45, 0.14), 0.006],
-		[Vector3(2.4, 2.6, -1.6), Vector3(1.0, 0.6, 0.28), 0.0016],
 		[Vector3(-6.75, 2.5, -4.6), Vector3(1.0, 0.55, 0.22), 0.004],
-		[Vector3(-3.1, 2.3, -8.7), Vector3(1.0, 0.6, 0.3), 0.0045],
 	]:
 		at.append(row[0])
 		colour.append((row[1] as Vector3) * (row[2] as float))
@@ -277,7 +275,7 @@ func _rack_guns() -> void:
 		hold.rotation.y = SIDE
 		for part in model.get_children():
 			var dim := (part as MeshInstance3D).material_override.duplicate() as ShaderMaterial
-			dim.set_shader_parameter(&"exposure", 0.2)
+			dim.set_shader_parameter(&"exposure", 0.7)
 			(part as MeshInstance3D).material_override = dim
 
 
@@ -440,8 +438,6 @@ func _process(delta: float) -> void:
 	var view := _seen_by()
 	var mode := SubViewport.UPDATE_ALWAYS if view != null else SubViewport.UPDATE_DISABLED
 	viewport.render_target_update_mode = mode
-	_mirror.render_target_update_mode = mode
-	_below.render_target_update_mode = mode
 	if not _built:
 		if _hall.poll(_materials):
 			_finish_building()
@@ -455,8 +451,15 @@ func _process(delta: float) -> void:
 	_step(delta)
 	_size_to(view)
 	_beam()
-	_mirror.follow(camera, viewport.size / 2)
-	_below.follow(camera, viewport.size / 2)
+	# The mirror and the eye under water take turns: the camera moves too little for it to show.
+	_turn_of = not _turn_of
+	var other: Mirror = _mirror if _turn_of else _below
+	other.follow(camera, viewport.size * 2 / 5)
+	other.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if not is_still():
+		var second: Mirror = _below if _turn_of else _mirror
+		second.follow(camera, viewport.size * 2 / 5)
+		second.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_floor()
 	if _fore:
 		_fore.visible = _place == &"main" and not _gun_mode

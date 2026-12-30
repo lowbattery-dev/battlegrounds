@@ -81,10 +81,10 @@ void fragment() {
 		// Standing water mirrors clearly; damp concrete only smears the lamps downward.
 		vec3 clear = texture(mirror_map, uv).rgb;
 		vec3 smeared = vec3(0.0);
-		for (int i = -3; i <= 3; i++) {
-			smeared += texture(mirror_map, uv + vec2((grit - 0.5) * 0.012, float(i) * 0.011)).rgb;
+		for (int i = -1; i <= 1; i++) {
+			smeared += texture(mirror_map, uv + vec2((grit - 0.5) * 0.02, float(i) * 0.022)).rgb;
 		}
-		smeared /= 7.0;
+		smeared /= 3.0;
 		float amount = min(fresnel * 2.6 + 0.13, 1.0);
 		seen = mix(seen, seen * 0.55, puddle * 0.5);
 		seen += clear * amount * puddle * 1.25 + smeared * min(fresnel * 1.5 + 0.02, 0.5) * damp * (1.0 - puddle) * (0.6 + grit);

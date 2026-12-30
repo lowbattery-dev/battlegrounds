@@ -37,6 +37,10 @@ vec3 shade(vec3 at, vec3 flat_n, vec3 n, vec3 eye, vec3 colour, float rough, flo
 		vec3 l = to * inversesqrt(d2);
 		vec3 power = lamp_power[i] / d2;
 		float w = dot(power, vec3(0.3, 0.55, 0.15));
+		// A lamp too far to be seen here is not worth working out.
+		if (w < 0.004) {
+			continue;
+		}
 		float facing = max(dot(flat_n, l), 0.0);
 		lies += w * facing;
 		bumps += w * max(dot(n, l), 0.0);

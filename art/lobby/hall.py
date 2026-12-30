@@ -231,10 +231,10 @@ def i_beam(name, a, b, size=0.22):
 
 
 def steelwork_and_roof():
-    for x in (2.1, -6.0):
-        for z in (-5.0, -10.4):
-            i_beam("column", (x, 0.0, z), (x, 5.6, z))
-            box("foot", (x, 0.02, z), (0.38, 0.04, 0.38), "steel", "props", bevel=0.008, cut=0.15)
+    # The far right one stands further out, clear of the sign seen from the first page.
+    for x, z in ((2.1, -5.0), (1.35, -10.4), (-6.0, -5.0), (-6.0, -10.4)):
+        i_beam("column", (x, 0.0, z), (x, 5.6, z))
+        box("foot", (x, 0.02, z), (0.38, 0.04, 0.38), "steel", "props", bevel=0.008, cut=0.15)
     for z in (-10.4, -5.0, 0.4):
         i_beam("tie", (-7.0, 5.6, z), (6.5, 5.6, z), 0.28)
         for x in (-4.6, -0.25, 4.1):

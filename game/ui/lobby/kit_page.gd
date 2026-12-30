@@ -180,6 +180,10 @@ func _refresh() -> void:
 	rewards.say("KILLSTREAKS  \u203a   " + "  \u00b7  ".join(kit.streaks.map(StreakList.title)).to_upper())
 	for card: Card in _cards.values():
 		card.queue_redraw()
+	# The big picture may have been asked for before it was made.
+	if _gun_side.visible:
+		var shown := kit.first() if String(_place).begins_with("primary") else kit.second()
+		_gun_picture.texture = Thumbs.picture(shown.key)
 	_main.queue_redraw()
 
 

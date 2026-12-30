@@ -1,7 +1,7 @@
 // What every surface of the boathouse shares: the film curve, the haze, the evening outside, the
 // lighthouse beam through the great doors and the glints of the lamps.
 
-#define LAMPS 12
+#define LAMPS 8
 uniform vec3 lamp_at[LAMPS];
 // Colour times strength, as the bake had it: the light at one metre.
 uniform vec3 lamp_power[LAMPS];
@@ -13,7 +13,7 @@ uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
 const vec4 DOOR = vec4(-5.2, 0.9, 4.4, 5.6);
 const float BACK = -12.8;
 const float WATER = -0.22;
-const float GAIN = 1.0;
+const float GAIN = 1.45;
 const vec3 BEAM_COLOUR = vec3(0.75, 0.86, 1.0);
 
 vec3 film(vec3 x) {

@@ -6,9 +6,11 @@ const ART := "res://art/lobby/"
 const HALL := preload("res://ui/lobby/place/hall.gdshader")
 const FLOOR := preload("res://ui/lobby/place/floor.gdshader")
 const MAPS := {"albedo": &"albedo_map", "normal": &"normal_map", "orm": &"orm_map", "rough_map": &"rough_map", "glow": &"glow_map"}
-## Visual layers: what the mirror and the water's camera each leave out.
+## Visual layers: what the mirror and the water's camera each leave out. The many small objects are
+## left out of the mirror: in a puddle they are a smear, and they cost the most to draw.
 const ON_FLOOR := 2
 const UNDER_WATER := 4
+const SMALL_THINGS := 32
 
 ## Everything hall.py wrote down: surfaces, lamps and places.
 var meta: Dictionary
@@ -50,6 +52,8 @@ func poll(materials: Array[ShaderMaterial]) -> bool:
 			floor_mesh = mesh
 		elif group == "under":
 			mesh.layers = UNDER_WATER
+		elif group == "props":
+			mesh.layers = SMALL_THINGS
 		var baked := group in ["floor", "arch", "under"]
 		for i in mesh.mesh.get_surface_count():
 			var surface: String = mesh.mesh.surface_get_material(i).resource_name

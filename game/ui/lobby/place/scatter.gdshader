@@ -34,7 +34,7 @@ void fragment() {
 		lamps += lamp_power[i] / d2 * ggx(n, v, l, 0.3) * max(dot(n, l), 0.0);
 	}
 	float reached = clamp(dot(baked, vec3(2.0)), 0.0, 1.0);
-	vec3 colour = paint * baked * clamp((bumps + 0.15) / (lies + 0.15), 0.35, 1.8) * 1.15 + lamps * 0.03 * reached;
+	vec3 colour = paint * baked * clamp((bumps + 0.15) / (lies + 0.15), 0.35, 1.8) * 1.7 + lamps * 0.05 * reached;
 	colour += BEAM_COLOUR * beam_power * through_door(world) * paint * max(dot(n, beam_from), 0.0);
 	ALBEDO = film(hazed(colour, world, eye));
 }

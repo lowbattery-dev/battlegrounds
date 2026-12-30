@@ -36,6 +36,8 @@ func _ready() -> void:
 	_theatre.join(self)
 	_picture.texture = _theatre.viewport.get_texture()
 	visibility_changed.connect(_take_over)
+	# A page may have said where it looks from before it stood in the tree.
+	_take_over()
 
 
 ## Whether this one can still be looked into: not thrown away with the screen that built it.
