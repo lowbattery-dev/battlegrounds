@@ -22,7 +22,7 @@ func _init(of: Streaks, caller: Fighter, lasts: float) -> void:
 func _build() -> void:
 	var model := StreakModels.make(&"drone")
 	body.add_child(model)
-	_voice = StreakSound.loop(&"drone_prop", body, -4.0, 30.0)
+	_voice = StreakSound.loop(&"drone_prop", body, -14.0, 30.0)
 	_angle = randf() * TAU
 	at = _place(0.0)
 

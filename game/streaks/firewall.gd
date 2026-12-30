@@ -64,7 +64,7 @@ func _build() -> void:
 	_roar.bus = &"World"
 	_roar.unit_size = 45.0
 	_roar.max_distance = 900.0
-	_roar.volume_db = 3.0
+	_roar.volume_db = -4.0
 	_jet.add_child(_roar)
 	at = _flight(0.0)
 
@@ -106,7 +106,7 @@ func _step(delta: float) -> void:
 	if before < PASS - LOUDEST and _age >= PASS - LOUDEST:
 		_roar.play()
 	if _age >= PASS - 0.35 + FALL and _lit == 0:
-		StreakSound.at(&"fire_burst", centre + Vector3.UP, 4.0, 22.0)
+		StreakSound.at(&"fire_burst", centre + Vector3.UP, -1.0, 22.0)
 		for i in [0, CLUMPS - 2]:
 			var loop := AudioStreamPlayer3D.new()
 			loop.stream = StreakSound.stream(&"fire_loop")

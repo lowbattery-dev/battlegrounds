@@ -149,6 +149,17 @@ const LOOPS = {
 		for (let k = 0; k < 8 * 24; k++) put(y, sum(0.06, [ping(k % 2 ? 72 : 80, 0.014, 0.06), 1], [lp(burst(0.06, 0.001, 0.008), 900), 0.5]), k / 24 + rr(0, 0.0015), rr(0.8, 1));
 		return sum(8, [unit(y), 1], [hum(8, [[48, 0.3], [96, 0.2], [192, 0.1]]), 1], [unit(fbp(noise(8), 1400, 1)), 0.08]);
 	},
+	// The boathouse stove: the low roar of the draught, small crackles and now and then a knot that pops.
+	stove: () => {
+		const y = zeros(16), small = [], pops = [];
+		for (let k = 0; k < 30; k++) small.push(bp(burst(0.02, 0.0002, rr(0.0006, 0.004)), rr(1400, 5200), rr(1, 3)));
+		for (let k = 0; k < 6; k++) pops.push(sum(0.12, [bp(burst(0.12, 0.0003, 0.006), rr(700, 1500), 2), 2], [ping(rr(240, 420), 0.012, 0.12), 0.5]));
+		scatter(y, 16, 130, at => put(y, small[rnd() * 30 | 0], at + rr(-0.05, 0.05) + 0.05, rr(0.1, 1) ** 3));
+		scatter(y, 16, 9, at => put(y, pops[rnd() * 6 | 0], at, rr(0.35, 0.8)));
+		return sum(16, [unit(y), 1], [times(unit(flp(fhp(noise(16), 70), 380)), drift(16, 3.5, 0.55, 1.15)), 0.9]);
+	},
+	// Guy wires in a hard wind: thin whistling notes that come and go.
+	wire_sing: () => sum(18, ...[[430, 1], [655, 0.7], [910, 0.45], [1320, 0.2]].map(([f, g]) => [times(unit(fbp(noise(18), f, 55)), map(drift(18, 0.45, -0.5, 1), v => Math.max(0, v))), g])),
 	clock: () => { const y = zeros(2); put(y, bp(burst(0.04, 0.0002, 0.004), 3200, 4), 0.25); put(y, bp(burst(0.04, 0.0002, 0.004), 2300, 4), 1.25, 0.8); return y; },
 };
 
@@ -213,7 +224,25 @@ function bell() {
 		put(y, ping(f * m * rr(0.998, 1.002), tau, 4.9, 0.004), 0, a);
 	return far(lp(y, 2500), 5, 0.5);
 }
+// A crow somewhere off: two to four hoarse caws.
+function crow() {
+	const y = zeros(2.2), base = rr(430, 560);
+	for (let k = 0, at = 0.02, n = 2 + (rnd() * 3 | 0); k < n; k++) {
+		const len = rr(0.2, 0.3);
+		put(y, cry(len, u => base * (1.12 - 0.28 * u), [1150, 1850], 1.6), at, rr(0.7, 1));
+		at += len + rr(0.08, 0.16);
+	}
+	return far(lp(y, 3200), 2.6, 0.5);
+}
+// Rails warming in the sun: a few dry ticks and a faint ring.
+function railTick() {
+	const y = zeros(1.1);
+	for (let k = 0, n = 2 + (rnd() * 4 | 0); k < n; k++)
+		put(y, sum(0.25, [bp(burst(0.25, 0.0002, 0.002), rr(2400, 4200), 3), 2], [ping(rr(1800, 2600), 0.04, 0.25), 0.25]), rr(0, 0.8), rr(0.25, 1));
+	return y;
+}
 const SINGLES = {
+	crow: [crow, crow, crow], rail_tick: [railTick, railTick, railTick],
 	gull: [gull, gull, gull, gull], horn: [() => horn(96), () => horn(122)],
 	creak_crane: [() => creak(34, 1.8, 420), () => creak(22, 2.4, 330), () => creak(48, 1.1, 510)],
 	creak_hull: [() => creak(16, 2.6, 110), () => creak(26, 1.7, 160), () => creak(11, 2.2, 90)],

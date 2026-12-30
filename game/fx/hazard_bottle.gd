@@ -249,7 +249,7 @@ func show_at(when: float, step: float) -> void:
 		if when - step < blown_at:
 			var at := along(path, blown_at - lit_at).origin if lit_at >= 0.0 else global_position + Vector3.UP * tall * 0.5
 			Fx.explosion(at, RADIUS, &"gas_bottle")
-			Sfx.play_at(&"explosion", at)
+			Sfx.play_at(&"explosion", at, -2.5)
 	else:
 		pivot.global_transform = global_transform * Transform3D(Basis.IDENTITY, Vector3.UP * tall * 0.5)
 

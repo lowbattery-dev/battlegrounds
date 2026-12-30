@@ -7,7 +7,8 @@ const MASK := 0b100
 
 static func go_off(at: Vector3, data: WeaponData, shooter: Node, world: World3D, already: ShotReport = null) -> void:
 	Fx.explosion(at, data.blast_radius, data.id)
-	Sfx.play_at(&"explosion", at)
+	# Its size: nothing for a hand grenade, more for what reaches further.
+	Sfx.play_at(&"explosion", at, (data.blast_radius - 6.5) * 2.5)
 	var report := already if already else ShotReport.new()
 	var ball := SphereShape3D.new()
 	ball.radius = data.blast_radius
