@@ -19,6 +19,12 @@ const SETS := {
 }
 
 
+## Draw calls and triangles of the last frame.
+func _drawn() -> Vector2i:
+	return Vector2i(int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+			int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
+
+
 func _ready() -> void:
 	var sets := ["slip", "top"]
 	for argument in OS.get_cmdline_user_args():
@@ -56,4 +62,11 @@ func _ready() -> void:
 			eye.look_at(view[2], Vector3.FORWARD if name == "top" and view[0] == "top" else Vector3.UP)
 			await ticks(12)
 			await snap(view[0])
+			# What the mission's own things cost here: with them, then without.
+			var with := _drawn()
+			mission.world_set.visible = false
+			await ticks(3)
+			var without := _drawn()
+			mission.world_set.visible = true
+			print("cost %-8s draws %d (%+d for the mission), triangles %d (%+d)" % [view[0], with.x, with.x - without.x, with.y, with.y - without.y])
 	finish()

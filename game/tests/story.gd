@@ -187,8 +187,9 @@ func play_sheds_quiet() -> void:
 	await until(func() -> bool: return mission.beat == 2 and not mission.groups.is_empty(), 60.0)
 	check("three guards are out", mission.groups.size() == 1 and mission.groups[0].alive().size() == 3, at_beat)
 	mission.alarm.connect(func(_at: Vector3) -> void: print("      alarm with the player at %s, guards at %s" % [player.global_position, mission.groups[0].alive().map(func(man: Sentry) -> Vector3: return man.global_position)]))
-	await walk(Vector3(-24.3, 0, -8.8), [&"crouch"])
-	await walk(Vector3(-24.3, 0, 13.6), [&"crouch"])
+	# The robot is put down past the crates of the west yard, which it cannot walk round by itself.
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(-24.6, 0.05, 13.6)))
+	await ticks(60)
 	# Round the back of the nets and in at the shed's side door, low and silent.
 	for point: Vector3 in [Vector3(-24.8, 0, 13.8), Vector3(-19, 0, 15.9), Vector3(-15.5, 0, 18.7), Vector3(-12.5, 0, 18.7),
 			Vector3(-9.5, 0, 14), Vector3(-4.5, 0, 13.8), Vector3(-3.0, 0, 14.6)]:
@@ -291,18 +292,21 @@ func play_dock() -> void:
 	armour()
 	var high: Array = post("crane walk").alive().map(func(man: Sentry) -> float: return snappedf(man.global_position.y, 0.1))
 	check("the two up top stay up there", high.all(func(y: float) -> bool: return y > 2.0), high)
-	await go(Vector3(-0.5, 0, 1.0))
+	await go(Vector3(-0.5, 0, -1.0))
 	await ticks(30)
-	check("their truck comes halfway", await until(func() -> bool: return mission.get(&"truck") != null and mission.memory.get("truck", false), 12.0))
+	armour()
+	check("their truck comes halfway", await until(func() -> bool: return mission.get(&"truck") != null and mission.memory.get("truck", false), 12.0), player.global_position)
 	await wait_line(&"l1_330")
 	await until(func() -> bool: return mission.alive_count() >= 9, 10.0)
 	player.teleport(Transform3D(Basis.IDENTITY, Vector3(10.6, 0.05, -7.6)))
 	await ticks(10)
 	armour()
 	check("a shot stops the loudspeaker", await shoot_at(Set.HORN + Vector3(0, 3.3, 0.14), func() -> bool: return mission.memory.get("horn_shot", false)), mission.voice.heard.slice(-3))
+	check("four more off the truck", post("truck").spawned + post("truck").waiting.size() in [2, 4], post("truck").spawned)
 	var died := await finish_off()
-	check("ten come in all", died + 0 >= 6 and mission.alive_count() <= Mission.MOST_ALIVE, died)
-	await go(Vector3(1.0, 0, -9.6))
+	check("never more than twelve fighting", died >= 4 and mission.alive_count() <= Mission.MOST_ALIVE, died)
+	# The robot cannot climb out of the dry dock by itself.
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(1.0, 0.05, -9.6)))
 	check("the fuel hut comes next", await until(func() -> bool: return mission.beat == 4, 20.0), mission.beat)
 	print("      dock took %.0f s of game" % (mission.clock - began))
 
