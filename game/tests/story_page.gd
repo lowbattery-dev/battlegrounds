@@ -133,6 +133,49 @@ func _run() -> void:
 	await _key(KEY_ESCAPE)
 	check("Esc goes back to the main menu", _screen.page == StartScreen.Page.MAIN, _screen.page)
 	await _play_page()
+	await _into_a_mission()
+
+
+## The whole way a person takes: the page, the loading card, the mission, and out of it again.
+func _into_a_mission() -> void:
+	# A fresh start screen, so that its page really starts what it is asked for.
+	main.open_start_screen()
+	_screen = main.start_screen
+	_screen.open_story()
+	_page = _screen._story
+	_page.save_path = SAVE
+	DirAccess.remove_absolute(SAVE)
+	_page.open()
+	await _frames()
+	_page._go.pressed.emit()
+	for i in 600:
+		await get_tree().process_frame
+		if main.mission != null and main.mission.checkpoint_state.has("beat"):
+			break
+	var mission: Mission = main.mission
+	check("Start leads into the mission", mission != null and main.start_screen == null and mission.checkpoint_state.has("beat"))
+	await _frames(30)
+	var menu: Node = mission.hud.menu
+	menu.pause()
+	await _frames()
+	var items: Array = menu._pause_list.get_children().filter(func(node: Node) -> bool: return node is Button and node.visible).map(func(node: Node) -> String: return node.text)
+	check("its pause menu: restart and leave, no kits or range", "LEAVE MISSION" in items and "RESTART FROM CHECKPOINT" in items and not "CHANGE KIT" in items and not "RESTART RANGE" in items, items)
+	menu.close()
+	mission.finished.emit()
+	for i in 600:
+		await get_tree().physics_frame
+		if main.mission == null:
+			break
+	var card: CanvasLayer = null
+	for child in main.get_children():
+		if child.get(&"result") != null:
+			card = child
+	check("winning it shows the card with time, shots and pages", card != null and card.result.has("seconds") and card.result.of == 1, card.result if card else "")
+	await _frames(90)
+	await _picture("7_end_card")
+	await _key(KEY_ENTER)
+	await _frames(10)
+	check("Enter on the card goes back to the page", main.start_screen != null and main.start_screen.page == StartScreen.Page.STORY)
 
 
 func _play_page() -> void:
