@@ -2,7 +2,8 @@ extends TestDriver
 ## Film sheets of recorded movements: a row of people, each doing one of them, seen at eye height; one row
 ## of the sheet for each moment asked for.
 ##   -- --test=moves_preview --who=lantern --clips=weight,talk_calm --at=0.5,3,6 [--armed] [--side] [--far=3.4]
-## A clip may also be point, up, ear, sit, or walk. --body shows real soldiers with their guns instead.
+## --who may name several people, taken in turn. A clip may also be point, up, ear, idle or a posture.
+## --body shows real soldiers with their guns instead. --face looks at heads from close by.
 
 var _who := "lantern"
 var _clips := PackedStringArray(["breathe", "weight", "look_round", "roll_neck", "wait", "shift"])
@@ -12,6 +13,7 @@ var _side := false
 var _far := 3.4
 var _name := "moves"
 var _dolls: Array[Doll] = []
+var _face := false
 var _soldiers := false
 var _bodies: Array[Array] = []
 
@@ -30,19 +32,12 @@ class Doll extends Node3D:
 		rig = SoldierRig.new(model)
 		add_child(rig.skeleton)
 		var body := MeshInstance3D.new()
-		if who == "lantern" or who == "corvane":
-			body.mesh = SoldierLook.mesh(who, 0, 0, 0)
-		else:
-			var out := ArrayMesh.new()
-			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, SoldierLook._join(model.meshes, ["body 0", "head 0"] as Array[String]))
-			var folder := "res://characters/models/%s/" % who
-			var made := ORMMaterial3D.new()
-			made.albedo_texture = load(folder + "colour.webp")
-			made.orm_texture = load(folder + "orm.webp")
-			made.normal_enabled = true
-			made.normal_texture = load(folder + "normal.webp")
-			out.surface_set_material(0, made)
-			body.mesh = out
+		var out := ArrayMesh.new()
+		var head := "head 0" if model.meshes.has("head 0") else "head_a 0"
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, SoldierLook._join(model.meshes, ["body 0", head] as Array[String]))
+		var person := who != "lantern" and who != "corvane"
+		out.surface_set_material(0, PersonLook.material(who) if person else SoldierLook.material(who))
+		body.mesh = out
 		body.custom_aabb = AABB(Vector3(-1.4, -0.4, -1.6), Vector3(2.8, 2.8, 3.2))
 		rig.skeleton.add_child(body)
 		body.skin = rig.skin()
@@ -90,6 +85,8 @@ func _run() -> void:
 			_times = PackedFloat32Array(Array(value.split(",")).map(func(v: String) -> float: return float(v)))
 		elif argument == "--armed":
 			_armed = true
+		elif argument == "--face":
+			_face = true
 		elif argument == "--body":
 			_soldiers = true
 		elif argument == "--side":
@@ -154,30 +151,36 @@ func _stage() -> void:
 	root.add_child(camera)
 	camera.position = Vector3(0.0, 1.25, _far)
 	camera.rotation_degrees.x = -5.0
+	if _face:
+		camera.position = Vector3(0.0, 1.66, _far)
+		camera.rotation_degrees.x = 0.0
 	camera.make_current()
 	var lamp := OmniLight3D.new()
 	lamp.position = Vector3(-1.6, 2.4, 2.0)
 	lamp.omni_range = 9.0
 	lamp.light_energy = 1.6
 	root.add_child(lamp)
-	var across := _far * 0.36 * 2.0 * 1.62
+	var across := _far * tan(deg_to_rad(camera.fov) * 0.5) * 2.0 * 1.62
 	for i in _clips.size():
 		if _soldiers:
-			_soldier(root, Vector3((i - (_clips.size() - 1) * 0.5) * across / _clips.size(), 0.0, 0.0), _clips[i])
+			_soldier(root, Vector3((i - (_clips.size() - 1) * 0.5) * across / _clips.size(), 0.0, 0.0), _clips[i], _who.split(",")[i % _who.split(",").size()])
 			continue
 		var doll := Doll.new()
 		root.add_child(doll)
 		doll.position = Vector3((i - (_clips.size() - 1) * 0.5) * across / _clips.size(), 0.0, 0.0)
 		# Facing the camera (their forward is -Z), or showing a side.
 		doll.rotation.y = PI * 0.5 if _side else PI
-		doll.setup(_who, _clips[i], _armed)
+		var people := _who.split(",")
+		doll.setup(people[i % people.size()], _clips[i], _armed)
 		_dolls.append(doll)
 
 
 ## A real soldier with his rifle, doing one movement as the story's people do.
-func _soldier(root: Node3D, at: Vector3, what: String) -> void:
+func _soldier(root: Node3D, at: Vector3, what: String, who: String) -> void:
 	var body := SoldierBody.new()
 	root.add_child(body)
+	if who.begins_with("story_"):
+		body.person = who
 	body.setup(Teams.LANTERN)
 	var state := BodyState.new()
 	state.at = root.global_position + at
