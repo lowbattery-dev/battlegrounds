@@ -450,15 +450,7 @@ func _process(delta: float) -> void:
 	_step(delta)
 	_size_to(view)
 	_beam()
-	# The mirror and the eye under water take turns: the camera moves too little for it to show.
-	_turn_of = not _turn_of
-	var other: Mirror = _mirror if _turn_of else _below
-	other.follow(camera, viewport.size * 2 / 5)
-	other.render_target_update_mode = SubViewport.UPDATE_ONCE
-	if not is_still():
-		var second: Mirror = _below if _turn_of else _mirror
-		second.follow(camera, viewport.size * 2 / 5)
-		second.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_second_eyes()
 	_floor()
 	if _fore:
 		_fore.visible = _place == &"main" and not _gun_mode
@@ -495,6 +487,17 @@ func _beam() -> void:
 	_beam_lamp.light_energy = power * 0.55
 	var turned := (round_of - 0.225) * TAU
 	_outside.turn(turned, pow(maxf(cos(turned), 0.0), 8.0))
+
+
+## The mirror and the eye under water take turns, for the camera moves too little for it to show;
+## while it glides both look every frame. A mirror switched off does not look at all.
+func _second_eyes() -> void:
+	_turn_of = not _turn_of
+	var eyes: Array[Mirror] = [_mirror, _below]
+	for i in eyes.size():
+		if (i == int(_turn_of) or not is_still()) and (eyes[i] != _mirror or Settings.on(&"reflections")):
+			eyes[i].follow(camera, viewport.size * 2 / 5)
+			eyes[i].render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 ## The mirror and the steam go when reflections are switched off; the feet keep their shade on the floor.
