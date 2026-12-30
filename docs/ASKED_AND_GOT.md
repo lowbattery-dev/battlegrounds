@@ -3,6 +3,15 @@
 Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really does. Checked by looking at the running game, at every milestone.
 **Yes** means it is in and was looked at. **Partly** and **not yet** mean what they say. Last gone through: 29 December 2026, at the pause in the early morning.
 
+## Your wishes of 30 December
+
+| You asked for | You get today | What is missing |
+|---|---|---|
+| The player in the lobby must look cool, not like gibberish | **In work.** A new, realistic soldier with a mask, goggles and real cloth | See the log |
+| The fifteen graphics features in the lobby as well | **In work.** A real place instead of the black void | See the log |
+| Story mode in the menu | **In work** | Missions 1 to 3 are being built, 4 and 5 follow |
+| Finish the whole game today | **In work** | See the log |
+
 ## Your wishes of the night of 29 December
 
 | You asked for | You get today | What is missing |

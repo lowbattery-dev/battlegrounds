@@ -5,6 +5,9 @@ Newest first.
 
 | Date | Question | Decision | Why |
 |---|---|---|---|
+| 30 Dec | Why did the lobby soldier look like a dummy, and what replaces him? | All people in the game now come from a free library by Microsoft (MIT licence): photographed clothes and faces, and movements recorded from real people. Our own badges and colours are painted on | A body built by arithmetic never looks like a filmed one. The explosions became good the same way: with real source material |
+| 30 Dec | Where does the soldier stand in the lobby? | In the boathouse of Lantern, our side in the story: at night, rain outside, a boat in dark water, lamps, steam, and the beam of a lighthouse that sweeps through the hall | All fifteen features you listed have a natural place there, and it belongs to our own story |
+| 30 Dec | Where does one find the story? | "Story" stands in the main menu under "Play", and as fourth choice of mode on the play page. Missions open one after another; a line "Play any mission" opens every finished one | You asked to see it in the menu, and you should be able to look at everything |
 | 29 Dec | What came first in this night? | The rest of the plan at the level of the explosions you liked: two new maps, two new modes, killstreaks, things that blow up; the story comes after that | Three modes on three maps give you the most to play, and the first three missions need the new maps anyway |
 | 29 Dec | How does the second map look? | A rail depot in clear winter light, built round photographs of a real, abandoned rail terminal (free, CC0) | Nothing looks as real as real birch trees |
 | 29 Dec | How does the third map look? | A radio station on a snowy ridge at blue dusk with warm windows and big dishes. The search light has no beam | The beam looked like a sheet of glass; what cannot look real is taken out |
