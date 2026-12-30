@@ -7,7 +7,7 @@ extends Object
 ## left, top, width and height of the picture; "shade" darkens the left, right, top and bottom edges.
 const PLACES := {
 	&"main": {"eye": Vector3(0.0, 1.3, 4.7), "look": Vector3(0.0, 0.98, 0.0), "fov": 30.0, "shift": 0.13,
-			"sharp": 0.45, "falloff": 7.0, "blur": 0.0075, "soldier": true, "shade": Vector4(0.85, 0.3, 0.0, 0.25)},
+			"sharp": 0.45, "falloff": 7.0, "blur": 0.0075, "soldier": true, "shade": Vector4(0.8, 0.4, 0.0, 0.25)},
 	&"play": {"eye": Vector3(0.0, 1.32, 5.0), "look": Vector3(0.0, 0.95, 0.0), "fov": 30.0, "shift": -0.015,
 			"sharp": 0.45, "falloff": 6.0, "blur": 0.0075, "soldier": true, "shade": Vector4(0.45, 0.45, 0.1, 0.5),
 			"glass_a": Vector4(0.026, 0.168, 0.247, 0.545), "glass_b": Vector4(0.703, 0.025, 0.278, 0.835)},
