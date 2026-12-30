@@ -11,6 +11,7 @@ const RADIUS := 1.55
 var _cut: Array = []
 var standing: bool = true
 var _noise := FastNoiseLite.new()
+var _smoke: float = 0.0
 
 
 ## Work the hole out ahead, while the level loads: it takes a second or two.
@@ -38,7 +39,6 @@ func apply(walls: ShaderMaterial) -> void:
 	for spot: Array in [[Vector3(0.35, UP + 0.02, 4.0), 0.55], [Vector3(2.5, UP + 0.02, 4.6), 0.35]]:
 		var fire := Flames.make(self, spot[0])
 		fire.scale = Vector3.ONE * float(spot[1])
-	Steam.make(self, BLAST + Vector3(0, -1.0, -0.5), Vector3(0.3, 1.0, -0.2), 2.6, 1.0).warmth = 0.0
 	_scorch(Vector3(0.9, UP + 0.04, 3.7), Basis.IDENTITY, 3.2)
 	_scorch(Vector3(2.6, UP + 1.3, 5.09), Basis(Vector3.RIGHT, -PI * 0.5), 2.0)
 	_scorch(Vector3(-0.8, UP + 2.2, 5.09), Basis(Vector3.RIGHT, -PI * 0.5), 1.6)
@@ -56,6 +56,18 @@ func restore() -> void:
 			view.set_surface_override_material(i, entry[2][i])
 	for child in get_children():
 		child.queue_free()
+
+
+
+
+
+## Black smoke off the burning papers and out of the hole.
+func _process(delta: float) -> void:
+	_smoke -= delta
+	if standing or _smoke > 0.0:
+		return
+	_smoke = 0.3
+	Fx.puff(Vector3(0.5, UP + 0.5, 4.1) + Vector3(randf_range(-0.3, 0.3), 0.0, randf_range(-0.3, 0.3)), Vector3(0.1, 1.0, 0.45), 1.5, Color(0.07, 0.065, 0.06, 0.4))
 
 
 func _inside(point: Vector3) -> bool:

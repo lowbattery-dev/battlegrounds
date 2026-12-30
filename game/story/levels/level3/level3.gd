@@ -38,6 +38,8 @@ var _temp: Array[Node] = []
 var _lids: Node3D
 var _skyline_said: bool = false
 var _guns_offered: bool = false
+## The flames that still burn when the lamps are out: stove, valve racks, the lantern in the hut.
+var _fires: Array[OmniLight3D] = []
 
 
 func map_index() -> int:
@@ -72,6 +74,16 @@ func build() -> void:
 	ruin = Ruin.new()
 	add_child(ruin)
 	ruin.prepare(map)
+	for row: Array in [[Vector3(-7.5, 0.8, 3.6), Color("ff8a30"), 7.0, 1.5], [Vector3(11.25, 0.75, 1.15), Color("ffa24a"), 6.0, 1.3],
+			[Vector3(3.9, 1.3, 0.4), Color("ff7a28"), 5.5, 0.9], [Vector3(-5.6, UP + 0.6, 0.9), Color("ff8a34"), 5.0, 0.55]]:
+		# The level's own, so that a restart does not throw them away.
+		var flame := OmniLight3D.new()
+		flame.position = row[0]
+		flame.light_color = row[1]
+		flame.omni_range = row[2]
+		add_child(flame)
+		flame.set_meta(&"strength", row[3])
+		_fires.append(flame)
 
 
 func set_scene(index: int) -> void:
@@ -392,7 +404,17 @@ func _on_shot(shooter: Node, origin: Vector3, loudness: float) -> void:
 	if not (data.shot == WeaponData.Shot.BLADE or Attachments.is_silenced(data)):
 		super(shooter, origin, loudness)
 		return
+	shots += 1
 	for each in groups:
 		for man in each.alive():
 			if man.global_position.distance_to(origin) < 5.0 and absf(man.global_position.y - player.global_position.y) < 2.2:
 				man.notice(0.55, origin)
+
+
+## The flames flicker; with the lamps on they are not needed.
+func _process(_delta: float) -> void:
+	var dark := night != null and night.dim()
+	for i in _fires.size():
+		var flame := _fires[i]
+		flame.visible = dark
+		flame.light_energy = float(flame.get_meta(&"strength")) * (1.0 + 0.09 * sin(clock * 13.0 + i * 2.0) + 0.06 * sin(clock * 31.0 + i))
