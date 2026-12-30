@@ -12,7 +12,7 @@ const PLACES := {
 			"sharp": 0.45, "falloff": 6.0, "blur": 0.0075, "soldier": true, "shade": Vector4(0.45, 0.45, 0.1, 0.5),
 			"glass_a": Vector4(0.026, 0.168, 0.247, 0.545), "glass_b": Vector4(0.703, 0.025, 0.278, 0.835)},
 	&"kit": {"eye": Vector3(0.0, 1.3, 5.2), "look": Vector3(0.0, 1.02, 0.0), "fov": 28.0, "shift": -0.02,
-			"sharp": 0.45, "falloff": 4.0, "blur": 0.0095, "soldier": true, "shade": Vector4(0.6, 0.55, 0.55, 0.3),
+			"sharp": 0.45, "falloff": 4.0, "blur": 0.0095, "soldier": true, "shade": Vector4(0.6, 0.55, 0.85, 0.3),
 			"glass_a": Vector4(0.02, 0.138, 0.249, 0.84), "glass_b": Vector4(0.695, 0.33, 0.285, 0.65)},
 	&"settings": {"eye": Vector3(0.6, 1.45, 5.3), "look": Vector3(-0.25, 0.98, 0.0), "fov": 32.0, "shift": 0.24,
 			"sharp": 0.45, "falloff": 5.0, "blur": 0.0095, "soldier": true, "shade": Vector4(0.85, 0.2, 0.1, 0.2)},
