@@ -405,7 +405,7 @@ func dark() -> void:
 	var began := level.clock
 	var second := false
 	var fired := 0.0
-	while not (dead[0] and _floor_clear()):
+	while not (second and dead[0] and _floor_clear()):
 		_herd()
 		for man in inside.alive():
 			if man.order != &"hunt":
