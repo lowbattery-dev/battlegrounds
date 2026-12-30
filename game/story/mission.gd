@@ -20,6 +20,13 @@ const FADE_SECONDS := 0.5
 const MOST_ALIVE := 12
 
 
+## The kit is the mission's own: the key that opens the armoury does nothing here.
+class Keys extends Node:
+	func _unhandled_input(event: InputEvent) -> void:
+		if event.is_action_pressed(&"armoury"):
+			get_viewport().set_input_as_handled()
+
+
 ## One attempt at a beat. Freeing it drops everything that was waiting on it.
 class Take extends Node:
 	@warning_ignore("unused_signal")
@@ -56,9 +63,14 @@ var objectives: Array[String] = []
 
 ## Set false to skip the briefing card.
 var show_briefing: bool = true
+## Awaited once everything is built, before the briefing: the game lifts its loading card here.
+var curtain: Callable
+## Rounds the player has fired, for the card at the end.
+var shots: int = 0
+var hud: CanvasLayer
 
 var _take: Take
-var _hud: CanvasLayer
+
 var _idle: Array[Dictionary] = []
 var _ahead: Array[Dictionary] = []
 var _made: Array[Node] = []
@@ -83,6 +95,11 @@ func beats() -> Array[Callable]:
 	return []
 
 
+## How many pages there are to find.
+func pages_total() -> int:
+	return 0
+
+
 ## Once, after the map is up: props and stand-in ground.
 func build() -> void:
 	pass
@@ -98,8 +115,9 @@ func set_scene(_index: int) -> void:
 func _ready() -> void:
 	map = MatchMaps.load_map(map_index())
 	add_child(map)
-	_hud = HUD.instantiate()
-	add_child(_hud)
+	hud = HUD.instantiate()
+	add_child(hud)
+	add_child(Keys.new())
 	voice = StoryVoice.new()
 	add_child(voice)
 	stage = StoryStage.new()
@@ -122,6 +140,10 @@ func _ready() -> void:
 	# The mesh and the colliders need a moment before anyone is put on them.
 	for i in 3:
 		await get_tree().physics_frame
+	if curtain.is_valid():
+		await curtain.call()
+	clock = checkpoint_state.get("clock", 0.0)
+	shots = checkpoint_state.get("shots", 0)
 	if show_briefing and checkpoint_state.is_empty():
 		await screen.brief(briefing())
 	beat = checkpoint_state.get("beat", 0)
@@ -233,8 +255,19 @@ func _restart() -> void:
 
 ## Remember here: the beat now running, what is in memory, and where the player stands.
 func checkpoint() -> void:
-	checkpoint_state = {"beat": beat, "memory": memory.duplicate(true), "at": player.global_transform}
+	checkpoint_state = {"beat": beat, "memory": memory.duplicate(true), "at": player.global_transform, "clock": clock, "shots": shots}
 	saved.emit(checkpoint_state)
+
+
+## Back to the last checkpoint at once, as the pause menu asks.
+func restart() -> void:
+	_fail_words = ""
+	_restart_in = FADE_SECONDS
+
+
+## How the level went: time, rounds fired and pages found, of how many.
+func result() -> Dictionary:
+	return {"seconds": int(clock), "shots": shots, "pages": memory.get("pages", []).size(), "of": pages_total()}
 
 
 ## The level is lost: say why, fade, and go back. Await it; it never returns.
@@ -411,6 +444,9 @@ func bearing(where: Vector3, name_of_it: String) -> void:
 
 ## Something to read on screen; closes on the use key.
 func read_page(heading: String, body: String) -> void:
+	var found: Array = memory.get_or_add("pages", [])
+	if heading not in found:
+		found.append(heading)
 	screen.open_page(heading, body)
 	while screen.reading():
 		await _take.tick
@@ -509,6 +545,7 @@ func weapons_free(free_now: bool) -> void:
 func _on_shot(shooter: Node, origin: Vector3, _loudness: float) -> void:
 	if shooter != player:
 		return
+	shots += 1
 	var data := player.weapon.data
 	var soft := data.shot == WeaponData.Shot.BLADE or data.shot == WeaponData.Shot.BOLT or Attachments.is_silenced(data)
 	for each in groups:

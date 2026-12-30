@@ -1,17 +1,19 @@
 extends Control
-## The first screen: play a match (which leads to the lobby), the firing range, the kits, settings, quit.
+## The first screen: play a match (which leads to the lobby), the story, the firing range, the kits, settings, quit.
 ## The soldier with the chosen gun stands in the studio behind. The full main menu with ranks comes later;
 ## new entries go in _build_main.
 
 signal play(setup: MatchSetup)
 signal range_wanted
+signal story_wanted(number: int, resume: bool)
 
-enum Page { MAIN, SETUP, KITS, SETTINGS }
+enum Page { MAIN, SETUP, KITS, SETTINGS, STORY }
 
 const Stage := preload("res://ui/lobby/stage.gd")
 const PlayPage := preload("res://ui/lobby/play_page.gd")
 const KitPage := preload("res://ui/lobby/kit_page.gd")
 const TuningPanel := preload("res://ui/tuning_panel.gd")
+const StoryPage := preload("res://ui/lobby/story_page.gd")
 const LEFT := 62.0
 
 var page: Page = Page.MAIN
@@ -22,9 +24,11 @@ var _words := Control.new()
 var _main := VBoxContainer.new()
 var _lobby := PlayPage.new()
 var _kits := KitPage.new()
+var _story := StoryPage.new()
 var _tuning: TuningPanel
-## Where Back from the kit page leads.
+## Where Back from the kit page and the story page leads.
 var _kits_from: Page = Page.MAIN
+var _story_from: Page = Page.MAIN
 
 
 func _ready() -> void:
@@ -47,6 +51,11 @@ func _ready() -> void:
 	_lobby.back_wanted.connect(show_page.bind(Page.MAIN))
 	_lobby.kit_wanted.connect(open_kits)
 	_lobby.kit_changed.connect(_show_soldier)
+	_lobby.story_wanted.connect(open_story)
+	_story.visible = false
+	add_child(_story)
+	_story.back_wanted.connect(func() -> void: show_page(_story_from))
+	_story.start_wanted.connect(func(number: int, resume: bool) -> void: story_wanted.emit(number, resume))
 	_tuning = TuningPanel.new()
 	_tuning.closed.connect(show_page.bind(Page.MAIN))
 	add_child(_tuning)
@@ -63,6 +72,7 @@ func _build_main() -> void:
 	_main.add_theme_constant_override(&"separation", 3)
 	add_child(_main)
 	_item("Play", show_page.bind(Page.SETUP))
+	_item("Story", open_story)
 	_item("Firing range", range_wanted.emit)
 	_item("Kits and guns", open_kits.bind(&""))
 	_item("Settings", show_page.bind(Page.SETTINGS))
@@ -89,15 +99,23 @@ func open_kits(place: StringName) -> void:
 	_kits.open(place)
 
 
+func open_story() -> void:
+	_story_from = Page.SETUP if page == Page.SETUP else Page.MAIN
+	show_page(Page.STORY)
+	_story.open()
+
+
 func show_page(to: Page) -> void:
 	page = to
 	_main.visible = page == Page.MAIN
 	_lobby.visible = page == Page.SETUP
 	_words.visible = page == Page.MAIN or page == Page.SETTINGS
-	_stage.visible = page != Page.KITS
+	# The story page brings its own picture, so the studio behind it rests.
+	_stage.visible = page != Page.KITS and page != Page.STORY
 	_tuning.visible = page == Page.SETTINGS
 	_kits.visible = page == Page.KITS
-	if page != Page.KITS:
+	_story.visible = page == Page.STORY
+	if page != Page.KITS and page != Page.STORY:
 		_show_soldier()
 	if page == Page.MAIN:
 		(_main.get_child(0) as Button).grab_focus()
@@ -117,7 +135,7 @@ func _show_soldier() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause") and page != Page.MAIN and page != Page.KITS:
 		Sfx.play(&"ui_select")
-		show_page(Page.MAIN)
+		show_page(_story_from if page == Page.STORY else Page.MAIN)
 		get_viewport().set_input_as_handled()
 
 
