@@ -8,6 +8,7 @@ const BACKDROP := "res://ui/lobby/backdrop.gdshaderinc"
 const WALL := preload("res://ui/lobby/wall.gdshader")
 const FLOOR := preload("res://ui/lobby/floor.gdshader")
 const DOF := preload("res://ui/lobby/dof.gdshader")
+const Hero := preload("res://ui/lobby/hero.gd")
 const SOLDIER_FOV := 24.0
 const GUN_FOV := 26.0
 ## The picture is never drawn wider than this, however large the screen: menus need no more.
@@ -36,9 +37,7 @@ var _dof := MeshInstance3D.new()
 var _dof_material := ShaderMaterial.new()
 var _spin := Node3D.new()
 var _model := Node3D.new()
-var _soldier: SoldierBody
-var _state := BodyState.new()
-var _dressed: Node3D
+var _soldier: Hero
 var _gun: WeaponData
 var _box := AABB()
 ## Where the camera is, what it looks at, the gun's turn and tilt; and the same for where a glide began
@@ -139,14 +138,10 @@ func show_soldier(gun: WeaponData, shift: float) -> void:
 	_gun = gun
 	_spin.visible = false
 	if _soldier == null:
-		_soldier = SoldierBody.new()
+		_soldier = Hero.new()
 		viewport.add_child(_soldier)
-		_soldier.setup(Teams.LANTERN)
-		_state.on_ground = true
-		# Turned a little from the camera, so that the gun is seen from its side.
-		_state.yaw = 138.0
 	_soldier.visible = true
-	_state.gun = gun.key
+	_soldier.show_kit(Loadout.current())
 	_floor.position.y = 0.0
 	_floor_material.set_shader_parameter(&"reach", 2.6)
 	_floor_material.set_shader_parameter(&"contact_a", Vector4(-0.12, 0.05, 0.04, 0.75))
@@ -158,28 +153,7 @@ func show_soldier(gun: WeaponData, shift: float) -> void:
 	_dof_material.set_shader_parameter(&"sharp", 0.55)
 	_dof_material.set_shader_parameter(&"falloff", 2.4)
 	_dof_material.set_shader_parameter(&"blur", 0.007)
-	_soldier.show_state(_state, 0.016)
-	_hand_gun()
-
-
-## The body carries a plain gun cut down for the distance; here it is close, so it gets every part of
-## the real one and everything mounted on it.
-func _hand_gun() -> void:
-	for child in _soldier.get_children():
-		if not child is SoldierGun:
-			continue
-		var held := child as SoldierGun
-		if is_instance_valid(_dressed) and _dressed.get_meta(&"key") == _gun.key and _dressed.get_parent() == held:
-			return
-		if is_instance_valid(_dressed):
-			_dressed.queue_free()
-		for piece in held.get_children():
-			(piece as Node3D).visible = false
-		_dressed = Node3D.new()
-		_dressed.set_meta(&"key", _gun.key)
-		held.add_child(_dressed)
-		Studio.dress(_dressed, Viewmodel.model_for(_gun))
-		_dressed.position = Vector3.ZERO
+	_soldier.look_at_eye(_want.from)
 
 
 # ---------------------------------------------------------------- the gun
@@ -278,8 +252,8 @@ func _process(delta: float) -> void:
 		var half := _box.size.z * 0.5 * absf(sin(_spin.basis.get_euler().y))
 		_floor_material.set_shader_parameter(&"contact_a", Vector4(0.0, 0.0, maxf(half - 0.06, 0.0), 0.5))
 	elif _soldier:
-		_soldier.show_state(_state, delta)
-		_hand_gun()
+		_floor_material.set_shader_parameter(&"contact_a", _soldier.contact(0))
+		_floor_material.set_shader_parameter(&"contact_b", _soldier.contact(1))
 
 
 # ---------------------------------------------------------------- the screen
