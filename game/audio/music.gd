@@ -154,6 +154,10 @@ func _process(delta: float) -> void:
 		if _lasts <= 0.0:
 			_to(&"", 6.0)
 	_duck = move_toward(_duck, DUCK if _speaking() else 0.0, real * absf(DUCK) * DUCK_RATE)
+	# A short piece that has run out is no longer what plays.
+	var front := _players[_front]
+	if _playing != &"" and not _playing in LOOPS and not front.playing and not front.stream_paused:
+		_playing = &""
 	for i in 2:
 		var player := _players[i]
 		if not player.playing and not player.stream_paused:
