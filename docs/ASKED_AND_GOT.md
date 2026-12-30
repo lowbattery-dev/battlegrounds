@@ -1,16 +1,17 @@
 # What you asked for, and what you get
 
 Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really does. Checked by looking at the running game, at every milestone.
-**Yes** means it is in and was looked at. **Partly** and **not yet** mean what they say. Last gone through: 29 December 2026, at the pause in the early morning.
+**Yes** means it is in and was looked at. **Partly** and **not yet** mean what they say. Last gone through: 30 December 2026, 16:33, at the pause (only your wishes of that day; the rest on 29 December).
 
 ## Your wishes of 30 December
 
 | You asked for | You get today | What is missing |
 |---|---|---|
-| The player in the lobby must look cool, not like gibberish | **In work.** A new, realistic soldier with a mask, goggles and real cloth | See the log |
-| The fifteen graphics features in the lobby as well | **In work.** A real place instead of the black void | See the log |
-| Story mode in the menu | **In work** | Missions 1 to 3 are being built, 4 and 5 follow |
-| Finish the whole game today | **In work** | See the log |
+| The player in the lobby must look cool, not like gibberish | **Nearly.** A real, photographed soldier with mask, goggles and five outfits is finished by his crew | He is not joined into the game yet |
+| The fifteen graphics features in the lobby as well | **Mostly.** A boathouse at night behind every menu: waves, water one sees through, lamps, steam, mirror on the wet floor, light beam of a lighthouse, soft focus, glow, colour grade | Soldier and gun show pixel steps; some light on the water was too hard. A finger-by-finger check of all fifteen |
+| Story mode in the menu | **Yes.** Under "Play", and as fourth mode | Missions 1 to 3 are built but none can be finished yet, 4 and 5 are not begun |
+| Finish the whole game today | **No.** Paused at 16:33, close to the Claude limit | About 10 to 13 hours of work |
+| Commits on GitHub all the time | **Yes.** The crews' unfinished work is there too, on its own branches | |
 
 ## Your wishes of the night of 29 December
 
