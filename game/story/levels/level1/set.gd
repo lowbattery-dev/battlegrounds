@@ -393,9 +393,9 @@ func _hut(kit: DrydockKit) -> void:
 	slick.position = HUT_DOOR + Vector3(0, 0.016, 0.45)
 	add_child(slick)
 	kit.model("jerrycan", Transform3D(Basis(Vector3.UP, 0.6), HUT_DOOR + Vector3(-1.05, 0, 0.55)))
-	kit.contact(HUT_DOOR + Vector3(-1.05, 0, 0.55), Vector2(0.36, 0.18), 0.6, 0.6, 0.16)
+	kit.contact(HUT_DOOR + Vector3(-1.05, 0, 0.55), Vector2(0.26, 0.09), 0.6, 0.6, 0.2)
 	kit.model("jerrycan", Transform3D(Basis(Vector3.UP, 1.9) * Basis(Vector3.RIGHT, PI * 0.5), HUT_DOOR + Vector3(1.15, 0.087, 0.8)))
-	kit.contact(HUT_DOOR + Vector3(1.15, 0, 0.8) + Basis(Vector3.UP, 1.9) * Vector3(0, 0, 0.25), Vector2(0.36, 0.5), 1.9, 0.6, 0.16)
+	kit.contact(HUT_DOOR + Vector3(1.15, 0, 0.8) + Basis(Vector3.UP, 1.9) * Vector3(0, 0, 0.25), Vector2(0.24, 0.36), 1.9, 0.6, 0.22)
 	Kit.put(kit, "horn", Transform3D(Basis.IDENTITY, HORN))
 	_wall(HORN + Vector3(0, 1.5, -0.1), Vector3(0.12, 3.0, 0.12), &"metal")
 
