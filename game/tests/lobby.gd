@@ -1,7 +1,8 @@
 extends TestDriver
 ## The start screen, the lobby, the kit page, the gun picker and the workshop.
 ## Run: godot --headless --fixed-fps 60 --path game -- --test=lobby
-## With a window: --only=look --out=<folder> takes pictures of every page; --only=speed counts frames.
+## With a window: --only=look --out=<folder> takes pictures of every page; --only=speed counts frames and judges
+## how fast the lobby opens. Run that one on a quiet PC only: beside other programs a stopwatch says nothing.
 
 const StartScreen := preload("res://ui/match/start_screen.gd")
 const Places := preload("res://ui/lobby/places.gd")
@@ -35,9 +36,10 @@ func _run() -> void:
 		await _look_at_pages()
 		return
 	if "--only=speed" in args:
+		check("the lobby opens in under a second", _opened_in < 1000, "%d ms" % _opened_in)
 		await _speed()
 		return
-	check("the lobby opens in under two seconds, even with the PC busy", _opened_in < 2000, "%d ms" % _opened_in)
+	print("note  the lobby opened in %d ms (judged by --only=speed)" % _opened_in)
 	await _five_kits()
 	await _every_gun_and_part()
 	await _nothing_left_behind()

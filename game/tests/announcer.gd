@@ -1,6 +1,7 @@
 extends TestDriver
 ## Checks that each side's announcer has all its lines and speaks up at the right moments of a match.
 ## Run: godot --headless --fixed-fps 60 --path game -- --test=announcer
+## Speech always plays at its real speed, so this check holds the game at sixty steps a second, however it is started.
 
 const EVENTS: Array[StringName] = [&"start", &"lead", &"lead_lost", &"tied", &"last_minute", &"nearly", &"nearly_lost", &"won", &"lost", &"draw"]
 
@@ -62,8 +63,12 @@ func _listen_to(side: int, setup: MatchSetup) -> void:
 
 ## Lets time pass and notes every new line.
 func _hear(voice: Announcer, seconds: float) -> void:
+	var started := Time.get_ticks_usec()
 	for i in roundi(seconds * 60.0):
 		await get_tree().process_frame
+		var early := started + roundi((i + 1) * 1.0e6 / 60.0) - Time.get_ticks_usec()
+		if early > 0:
+			OS.delay_usec(early)
 		if not is_instance_valid(voice) or voice.stream == null:
 			continue
 		var name := voice.stream.resource_path.get_file().get_basename()

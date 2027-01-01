@@ -1,16 +1,16 @@
 # What you asked for, and what you get
 
 Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really does. Checked by looking at the running game, at every milestone.
-**Yes** means it is in and was looked at. **Partly** and **not yet** mean what they say. Last gone through: 30 December 2026, 16:33, at the pause (only your wishes of that day; the rest on 29 December).
+**Yes** means it is in and was looked at. **Partly** and **not yet** mean what they say. Last gone through: 30 December 2026, 19:52, at the evening pause (only your wishes of that day; the rest on 29 December).
 
 ## Your wishes of 30 December
 
 | You asked for | You get today | What is missing |
 |---|---|---|
-| The player in the lobby must look cool, not like gibberish | **Nearly.** A real, photographed soldier with mask, goggles and five outfits is finished by his crew | He is not joined into the game yet |
-| The fifteen graphics features in the lobby as well | **Mostly.** A boathouse at night behind every menu: waves, water one sees through, lamps, steam, mirror on the wet floor, light beam of a lighthouse, soft focus, glow, colour grade | Soldier and gun show pixel steps; some light on the water was too hard. A finger-by-finger check of all fifteen |
-| Story mode in the menu | **Yes.** Under "Play", and as fourth mode | Missions 1 to 3 are built but none can be finished yet, 4 and 5 are not begun |
-| Finish the whole game today | **No.** Paused at 16:33, close to the Claude limit | About 10 to 13 hours of work |
+| The player in the lobby must look cool, not like gibberish | **Nearly.** A real, photographed soldier with mask, goggles and five outfits stands in the lobby and in matches, for both sides | At full screen his outline and the gun's show stair-steps; his trousers and sleeves are one flat blue-grey |
+| The fifteen graphics features in the lobby as well | **Mostly.** A boathouse at night behind every menu: waves, water one sees through, lamps, steam, mirror on the wet floor, light beam of a lighthouse, soft focus, glow, colour grade | Soldier and gun show stair-steps, the workshop ends in a black strip at the bottom, and the menu is not smooth yet (19 to 38 pictures a second on a busy PC) |
+| Story mode in the menu | **Yes.** Under "Play", and as fourth mode | Mission 3 plays to its end, but its check can no longer sneak in unseen or push the ladder off. Mission 1 stops in its last part; mission 2 works part by part but is not joined yet. Gade (67) and Nan (58) look forty years too young. 4 and 5 not begun |
+| Finish the whole game today | **No.** Paused at 16:33 and again at 19:52, as you asked | About 30 %, 11 to 13 hours of work |
 | Commits on GitHub all the time | **Yes.** The crews' unfinished work is there too, on its own branches | |
 
 ## Your wishes of the night of 29 December
