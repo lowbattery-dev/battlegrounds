@@ -34,6 +34,10 @@ const RELEASE := Vector3(1.0, 6.7, -15.2)
 const LAMP := Vector3(27.6, 0.0, -1.0)
 const PUMP := Vector3(28.1, 0.0, 0.9)
 const FAR_LAMP := Vector3(52.0, 0.0, -14.0)
+## What stands here in the way of feet and the map's walking mesh does not know, seen from above and with room
+## for a shoulder: the slip's two walls, its quay step, the lamp house and the pump.
+const IN_THE_WAY: Array[Rect2] = [Rect2(-31.0, -6.3, 1.2, 13.3), Rect2(-27.4, -6.3, 1.2, 13.3), Rect2(-30.0, -3.7, 2.8, 2.2),
+		Rect2(26.24, -2.36, 2.72, 2.72), Rect2(27.4, 0.33, 1.4, 1.15)]
 
 var gate := Node3D.new()
 var hut_door := Node3D.new()

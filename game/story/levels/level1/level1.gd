@@ -3,6 +3,7 @@ extends Mission
 ## over the dry dock, the fuel hut and the lamp. The script is docs/story/level1.md.
 
 const Set := preload("res://story/levels/level1/set.gd")
+const Walkable := preload("res://story/walkable.gd")
 ## Beside the player: x to their right, z behind. Tam walks on Marrow's right.
 const PLACES := {&"marrow": Vector3(-1.6, 0.0, 0.6), &"ruta": Vector3(1.8, 0.0, 2.4),
 		&"pell": Vector3(-1.0, 0.0, 3.4), &"bas": Vector3(0.8, 0.0, 4.4)}
@@ -47,6 +48,7 @@ func pages_total() -> int:
 func build() -> void:
 	world_set = Set.new()
 	add_child(world_set)
+	map.region.navigation_mesh = Walkable.again(map, Set.IN_THE_WAY)
 	screens = world_set.behind_nets
 	player.set_collision_mask_value(Set.PLAYER_ONLY, true)
 	player.health.damaged.connect(_on_hurt)
