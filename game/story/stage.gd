@@ -1,8 +1,10 @@
 class_name StoryStage
 extends Node3D
 ## The stage hands: each thing a level script can make happen, as one call. Everything made here is thrown
-## away by reset(). Bodies built from plain boxes are STAND-INS for real models: the truck, the helicopter,
-## the crane load, the ship, the door and the flare.
+## away by reset(). Bodies built from plain boxes are STAND-INS for real models: the helicopter and the ship.
+
+const Kit := preload("res://story/levels/level1/kit.gd")
+const Props := preload("res://maps/common/map_props.gd")
 
 var mission: Mission
 var lamp_lights: Array[Light3D] = []
@@ -116,9 +118,20 @@ func lamps(lit: bool) -> void:
 			lamp.visible = lit
 
 
-## A door that slides up and away when opened (STAND-IN).
+## A planked door that slides up and away when opened.
 func door(at: Vector3, size: Vector3) -> Node3D:
-	return box(at, size, Color("5a4632"), true)
+	var root := StaticBody3D.new()
+	root.set_meta(&"surface", &"wood")
+	var shape := CollisionShape3D.new()
+	var cube := BoxShape3D.new()
+	cube.size = size
+	shape.shape = cube
+	root.add_child(shape)
+	_keep(root)
+	root.position = at
+	var planks := Kit.loose(root, "door", Vector3(0.0, -size.y * 0.5, 0.0))
+	planks.scale = Vector3(size.x / 1.28, size.y / 2.18, 1.0)
+	return root
 
 
 func open_door(which: Node3D) -> void:
@@ -156,22 +169,23 @@ func _drive(thing: Node3D, path: PackedVector3Array, speed: float, loop: bool = 
 		return true)
 
 
-## A lorry along a road (STAND-IN).
+## The yard's army truck along a road, solid to people and shots.
 func truck(path: PackedVector3Array, speed: float = 6.0) -> Node3D:
 	var root := Node3D.new()
 	_keep(root)
-	box(Vector3(0.0, 1.3, 0.8), Vector3(2.3, 1.6, 3.6), Color("4b5240"), false, root)
-	box(Vector3(0.0, 1.2, -1.9), Vector3(2.2, 1.8, 1.6), Color("3f4638"), false, root)
-	for x: float in [-1.1, 1.1]:
-		for z: float in [-1.8, 1.6]:
-			box(Vector3(x, 0.45, z), Vector3(0.35, 0.9, 0.9), Color("17181a"), false, root)
+	var body := Kit.blank(root)
+	Props.truck(body, Vector3.ZERO, 0.0)
+	Kit.done(body)
+	# The model's nose is along -x; the root drives nose first along its own -z.
+	body.rotation.y = -PI * 0.5
 	_drive(root, path, speed)
 	return root
 
 
-## The crane lets go: the load falls from "from" and lands at "to" with a bang (STAND-IN).
+## The crane lets go: the load of chain falls from "from" and lands at "to" with a bang.
 func crane_drop(from: Vector3, to: Vector3) -> Node3D:
-	var load_box := box(from, Vector3(2.2, 0.9, 1.8), Color("6a4a30"))
+	var load_box := Kit.loose(self, "chain_load", from)
+	_props.append(load_box)
 	var speed := [0.0]
 	_runs.append(func(delta: float) -> bool:
 		if not is_instance_valid(load_box):
@@ -253,10 +267,24 @@ func searchlight(at: Vector3, aim: Vector3, follows: bool = false) -> SpotLight3
 	return lamp
 
 
-## A signal flare that climbs and hangs, red.
+## A signal flare that climbs and hangs, burning and trailing smoke.
 func flare(at: Vector3, colour: Color = Color("ff3020")) -> Node3D:
 	var lamp := light(at, colour, 30.0, 4.0)
+	var ball := SphereMesh.new()
+	ball.radius = 0.12
+	ball.height = 0.24
+	ball.material = Kit.glow(colour, 9.0)
+	var burning := MeshInstance3D.new()
+	burning.mesh = ball
+	lamp.add_child(burning)
 	_move(lamp, at + Vector3.UP * 14.0, 3.0)
+	_runs.append(func(_delta: float) -> bool:
+		if not is_instance_valid(lamp):
+			return false
+		lamp.light_energy = 3.6 + randf() * 0.8
+		if Engine.get_physics_frames() % 5 == 0:
+			Fx.puff(lamp.global_position, Vector3.DOWN, 0.5, Color(0.75, 0.7, 0.68, 0.45))
+		return true)
 	return lamp
 
 

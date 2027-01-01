@@ -5,6 +5,7 @@ extends Node3D
 
 const ART := "res://art/story/level2/"
 const WAGON_SHADER := preload("res://maps/switchyard/wagon.gdshader")
+const Walkable := preload("res://story/walkable.gd")
 ## The chained van stands where the map's western open van stands.
 const CAR := Vector3(-13.0, 0.0, 3.2)
 ## Where its doorway faces, for markers and the hold-F on the lock.
@@ -441,57 +442,9 @@ func _digit(which: String) -> ImageTexture:
 
 ## The map's walking mesh made again with the shut door and the shunted wagon in the way.
 func _walk_mesh(open: bool, moved: bool) -> NavigationMesh:
-	var mesh := map.region.navigation_mesh.duplicate() as NavigationMesh
-	mesh.clear()
-	mesh.filter_baking_aabb = map.call(&"_bounds")
-	var source := NavigationMeshSourceGeometryData3D.new()
-	NavigationServer3D.parse_source_geometry_data(mesh, source, map)
 	var at := ROLL_TO if moved else ROLL_FROM
-	_block(source, Rect2(at - ROLL_HALF - 1.0, ROLL_Z - 1.8, ROLL_HALF * 2.0 + 2.0, 3.6))
-	# The standing wagon: people go round it, only the player and those told to crawl go under.
-	_block(source, Rect2(PARKED.x - 5.2, PARKED.z - 1.8, 10.4, 3.6))
+	# The standing wagon too: people go round it, only the player and those told to crawl go under.
+	var blocked: Array[Rect2] = [Rect2(at - ROLL_HALF - 1.0, ROLL_Z - 1.8, ROLL_HALF * 2.0 + 2.0, 3.6), Rect2(PARKED.x - 5.2, PARKED.z - 1.8, 10.4, 3.6)]
 	if not open:
-		_block(source, Rect2(CAR.x - 1.5, CAR.z - 1.9, 3.0, 0.9))
-	NavigationServer3D.bake_from_source_geometry_data(mesh, source)
-	_keep_the_ground(mesh)
-	return mesh
-
-
-func _block(source: NavigationMeshSourceGeometryData3D, area: Rect2) -> void:
-	source.add_projected_obstruction(PackedVector3Array([Vector3(area.position.x, 0.0, area.position.y), Vector3(area.end.x, 0.0, area.position.y),
-			Vector3(area.end.x, 0.0, area.end.y), Vector3(area.position.x, 0.0, area.end.y)]), -0.5, 3.0, true)
-
-
-## Wagon roofs and crate lids come out as islands nobody can reach: keep the yard and what joins it.
-func _keep_the_ground(mesh: NavigationMesh) -> void:
-	var points := mesh.get_vertices()
-	var group: Array[int] = []
-	var polygons: Array[PackedInt32Array] = []
-	for p in mesh.get_polygon_count():
-		polygons.append(mesh.get_polygon(p))
-		group.append(p)
-	var find := func(i: int) -> int:
-		while group[i] != i:
-			group[i] = group[group[i]]
-			i = group[i]
-		return i
-	var seen := {}
-	for p in polygons.size():
-		for index in polygons[p]:
-			var key := Vector3i((points[index] * 20.0).round())
-			if seen.has(key):
-				group[find.call(p)] = find.call(seen[key])
-			else:
-				seen[key] = p
-	var size := {}
-	for p in polygons.size():
-		var root: int = find.call(p)
-		size[root] = size.get(root, 0) + 1
-	var yard := 0
-	for root: int in size:
-		if size[root] > size.get(yard, 0):
-			yard = root
-	mesh.clear_polygons()
-	for p in polygons.size():
-		if find.call(p) == yard:
-			mesh.add_polygon(polygons[p])
+		blocked.append(Rect2(CAR.x - 1.5, CAR.z - 1.9, 3.0, 0.9))
+	return Walkable.again(map, blocked)

@@ -26,6 +26,8 @@ const DIP := 5.0
 const GAP := 0.25
 
 var table := {}
+## Seconds each line takes, as a share of its own: tests listen faster.
+var hurry: float = 1.0
 ## Every line that has started, in order: tests read it.
 var heard: Array[StringName] = []
 var _now := {}
@@ -83,6 +85,15 @@ func say(id: StringName, from: Node3D = null, urgent: bool = false) -> Line:
 	return line
 
 
+## A speaker is shot: what it was saying stops mid word, and what it had still to say is gone.
+func silence(through: StringName) -> void:
+	for line: Line in _queue.get(through, []):
+		line.done = true
+	if _queue.has(through):
+		_queue[through].clear()
+	_end(through)
+
+
 func busy() -> bool:
 	return not _now.is_empty() or _queue.values().any(func(list: Array) -> bool: return not list.is_empty())
 
@@ -114,9 +125,10 @@ func _start(channel: StringName) -> void:
 func _sound(line: Line) -> void:
 	var path := VOICES % line.id
 	if not ResourceLoader.exists(path):
+		line.seconds *= hurry
 		return
 	var stream := load(path) as AudioStream
-	line.seconds = maxf(stream.get_length(), 0.3)
+	line.seconds = maxf(stream.get_length(), 0.3) * hurry
 	if line.through == &"radio" or not is_instance_valid(line.from):
 		var flat := AudioStreamPlayer.new()
 		flat.stream = stream

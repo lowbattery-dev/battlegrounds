@@ -67,6 +67,8 @@ var show_briefing: bool = true
 var curtain: Callable
 ## Rounds the player has fired, for the card at the end.
 var shots: int = 0
+## Things eyes do not see well through, such as hung nets: (from, to) -> bool.
+var screens: Callable
 var hud: CanvasLayer
 
 var _take: Take
