@@ -443,7 +443,7 @@ func _part_flare() -> void:
 func _part_die() -> void:
 	await walk(Vector3(-28.6, 0, 5.0))
 	await die_and_return("slip")
-	check("the gate is shut again", mission.get(&"gate").position.y < 2.0, mission.get(&"gate").position)
+	check("the gate is shut again", mission.world_set.get(&"_gate_open") < 0.05, mission.world_set.get(&"_gate_open"))
 	# On to each later checkpoint in turn, without replaying what leads there.
 	mission.checkpoint_state = {"beat": 1, "memory": {}, "at": Transform3D(Basis.IDENTITY, Vector3(-25.2, 0.05, -9.2))}
 	die()
