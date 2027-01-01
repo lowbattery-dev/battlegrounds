@@ -288,7 +288,7 @@ func _part_loud() -> void:
 	hold([])
 	check("a loud shot raises the alarm", await until(func() -> bool: return mission.alarmed, 3.0))
 	await kill_all()
-	await walk(Vector3(-13.3, 0.0, -0.4))
+	await go(Vector3(-13.3, 0.0, -0.4))
 	await play_door()
 	check("loud way: the first pair comes", &"l2_090" in mission.voice.heard)
 	await play_cabin()
