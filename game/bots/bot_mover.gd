@@ -130,8 +130,10 @@ func direction(delta: float) -> Vector3:
 	if _side_left > 0.0:
 		_side_left -= delta
 		way = _side
-	# Turns are eased so the feet never flicker between two answers.
-	_heading = way if _heading == Vector3.ZERO or _heading.dot(way) < -0.3 else _heading.slerp(way, 1.0 - exp(-delta * 16.0)).normalized()
+	# Turns are eased so the feet never flicker between two answers. Less than a quarter of a degree is there
+	# already: so small an angle has no axis to turn about.
+	var close := _heading.dot(way)
+	_heading = way if _heading == Vector3.ZERO or close < -0.3 or close > 0.99999 else _heading.slerp(way, 1.0 - exp(-delta * 16.0)).normalized()
 	_repath_in -= delta
 	if _repath_in <= 0.0 and bot.on_ground:
 		_plan()
