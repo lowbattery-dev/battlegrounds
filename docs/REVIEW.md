@@ -43,6 +43,7 @@ Worst first within each kind. "Repair" is the reviewer's advice, not yet proven.
 **8. The soldier, his gun and his boots have stair-step edges two to three pixels high and look soft.**
 - Where: Main menu and Play page at 1920x1080 and 1280x720
 - Repair: Draw the soldier at full size with 4x smooth edges over the small soft hall.
+- State: repaired on 1 January: soldier and gun have a sharp picture of their own.
 
 **9. On some guns the trigger hand is not holding the gun: it hangs beside or under the grip with background showing through.**
 - Where: Lobby soldier with SPAS-12 and M60

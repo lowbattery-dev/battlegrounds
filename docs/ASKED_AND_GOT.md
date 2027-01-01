@@ -7,10 +7,10 @@ Rule 4 of this project (`CLAUDE.md`): your wishes next to what the game really d
 
 | You asked for | You get today | What is missing |
 |---|---|---|
-| The player in the lobby must look cool, not like gibberish | **Nearly.** A real, photographed soldier with mask, goggles and five outfits stands in the lobby and in matches, for both sides | At full screen his outline and the gun's show stair-steps; his trousers and sleeves are one flat blue-grey |
-| The fifteen graphics features in the lobby as well | **Mostly.** A boathouse at night behind every menu: waves, water one sees through, lamps, steam, mirror on the wet floor, light beam of a lighthouse, soft focus, glow, colour grade | Soldier and gun show stair-steps, the workshop ends in a black strip at the bottom, and the menu is not smooth yet (19 to 38 pictures a second on a busy PC) |
+| The player in the lobby must look cool, not like gibberish | **Yes, with rough spots.** A real, photographed soldier with mask, goggles and five outfits, drawn sharp, with lamps, a shadow and his mirror image on the wet floor | He stands stiffly; the hand is off the grip on SPAS-12 and M60; his trousers and sleeves are one flat blue-grey |
+| The fifteen graphics features in the lobby as well | **Mostly.** A boathouse at night behind every menu: waves, water one sees through, lamps, steam, mirror on the wet floor, light beam of a lighthouse, soft focus, glow, colour grade | Blocks in the haze when the lighthouse looks in; speed not measured on a quiet PC |
 | Story mode in the menu | **Yes.** Under "Play", and as fourth mode. Missions 1, 2 and 3 play from start to end | Nobody has played them by hand yet. In mission 3 the check can no longer sneak in unseen or push the ladder off. Gade (67) and Nan (58) look forty years too young. 4 and 5 not begun |
-| Finish the whole game today | **No.** Paused at 16:33 and again at 19:52, as you asked | About 27 %, 10 to 12 hours of work, from 4 January on |
+| Finish the whole game today | **No.** Paused at 16:33 and again at 19:52, as you asked | About 25 %, 10 to 12 hours of work, from 4 January on |
 | Commits on GitHub all the time | **Yes.** The crews' unfinished work is there too, on its own branches | |
 
 ## Your wishes of the night of 29 December

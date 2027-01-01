@@ -2,18 +2,18 @@
 
 How far the game has come, and where to pick it up. Newest entry first. (This file was called LOG.md until 27 December.)
 
-**Now:** paused on 1 January 2027 at 15:58, after the small part the owner asked for (missions 1 and 2, sounds, a new version to play). No helper and no program is running. Everything is saved on GitHub.
+**Now:** paused on 1 January 2027 at 16:10, after the small part the owner asked for (missions 1 and 2, sounds, a new version to play) and the sharp soldier in the lobby. No helper and no program is running. Everything is saved on GitHub.
 **To resume, tell Claude:** "Read LOGS.md and carry on from where you left off."
-**To play:** double-click `Play Battlegrounds.bat` in this folder. It starts the program made on 1 January at 15:55. New in it: missions 1 and 2 from start to end, repaired sounds, the fuel hut on Drydock with its door free.
-**How far:** about 73 % is done, about 27 % is left: 10 to 12 hours of work (see "How long").
+**To play:** double-click `Play Battlegrounds.bat` in this folder. It starts the program made on 1 January at 16:06. New in it: a sharp soldier in the lobby, missions 1 and 2 from start to end, repaired sounds, the fuel hut on Drydock with its door free.
+**How far:** about 75 % is done, about 25 % is left: 10 to 12 hours of work (see "How long").
 **Limit:** stop, log and push when the weekly Claude limit reaches 70 %. On 1 January it already stood at 72 % (the owner's own work); the owner allowed a small part up to 75 %. It starts again on 4 January 2027 at 20:00: **go on then, not before, unless the owner says so.** Four helpers use about 2 % of the week in an hour, working alone about 1 %. By day at most three or four helpers: the owner needs the 5-hour limit for office work.
 
 ## Where things stand on 1 January 2027
 
 | Part | In the game (main line) | Still wrong or missing |
 |---|---|---|
-| **Soldiers** | Real, photographed people: five outfits in the lobby, three people a side in matches, fingers closed round the guns | Stair-steps on his outline at full screen; stiff, square stance; trousers one flat blue-grey; the trigger hand is off the grip on SPAS-12 and M60; sniper rifles are carried upright like a pole |
-| **Lobby** | The boathouse at night behind every page | A black strip at the bottom of the workshop, blocks in the haze, the small map covers his leg, "Look through the sight" shows a bare test place. Not smooth: 19 to 38 pictures a second on a busy PC. It is still built, and thrown away again, behind the loading card of every match (in the fight itself it is gone: checked) |
+| **Soldiers** | Real, photographed people: five outfits in the lobby, three people a side in matches, fingers closed round the guns; in the lobby he and the gun are sharp, with smooth edges | Stiff, square stance; trousers one flat blue-grey; the trigger hand is off the grip on SPAS-12 and M60; sniper rifles are carried upright like a pole |
+| **Lobby** | The boathouse at night behind every page | Blocks in the haze, the small map covers his leg, "Look through the sight" shows a bare test place. Not measured on a quiet PC: the hall is drawn only every second picture now, the soldier costs 4 to 5 ms more each picture. It is still built, and thrown away again, behind the loading card of every match (in the fight itself it is gone: checked) |
 | **Story in the menu** | Page "Story" under "Play", and as fourth mode | |
 | Mission 1, Low Tide | **Plays from start to end**, quietly and loudly: slip, compass, net sheds, office, fight at the dry dock, fuel hut, lamp house | No person has played it; no reviewer has seen it |
 | Mission 2, Cut the Line | **Plays from start to end**, quietly and loudly: under the wagons, the chained van, the signal cabin, the charges, out in 45 seconds | No person has played it; no reviewer has seen it |
@@ -57,13 +57,13 @@ Why: the maps ask too much of the small graphics chip (Drydock about 290,000 tri
 ## Next steps, in order
 
 1. ~~Missions 1 and 2, sound repairs~~: done on 1 January.
-2. **Repair the reviewer's list** (`docs/REVIEW.md`), worst first: sharp soldier and gun, the hands on SPAS-12 and M60, stance, black strip, mouths, the ages of Gade, Nan, Marrow and Vesk; and the two broken things in mission 3. Then a second reviewer. The look at speed and mission 3 was cut off by the pause: do it again.
+2. **Repair the reviewer's list** (`docs/REVIEW.md`), worst first: the hands on SPAS-12 and M60, stance, mouths, the ages of Gade, Nan, Marrow and Vesk; and the two broken things in mission 3. Then a second reviewer. The look at speed and mission 3 was cut off by the pause: do it again.
 3. Second shift: missions 4 and 5 with their two new places, ranks, weapon colours, settings, pictures of the maps (`menus.md`), fair fights and cheaper rules (`rules.md`).
 4. Speed on a quiet PC, all three maps and the lobby, with the finished program (`node build/heavy.js --alone --max 500 -- sh build/speed.sh`, `--test=lobby --only=speed`): goal 60 on average, slowest hundredth above 45, the lobby open in under a second.
 5. Play everything like a person: every mode on every map, every killstreak, every mission. Then a brand-new agent from A to Z (`build/wip-27-dec/notes/playtest_BRIEF.md`), then repairs.
 6. The last: gloves (the strict hand check fails on all nine guns the reviewer tried), 24 gun textures (`sh art/guns/bake_all.sh`), removal of what the old look needed, the final program. Later the 32 further guns.
 
-**How long:** about 10 to 12 hours of work: the reviewer's list 1.5 to 2, second shift with reviews 3 to 4, speed 1, playing by hand and repairing 2, the new agent's test and repairs 1.5 to 2, the last things 1. With a fresh weekly limit from 4 January, 20:00, it can be done in two nights.
+**How long:** about 10 to 12 hours of work: the reviewer's list 1 to 1.5, second shift with reviews 3 to 4, speed 1, playing by hand and repairing 2, the new agent's test and repairs 1.5 to 2, the last things 1. With a fresh weekly limit from 4 January, 20:00, it can be done in two nights.
 
 ## How to go on with the crews
 
@@ -161,7 +161,7 @@ In order: movement and shooting (72 checks), every gun against its numbers (abou
 
 ## Entries
 
-### 1 January 2027, 15:25 to 15:58
+### 1 January 2027, 15:25 to 16:10
 
 - The owner: "start from where you had left off", and how many hours are left. The weekly limit stood at 72 %, above the owner's stop at 70 %: asked first. The owner chose a small part now, alone and up to 75 %, the rest from Monday evening.
 - **Mission 2** is in the game: 13 of 13 quietly, 7 of 7 loudly, 6 of 6 dying at each checkpoint, 4 of 4 running out of time.
@@ -169,9 +169,12 @@ In order: movement and shooting (72 checks), every gun against its numbers (abou
 - Why mission 1 could never be finished: on the map itself a stack of crates stood right through the wall of the fuel hut and blocked its door, in every match too. It is gone. People of the story also walked through the stone walls of the slip, because their paths did not know them: the walkable ground is now worked out again when a mission starts (43 ms), in one place for all missions (`game/story/walkable.gd`).
 - Seen in the pictures and repaired: five fire extinguishers hung in the air on their floor stands, two fuel cans hovered.
 - Sounds: points 6, 7 and 16 of the review. The loudness check of a fight passes 21 of 21 (20 before).
+- **The soldier and the gun in the lobby are sharp:** they are drawn in a picture of their own, as large as the screen and with smooth edges, over the small soft hall (`game/ui/lobby/place/star.gd`). The work bench fills the workshop's picture: no black strip.
 - Bots: turning by a tiny angle raised an error (98 times in one mission).
+- The Story page shows pictures of missions 1 and 2 themselves.
 - Checks on the main line: movement 88 of 88, thrown things 35 of 35, gadgets 20 of 20, match rules 23 of 23, lobby 7 of 7, all ways on Drydock. The new program: Story page, lobby, missions 1 and 2 opened and closed cleanly.
-- Not done: playing by hand, listening, the rest of the reviewer's list.
+- Not done: playing by hand, listening, the rest of the reviewer's list, speed on a quiet PC.
+- The weekly limit went from 72 to 74 %.
 
 ### 30 December 2026, 18:47 to 19:52
 

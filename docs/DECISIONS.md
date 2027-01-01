@@ -5,6 +5,9 @@ Newest first.
 
 | Date | Question | Decision | Why |
 |---|---|---|---|
+| 1 Jan | A stack of crates on Drydock stood through the wall of the fuel hut. Where should it go? | Away. The hut itself already blocks that long view | It hid the hut's door, in matches and in mission 1, where Gade has to come out of it |
+| 1 Jan | In mission 1 a guard brings a flare if you wait 90 seconds at the hut. Your team now often shoots both guards before. Is that right? | Yes, it stays | Without guards there is no danger, and it would look odd if your team only watched |
+| 1 Jan | How can the soldier in the lobby be sharp on this small graphics chip? | He gets a picture of his own; the boathouse behind him is drawn only every second picture while the camera stands | You look at him, not at the rain behind him |
 | 30 Dec | Why did the lobby soldier look like a dummy, and what replaces him? | All people in the game now come from a free library by Microsoft (MIT licence): photographed clothes and faces, and movements recorded from real people. Our own badges and colours are painted on | A body built by arithmetic never looks like a filmed one. The explosions became good the same way: with real source material |
 | 30 Dec | Where does the soldier stand in the lobby? | In the boathouse of Lantern, our side in the story: at night, rain outside, a boat in dark water, lamps, steam, and the beam of a lighthouse that sweeps through the hall | All fifteen features you listed have a natural place there, and it belongs to our own story |
 | 30 Dec | Where does one find the story? | "Story" stands in the main menu under "Play", and as fourth choice of mode on the play page. Missions open one after another; a line "Play any mission" opens every finished one | You asked to see it in the menu, and you should be able to look at everything |
