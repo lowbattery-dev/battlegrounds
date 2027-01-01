@@ -254,7 +254,8 @@ func carry_out(delta: float) -> void:
 				else:
 					goal = route[_leg]
 					face = Vector3.INF
-					if global_position.distance_to(goal) < 1.3:
+					# Out of a room one has to be clear of the door posts before one turns off.
+					if global_position.distance_to(goal) < (0.75 if _leg < _straight else 1.3):
 						_leg += 1
 						if _leg >= route.size():
 							at = end
