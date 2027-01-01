@@ -154,9 +154,10 @@ static func _cover(kit: DrydockKit) -> void:
 	kit.crate_stack(Vector3(27.0, 0, -14.6), Vector3(1.4, 1.1, 1.4), -20.0)
 	for at: Array in [[-2.0, -9.4], [-1.3, -9.9], [12.6, -9.6], [-19.0, -19.6], [19.6, -13.8], [-25.0, -12.0]]:
 		kit.drum(Vector3(at[0], 0, at[1]), [Color("d9782d"), Color("4a5258"), BLUE][absi(int(at[0])) % 3])
-	# Tall stacks that break the long diagonals from one end yard into the other.
+	# Tall stacks that break the long diagonals from one end yard into the other. In the north-east the fuel
+	# hut does that by itself, and its door has to stay free.
+	kit.crate_stack(Vector3(-23.6, 0, -18.0), Vector3(1.4, 2.2, 2.8), -4.0)
 	for side: float in [-1.0, 1.0]:
-		kit.crate_stack(Vector3(side * 23.6, 0, -18.0), Vector3(1.4, 2.2, 2.8), 4.0 * side)
 		kit.crate_stack(Vector3(side * 23.8, 0, -5.8), Vector3(1.3, 2.2, 2.4), -5.0 * side, OLIVE)
 	# A winch and a coil of hawser by the edge.
 	kit.box(Vector3(-20.0, 0.25, -16.8), Vector3(1.8, 0.5, 1.0), Color("24282b"), &"metal", 0.0, 0.05, M)
