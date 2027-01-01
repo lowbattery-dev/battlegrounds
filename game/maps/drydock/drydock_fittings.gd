@@ -119,14 +119,14 @@ static func cabinet(kit: DrydockKit, at: Vector3, yaw: float) -> void:
 static func _indoors(kit: DrydockKit) -> void:
 	var keep := kit.keep
 	kit.keep = true
-	# Clocks over the doors inside, extinguishers beside them.
+	# Clocks over the doors inside, extinguishers on their floor stands beside them, each under its red plate.
 	for spot: Array in [[Vector3(-14.0, 2.45, 20.86), PI], [Vector3(10.64, 2.4, 14.2), PI * 0.5], [Vector3(2.8, 2.5, 20.86), PI]]:
 		kit.fine.model("yd_wall_clock", Transform3D(Basis(Vector3.UP, spot[1]).scaled(Vector3.ONE * 1.2), spot[0]))
-	for spot: Array in [[Vector3(-18.9, 0.35, 10.34), 0.0], [Vector3(14.0, 0.35, 10.34), 0.0], [Vector3(-5.66, 0.35, 14.3), PI * 0.5],
-			[Vector3(-8.34, 0.35, 11.7), -PI * 0.5]]:
+	for spot: Array in [[Vector3(-18.9, 0.0, 10.34), 0.0], [Vector3(14.0, 0.0, 10.34), 0.0], [Vector3(-5.66, 0.0, 14.3), PI * 0.5],
+			[Vector3(-8.34, 0.0, 11.7), -PI * 0.5]]:
 		var turn := Basis(Vector3.UP, spot[1])
 		kit.fine.model("yd_extinguisher", Transform3D(turn, spot[0]))
-		kit.box((spot[0] as Vector3) + Vector3.UP * 0.33 - turn.z * 0.12, Vector3(0.2, 0.3, 0.02), Color("a8432f"), &"", rad_to_deg(spot[1]), 0.0)
+		kit.box((spot[0] as Vector3) + Vector3.UP * 1.2 - turn.z * 0.12, Vector3(0.2, 0.3, 0.02), Color("a8432f"), &"", rad_to_deg(spot[1]), 0.0)
 	# Cartons and gas bottles on the shelves' ends and by the benches.
 	for spot: Array in [[Vector3(-11.0, 0.9, 18.7), 0.9], [Vector3(17.6, 0.9, 12.6), 0.8], [Vector3(11.3, 0.9, 18.4), 0.7]]:
 		kit.fine.model("yd_gas_bottle", Transform3D(Basis(Vector3.UP, 0.7).scaled(Vector3.ONE * float(spot[1])), spot[0]))

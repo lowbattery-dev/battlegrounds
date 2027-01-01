@@ -494,6 +494,7 @@ static func _yard_wall(kit: DrydockKit) -> void:
 static func _hut(kit: DrydockKit) -> void:
 	var front := on(24.0, -17.9, Vector3.BACK)
 	wall_box(kit, front, -1.9, 0.9, false, 2.5)
-	_thing(kit, front, "yd_extinguisher", Vector3(1.0, 0.35, 0.02), Vector3.ONE * 0.9)
+	_thing(kit, front, "yd_extinguisher", Vector3(1.0, 0.0, 0.02), Vector3.ONE * 0.9)
+	kit.contact(front * Vector3(1.0, 0.0, 0.14), Vector2(0.24, 0.24), 0.0, 0.5, 0.14)
 	eaves(kit, on(24.0, -17.95, Vector3.BACK), 5.4, 2.74)
 	cables(kit, front, -2.4, 2.4, 2.45)

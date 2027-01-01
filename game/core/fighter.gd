@@ -884,10 +884,11 @@ func _start_melee() -> void:
 	state.stab_kind = melee_kind
 	weapon.cancel_reload()
 	melee_started.emit()
-	_knife_sound(&"knife_swing")
+	own_sound(&"knife_swing")
 
 
-func _knife_sound(sound: StringName) -> void:
+## A noise this fighter makes: in the ears for yourself, from where they stand for everybody else.
+func own_sound(sound: StringName) -> void:
 	if own_ears:
 		Sfx.play(sound)
 	else:
@@ -943,7 +944,7 @@ func _cut(box: Hitbox, way: Vector3, damage: float) -> void:
 	# Blood along the way the blade went.
 	for along: float in [-0.14, 0.0, 0.14]:
 		Fx.impact(hit.position + way * along, hit.normal, hit.surface, way, box)
-	_knife_sound(&"knife_hit")
+	own_sound(&"knife_hit")
 
 
 ## Nobody there: a wall close in front is scratched.
@@ -1049,7 +1050,7 @@ func _dive() -> void:
 	weapon.cancel_reload()
 	velocity = -Basis(Vector3.UP, deg_to_rad(yaw)).z * DIVE_SPEED + Vector3.UP * DIVE_LIFT
 	dived.emit()
-	Sfx.play(&"dive")
+	own_sound(&"dive")
 
 
 ## Stairs and kerbs: if something low blocks the way, lift the body onto it.

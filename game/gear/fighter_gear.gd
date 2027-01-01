@@ -114,7 +114,7 @@ func _take_out(id: StringName, button: StringName) -> void:
 	me.weapon.cancel_reload()
 	me.grenade_started.emit()
 	if id != &"axe":
-		Sfx.play(&"grenade_pin")
+		me.own_sound(&"grenade_pin")
 
 
 func let_go(too_late: bool) -> void:
@@ -142,7 +142,7 @@ func let_go(too_late: bool) -> void:
 	me.throw_left = RECOVER
 	me.state.throws += 1
 	me.grenade_thrown.emit()
-	Sfx.play(&"grenade_throw")
+	me.own_sound(&"grenade_throw")
 
 
 ## An axe picked back up, or found by someone who carries them.
@@ -200,7 +200,7 @@ func tick_gadget(delta: float) -> void:
 		_spot = Gadget.spot(me, kind)
 		if _spot.ok:
 			placing = 0.0
-		else:
+		elif me is Player:
 			GearSound.play(&"no_fit", -6.0)
 		return
 	if not me.just_pressed(&"gadget") or me.hands_busy():
