@@ -22,7 +22,7 @@ func _ready() -> void:
 			shots = argument.trim_prefix("--shots=").split(",")
 	for i in 90:
 		await get_tree().process_frame
-	var ports := {"picture": stage._theatre.viewport, "mirror": stage._theatre._mirror, "below": stage._theatre._below, "window": get_viewport()}
+	var ports := {"picture": stage._theatre.viewport, "mirror": stage._theatre._mirror, "below": stage._theatre._below, "star": stage._theatre.star, "window": get_viewport()}
 	for port: Viewport in ports.values():
 		RenderingServer.viewport_set_measure_render_time(port.get_viewport_rid(), true)
 	var count := 0

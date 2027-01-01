@@ -10,6 +10,7 @@ const Hall := preload("res://ui/lobby/place/hall.gd")
 const Outside := preload("res://ui/lobby/place/outside.gd")
 const Scatter := preload("res://ui/lobby/place/scatter.gd")
 const Mirror := preload("res://ui/lobby/place/mirror.gd")
+const Star := preload("res://ui/lobby/place/star.gd")
 const WATER := preload("res://ui/lobby/place/water.gdshader")
 const STEAM := preload("res://ui/lobby/place/steam.gdshader")
 const PICTURE := preload("res://ui/lobby/place/picture.gdshader")
@@ -37,6 +38,8 @@ const LAMPS := [
 
 var viewport := SubViewport.new()
 var camera := Camera3D.new()
+## The soldier or the gun, in a sharp picture of his own.
+var star: Star
 ## Rises from 0 to 1 once the hall stands, for the pages to fade it in.
 var shown := 0.0
 
@@ -45,7 +48,7 @@ var _hall: Hall
 var _built := false
 var _materials: Array[ShaderMaterial] = []
 var _outside := Outside.new()
-var _mirror := Mirror.new(true, 1 | 16)
+var _mirror := Mirror.new(true, 1 | 16 | Star.LAYER)
 var _below := Mirror.new(false, Hall.UNDER_WATER)
 var _water := ShaderMaterial.new()
 var _picture := ShaderMaterial.new()
@@ -71,6 +74,8 @@ var _by_hand := Vector2.ZERO
 var _time := 0.0
 var _lean := Vector2.ZERO
 var _turn_of := false
+## The hall is drawn every second picture while the camera stands: is it this one's turn?
+var _hall_turn := false
 
 
 func _init() -> void:
@@ -80,7 +85,7 @@ func _init() -> void:
 	add_child(viewport)
 	camera.near = 0.05
 	camera.far = 400.0
-	camera.cull_mask = 0xFFFFF & ~Hall.UNDER_WATER
+	camera.cull_mask = 0xFFFFF & ~Hall.UNDER_WATER & ~Star.LAYER
 	viewport.add_child(camera)
 	viewport.add_child(_mirror)
 	viewport.add_child(_below)
@@ -133,6 +138,8 @@ func _build_air() -> void:
 	air.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var world := WorldEnvironment.new()
 	world.environment = air
+	star = Star.new(viewport.find_world_3d(), air)
+	add_child(star)
 	viewport.add_child(world)
 	for i in LAMPS.size():
 		var lamp := _lamp(LAMPS[i][0], LAMPS[i][1], LAMPS[i][2])
@@ -141,10 +148,10 @@ func _build_air() -> void:
 		lamp.directional_shadow_max_distance = 9.0
 		lamp.shadow_blur = 2.0
 		# Only the soft box reaches the floor, or the blue ones behind make it gleam like water.
-		lamp.light_cull_mask = 1 | Hall.ON_FLOOR if i == 0 else 1
+		lamp.light_cull_mask = (1 | Hall.ON_FLOOR if i == 0 else 1) | Star.LAYER
 		_key_lamps.append(lamp)
 	_beam_lamp = _lamp(Vector3(0.0, 0.2, -1.0), Color(0.75, 0.86, 1.0), 0.0)
-	_beam_lamp.light_cull_mask = 1
+	_beam_lamp.light_cull_mask = 1 | Star.LAYER
 
 
 func _lamp(from: Vector3, colour: Color, energy: float) -> DirectionalLight3D:
@@ -152,6 +159,8 @@ func _lamp(from: Vector3, colour: Color, energy: float) -> DirectionalLight3D:
 	lamp.basis = Basis.looking_at(-from.normalized())
 	lamp.light_color = colour
 	lamp.light_energy = energy
+	# A lamp lights only the pictures whose camera sees one of its own layers.
+	lamp.layers = 1 | Star.LAYER
 	viewport.add_child(lamp)
 	return lamp
 
@@ -338,6 +347,7 @@ func show_gun(gun: WeaponData) -> void:
 	_box = Studio.dress(_model, Viewmodel.model_for(gun))
 	# Against the lit bench the steel needs more of the soft box than it did against black.
 	_expose(_model, 2.1)
+	Star.take(_model)
 	if fresh:
 		_by_hand = Vector2.ZERO
 
@@ -363,7 +373,7 @@ func _frame(point: Vector3, far: float, yaw: float, tilt: float, shift: Vector2,
 	var aside := Vector3(-shift.x * 2.0 * far * up * aspect, -shift.y * 2.0 * far * up, 0.0)
 	var at := GUN_AT + point + aside
 	_go({"from": at + Vector3(0.0, far * 0.16, far), "to": at, "fov": GUN_FOV, "yaw": yaw, "tilt": tilt, "focus_at": far,
-			"sharp": sharp, "falloff": falloff, "blur": 0.012 if soft else 0.005, "shade": Vector4(0.7, 0.55, 0.3, 0.0),
+			"sharp": sharp, "falloff": falloff, "blur": 0.012 if soft else 0.005, "shade": Vector4(0.7, 0.55, 0.3, 0.55),
 			"glass_a": Vector4.ZERO, "glass_b": Vector4.ZERO})
 
 
@@ -421,8 +431,9 @@ func _process(delta: float) -> void:
 	if view == null and get_tree().root.get_camera_3d() != null:
 		queue_free()
 		return
-	var mode := SubViewport.UPDATE_ALWAYS if view != null else SubViewport.UPDATE_DISABLED
-	viewport.render_target_update_mode = mode
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if view != null else SubViewport.UPDATE_DISABLED
+	if view == null:
+		star.follow(camera, star.size, false)
 	if not _built:
 		if _hall.poll(_materials):
 			_finish_building()
@@ -432,11 +443,19 @@ func _process(delta: float) -> void:
 	shown = minf(shown + delta * 2.5, 1.0)
 	_time += delta
 	var mouse := view.get_viewport().get_mouse_position() / view.get_viewport().get_visible_rect().size
+	var leant := _lean
 	_lean = _lean.lerp((mouse - Vector2(0.5, 0.5)).clamp(Vector2(-0.5, -0.5), Vector2(0.5, 0.5)), minf(delta * 2.0, 1.0))
 	_step(delta)
 	_size_to(view)
 	_beam()
-	_second_eyes()
+	# Nothing in the hall moves fast: half its pictures are enough while the camera stands. The soldier or the
+	# gun in front is drawn every time.
+	var calm := is_still() and leant.distance_to(_lean) < 0.0015
+	_hall_turn = not _hall_turn or not calm
+	if calm:
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE if _hall_turn else SubViewport.UPDATE_DISABLED
+	if not calm or not _hall_turn:
+		_second_eyes()
 	_floor()
 	if _fore:
 		_fore.visible = _place == &"main" and not _gun_mode
@@ -448,6 +467,12 @@ func _process(delta: float) -> void:
 		_spin.basis = Basis(Vector3.RIGHT, _now.tilt + _by_hand.y) * Basis(Vector3.UP, _now.yaw + _by_hand.x + sway)
 	elif _soldier and _soldier.visible:
 		_soldier.look_at_eye(camera.position)
+	star.follow(camera, _full_size(view), _gun_mode or _soldier != null and _soldier.visible)
+
+
+## As many dots as the page has on the screen.
+func _full_size(view: Control) -> Vector2i:
+	return Vector2i((view.size * view.get_screen_transform().get_scale()).round()).max(Vector2i(2, 2))
 
 
 func _size_to(view: Control) -> void:

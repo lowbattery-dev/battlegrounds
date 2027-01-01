@@ -17,6 +17,8 @@ static var _shared: Theatre
 
 var _theatre: Theatre
 var _picture := TextureRect.new()
+## The soldier or the gun, sharp, over the hall's picture.
+var _star := TextureRect.new()
 var _place: StringName = &"main"
 var _soldier_gun: WeaponData
 var _gun: WeaponData
@@ -25,11 +27,15 @@ var _framing := Callable()
 
 
 func _ready() -> void:
-	_picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_picture.modulate.a = 0.0
-	add_child(_picture)
+	for sheet: TextureRect in [_picture, _star]:
+		sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		sheet.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sheet.modulate.a = 0.0
+		add_child(sheet)
+	var grade := ShaderMaterial.new()
+	grade.shader = preload("res://ui/lobby/place/star.gdshader")
+	_star.material = grade
 	visibility_changed.connect(_take_over)
 	# A page may have said where it looks from before it stood in the tree.
 	_take_over()
@@ -44,6 +50,7 @@ func _place_of() -> Theatre:
 		_theatre = _shared
 		_theatre.join(self)
 		_picture.texture = _theatre.viewport.get_texture()
+		_star.texture = _theatre.star.get_texture()
 	return _theatre
 
 
@@ -80,6 +87,8 @@ func _take_over() -> void:
 func _process(_delta: float) -> void:
 	if is_visible_in_tree():
 		_picture.modulate.a = _place_of().shown
+		_star.modulate.a = _picture.modulate.a
+		_star.visible = _theatre.star.render_target_update_mode != SubViewport.UPDATE_DISABLED
 
 
 ## Where this page looks from: &"main", &"play", &"kit", &"settings", &"story" or &"rewards".

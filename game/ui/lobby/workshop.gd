@@ -173,7 +173,8 @@ func _pick_place(place: StringName) -> void:
 func _view_place() -> void:
 	var shift := Vector2(-0.035, 0.035)
 	if _place == &"":
-		_stage.look_whole((size.x - LEFT_WIDE - RIGHT_WIDE - 190.0) / maxf(size.x, 1.0), shift, false)
+		# A little lower than the close looks, or the picture would end below the front edge of the bench.
+		_stage.look_whole((size.x - LEFT_WIDE - RIGHT_WIDE - 190.0) / maxf(size.x, 1.0), Vector2(shift.x, -0.058), false)
 		return
 	var view: Array = VIEWS.get(_place, VIEWS[&"trigger"])
 	var point := Places.point(_bare(), _place)

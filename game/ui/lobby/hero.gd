@@ -4,6 +4,7 @@ extends Node3D
 ## Give him a kit with show_kit() and the camera with look_at_eye(). He brings no lamps of his own.
 
 const Studio := preload("res://ui/gun_studio.gd")
+const Star := preload("res://ui/lobby/place/star.gd")
 ## Outfit by the kit's place: Assault, Quiet, Close, Long Shot, Support.
 const OUTFITS: Array[String] = ["lantern_assault", "lantern_quiet", "lantern_close", "lantern_long", "lantern_support"]
 ## How far he is turned from the camera: his left shoulder leads.
@@ -108,8 +109,22 @@ func _wear(outfit: String) -> void:
 	# His own material, so that he can fade without the others of his kind doing so.
 	_body.material_override = SoldierLook.material(outfit, 0, true)
 	_body.material_override.set_shader_parameter(&"rim", 0.1)
+	_body.layers = Star.LAYER
+	_cast_on_the_floor()
 	if first:
 		_clothed = 99.0
+
+
+## He is drawn in a picture of his own: in the hall a double that nobody sees throws his shadow.
+func _cast_on_the_floor() -> void:
+	var double := MeshInstance3D.new()
+	double.mesh = _body.mesh
+	double.custom_aabb = _body.custom_aabb
+	double.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	double.material_override = StandardMaterial3D.new()
+	_body.add_child(double)
+	double.skin = _body.skin
+	double.skeleton = double.get_path_to(_rig.skeleton)
 
 
 func _take(gun: WeaponData) -> void:
@@ -130,6 +145,7 @@ func _dress_gun() -> void:
 	var dressed := Node3D.new()
 	_gun_holder.add_child(dressed)
 	Studio.dress(dressed, Viewmodel.model_for(_data))
+	Star.take(dressed)
 	dressed.position = Vector3.ZERO
 	SoldierGrip.close(_rig, SoldierLook.person(_outfit), _hold, true)
 
