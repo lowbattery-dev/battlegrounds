@@ -48,6 +48,9 @@ func _draw() -> void:
 func _dangerous(grenade: Thrown) -> bool:
 	if grenade.shooter == player:
 		return grenade.flying_for() > OWN_AFTER
+	# Whoever threw it may be gone by now (a story companion that left, or a body taken away).
+	if not is_instance_valid(grenade.shooter):
+		return true
 	return not Teams.friends(grenade.shooter as Fighter, player)
 
 

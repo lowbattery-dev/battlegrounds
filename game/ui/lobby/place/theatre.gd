@@ -50,7 +50,7 @@ var _below := Mirror.new(false, Hall.UNDER_WATER)
 var _water := ShaderMaterial.new()
 var _picture := ShaderMaterial.new()
 var _key_lamps: Array[DirectionalLight3D] = []
-var _beam_lamp := DirectionalLight3D.new()
+var _beam_lamp: DirectionalLight3D
 var _spin := Node3D.new()
 var _model := Node3D.new()
 var _soldier: Hero
