@@ -32,7 +32,7 @@ const SOUNDS := {
 	&"step_snow": [6, -10.0, &"World", 0.06],
 	&"step_gravel": [6, -9.0, &"World", 0.06],
 	# Kit rattling at a run, and the body of someone hurt or out of breath.
-	&"gear": [4, -13.0, &"World", 0.08],
+	&"gear": [4, -19.0, &"World", 0.08],
 	&"heartbeat": [1, -7.0, &"UI", 0.0],
 	&"breath_hurt": [2, -12.0, &"UI", 0.04],
 	&"breath_run": [2, -13.0, &"UI", 0.04],
@@ -541,7 +541,8 @@ func footstep(surface: StringName, at: Vector3, loudness: float, local: bool) ->
 		if is_instance_valid(_player) and _player.sprinting:
 			play(&"gear")
 	else:
-		play_at(sound, at, level + 6.0)
+		# A few dB under your own at the same pace, so the two are told apart.
+		play_at(sound, at, level + 3.0)
 
 
 func land(surface: StringName, at: Vector3, strength: float) -> void:
