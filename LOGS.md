@@ -4,7 +4,7 @@ How far the game has come, and where to pick it up. Newest entry first. (This fi
 
 **Now:** paused on 1 January 2027 at 16:10, after the small part the owner asked for (missions 1 and 2, sounds, a new version to play) and the sharp soldier in the lobby. No helper and no program is running. Everything is saved on GitHub.
 **To resume, tell Claude:** "Read LOGS.md and carry on from where you left off."
-**To play:** double-click `Play Battlegrounds.bat` in this folder. It starts the program made on 1 January at 16:06. New in it: a sharp soldier in the lobby, missions 1 and 2 from start to end, repaired sounds, the fuel hut on Drydock with its door free.
+**To play:** double-click `Play Battlegrounds.bat` in this folder. It starts the program made on 1 January at 16:05. New in it: a sharp soldier in the lobby, missions 1 and 2 from start to end, repaired sounds, the fuel hut on Drydock with its door free.
 **How far:** about 75 % is done, about 25 % is left: 10 to 12 hours of work (see "How long").
 **Limit:** stop, log and push when the weekly Claude limit reaches 70 %. On 1 January it already stood at 72 % (the owner's own work); the owner allowed a small part up to 75 %. It starts again on 4 January 2027 at 20:00: **go on then, not before, unless the owner says so.** Four helpers use about 2 % of the week in an hour, working alone about 1 %. By day at most three or four helpers: the owner needs the 5-hour limit for office work.
 
