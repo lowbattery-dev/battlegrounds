@@ -12,7 +12,7 @@ Worst first within each kind. "Repair" is the reviewer's advice, not yet proven.
 **1. Mission 1 opens looking at a flat dark grey slab floating over the path. The church tower you must take a bearing on is a plain grey box with a smaller box on top.**
 - Where: Story mission 1, first view and the bearing step (game/story/levels/level1/slip.gd)
 - Repair: Cause: slip.gd builds these with stage.box(), a one-colour box (story/stage.gd line 56). The chain plate is 3.2 x 1.9 m and the tower 5 x 16 x 5 m. The lane walls, nets, fish boxes, chair and kettle are built the same way. Replace them with textured models, or hide what cannot look real. This is the joined copy; crew story1's unmerged work was not looked at.
-- State: seen in the old version of mission 1. The branch `crew/story1` has real models for slip, nets, office and tower: look again when it is joined.
+- State: gone. Mission 1 opens on a real slip with a chain and a church tower against the sun (looked at on 1 January).
 
 **2. When anybody speaks, the open mouth is a solid black hole: no teeth, no tongue.**
 - Where: All nine story people I viewed close up
@@ -33,12 +33,12 @@ Worst first within each kind. "Repair" is the reviewer's advice, not yet proven.
 **6. Other soldiers' grenade pins and throws are heard as if you had pulled the pin yourself.**
 - Where: Any match (game/gear/fighter_gear.gd)
 - Repair: fighter_gear.gd lines 117 and 145 call Sfx.play() for every fighter. Use Sfx.play only when own_ears is true, otherwise Sfx.play_at at the thrower, as _knife_sound() in core/fighter.gd does. The dive sound (core/fighter.gd line 1052) has the same fault in the code; I did not hear it in the log.
-- State: Repaired on the branch `crew/review_look`, not checked yet.
+- State: repaired on 1 January.
 
 **7. The 'cannot place that here' beep sounds in your ears when a bot fails to set down a gadget.**
 - Where: Any match
 - Repair: game/gear/fighter_gear.gd line 204 calls GearSound.play(&"no_fit") with no check for the player, and bots place gadgets through the same code (gear/bot_gear.gd line 200). Add 'if me is Player'.
-- State: Repaired on the branch `crew/review_look`, not checked yet.
+- State: repaired on 1 January.
 
 **8. The soldier, his gun and his boots have stair-step edges two to three pixels high and look soft.**
 - Where: Main menu and Play page at 1920x1080 and 1280x720
@@ -55,7 +55,7 @@ Worst first within each kind. "Repair" is the reviewer's advice, not yet proven.
 **16. Running kit and footsteps are as loud as an enemy rifle 10 m away, and another soldier's steps 8 m off are as loud as your own.**
 - Where: Sound mix
 - Repair: Turn 'gear' and the running step level down (audio/sfx.gd, 'gear' is -13 dB) and lower other people's steps a few dB under your own, or make your own clearly different.
-- State: Made quieter on the branch `crew/review_look`, not measured yet.
+- State: repaired on 1 January, measured: 21 of 21.
 
 ## Visible
 

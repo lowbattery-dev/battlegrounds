@@ -434,6 +434,11 @@ func _part_flare() -> void:
 	await until(func() -> bool: return mission.restarts == 1 and not player.down, 6.0)
 	await wait_line(&"l1_380")
 	armour()
+	# The friends would have shot them long before: here they are meant to last.
+	for each in mission.groups:
+		for man in each.alive():
+			man.health.maximum = 100000.0
+			man.health.current = 100000.0
 	check("after 90 s one of them brings a flare", await until(func() -> bool: return mission.objective_text == "Stop the flare", 120.0), mission.objective_text)
 	check("letting it reach the door fails, and starts again", await until(func() -> bool: return mission.restarts == 2 and not player.down, 40.0), mission.restarts)
 	armour()

@@ -2,24 +2,24 @@
 
 How far the game has come, and where to pick it up. Newest entry first. (This file was called LOG.md until 27 December.)
 
-**Now:** paused on 30 December 2026 at 19:52, at the owner's request. No helper and no program is running. Everything is saved on GitHub.
+**Now:** paused on 1 January 2027 at 15:58, after the small part the owner asked for (missions 1 and 2, sounds, a new version to play). No helper and no program is running. Everything is saved on GitHub.
 **To resume, tell Claude:** "Read LOGS.md and carry on from where you left off."
-**To play:** double-click `Play Battlegrounds.bat` in this folder. It starts the program made on 30 December at 19:43. Everything joined so far is in it: the new soldiers, the lobby in the boathouse, sound and music, the page "Story", mission 3.
-**How far:** about 70 % is done, about 30 % is left: 11 to 13 hours of work (see "How long").
-**Limit:** stop, log and push when the weekly Claude limit reaches 70 %. It stood at 43 % at the pause (the owner's own use included) and starts again on 4 January 2027 at 20:00. Four helpers use about 2 % of the week in an hour. By day at most three or four helpers: the owner needs the 5-hour limit for office work.
+**To play:** double-click `Play Battlegrounds.bat` in this folder. It starts the program made on 1 January at 15:55. New in it: missions 1 and 2 from start to end, repaired sounds, the fuel hut on Drydock with its door free.
+**How far:** about 73 % is done, about 27 % is left: 10 to 12 hours of work (see "How long").
+**Limit:** stop, log and push when the weekly Claude limit reaches 70 %. On 1 January it already stood at 72 % (the owner's own work); the owner allowed a small part up to 75 %. It starts again on 4 January 2027 at 20:00: **go on then, not before, unless the owner says so.** Four helpers use about 2 % of the week in an hour, working alone about 1 %. By day at most three or four helpers: the owner needs the 5-hour limit for office work.
 
-## Where things stand on 30 December, 19:52
+## Where things stand on 1 January 2027
 
 | Part | In the game (main line) | Still wrong or missing |
 |---|---|---|
 | **Soldiers** | Real, photographed people: five outfits in the lobby, three people a side in matches, fingers closed round the guns | Stair-steps on his outline at full screen; stiff, square stance; trousers one flat blue-grey; the trigger hand is off the grip on SPAS-12 and M60; sniper rifles are carried upright like a pole |
 | **Lobby** | The boathouse at night behind every page | A black strip at the bottom of the workshop, blocks in the haze, the small map covers his leg, "Look through the sight" shows a bare test place. Not smooth: 19 to 38 pictures a second on a busy PC. It is still built, and thrown away again, behind the loading card of every match (in the fight itself it is gone: checked) |
 | **Story in the menu** | Page "Story" under "Play", and as fourth mode | |
-| Mission 1, Low Tide | Old, half-built version | Branch `crew/story1`: all six beats with real models, the lock at the fuel hut is repaired. Stops in the last beat: Gade cannot get out of the hut's doorway, there is no walking floor inside |
-| Mission 2, Cut the Line | Not yet | Branch `crew/story2` (94c1d3b): the robot passes every part by itself, up to the end that opens mission 3. One run from start to end is still to be done, then join it |
+| Mission 1, Low Tide | **Plays from start to end**, quietly and loudly: slip, compass, net sheds, office, fight at the dry dock, fuel hut, lamp house | No person has played it; no reviewer has seen it |
+| Mission 2, Cut the Line | **Plays from start to end**, quietly and loudly: under the wagons, the chained van, the signal cabin, the charges, out in 45 seconds | No person has played it; no reviewer has seen it |
 | Mission 3, Long Night | Plays to its end; Bas is dragged to the hut | Two checks fail in every run since the joins (three of three) and passed at 14:48: "quietly all the way" and "the ladder was pushed off". Something broke them |
 | People of the story | Nine people with faces, gestures and moving mouths | Mouths are black holes when they speak. Gade (67) and Nan (58) look like young women, Marrow and Vesk (45) too young. Vesk's hair is a black dome, Pell has spikes on his head, the boy stands in a half squat |
-| Sound and music | In the game; 29 of 30 loudness checks pass | Other people's grenade pins sound in your own ears and steps are too loud: repaired on the branch `crew/review_look`, not checked. Nobody shouts in a match. Nobody has listened to it |
+| Sound and music | In the game. Other people's grenade pins, throws and dives are heard from where they stand; kit and steps are quieter | Nobody shouts in a match. Nobody has listened to it |
 | Speed | Lighter smoke and fire, a picture that gets smaller when the chip is too slow, grenades read before the match | Not measured on a quiet PC |
 | Missions 4 and 5, ranks, weapon colours, settings, fair Zone, cheaper rules | | Not begun. Orders are written |
 
@@ -56,18 +56,18 @@ Why: the maps ask too much of the small graphics chip (Drydock about 290,000 tri
 
 ## Next steps, in order
 
-1. **Finish what is nearly done:** mission 2 (`--test=story2 --part=quiet` from start to end, then join), mission 1 (Gade's way out of the hut, then `--test=story --part=quiet,fight,end`, then join), the sound repairs of `crew/review_look` (mechanics, `gear` thrown and gadgets, `mix`). Join with `sh build/round.sh "<checks>" "<branch>|<words>"`.
+1. ~~Missions 1 and 2, sound repairs~~: done on 1 January.
 2. **Repair the reviewer's list** (`docs/REVIEW.md`), worst first: sharp soldier and gun, the hands on SPAS-12 and M60, stance, black strip, mouths, the ages of Gade, Nan, Marrow and Vesk; and the two broken things in mission 3. Then a second reviewer. The look at speed and mission 3 was cut off by the pause: do it again.
 3. Second shift: missions 4 and 5 with their two new places, ranks, weapon colours, settings, pictures of the maps (`menus.md`), fair fights and cheaper rules (`rules.md`).
 4. Speed on a quiet PC, all three maps and the lobby, with the finished program (`node build/heavy.js --alone --max 500 -- sh build/speed.sh`, `--test=lobby --only=speed`): goal 60 on average, slowest hundredth above 45, the lobby open in under a second.
 5. Play everything like a person: every mode on every map, every killstreak, every mission. Then a brand-new agent from A to Z (`build/wip-27-dec/notes/playtest_BRIEF.md`), then repairs.
 6. The last: gloves (the strict hand check fails on all nine guns the reviewer tried), 24 gun textures (`sh art/guns/bake_all.sh`), removal of what the old look needed, the final program. Later the 32 further guns.
 
-**How long:** about 11 to 13 hours of work: missions 1 and 2 about 1, the reviewer's list 1.5 to 2, second shift with reviews 3 to 4, speed 1, playing by hand and repairing 2, the new agent's test and repairs 1.5 to 2, the last things 1. The evening's hour did not make this shorter, because the first review found more to repair. At about 2 % of the weekly limit an hour this just fits before 4 January.
+**How long:** about 10 to 12 hours of work: the reviewer's list 1.5 to 2, second shift with reviews 3 to 4, speed 1, playing by hand and repairing 2, the new agent's test and repairs 1.5 to 2, the last things 1. With a fresh weekly limit from 4 January, 20:00, it can be done in two nights.
 
 ## How to go on with the crews
 
-Every crew works in its own copy of the project (`build/crews/<crew>`) on its own branch (`crew/<crew>`, all on GitHub). To save space only three copies are left: story1, story2, review_look. A new one: `git worktree add build/crews/<crew> crew/<crew>` (a new crew: `-b crew/story4`), then copy `game/.godot` into it, `git merge main`, import.
+Every crew works in its own copy of the project (`build/crews/<crew>`) on its own branch (`crew/<crew>`, all on GitHub). To save space no copy is left; a new one: `git worktree add build/crews/<crew> crew/<crew>` (a new crew: `-b crew/story4`), then copy `game/.godot` into it, `git merge main`, import.
 Orders are in `build/crews/<crew>.md`, the shared brief in `BRIEF.md`, my notes to the crews in `FEEDBACK.md` (newest first), study pictures and notes in `build/reference/`. The plan is `build/crews/crew.js`. All runs of 30 December were stopped: start new ones, with "take over from the branch as it is" in `more`.
 Tools in `build/`: `heavy.js` (traffic light: gives way to the owner, to memory and to disk space; `build/.slow` with a time in it makes all crews slow until then; `build/notice.txt` is shown to every crew after each run), `watch.ps1` (feeds it; start it first with `-Until HH:MM`, after midnight `1.HH:MM`), `push.sh` (backs the branches up every ten minutes; set its end time), `get.js` (Poly Haven and ambientCG), `get_people.js` (people and movements of Microsoft Rocketbox, MIT), `round.sh`, `check.sh`, `wait.sh`, `who.sh`, `final1.sh` and `final2.sh` (prepare all maps, then every check), `speed.sh`, `alarm.ps1`.
 What slows the work in the daytime is memory: Visual Studio Code held about 10 GB.
@@ -83,12 +83,12 @@ What slows the work in the daytime is memory: Visual Studio Code held about 10 G
 | 5 | Bomb, Zone and kill replays | First version in the game, all rules checked |
 | 6 | Menu, settings and ranks | Lobby in a real place with real soldiers, kits, gun workshop, modes, rewards, story page. To do: sharp picture, ranks, weapon colours, complete settings |
 | 7 | Two more maps, loadouts with attachments, killstreaks and perks | First version of everything in the game |
-| 8 | Story with voices | In the menu. Mission 3 plays to its end, mission 2 does so part by part, mission 1 stops in its last beat; 4 and 5 not begun |
+| 8 | Story with voices | In the menu. Missions 1 to 3 play from start to end; 4 and 5 not begun |
 | 9 | Polish and the Windows .exe | The .exe can be made. Polish not started |
 
 ## Known problems
 
-1. Everything in [docs/REVIEW.md](docs/REVIEW.md); mission 3: sneaking in unseen and pushing the ladder off fail in the check; the boathouse is built behind every match's loading card.
+1. Everything in [docs/REVIEW.md](docs/REVIEW.md) except the sounds (6, 7, 16) and the start of mission 1 (1); mission 3: sneaking in unseen and pushing the ladder off fail in the check; the boathouse is built behind every match's loading card.
 2. Speed, see above. Not measured since 29 December.
 3. Nobody has listened to any sound, old or new.
 4. Nobody has played the new modes, maps and killstreaks by hand; they passed their automatic checks and were looked at in still pictures.
@@ -160,6 +160,18 @@ sh art/guns/make.sh ak47 512
 In order: movement and shooting (72 checks), every gun against its numbers (about 470 checks; add `--guns=ak47,m16` for only those), walls, blasts, rockets and bolts (30 checks), attachments (55), grenades, gadgets and perks (parts `thrown`, `gadgets`, `perks`, `bots`), the rules of a match (23; part `full` plays a whole one), a robot running wild to find holes in the map, the frame rate, pictures of the main views, pictures of guns in the hands, playing by remote control, and making one gun.
 
 ## Entries
+
+### 1 January 2027, 15:25 to 15:58
+
+- The owner: "start from where you had left off", and how many hours are left. The weekly limit stood at 72 %, above the owner's stop at 70 %: asked first. The owner chose a small part now, alone and up to 75 %, the rest from Monday evening.
+- **Mission 2** is in the game: 13 of 13 quietly, 7 of 7 loudly, 6 of 6 dying at each checkpoint, 4 of 4 running out of time.
+- **Mission 1** is in the game: 27 of 27 quietly, 3 of 3 loudly, 31 of 31 dying at each checkpoint, 3 of 3 with the flare, 4 of 4 running ahead, 7 of 7 dawdling.
+- Why mission 1 could never be finished: on the map itself a stack of crates stood right through the wall of the fuel hut and blocked its door, in every match too. It is gone. People of the story also walked through the stone walls of the slip, because their paths did not know them: the walkable ground is now worked out again when a mission starts (43 ms), in one place for all missions (`game/story/walkable.gd`).
+- Seen in the pictures and repaired: five fire extinguishers hung in the air on their floor stands, two fuel cans hovered.
+- Sounds: points 6, 7 and 16 of the review. The loudness check of a fight passes 21 of 21 (20 before).
+- Bots: turning by a tiny angle raised an error (98 times in one mission).
+- Checks on the main line: movement 88 of 88, thrown things 35 of 35, gadgets 20 of 20, match rules 23 of 23, lobby 7 of 7, all ways on Drydock. The new program: Story page, lobby, missions 1 and 2 opened and closed cleanly.
+- Not done: playing by hand, listening, the rest of the reviewer's list.
 
 ### 30 December 2026, 18:47 to 19:52
 
