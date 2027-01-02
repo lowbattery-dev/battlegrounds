@@ -58,7 +58,7 @@ Why: the maps ask too much of the small graphics chip (Drydock about 290,000 tri
 
 1. ~~Missions 1 and 2, sound repairs~~: done on 1 January.
 2. **Repair the reviewer's list** (`docs/REVIEW.md`), worst first: the hands on SPAS-12 and M60, stance, mouths, the ages of Gade, Nan, Marrow and Vesk; and the two broken things in mission 3. Then a second reviewer. The look at speed and mission 3 was cut off by the pause: do it again.
-3. Second shift: missions 4 and 5 with their two new places, ranks, weapon colours, settings, pictures of the maps (`menus.md`), fair fights and cheaper rules (`rules.md`).
+3. Second shift: missions 4 and 5 with their two new places, ranks, weapon colours, settings, pictures of the maps (`menus.md`), fair fights and cheaper rules (`rules.md`). Also two graphics wishes that were missing from this plan: the procedural city and more plants (reeds, bushes); look first at how much is there already. They are not in the hours below. Go through `docs/ASKED_AND_GOT.md` row by row with the running game: some rows are still from 27 December and out of date.
 4. Speed on a quiet PC, all three maps and the lobby, with the finished program (`node build/heavy.js --alone --max 500 -- sh build/speed.sh`, `--test=lobby --only=speed`): goal 60 on average, slowest hundredth above 45, the lobby open in under a second.
 5. Play everything like a person: every mode on every map, every killstreak, every mission. Then a brand-new agent from A to Z (`build/wip-27-dec/notes/playtest_BRIEF.md`), then repairs.
 6. The last: gloves (the strict hand check fails on all nine guns the reviewer tried), 24 gun textures (`sh art/guns/bake_all.sh`), removal of what the old look needed, the final program. Later the 32 further guns.
